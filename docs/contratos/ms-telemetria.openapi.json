@@ -1,0 +1,284 @@
+{
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LecturaEntrante": {
+        "additionalProperties": false,
+        "description": "Lo que envía un dispositivo. Todo lo que no cumpla se rechaza con 422 (RF-04).",
+        "properties": {
+          "dispositivo_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Dispositivo Id",
+            "type": "string"
+          },
+          "marca_de_tiempo": {
+            "format": "date-time",
+            "title": "Marca De Tiempo",
+            "type": "string"
+          },
+          "valores": {
+            "maxProperties": 32,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,39}$": {
+                "type": "number"
+              }
+            },
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "dispositivo_id",
+          "marca_de_tiempo",
+          "valores"
+        ],
+        "title": "LecturaEntrante",
+        "type": "object"
+      },
+      "LecturaRecibida": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "LecturaRecibida",
+        "type": "object"
+      },
+      "LecturaSalida": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "marca_de_tiempo": {
+            "format": "date-time",
+            "title": "Marca De Tiempo",
+            "type": "string"
+          },
+          "valores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "marca_de_tiempo",
+          "valores"
+        ],
+        "title": "LecturaSalida",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "C-06 ms-telemetría",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/ingesta/lecturas": {
+      "post": {
+        "operationId": "ingerir_v1_ingesta_lecturas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LecturaEntrante"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LecturaRecibida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingerir",
+        "tags": [
+          "ingesta"
+        ]
+      }
+    },
+    "/v1/lecturas": {
+      "get": {
+        "operationId": "lecturas_v1_lecturas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pyme_id",
+            "required": true,
+            "schema": {
+              "title": "Pyme Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maquina_id",
+            "required": true,
+            "schema": {
+              "title": "Maquina Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Desde",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Hasta",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LecturaSalida"
+                  },
+                  "title": "Response Lecturas V1 Lecturas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lecturas",
+        "tags": [
+          "consulta"
+        ]
+      }
+    },
+    "/v1/salud": {
+      "get": {
+        "operationId": "salud_v1_salud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Salud"
+      }
+    }
+  }
+}

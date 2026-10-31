@@ -1,0 +1,148 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'textos.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class TextosEs extends Textos {
+  TextosEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get nombreApp => 'Mantenimiento predictivo';
+
+  @override
+  String pantallaEnConstruccion(int sprint) {
+    return 'Esta pantalla se construye en el Sprint $sprint.';
+  }
+
+  @override
+  String get tituloInicioSesion => 'Inicio de sesión';
+
+  @override
+  String get tituloMaquinas => 'Máquinas';
+
+  @override
+  String get tituloParos => 'Paros';
+
+  @override
+  String get tituloAlerta => 'Alerta';
+
+  @override
+  String get tituloBorradores => 'Borradores';
+
+  @override
+  String get tituloTablero => 'Tablero';
+
+  @override
+  String get tituloNotificaciones => 'Notificaciones';
+
+  @override
+  String get abrirMenu => 'Abrir menú';
+
+  @override
+  String notificacionesConConteo(int n) {
+    return 'Notificaciones, $n sin leer';
+  }
+
+  @override
+  String get volver => 'Volver';
+
+  @override
+  String pendientesDeEnviar(int n) {
+    return 'Pendientes de enviar ($n)';
+  }
+
+  @override
+  String get ayuda => 'Ayuda';
+
+  @override
+  String get apariencia => 'Apariencia';
+
+  @override
+  String get acercaDe => 'Acerca de';
+
+  @override
+  String get cerrarSesion => 'Cerrar sesión';
+
+  @override
+  String get rolR01 => 'Administrador';
+
+  @override
+  String get rolR02 => 'Jefe de mantenimiento';
+
+  @override
+  String get rolR03 => 'Compras';
+
+  @override
+  String get rolR04 => 'Técnico';
+
+  @override
+  String get rolR05 => 'Operador de plataforma';
+
+  @override
+  String get estadoCargando => 'Cargando';
+
+  @override
+  String get estadoVacioAccion => 'Actualizar';
+
+  @override
+  String get estadoErrorTitulo => 'No pudimos cargar la información.';
+
+  @override
+  String get estadoErrorCuerpo =>
+      'Algo falló al hablar con el servidor. Inténtalo de nuevo.';
+
+  @override
+  String get reintentar => 'Reintentar';
+
+  @override
+  String get bannerSinConexion =>
+      'Sin conexión. Ves los datos guardados; pueden estar desactualizados.';
+
+  @override
+  String get bannerSinConexionParos =>
+      'Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.';
+
+  @override
+  String get sesionVencidaTitulo => 'Tu sesión venció';
+
+  @override
+  String get sesionVencidaCuerpo =>
+      'Por seguridad, escribe de nuevo tu contraseña. Lo que estabas haciendo sigue abierto.';
+
+  @override
+  String get contrasena => 'Contraseña';
+
+  @override
+  String get continuar => 'Continuar';
+
+  @override
+  String enviandoParos(int actual, int total) {
+    return 'Enviando $actual de $total';
+  }
+
+  @override
+  String get estadoPendienteDeEnviar => 'Pendiente de enviar';
+
+  @override
+  String get estadoSincronizado => 'Sincronizado';
+
+  @override
+  String get estadoErrorDeEnvio => 'Error de envío';
+
+  @override
+  String get riesgoBajo => 'Bajo';
+
+  @override
+  String get riesgoMedio => 'Medio';
+
+  @override
+  String get riesgoAlto => 'Alto';
+}
+
+/// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
+class TextosEsMx extends TextosEs {
+  TextosEsMx() : super('es_MX');
+}

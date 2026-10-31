@@ -1,0 +1,32 @@
+[Unit]
+Description=PostgreSQL telemetria (C-08)
+
+[Container]
+ContainerName=postgres-telemetria
+Image=docker.io/library/postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
+Network=datos-telemetria.network
+User=70
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Tmpfs=/run/postgresql
+Volume=pg-telemetria.volume:/var/lib/postgresql
+Volume=%h/FabPilot/infra/postgres/init-servicio.sh:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro,z
+Secret=pg_telemetria_super,type=mount,target=/run/secrets/pg_super
+Secret=pg_telemetria_svc,type=mount,target=/run/secrets/pg_svc
+Secret=pg_telemetria_mig,type=mount,target=/run/secrets/pg_mig
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/pg_super
+Environment=DB_NAME=telemetria
+Environment=SVC_ROLE=svc_telemetria
+Environment=MIG_ROLE=migraciones_telemetria
+HealthCmd=pg_isready -U postgres -d telemetria -h 127.0.0.1
+HealthInterval=10s
+HealthStartPeriod=20s
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,236 @@
+{
+  "components": {
+    "schemas": {
+      "Diagnostico": {
+        "properties": {
+          "causa_probable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Causa Probable"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoDiagnostico"
+          },
+          "evidencia": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidencia",
+            "type": "array"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "Diagnostico",
+        "type": "object"
+      },
+      "EstadoDiagnostico": {
+        "enum": [
+          "completo",
+          "incompleto",
+          "sin_evidencia_suficiente"
+        ],
+        "title": "EstadoDiagnostico",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ResultadoDeEjecucion": {
+        "properties": {
+          "borrador_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borrador Id"
+          },
+          "borrador_omitido_por_limite": {
+            "default": false,
+            "title": "Borrador Omitido Por Limite",
+            "type": "boolean"
+          },
+          "diagnostico": {
+            "$ref": "#/components/schemas/Diagnostico"
+          },
+          "motivo_de_corte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo De Corte"
+          },
+          "pasos": {
+            "title": "Pasos",
+            "type": "integer"
+          },
+          "traza_id": {
+            "title": "Traza Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "diagnostico",
+          "pasos",
+          "traza_id"
+        ],
+        "title": "ResultadoDeEjecucion",
+        "type": "object"
+      },
+      "SolicitudDeDiagnostico": {
+        "additionalProperties": false,
+        "properties": {
+          "alerta_id": {
+            "title": "Alerta Id",
+            "type": "integer"
+          },
+          "maquina_id": {
+            "title": "Maquina Id",
+            "type": "integer"
+          },
+          "pyme_id": {
+            "title": "Pyme Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pyme_id",
+          "maquina_id",
+          "alerta_id"
+        ],
+        "title": "SolicitudDeDiagnostico",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "C-04 ms-agentes",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/diagnosticos": {
+      "post": {
+        "operationId": "diagnosticar_v1_diagnosticos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudDeDiagnostico"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDeEjecucion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diagnosticar",
+        "tags": [
+          "diagnostico"
+        ]
+      }
+    },
+    "/v1/salud": {
+      "get": {
+        "operationId": "salud_v1_salud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Salud"
+      }
+    }
+  }
+}

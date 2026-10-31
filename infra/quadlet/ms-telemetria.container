@@ -1,0 +1,35 @@
+[Unit]
+Description=ms-telemetría C-06 (FastAPI hexagonal)
+After=postgres-telemetria.service
+Requires=postgres-telemetria.service
+
+[Container]
+ContainerName=ms-telemetria
+Image=localhost/fabpilot-ms-telemetria:dev
+Network=app.network
+Network=datos-telemetria.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Secret=pg_telemetria_svc,type=mount,target=/run/secrets/db_password
+Secret=clave_sa01,type=mount,target=/run/secrets/clave_sa01
+Secret=clave_sa02,type=mount,target=/run/secrets/clave_sa02
+Secret=clave_sa03,type=mount,target=/run/secrets/clave_sa03
+Environment=DB_HOST=postgres-telemetria
+Environment=DB_NAME=telemetria
+Environment=DB_USER=svc_telemetria
+Environment=DB_PASSWORD_FILE=/run/secrets/db_password
+Environment=CLAVE_SA_01_FILE=/run/secrets/clave_sa01
+Environment=CLAVE_SA_02_FILE=/run/secrets/clave_sa02
+Environment=CLAVE_SA_03_FILE=/run/secrets/clave_sa03
+HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
+HealthInterval=15s
+HealthStartPeriod=15s
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

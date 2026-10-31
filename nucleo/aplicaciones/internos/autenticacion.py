@@ -1,0 +1,51 @@
+"""Tokens de servicio (D-07, ADR 0006): JWT HS256 con `sub` = cuenta (SA-xx), `scope` y vencimiento corto."""
+import jwt
+from django.conf import settings
+from rest_framework.authentication import BaseAuthentication, get_authorization_header
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.permissions import BasePermission
+
+MENSAJE = "Credenciales de servicio no válidas."
+
+
+class CuentaDeServicio:
+    is_authenticated = True
+    is_active = True
+
+    def __init__(self, cuenta: str, alcances: set[str], pyme: int | None):
+        self.cuenta, self.alcances, self.pyme = cuenta, alcances, pyme
+
+
+class TokenDeServicio(BaseAuthentication):
+    def authenticate_header(self, request):
+        return 'Bearer realm="servicio"'
+
+    def authenticate(self, request):
+        partes = get_authorization_header(request).split()
+        if len(partes) != 2 or partes[0].lower() != b"bearer":
+            return None
+        try:
+            cuenta = jwt.decode(partes[1], options={"verify_signature": False}).get("sub")
+            clave = settings.CLAVES_SERVICIO.get(cuenta)
+            if not clave:
+                raise AuthenticationFailed(MENSAJE)
+            datos = jwt.decode(partes[1], clave, algorithms=["HS256"], options={"require": ["exp", "sub"]})
+        except (jwt.PyJWTError, AttributeError):
+            raise AuthenticationFailed(MENSAJE)
+        # ADR 0006 / D-07: el token de servicio lleva la PYME sobre la que actúa; sin ella no hay acceso.
+        pyme = datos.get("pyme")
+        if not isinstance(pyme, int) or isinstance(pyme, bool):
+            raise AuthenticationFailed(MENSAJE)
+        return CuentaDeServicio(cuenta, set(str(datos.get("scope", "")).split()), pyme), None
+
+
+class PermisoDeServicio(BasePermission):
+    """La vista declara `cuentas_permitidas` y `alcance`. Lo demás se deniega."""
+
+    def has_permission(self, request, view):
+        u = request.user
+        return (
+            isinstance(u, CuentaDeServicio)
+            and u.cuenta in getattr(view, "cuentas_permitidas", ())
+            and getattr(view, "alcance", None) in u.alcances
+        )

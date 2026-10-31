@@ -1,0 +1,35 @@
+from django.conf import settings
+from django.contrib import admin
+from django.db import connection
+from django.http import JsonResponse
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.paros.vistas import ParoVista
+
+
+def salud(_request):
+    """Sin credenciales y sin detalles internos (A02:2025). Verifica que C-07 responda."""
+    try:
+        with connection.cursor() as c:
+            c.execute("SELECT 1")
+    except Exception:
+        return JsonResponse({"estado": "no disponible"}, status=503)
+    return JsonResponse({"estado": "ok"})
+
+
+router = SimpleRouter()
+router.register("maquinas", MaquinaVista, basename="maquina")
+router.register("paros", ParoVista, basename="paro")
+
+urlpatterns = [
+    path("api/v1/salud", salud),
+    path("api/v1/auth/token/", TokenObtainPairView.as_view()),
+    path("api/v1/auth/refresh/", TokenRefreshView.as_view()),
+    path("api/v1/", include(router.urls)),
+    path("api/interno/v1/", include("aplicaciones.internos.urls")),
+]
+if settings.ADMIN_HABILITADO:
+    urlpatterns += [path("api/admin/", admin.site.urls)]

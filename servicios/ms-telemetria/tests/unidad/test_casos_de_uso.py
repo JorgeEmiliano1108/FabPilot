@@ -1,0 +1,93 @@
+"""Casos de uso con puertos falsos: sin base de datos, sin FastAPI (P-I01 en su parte de dominio)."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema, hash_de_token
+from ms_telemetria.dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
+from ms_telemetria.dominio.modelos import Dispositivo, Lectura, LecturaEntrante
+
+AHORA = datetime.now(timezone.utc)
+
+
+class Dispositivos:
+    def __init__(self):
+        self.por_hash = {hash_de_token("token-sim-01"): Dispositivo(id="sim-01", pyme_id=1, maquina_id=7),
+                         hash_de_token("token-sim-02"): Dispositivo(id="sim-02", pyme_id=2, maquina_id=9)}
+
+    def buscar_por_hash_de_token(self, h):
+        return self.por_hash.get(h)
+
+
+class Lecturas:
+    def __init__(self):
+        self.guardadas = []
+
+    def guardar(self, d, e):
+        lectura = Lectura(id=len(self.guardadas) + 1, dispositivo_id=d.id, pyme_id=d.pyme_id, maquina_id=d.maquina_id,
+                          marca_de_tiempo=e.marca_de_tiempo, valores=e.valores)
+        self.guardadas.append(lectura)
+        return lectura
+
+    def listar(self, *args):
+        return self.guardadas
+
+
+class Rechazos:
+    def __init__(self):
+        self.registro = []
+
+    def registrar(self, dispositivo_id, motivo):
+        self.registro.append((dispositivo_id, motivo))
+
+
+@pytest.fixture
+def mundo():
+    d, l, r = Dispositivos(), Lecturas(), Rechazos()
+    return d, l, r, RecibirLectura(d, l, r)
+
+
+def entrante(dispositivo="sim-01"):
+    return LecturaEntrante(dispositivo_id=dispositivo, marca_de_tiempo=AHORA, valores={"vibracion_mm_s": 7.8})
+
+
+def test_guarda_con_pyme_y_maquina_del_dispositivo(mundo):
+    _, lecturas, _, recibir = mundo
+    guardada = recibir("token-sim-01", entrante())
+    assert (guardada.pyme_id, guardada.maquina_id, guardada.etiqueta) == (1, 7, "L-1")
+    assert len(lecturas.guardadas) == 1
+
+
+def test_token_desconocido_se_rechaza_y_se_registra(mundo):
+    _, lecturas, rechazos, recibir = mundo
+    with pytest.raises(DispositivoDesconocido):
+        recibir("inventado", entrante())
+    assert lecturas.guardadas == [] and rechazos.registro[0][0] is None
+
+
+def test_token_de_otro_dispositivo_es_403_y_no_guarda(mundo):
+    _, lecturas, rechazos, recibir = mundo
+    with pytest.raises(TokenDeOtroDispositivo):
+        recibir("token-sim-02", entrante("sim-01"))  # P-S04
+    assert lecturas.guardadas == [] and rechazos.registro == [("sim-02", "token de otro dispositivo")]
+
+
+def test_el_token_solo_se_conoce_como_hash():
+    assert hash_de_token("abc") != "abc" and len(hash_de_token("abc")) == 64
+
+
+def test_registra_rechazo_de_esquema_sin_contenido(mundo):
+    d, _, r, _ = mundo
+    RegistrarRechazoDeEsquema(d, r)("token-sim-01", ["valores", "marca_de_tiempo"])
+    assert r.registro == [("sim-01", "fuera de esquema: valores, marca_de_tiempo")]
+
+
+def test_consulta_limita_ventana_y_filas():
+    consultar = ConsultarLecturas(Lecturas())
+    with pytest.raises(ConsultaNoPermitida):
+        consultar(1, 7, AHORA - timedelta(days=31), AHORA, 10)
+    with pytest.raises(ConsultaNoPermitida):
+        consultar(1, 7, AHORA, AHORA - timedelta(days=1), 10)
+    with pytest.raises(ConsultaNoPermitida):
+        consultar(1, 7, AHORA - timedelta(days=1), AHORA, 5001)
+    assert consultar(1, 7, AHORA - timedelta(days=30), AHORA, 10) == []

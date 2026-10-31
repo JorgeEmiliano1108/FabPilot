@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/nucleo/navegacion/cascaron.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+
+import '../ayudas.dart';
+
+List<String> etiquetasDeBarra(WidgetTester t) =>
+    t.widgetList<NavigationDestination>(find.byType(NavigationDestination)).map((d) => d.label).toList();
+
+void main() {
+  group('DESIGN §3.2: barra inferior, campana y pantalla inicial por rol', () {
+    testWidgets('R-04: inicia en Paros, sin barra inferior ni campana', (t) async {
+      await montar(t, Rol.r04);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byIcon(Icons.notifications_outlined), findsNothing);
+      expect(find.text('Paros'), findsWidgets);
+    });
+
+    testWidgets('R-02: 4 destinos y campana', (t) async {
+      await montar(t, Rol.r02);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Tablero']);
+      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
+    });
+
+    testWidgets('R-03: inicia en Borradores con 2 destinos y campana', (t) async {
+      await montar(t, Rol.r03);
+      expect(etiquetasDeBarra(t), ['Borradores', 'Tablero']);
+      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
+    });
+
+    testWidgets('R-01: Máquinas y Tablero, sin campana', (t) async {
+      await montar(t, Rol.r01);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Tablero']);
+      expect(find.byIcon(Icons.notifications_outlined), findsNothing);
+    });
+
+    testWidgets('el nombre de la PYME está siempre visible en la barra superior (RF-02)', (t) async {
+      await montar(t, Rol.r02);
+      expect(find.text(pyme), findsOneWidget);
+    });
+  });
+
+  group('Guardas de ruta: lo que el rol no puede hacer no se muestra (RNF-03)', () {
+    testWidgets('sin sesión se queda en el inicio de sesión', (t) async {
+      t.view.physicalSize = const Size(412, 915);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await montar(t, Rol.r04);
+      // cerrar sesión devuelve a P1
+      final c = await montar(t, Rol.r04);
+      c.read(sesionProvider.notifier).cerrar();
+      await t.pumpAndSettle();
+      expect(find.text('Inicio de sesión'), findsOneWidget);
+    });
+
+    testWidgets('R-04 no entra a Borradores, Tablero ni Máquinas: lo regresan a Paros', (t) async {
+      final c = await montar(t, Rol.r04);
+      final router = GoRouterAyuda.de(t);
+      for (final ruta in ['/borradores', '/tablero', '/maquinas', '/alerta/7', '/notificaciones']) {
+        router.go(ruta);
+        await t.pumpAndSettle();
+        expect(router.state.uri.path, '/paros', reason: ruta);
+      }
+      expect(c.read(sesionProvider).rol, Rol.r04);
+    });
+
+    testWidgets('R-03 no entra a Máquinas ni a una alerta (P4 es solo de R-02)', (t) async {
+      await montar(t, Rol.r03);
+      final router = GoRouterAyuda.de(t);
+      for (final ruta in ['/maquinas', '/alerta/7', '/paros']) {
+        router.go(ruta);
+        await t.pumpAndSettle();
+        expect(router.state.uri.path, '/borradores', reason: ruta);
+      }
+    });
+
+    testWidgets('R-01 no entra a Borradores ni a Paros', (t) async {
+      await montar(t, Rol.r01);
+      final router = GoRouterAyuda.de(t);
+      for (final ruta in ['/borradores', '/paros']) {
+        router.go(ruta);
+        await t.pumpAndSettle();
+        expect(router.state.uri.path, '/maquinas', reason: ruta);
+      }
+    });
+
+    testWidgets('una ruta desconocida se deniega por defecto', (t) async {
+      await montar(t, Rol.r02);
+      final router = GoRouterAyuda.de(t);
+      router.go('/admin');
+      await t.pumpAndSettle();
+      expect(router.state.uri.path, '/maquinas');
+    });
+  });
+
+  group('DESIGN §3.4: adaptación al ancho', () {
+    testWidgets('compacto (<600): barra inferior y cajón modal', (t) async {
+      await montar(t, Rol.r02, tam: const Size(412, 915));
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+    });
+
+    testWidgets('mediano (600–839): riel de navegación', (t) async {
+      await montar(t, Rol.r02, tam: const Size(720, 900));
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(NavigationRail), findsOneWidget);
+    });
+
+    testWidgets('expandido (≥840): cajón permanente con destinos y sin hamburguesa', (t) async {
+      await montar(t, Rol.r02, tam: const Size(1000, 800));
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byIcon(Icons.menu), findsNothing);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+    });
+  });
+
+  group('Cajón (DESIGN §3.3)', () {
+    testWidgets('la hamburguesa mide ≥48 dp, tiene etiqueta y abre el cajón con PYME, usuario y rol', (t) async {
+      await montar(t, Rol.r02);
+      final tam = t.getSize(find.byIcon(Icons.menu));
+      final boton = t.getSize(find.byTooltip('Abrir menú'));
+      expect(boton.width >= 48 && boton.height >= 48, isTrue, reason: '$boton');
+      expect(tam.width, lessThanOrEqualTo(48));
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      expect(find.text('Usuario de prueba'), findsOneWidget);
+      expect(find.text('Jefe de mantenimiento'), findsOneWidget);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+    });
+
+    testWidgets('«Pendientes de enviar» solo aparece para R-04 (RF-13)', (t) async {
+      final c = await montar(t, Rol.r04);
+      c.read(pendientesDeEnvioProvider.notifier).fijar(3);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      expect(find.text('Pendientes de enviar (3)'), findsOneWidget);
+    });
+
+    testWidgets('R-02 no ve «Pendientes de enviar»', (t) async {
+      await montar(t, Rol.r02);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Pendientes de enviar'), findsNothing);
+    });
+
+    testWidgets('cerrar sesión regresa al inicio de sesión', (t) async {
+      await montar(t, Rol.r02);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Cerrar sesión'));
+      await t.pumpAndSettle();
+      expect(find.text('Inicio de sesión'), findsOneWidget);
+    });
+  });
+}

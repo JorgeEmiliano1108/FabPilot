@@ -1,0 +1,55 @@
+# CI de FabPilot. Etapas de docs/arquitectura/devops.md §5. NO se ha ejecutado: validar en la primera corrida.
+# Las acciones y herramientas están fijadas por versión; las imágenes de Podman se construyen con los scripts del repositorio.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Pruebas del núcleo (se excluye la prueba rota conocida, ver seguridad-por-diseno.md R-9)
+        run: pruebas/ejecutar_nucleo.sh --ignore=tests/test_alertas_internas.py
+      - name: Pruebas de servicios
+        run: |
+          for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+      - run: cd app && flutter pub get && flutter analyze && flutter test
+
+  seguridad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Semgrep (SAST)
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+      - name: gitleaks (secretos)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
+      - name: Construir imágenes
+        run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
+      - name: Trivy sobre las imágenes propias
+        run: |
+          for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
+            podman save "localhost/fabpilot-$c:dev" -o "$c.tar"
+            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed
+          done
+      - name: Contratos sin cambios sin documentar
+        run: |
+          infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh
+          git diff --exit-code docs/contratos

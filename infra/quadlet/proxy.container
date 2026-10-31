@@ -1,0 +1,24 @@
+[Unit]
+Description=Proxy inverso C-02 (Nginx)
+
+[Container]
+ContainerName=proxy
+Image=localhost/fabpilot-proxy:dev
+Network=borde.network
+Network=app.network
+PublishPort=8443:8443
+User=101
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Secret=tls_cert,type=mount,target=/run/secrets/tls.crt
+Secret=tls_key,type=mount,target=/run/secrets/tls.key
+HealthCmd=wget -q --no-check-certificate -O- https://127.0.0.1:8443/salud
+HealthInterval=15s
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

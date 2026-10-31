@@ -1,0 +1,27 @@
+# Índice de documentación de FabPilot
+
+Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[objetivo]** describe diseño, no código existente.
+
+| Tema | Documento | Normas / marcos |
+|---|---|---|
+| Requisitos, trazabilidad, decisiones, brechas | [MATRIZ_TRAZABILIDAD.md](MATRIZ_TRAZABILIDAD.md) | ISO/IEC 25010 (§4), OWASP (§5) |
+| Contexto y contenedores (C4) | [arquitectura/c4.md](arquitectura/c4.md) | — |
+| Frontend (Flutter) | [arquitectura/frontend.md](arquitectura/frontend.md) | OWASP MASVS |
+| Backend y microservicios | `../README.md` §4, ADR 0001, 0006–0012 | Arquitectura hexagonal |
+| APIs | [arquitectura/apis.md](arquitectura/apis.md), [contratos/](contratos/) | OWASP API Top 10:2023 |
+| Base de datos y datos de entrada | [arquitectura/datos.md](arquitectura/datos.md) | ISO/IEC 25012 |
+| Flujo de datos y amenazas | [arquitectura/flujo-de-datos.md](arquitectura/flujo-de-datos.md) | STRIDE |
+| UI/UX | `../DESIGN.md` | WCAG 2.2 AA |
+| Seguridad por diseño | [arquitectura/seguridad-por-diseno.md](arquitectura/seguridad-por-diseno.md) | Secure by design |
+| OWASP | [seguridad/owasp.md](seguridad/owasp.md) | Top 10:2025, API 2023, LLM 2025, MASVS |
+| Calidad | [calidad/iso25010.md](calidad/iso25010.md), [calidad/iso25012-25040.md](calidad/iso25012-25040.md) | ISO/IEC 25010, 25012, 25040 |
+| DevOps | [arquitectura/devops.md](arquitectura/devops.md), `../.github/workflows/ci.yml` | — |
+| Deuda técnica | [deuda-tecnica.md](deuda-tecnica.md) | ISO/IEC 25010, OWASP |
+| Decisiones | [adr/](adr/) | ADR |
+| Glosario | `../CONTEXT.md` | — |
+
+## Estado de la documentación frente al código (2026-10-30)
+
+- Documentado y también implementado: autenticación, máquinas, bitácora solo inserción, ingesta de lecturas, riesgo placeholder, grafo de agentes con modelo simulado, base local cifrada y sincronizador de la app.
+- Documentado como **[objetivo]**: alertas (HU-05), sincronización en servidor (HU-13, responde 501), órdenes, notificaciones, tablero, pantallas de la app (esqueletos).
+- Brecha de código vista al auditar: `nucleo/tests/test_alertas_internas.py` importa `aplicaciones.alertas`, que no existe, y rompe la recolección de pytest del núcleo (`pruebas/ejecutar_nucleo.sh` falla sin `--ignore`).

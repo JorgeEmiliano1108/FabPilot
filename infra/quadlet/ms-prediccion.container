@@ -1,0 +1,29 @@
+[Unit]
+Description=ms-predicción C-05 (FastAPI hexagonal)
+After=ms-telemetria.service
+
+[Container]
+ContainerName=ms-prediccion
+Image=localhost/fabpilot-ms-prediccion:dev
+Network=app.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+# Matriz §6.4 dice «Ninguno»; pero D-07 exige claves de servicio (SA-02 para verificar, SA-03 para firmar). Ver ARQUITECTURA.md, I-10.
+Secret=clave_sa02,type=mount,target=/run/secrets/clave_sa02
+Secret=clave_sa03,type=mount,target=/run/secrets/clave_sa03
+Environment=CLAVE_SA_02_FILE=/run/secrets/clave_sa02
+Environment=CLAVE_SA_03_FILE=/run/secrets/clave_sa03
+Environment=URL_TELEMETRIA=http://ms-telemetria:8000
+Environment=URL_NUCLEO=http://django:8000
+HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
+HealthInterval=15s
+HealthStartPeriod=15s
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

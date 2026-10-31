@@ -1,0 +1,442 @@
+# DESIGN.md — Diseño de la interfaz móvil del MVP de mantenimiento predictivo
+
+| Campo | Valor |
+|---|---|
+| Versión | 0.1 |
+| Fecha | 27 oct 2026 |
+| Autor | Emiliano |
+| Alcance | App Flutter (C-01), Android como plataforma principal; web como adaptación (HU-15, prioridad «Could») |
+| Fuentes | `MATRIZ_TRAZABILIDAD.md` v0.2 (autoridad máxima), Protocolo v0.2, Plan de desarrollo, guía UI/UX de J. P. Henderson (2024) |
+| Marcas | **[Supuesto]** = decisión de diseño que la Matriz no define; **[propuesto]** = viene de elementos propuestos de la Matriz (RF-13) |
+
+Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sistema vive en la Matriz y no se repite aquí: cada pantalla cita sus requisitos por ID.
+
+---
+
+## 1. Principios de diseño
+
+| # | Principio | Cómo se aplica | Base |
+|---|---|---|---|
+| 1 | Claridad antes que ornamento | Una acción principal por pantalla; lo secundario, separado y menos prominente | Carga cognitiva (guía, p. 76–77) |
+| 2 | Nunca solo color | Todo estado de riesgo o de dominio usa color + icono + texto | WCAG 1.4.1; daltonismo (guía, p. 118) |
+| 3 | Estado siempre visible | «Actualizado hace 4 min», «Pendiente de enviar», progreso del diagnóstico | Heurística 1 (guía, p. 80) |
+| 4 | El humano decide | Ningún diseño presenta un borrador como compra hecha; aprobar y rechazar pesan igual | RF-09; patrones oscuros (guía, p. 111) |
+| 5 | Pensado para planta | Objetivos grandes, una mano, poco texto, mínimo de formularios | CQ-04 |
+| 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13; guía p. 130 |
+| 7 | Accesible por defecto | WCAG 2.2 AA, TalkBack, texto escalable al 200 % | ISO 25010: capacidad de interacción |
+
+---
+
+## 2. Usuarios y tareas
+
+| Rol | Contexto de uso | Tarea principal (pasos) | Meta |
+|---|---|---|---|
+| R-04 Técnico | En planta: ruido, prisa, guantes, una mano | Registrar paro: máquina → tipo → causa → guardar. Cerrar paro: abrir diálogo → confirmar | Registro sin ayuda la primera vez (CQ-04) |
+| R-02 Jefe de mantenimiento | Sentado, decide con calma | Atender alerta: alerta → causa y evidencia → borrador → decidir | Botón de decisión a 3 toques desde su inicio |
+| R-03 Compras | Escritorio o móvil | Revisar borrador: notificación → verificar repuesto y monto → decidir | Decisión a 2 toques desde la notificación |
+| R-01 Administrador | Consulta | Ver máquinas y tablero | — |
+
+Datos aislados por empresa: el nombre de la PYME aparece siempre en el menú y nunca se muestran datos de otra (RF-02).
+
+---
+
+## 3. Arquitectura de información y navegación
+
+### 3.1. Patrón de navegación
+
+La app combina tres elementos, cada uno con una sola función:
+
+| Elemento | Función | Cuándo aparece |
+|---|---|---|
+| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene 2 a 4 destinos |
+| **Menú hamburguesa** (cajón lateral, navigation drawer) | Contenido **secundario**: perfil, ayuda, preferencias, cerrar sesión | En pantallas de nivel superior, icono a la izquierda de la barra superior |
+| **Barra superior** (top app bar) | Título de la pantalla, hamburguesa o flecha atrás, acciones de contexto (campana, búsqueda) | Siempre |
+
+**Decisión de diseño.** El menú hamburguesa se usa para lo secundario, y las tareas frecuentes quedan en la barra inferior. La guía describe el cajón como un panel oculto por defecto que ahorra espacio (p. 101), y la regla de reconocer en vez de recordar (heurística 6) desaconseja esconder las acciones que se usan todo el día. Por eso el técnico no tiene que abrir el cajón para registrar un paro ni el jefe para decidir un borrador.
+
+Reglas:
+- Los destinos principales **no se repiten** en el cajón.
+- En pantallas de detalle y formularios, la hamburguesa se reemplaza por la **flecha atrás** y la barra inferior se oculta.
+- El botón atrás del sistema siempre vuelve a la pantalla anterior; desde un destino principal sale a la pantalla inicial del rol y, desde ella, pide confirmar la salida.
+- El icono de hamburguesa mide 48 × 48 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
+
+### 3.2. Navegación por rol
+
+| Rol | Pantalla inicial | Barra inferior | Barra superior | Cajón (hamburguesa) |
+|---|---|---|---|---|
+| R-04 | P3 Paros | Ninguna (un solo destino) | ☰ · «Paros» · PYME | Sí |
+| R-02 | P2 Máquinas | Máquinas (P2) · Paros (P3) · Borradores (P5) · Tablero (P6) | ☰ · título · 🔔 campana (P7) | Sí |
+| R-03 | P5 Borradores | Borradores (P5) · Tablero (P6) | ☰ · título · 🔔 campana (P7) | Sí |
+| R-01 | P2 Máquinas | Máquinas (P2) · Tablero (P6) | ☰ · título | Sí |
+
+- **R-04 sin barra inferior [Supuesto].** La Matriz le permite ver alertas, pero ninguna historia lo pide; con un solo destino, una barra inferior sería ruido.
+- **Notificaciones (P7)** se abren con la campana, con una insignia numérica de no leídas; solo R-02 y R-03 la ven (RF-12).
+- P4 (alerta y diagnóstico) se abre desde P2 o desde una notificación, no desde la barra.
+- Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
+
+### 3.3. Contenido del cajón
+
+| Zona | Contenido |
+|---|---|
+| Cabecera | Nombre de la PYME (ej. «Metalmecánica del Bajío S.A. de C.V.»), nombre del usuario y chip con su rol |
+| Elementos | **Pendientes de enviar (n)**, solo R-04 en Android [propuesto, RF-13] · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app) |
+| Pie | **Cerrar sesión**, separado por un divisor; pide confirmar |
+
+No lleva configuración de máquinas, umbrales ni catálogo: se hace fuera de la app.
+
+### 3.4. Adaptación a pantallas grandes (web y tablet)
+
+Según las clases de tamaño de ventana de Material Design 3:
+
+| Ancho | Navegación |
+|---|---|
+| Menos de 600 dp (compacto, teléfono) | Barra inferior + cajón modal |
+| 600 a 839 dp (mediano) | Riel de navegación a la izquierda + cajón modal |
+| 840 dp o más (expandido) | Cajón permanente a la izquierda con destinos principales y secundarios |
+
+La web solo garantiza P5 y P6 (HU-15, «Could»). No guarda datos operativos (D-09).
+
+---
+
+## 4. Sistema visual (tokens)
+
+Los tokens se definen una sola vez y toda pantalla los reutiliza. Material Design 3, tema claro como principal. Los contrastes se calcularon con la fórmula de WCAG 2.2 (texto ≥ 4.5:1; iconos y bordes ≥ 3:1).
+
+### 4.1. Color — tema claro
+
+| Token | Valor | Uso | Contraste |
+|---|---|---|---|
+| `primary` | #1F5FA8 | Botón principal, destino activo, enlaces | 6.44:1 sobre blanco |
+| `onPrimary` | #FFFFFF | Texto sobre `primary` | 6.44:1 |
+| `primaryContainer` / `onPrimaryContainer` | #D6E6F8 / #0D3A6B | Chip de rol, fondos de selección | 9.01:1 |
+| `surface` | #F7F9FC | Fondo de pantalla | — |
+| `surfaceCard` | #FFFFFF | Tarjetas, diálogos | — |
+| `onSurface` | #1B1F24 | Texto principal | 15.70:1 |
+| `onSurfaceVariant` | #444B55 | Texto de apoyo | 8.35:1 |
+| `outline` | #6B7480 | Bordes de campos y tarjetas | 4.49:1 |
+| `error` | #B3261E | Errores y acciones destructivas | 6.54:1 sobre blanco |
+
+### 4.2. Color — estados de riesgo (siempre color + icono + texto)
+
+| Estado | Fondo | Texto | Borde / icono | Icono | Texto del chip | Contraste del texto |
+|---|---|---|---|---|---|---|
+| Bajo | #E3F4E8 | #17692F | #2E8B4A (4.28:1 sobre blanco) | check en círculo | «Bajo» | 5.93:1 |
+| Medio | #FFEFCF | #7A4A00 | #B26A00 (4.24:1 sobre blanco) | triángulo de advertencia | «Medio» | 6.59:1 |
+| Alto | #FDE9E7 | #A8201A | #C62828 (5.62:1 sobre blanco) | octágono de alerta | «Alto» | 6.23:1 |
+
+Los tres iconos difieren en **forma**, no solo en color, para personas con daltonismo. Antes de la entrega, revisar las pantallas con una simulación de daltonismo.
+
+### 4.3. Color — tema oscuro (variante opcional de P5 y P6)
+
+| Token | Valor | Contraste |
+|---|---|---|
+| `surface` | #12161B | — |
+| `onSurface` | #E3E7EC | 14.62:1 |
+| `onSurfaceVariant` | #B4BCC7 | 9.48:1 |
+| `primary` / `onPrimary` | #9CC4F2 / #08305A | 10.02:1 sobre `surface`; 7.33:1 el par |
+| `outline` | #8A94A0 | 5.90:1 |
+| Riesgo Bajo (fondo / texto) | #143222 / #9BE2B0 | 9.21:1 |
+| Riesgo Medio (fondo / texto) | #3A2A08 / #FFD28A | 9.80:1 |
+| Riesgo Alto (fondo / texto) | #42130F / #FFB4AB | 9.29:1 |
+| `error` | #FFB4AB | 10.70:1 |
+
+### 4.4. Tipografía (Roboto o equivalente)
+
+| Rol | Tamaño / interlineado | Peso | Uso |
+|---|---|---|---|
+| `headlineSmall` | 24 / 32 sp | Regular | Título de pantalla en cuerpo grande, números del tablero |
+| `titleLarge` | 22 / 28 sp | Regular | Barra superior |
+| `titleMedium` | 16 / 24 sp | Medium | Títulos de tarjeta y de sección |
+| `bodyLarge` | 16 / 24 sp | Regular | Texto de cuerpo (mínimo) |
+| `bodyMedium` | 14 / 20 sp | Regular | Texto de apoyo (mínimo) |
+| `labelLarge` | 14 / 20 sp | Medium | Botones y chips |
+
+Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las tarjetas crecen en alto y los botones pasan a varias líneas.
+
+### 4.5. Espaciado, forma y elevación
+
+| Elemento | Especificación |
+|---|---|
+| Cuadrícula | 4 dp; espaciados en múltiplos de 4 (4, 8, 12, 16, 24, 32) |
+| Lienzo de referencia | Android 412 × 915 dp |
+| Márgenes laterales | 16 dp |
+| Objetivo táctil | Mínimo 48 × 48 dp; **56 dp o más en P3** (planta con guantes); separación mínima de 8 dp entre objetivos |
+| Radios | Tarjetas 12 dp · chips 8 dp · campos 4 dp · botones forma de píldora · diálogos 28 dp |
+| Elevación | Tarjetas con borde `outline` de 1 dp y sin sombra; diálogo y cajón con sombra de nivel 3; botón flotante nivel 3 |
+
+### 4.6. Iconografía
+
+| Concepto | Icono (Material Symbols, trazo redondeado) |
+|---|---|
+| Menú | menu |
+| Máquinas | precision_manufacturing |
+| Paros | build_circle |
+| Borradores | description |
+| Tablero | bar_chart |
+| Notificaciones | notifications |
+| Riesgo Bajo / Medio / Alto | check_circle / warning / error |
+| Información | info |
+| Sin conexión | cloud_off |
+| Pendiente de enviar | schedule |
+
+Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de lectura; en la barra inferior van siempre con texto.
+
+---
+
+## 5. Catálogo de componentes
+
+| Componente | Especificación | Estados |
+|---|---|---|
+| **Barra superior** | 64 dp; título `titleLarge`; ☰ o flecha a la izquierda; acciones a la derecha. Segunda línea con el nombre de la PYME en `bodyMedium` | normal, con acción pendiente |
+| **Barra inferior** | 80 dp; 2 a 4 destinos con icono y texto; indicador de destino activo | activo, inactivo, con insignia |
+| **Cajón** | Ancho 360 dp o 85 % del ancho, el menor; cabecera, elementos de 56 dp, divisor, pie | abierto, cerrado |
+| **Tarjeta de máquina** | Nombre, chip de riesgo, «0.82 / umbral 0.70», barra con marca del umbral, indicador de alerta o paro abierto | normal, con alerta, con paro abierto, cargando (skeleton) |
+| **Tarjeta de borrador** | Repuesto, monto, máquina, antigüedad, chip «Borrador» (nunca «Orden») | pendiente, aprobado, rechazado |
+| **Tarjeta de indicador** | Valor `headlineSmall`, unidad, comparación con el mes anterior, icono de información | con datos, sin datos suficientes, cargando |
+| **Chip de estado** | Altura 32 dp; icono + texto; colores del apartado 4.2 o del 6 | Ver estados de dominio |
+| **Botón principal** | Relleno `primary`, alto 48 dp (56 dp en P3), texto `labelLarge` | habilitado, presionado, deshabilitado, cargando (indicador dentro del botón) |
+| **Botón secundario** | Contorno `outline`, mismo tamaño | igual |
+| **Botón destructivo** | Texto o contorno en `error`; **separado al menos 16 dp** del principal | igual |
+| **Botón flotante** | 56 dp; «Registrar paro» con icono y texto | normal, oculto al desplazar |
+| **Campo de formulario** | Etiqueta siempre visible, borde 1 dp, error debajo en `error` con icono, ayuda debajo en `onSurfaceVariant` | vacío, enfocado, con valor, error, deshabilitado |
+| **Control segmentado** | Dos opciones, 48 dp de alto, una preseleccionada | selección única |
+| **Diálogo de confirmación** | Título, resumen, texto de consecuencia, botón principal y «Cancelar» | normal |
+| **Snackbar** | 4 a 5 s con acción «Deshacer» cuando aplica; no cubre la barra inferior | normal |
+| **Banner** | Franja bajo la barra superior para «Sin conexión», «Datos desactualizados» | informativo, advertencia |
+| **Esqueleto de carga** | Bloques grises con la forma de la tarjeta; sin spinner prolongado | cargando |
+| **Indicador de progreso** | Con pasos si se conocen («Enviando 2 de 3»); continuo con mensaje si no («Analizando la alerta… puede tardar hasta un minuto») | determinado, indeterminado |
+| **Estado vacío** | Icono, mensaje corto y acción | — |
+
+---
+
+## 6. Estados de dominio (chip único en toda la app)
+
+| Objeto | Estados |
+|---|---|
+| Riesgo | Bajo · Medio · Alto (apartado 4.2) |
+| Paro | **Abierto** → **Cerrado**. En el teléfono (RF-13): **Pendiente de enviar** → **Sincronizado**, o **Error de envío** (con «Reintentar») |
+| Diagnóstico | **En proceso** → **Completo** · **Incompleto** (con «Reintentar diagnóstico», RNF-07) · **Sin evidencia suficiente** (resultado válido, tono neutral, no es error) |
+| Borrador | **Borrador** (pendiente) → **Aprobado** · **Rechazado**; los estados finales no vuelven atrás y bloquean nuevas acciones |
+| Sesión | **Activa** → **Vencida** (reautenticar sin perder el trabajo en curso, RF-01) |
+
+---
+
+## 7. Estados globales de cada pantalla
+
+Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
+
+| Estado | Comportamiento |
+|---|---|
+| Con datos | Estado principal |
+| Vacío | Icono + mensaje que explica por qué + acción posible |
+| Cargando | Esqueleto de la forma del contenido (RNF-08) |
+| Error | Lenguaje humano: qué pasó y cómo seguir, con «Reintentar». Nunca códigos como 403 o 500 |
+| Sin conexión | Banner «Sin conexión». Se muestran los datos guardados con el aviso de que pueden estar desactualizados; lo que necesita servidor se desactiva y explica por qué. R-04 conserva el registro de paros (RF-13) |
+| Sesión vencida | Diálogo de reautenticación sobre la pantalla en curso; al volver, el usuario conserva lo que capturaba |
+
+---
+
+## 8. Pantallas
+
+Cada ficha indica el rol, los requisitos de la Matriz y los elementos de arriba abajo. Los datos de ejemplo son ficticios: PYME «Metalmecánica del Bajío S.A. de C.V.»; máquinas «Torno CNC 03», «Prensa hidráulica 02», «Fresadora 05»; usuarios «Marco Díaz» (técnico), «Laura Ríos» (jefa de mantenimiento), «Iván Soto» (compras); repuesto «Rodamiento 6205-2RS», $1,250.00 MXN; causa «Desgaste del rodamiento del husillo».
+
+### P1 · Inicio de sesión
+Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
+
+1. Nombre de la app.
+2. Campo **Correo electrónico** (teclado de correo, autocompletado del sistema).
+3. Campo **Contraseña** con mostrar/ocultar (48 dp, etiqueta «Mostrar contraseña»).
+4. Botón principal **Iniciar sesión**; enlace «¿Problemas para entrar? Contacta a tu administrador».
+
+| Estado propio | Mensaje |
+|---|---|
+| Credenciales incorrectas | «Correo o contraseña incorrectos. Te quedan 3 intentos.» |
+| Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
+| Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
+
+Salida: R-04 a P3; R-02 y R-01 a P2; R-03 a P5.
+
+### P2 · Máquinas y nivel de riesgo
+Roles: R-02, R-01 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
+
+1. Barra superior: ☰ · «Máquinas» · PYME · campana (solo R-02).
+2. Línea «Actualizado hace 4 min».
+3. Búsqueda y chips de filtro: Todos · Alto · Medio · Bajo.
+4. Lista de **tarjetas de máquina** ordenada por riesgo descendente.
+
+Acciones: tarjeta con alerta abre P4; sin alerta, detalle simple (puntaje y últimos paros).
+Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrador que las agregue.»
+
+### P3 · Paros (registrar y cerrar)
+Roles: R-04 (crea), R-02 (corrige) · RF-05, RF-11, RF-13 [propuesto], CQ-04 · Pantalla inicial de R-04.
+
+**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (56 dp o más). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón flotante **Registrar paro**.
+
+**Formulario «Registrar paro»** (pantalla de detalle: flecha atrás, sin barra inferior). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
+
+| Campo | Comportamiento |
+|---|---|
+| Máquina | Selector con búsqueda; sugiere la última usada; obligatorio |
+| Tipo | Control segmentado «No planificado» (preseleccionado) / «Planificado» |
+| Causa | Texto corto con sugerencias recientes; obligatoria **[Supuesto]** |
+| Inicio | Fecha y hora; por defecto, ahora |
+| Fin | Opcional; vacío = paro abierto |
+
+Botones: **Guardar paro** (principal) y **Cancelar**. Validación junto al campo: «El fin debe ser posterior al inicio».
+
+**Cerrar paro.** Diálogo con el fin precargado (ahora) y botón «Cerrar paro».
+
+| Estado propio | Comportamiento |
+|---|---|
+| Vacío | «Sin paros registrados» |
+| Guardado | Snackbar con «Deshacer» durante 5 s |
+| Sin conexión [propuesto] | Banner «Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar»; chip «Pendiente de enviar» en cada paro sin enviar |
+| Al reconectar | Progreso «Enviando 2 de 3»; luego «Sincronizado» |
+| Error de envío | Chip «Error de envío» con «Reintentar» |
+
+R-02: puede editar un paro; el detalle muestra «Registrado por Marco Díaz el 25 oct, 14:10» en solo lectura (RF-11).
+
+### P4 · Alerta y diagnóstico
+Rol: R-02 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
+
+1. Encabezado: máquina, chip de riesgo, puntaje contra umbral, fecha y hora de la alerta.
+2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
+3. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
+4. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
+
+| Estado propio | Comportamiento |
+|---|---|
+| En proceso | Indicador continuo y «Analizando la alerta… puede tardar hasta un minuto» |
+| Sin evidencia suficiente | «No hay datos suficientes para explicar esta alerta», tono neutral |
+| Incompleto | Mensaje claro y botón «Reintentar diagnóstico» |
+
+Sin botones de aprobación en esta pantalla.
+
+### P5 · Borradores de orden
+Roles: R-02, R-03 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borradores».
+
+**Lista.** Filtros: Pendientes · Aprobados · Rechazados. Tarjetas con repuesto, monto, máquina, antigüedad y chip «Borrador».
+
+**Detalle** (flecha atrás):
+1. Etiqueta fija: «Propuesto por el asistente de IA · Aún no se ha comprado nada».
+2. Repuesto del catálogo, cantidad **[Supuesto: editable]**, monto en MXN.
+3. Enlace a la alerta de origen (P4) y bitácora: «Creado por el asistente el 25 oct, 14:05».
+4. Acciones: **Aprobar** (principal), **Editar** y **Rechazar** (secundarias, separadas).
+
+| Acción | Comportamiento |
+|---|---|
+| Editar | Repuesto solo de una lista del catálogo, sin texto libre; cantidad; recalcula el monto |
+| Aprobar | Diálogo con repuesto, cantidad, monto y máquina, más «Esta acción quedará registrada con tu nombre.» |
+| Rechazar | Diálogo con motivo opcional |
+| Resultado | «Aprobado por Laura Ríos el 25 oct, 14:32»; acciones bloqueadas |
+
+| Estado propio | Comportamiento |
+|---|---|
+| Vacío | «No hay borradores pendientes» |
+| Sin conexión | Decisiones desactivadas: «Necesitas conexión para aprobar o rechazar» |
+| Sesión vencida al decidir | Reautenticar y conservar el borrador abierto |
+
+R-04 nunca ve acciones de decisión. Aprobar y Rechazar tienen el mismo tamaño y fácil acceso.
+
+### P6 · Tablero de indicadores
+Roles: R-01, R-02, R-03 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero».
+
+1. Filtros: máquina (incluye «Todas») y mes.
+2. Tarjeta destacada: **Horas de paro no planificado** (métrica primaria del estudio).
+3. Cuadrícula de tarjetas: precisión de alertas (%), MTBF (h), MTTR (h), disponibilidad (%), días entre alerta y llegada del repuesto, borradores aprobados sin edición (%). Cada tarjeta con valor, unidad, comparación con el mes anterior y explicación en el icono de información.
+4. Gráfico de tendencia mensual de horas de paro, con valores legibles y texto alternativo.
+
+Estado propio: «Sin datos suficientes para este mes» (sin ceros engañosos). No hay metas ni semáforos de cumplimiento.
+
+### P7 · Notificaciones
+Roles: R-02, R-03 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atrás). Prioridad media (HU-12, «Should»).
+
+Lista cronológica: «Nueva alerta en Torno CNC 03» (R-02) y «Borrador pendiente de aprobación» (R-02 y R-03). No leídas resaltadas con indicador, no solo color. Tocar lleva a P4 o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
+Estado propio: vacío «No tienes notificaciones».
+
+---
+
+## 9. Patrones de interacción
+
+| Patrón | Regla |
+|---|---|
+| Retroalimentación | Toda acción tiene respuesta visible inmediata: estado presionado, progreso o confirmación con el resultado («Borrador aprobado por Laura Ríos, 14:32»), no «Éxito» |
+| Prevención de errores | Validar en el campo y explicar cómo corregir. Teclado adecuado por campo. Valores por defecto visibles, editables y confirmados por la persona |
+| Confirmación | Las acciones que comprometen dinero o cierran un registro piden confirmación con resumen |
+| Salida de emergencia | Cancelar, volver o deshacer siempre disponibles |
+| Divulgación progresiva | Primero lo necesario para decidir; el detalle bajo demanda (acordeón, hoja inferior) |
+| Reconocer, no recordar | Selectores, recientes y catálogo en lugar de texto libre |
+| Gestos | Atajos, nunca la única vía; deslizar para cerrar el cajón tiene su botón |
+| Movimiento | Transiciones de 200 a 300 ms; respetar «reducir animaciones» del sistema |
+| Notificaciones del sistema | Sin datos sensibles en el texto (OWASP MASVS) |
+
+### Lo que el diseño no hace
+- No presenta un borrador como compra hecha; el chip dice «Borrador», nunca «Orden».
+- No usa urgencia falsa ni colores alarmistas: el riesgo se comunica con datos.
+- No preselecciona opciones que comprometan dinero ni oculta costos.
+- No muestra jerga técnica ni de IA («tokens», «prompt», «LLM»).
+- No incluye funciones fuera de alcance: envío o pago de órdenes, chat, mapa de planta, configuración de máquinas, iOS, escritorio.
+
+---
+
+## 10. Accesibilidad
+
+| Principio WCAG | Especificación |
+|---|---|
+| Perceptible | Contraste de texto 4.5:1 y de iconos y bordes 3:1 (apartado 4); color nunca solo; texto alternativo en gráficos e iconos; texto escalable al 200 % |
+| Operable | Objetivos de 48 dp (56 dp en P3); orden de foco lógico; sin gestos obligatorios; el cajón y los diálogos devuelven el foco al elemento que los abrió |
+| Comprensible | Lenguaje simple en español de México; instrucciones junto al campo; errores que dicen cómo corregir |
+| Robusto | `Semantics` en cada elemento interactivo; compatible con TalkBack; etiquetas en español |
+
+**Pruebas sugeridas tras el diseño:** revisión de contraste, simulación de daltonismo, recorrido de P3 y P5 con TalkBack, y una prueba con tres técnicos para medir CQ-04 (P-E01 y la Sprint Review).
+
+---
+
+## 11. Notas de implementación en Flutter
+
+| Tema | Indicación |
+|---|---|
+| Tema | `ThemeData(useMaterial3: true)` con `ColorScheme` construido a partir de los tokens del apartado 4; tema oscuro con `ThemeMode.system` por defecto [Supuesto] |
+| Navegación | `Scaffold` con `AppBar`, `Drawer` y `NavigationBar` (compacto); `NavigationRail` y `Drawer` permanente según el ancho |
+| Control de acceso | El rol llega en el token; la app **muestra solo** lo permitido, pero **no decide permisos**: los decide Django en cada petición (MASVS-AUTH) |
+| Estados | Un widget por estado global (carga, vacío, error, sin conexión) reutilizado en todas las pantallas |
+| Datos locales | Solo en Android: Drift con base cifrada para paros pendientes y caché (D-09, D-10) |
+| Textos | Todos en archivos de localización (`es_MX`); sin cadenas dentro de los widgets |
+| Pruebas | `golden tests` por pantalla y estado; `integration_test` para P-E01, P-E02 y P-E03 |
+
+---
+
+## 12. Trazabilidad de la interfaz
+
+| Requisito | Dónde se resuelve en este documento |
+|---|---|
+| RF-01 | P1; estado «Sesión vencida» (apartado 7) |
+| RF-02 | Cabecera del cajón (3.3); P2 |
+| RF-03, RF-06 | P2 (puntaje contra umbral, «actualizado hace X min») |
+| RF-05 | P3 |
+| RF-07, RNF-07 | P4 (estados de diagnóstico, «Incompleto», «Reintentar») |
+| RF-08, RF-09 | P4 (límite de monto), P5 |
+| RF-10 | P6 |
+| RF-11 | P3 (detalle), P5 (bitácora); la bitácora nunca se edita |
+| RF-12 | Campana y P7 (3.2) |
+| RF-13 [propuesto] | P3 (estados sin conexión), cajón «Pendientes de enviar» |
+| RNF-03 | Navegación por rol (3.2) |
+| RNF-08 | Esqueletos de carga (apartados 5 y 7) |
+| MASVS | Sin contraseñas ni tokens visibles; sin datos sensibles en notificaciones (apartado 9) |
+| CQ-04 | P3: formulario de una sola pantalla; botones de 56 dp |
+
+---
+
+## 13. Supuestos y pendientes de confirmar
+
+| # | Supuesto | Dónde afecta |
+|---|---|---|
+| S-1 | R-04 no tiene barra inferior ni acceso a alertas, aunque la Matriz le permite verlas | 3.2 |
+| S-2 | Causa del paro obligatoria | P3 |
+| S-3 | Cantidad del borrador editable | P5 |
+| S-4 | «Apariencia» (claro, oscuro, sistema) en el cajón | 3.3, 11 |
+| S-5 | «Ver borrador de orden» abre directo el detalle del borrador | P4, P5 |
+| S-6 | R-03 inicia en P5 y R-01 en P2 | 3.2 |
+| S-7 | Transiciones de 200 a 300 ms | 9 |
+
+Los pendientes de la Matriz (RF-13 propuesto, P7 = HU-12 de prioridad «Should») también aplican a este diseño.

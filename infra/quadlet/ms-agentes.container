@@ -1,0 +1,31 @@
+[Unit]
+Description=ms-agentes C-04 (FastAPI hexagonal + LangGraph)
+After=ms-telemetria.service ms-prediccion.service
+
+[Container]
+ContainerName=ms-agentes
+Image=localhost/fabpilot-ms-agentes:dev
+# Único contenedor con red de salida (Matriz §6.4, ADR 0009).
+Network=app.network
+Network=salida.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Secret=clave_sa01,type=mount,target=/run/secrets/clave_sa01
+Secret=clave_sa02,type=mount,target=/run/secrets/clave_sa02
+# Claves del proveedor LLM (E-01) y de LangSmith (E-02): se montan cuando se cierre D-05; no existen aún.
+Environment=CLAVE_SA_01_FILE=/run/secrets/clave_sa01
+Environment=CLAVE_SA_02_FILE=/run/secrets/clave_sa02
+Environment=URL_TELEMETRIA=http://ms-telemetria:8000
+Environment=URL_PREDICCION=http://ms-prediccion:8000
+HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
+HealthInterval=15s
+HealthStartPeriod=20s
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

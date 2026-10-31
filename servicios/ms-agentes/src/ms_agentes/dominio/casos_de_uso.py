@@ -1,0 +1,49 @@
+"""EjecutarDiagnostico: orquesta una ejecución con topes, traza SIEMPRE y datos personales enmascarados."""
+import logging
+import uuid
+from typing import TYPE_CHECKING
+
+from .controlador import ControlDeEjecucion
+from .errores import CitaInventada, LimiteExcedido
+from .herramientas import HerramientasDeAlerta
+from .modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
+from .privacidad import enmascarar
+
+if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
+    from ..puertos.salida import EjecutorDeGrafo, Trazador
+
+registro = logging.getLogger(__name__)
+
+
+class EjecutarDiagnostico:
+    def __init__(self, ejecutor: "EjecutorDeGrafo", trazador: "Trazador", fabrica_de_herramientas, fabrica_de_control=ControlDeEjecucion, nombres_a_enmascarar=lambda pyme_id: frozenset()):
+        self._ejecutor, self._trazador, self._herramientas, self._control, self._nombres = ejecutor, trazador, fabrica_de_herramientas, fabrica_de_control, nombres_a_enmascarar
+
+    def __call__(self, contexto: ContextoDeAlerta) -> ResultadoDeEjecucion:
+        traza_id = uuid.uuid4().hex
+        control, herramientas = self._control(), self._herramientas(contexto)
+        resultado: ResultadoDeEjecucion
+        try:
+            resultado = self._ejecutor.ejecutar(contexto, herramientas, control, traza_id)
+        except LimiteExcedido as e:
+            resultado = ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.INCOMPLETO), pasos=control.pasos, traza_id=traza_id, motivo_de_corte=e.motivo)
+        except CitaInventada:
+            resultado = ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.INCOMPLETO), pasos=control.pasos, traza_id=traza_id, motivo_de_corte="el modelo citó datos que no existen")
+        except Exception:  # el proveedor falló, no está configurado, etc.: nunca una orden a medias (A10:2025)
+            registro.exception("Falló la ejecución de agentes")
+            resultado = ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.INCOMPLETO), pasos=control.pasos, traza_id=traza_id, motivo_de_corte="error al ejecutar")
+        self._trazar(contexto, resultado, herramientas.llamadas)
+        return resultado
+
+    def _trazar(self, contexto: ContextoDeAlerta, resultado: ResultadoDeEjecucion, llamadas) -> None:
+        """RNF-06: 100 % de ejecuciones trazadas, solo IDs y datos técnicos, con datos personales enmascarados."""
+        traza = {
+            "traza_id": resultado.traza_id, "pyme_id": contexto.pyme_id, "maquina_id": contexto.maquina_id, "alerta_id": contexto.alerta_id,
+            "estado": resultado.diagnostico.estado.value, "pasos": resultado.pasos, "motivo_de_corte": resultado.motivo_de_corte,
+            "causa_probable": resultado.diagnostico.causa_probable, "evidencia": resultado.diagnostico.evidencia,
+            "herramientas": [f"{a}:{t}" for a, t in llamadas],
+        }
+        try:
+            self._trazador.registrar(enmascarar(traza, self._nombres(contexto.pyme_id)))
+        except Exception:
+            registro.exception("No se pudo registrar la traza")  # no se oculta: queda en logs (la brecha se vería en P-A04)
