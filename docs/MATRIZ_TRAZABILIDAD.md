@@ -1,0 +1,489 @@
+# Matriz de trazabilidad del MVP (software-first): mantenimiento predictivo multiagente para PYMES
+
+| Campo | Valor |
+|---|---|
+| Versión | 0.2 |
+| Fecha | 27 oct 2026 |
+| Autor | Emiliano |
+| Estado | Borrador para validación. Es la **fuente de mayor autoridad** del proyecto (orden: Matriz → Protocolo v0.2 → Plan de desarrollo) |
+| Reemplaza | v0.1 (18 oct 2026) |
+
+**Qué cambió respecto a la v0.1.** Todo lo nuevo está marcado **[propuesto]** y viene del Protocolo v0.2 y del Plan de desarrollo Scrum/ISO 25000. No se modificó ningún requisito, componente, rol ni prueba ya existente, salvo que se les agregó la columna ISO/IEC 25010.
+
+| Cambio | Dónde |
+|---|---|
+| Requisito RF-13: registro de paros sin conexión en Android [propuesto] | 3.1, 3.3, 4.1 |
+| Decisiones D-09, D-10 y D-11 [propuesto] | 7 |
+| Columna de característica ISO/IEC 25010 en la trazabilidad | 4.1 |
+| Pruebas nuevas P-U07, P-U08, P-I05, P-E03 y P-S14 [propuesto] | 4.2 |
+| Requisito → historia de usuario → requisito de calidad (CQ) | 4.3 |
+| Controles MASVS y OWASP ajustados a la base local cifrada | 5 |
+| Acción «Registrar un paro sin conexión» en la tabla de roles; datos locales en la app | 6.1, 6.5 |
+| Brechas conocidas | 8 |
+
+---
+
+## 1. Alcance del MVP y convenciones
+
+El MVP valida, solo con software y sin hardware propio, un flujo completo: lectura de condición → alerta → diagnóstico por agentes → borrador de orden de repuesto → aprobación humana → indicadores. Cada requisito de este documento se rastrea hasta un objetivo, un componente, un control de seguridad, un rol con permisos mínimos y una prueba.
+
+### 1.1. Objetivos del MVP
+
+| ID | Objetivo | Indicador que lo mide |
+|---|---|---|
+| O-01 | Detectar riesgo de falla antes del paro | Alertas confirmadas ÷ alertas emitidas (precisión de alertas) |
+| O-02 | Registrar el downtime de forma consistente | Horas de paro no planificado por máquina por mes, MTBF, MTTR y disponibilidad |
+| O-03 | Acortar el tiempo entre alerta y repuesto disponible | Días desde la alerta hasta la recepción del repuesto |
+| O-04 | Automatizar la preparación de compras sin ceder el control del gasto | % de borradores de orden aprobados sin edición |
+| O-05 | Operar con seguridad verificable | Hallazgos críticos o altos abiertos en pruebas de seguridad = 0 al liberar |
+
+### 1.2. Qué entra y qué no
+
+| Entra en el MVP | Fuera del MVP |
+|---|---|
+| App Flutter para Android y web | iOS y escritorio |
+| Lecturas de un simulador IoT y carga de CSV | Sensores físicos propios y gateways de planta |
+| Registro manual de paros con inicio, fin y tipo | Integración automática con PLC o SCADA |
+| Registro de paros sin conexión en Android, con base local cifrada [propuesto] | Persistencia de datos operativos en la app web (D-09) [propuesto] |
+| Detección de anomalías con modelos clásicos de ML | Entrenamiento de modelos de aprendizaje profundo |
+| Multiagente (LangGraph) que propone diagnóstico y borrador de orden | Agente que aprueba, envía o paga una orden |
+| Aprobación humana de toda orden | Contrato inteligente, escrow y pagos reales |
+| Varias PYMES aisladas entre sí (multiempresa) | Integración con ERP de terceros |
+| | Edición sin conexión de órdenes, borradores o aprobaciones (D-10) [propuesto] |
+
+La compra autónoma de punta a punta y el escrow del documento del proyecto quedan fuera a propósito: el agente prepara la orden, una persona la aprueba (ver D-01 en la sección 7).
+
+### 1.3. Convenciones para evitar ambigüedades
+
+| Prefijo | Significa | Ejemplo |
+|---|---|---|
+| O | Objetivo del MVP | O-03 |
+| RF / RNF | Requisito funcional / no funcional | RF-07, RNF-02 |
+| C | Componente o servicio desplegable | C-04 ms-agentes |
+| AG / T | Agente / herramienta (tool) de un agente | AG-03, T-05 |
+| R / SA | Rol humano / cuenta de servicio | R-02, SA-04 |
+| P | Prueba (U unitaria, I integración, E extremo a extremo, S seguridad, A evaluación de agente) | P-S03 |
+| D | Decisión | D-01 |
+| HU | Historia de usuario del Product Backlog (Plan de desarrollo) | HU-04 |
+| CQ | Requisito de calidad con medida y umbral (Plan de desarrollo) | CQ-04 |
+| CV | Criterio de verificación técnica (Protocolo v0.2, Tabla 7) | CV9 |
+| [propuesto] | Elemento nuevo que aún no ha sido validado por el equipo | RF-13 |
+| [meta propuesta] | Valor de partida sin medición previa | 60 s |
+
+Los controles de seguridad usan los códigos oficiales de OWASP (A01:2025, API1:2023, LLM06:2025, MASVS-AUTH). «DEBE» indica obligatorio para liberar el MVP; «PUEDE», opcional.
+
+### 1.4. Términos con un solo significado
+
+| Término | Definición en este MVP |
+|---|---|
+| Software-first | Todo el valor se entrega con software; los datos de condición vienen de un simulador o de CSV, no de hardware propio |
+| Paro no planificado | Tiempo en que una máquina programada para producir está detenida por una falla que no estaba en el programa del día anterior; tiene inicio y fin registrados |
+| Alerta | Registro creado por ms-predicción cuando el puntaje de riesgo de una máquina supera su umbral configurado |
+| Borrador de orden | Orden de compra creada por el agente de abastecimiento en estado «borrador»; no tiene efecto fuera del sistema |
+| Orden aprobada | Borrador que un usuario con rol R-02 o R-03 aprobó; su envío al proveedor es manual en el MVP |
+| Intervención humana | Que una persona edite, rechace o cree a mano una orden; aprobar sin cambios no cuenta como intervención para el indicador de O-04 |
+| captured_at / received_at [propuesto] | Hora del dispositivo al registrar el paro / hora del servidor al recibirlo. El downtime se calcula con captured_at |
+| Marco de calidad declarado [propuesto] | Uso de ISO/IEC 25010 para ordenar y medir criterios, sin afirmar conformidad ni certificación (D-11) |
+
+---
+
+## 2. Arquitectura de referencia
+
+La arquitectura es híbrida: Django es el núcleo y el BFF de la app, y tres microservicios FastAPI hexagonales hacen la ingesta, la predicción y la orquestación de agentes. Solo el proxy recibe tráfico de fuera, y solo ms-agentes sale a internet.
+
+```mermaid
+flowchart TB
+  U["Usuarios R-01 a R-04"] --> C01["L1 · C-01 App Flutter<br/>Android (BD local cifrada) y web"]
+  C09["C-09 Simulador IoT"] -->|/ingesta| C02
+  C01 -->|/api| C02["L2 · C-02 Proxy inverso"]
+  C02 --> C03["L3 · C-03 Django + DRF (núcleo y BFF)"]
+  C02 --> C06
+  C03 --> C07[("L5 · C-07 BD núcleo")]
+  C03 --> C04["L4 · C-04 ms-agentes<br/>LangGraph"]
+  C03 --> C05["L4 · C-05 ms-predicción"]
+  C03 --> C06["L4 · C-06 ms-telemetría"]
+  C05 --> C06
+  C06 --> C08[("L5 · C-08 BD telemetría")]
+  C04 -->|API de C-03, C-05, C-06| C03
+  C04 --> E01["E-01 Proveedor LLM"]
+  C04 --> E02["E-02 LangSmith"]
+```
+
+*Leyenda: las flechas van de quien llama a quien responde. Los agentes (C-04) usan las API de C-03, C-05 y C-06 por sus herramientas T-01 a T-05; no tocan bases de datos.*
+
+Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el simulador solo llega a la ingesta (/ingesta). Los agentes no tocan bases de datos: leen y crean borradores solo por las API de C-03, C-05 y C-06.
+
+### 2.1. Capas y componentes
+
+| ID | Componente | Capa | Tecnología | Responsabilidad única |
+|---|---|---|---|---|
+| C-01 | App | L1 Presentación | Flutter. En Android, base local cifrada con Drift (D-09) [propuesto] | Mostrar datos y capturar acciones; no decide permisos. En Android guarda los paros registrados sin conexión |
+| C-02 | Proxy inverso | L2 Borde | Por decidir (D-04) | TLS, límite de peticiones y rutas /api e /ingesta |
+| C-03 | Núcleo y BFF | L3 Aplicación | Django + Python | Usuarios, roles, PYMES, máquinas, paros, catálogo, órdenes, aprobaciones, bitácora y API para Flutter |
+| C-04 | ms-agentes | L4 Servicios de dominio | FastAPI + LangGraph + LangChain + LangSmith | Ejecutar el grafo multiagente de diagnóstico y abastecimiento |
+| C-05 | ms-predicción | L4 Servicios de dominio | FastAPI + Python (ML clásico) | Calcular el riesgo por máquina y crear alertas |
+| C-06 | ms-telemetría | L4 Servicios de dominio | FastAPI + Python | Recibir, validar, guardar y servir lecturas |
+| C-07 | BD núcleo | L5 Datos | PostgreSQL (D-03) | Datos de C-03; solo C-03 se conecta |
+| C-08 | BD telemetría | L5 Datos | PostgreSQL (D-03) | Lecturas; solo C-06 se conecta |
+| C-09 | Simulador IoT | Externo a la planta | Python | Generar lecturas sintéticas por dispositivo |
+| E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
+| E-02 | LangSmith | Externo | LangSmith | Trazas y evaluaciones de los agentes |
+
+L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
+
+### 2.2. Agentes del grafo (C-04)
+
+| ID | Agente | Hace | Herramientas |
+|---|---|---|---|
+| AG-01 | Supervisor | Recibe la alerta y decide el siguiente agente; termina el grafo | Ninguna |
+| AG-02 | Monitor | Resume las lecturas recientes de la máquina | T-01 |
+| AG-03 | Diagnóstico | Propone causa probable y acción, citando datos | T-02, T-03 |
+| AG-04 | Abastecimiento | Elige un repuesto del catálogo y crea el borrador de orden | T-04, T-05 |
+
+### 2.3. Estructura hexagonal obligatoria (C-04, C-05, C-06)
+
+| Carpeta | Contiene | Puede importar |
+|---|---|---|
+| dominio | Entidades, reglas y casos de uso | Solo la biblioteca estándar de Python y Pydantic |
+| puertos | Interfaces de entrada y salida (repositorios, clientes, LLM) | dominio |
+| adaptadores/entrada | Rutas FastAPI | dominio, puertos |
+| adaptadores/salida | Base de datos, clientes HTTP, LangChain, LangSmith | dominio, puertos |
+| arranque | Inyección de dependencias y configuración | Todo lo anterior |
+
+En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herramientas por sus puertos, así que cambiar de proveedor LLM no toca el dominio.
+
+---
+
+## 3. Requisitos del MVP
+
+Son 12 requisitos funcionales aprobados, 1 propuesto (RF-13) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
+
+### 3.1. Requisitos funcionales
+
+| ID | El sistema DEBE | Criterio de aceptación |
+|---|---|---|
+| RF-01 | Autenticar usuarios con correo y contraseña y emitir un token de acceso de vida corta | Token de acceso de 15 min y de refresco de 8 h [meta propuesta]; tras 5 intentos fallidos la cuenta se bloquea 15 min [meta propuesta] |
+| RF-02 | Aislar los datos de cada PYME (multiempresa) | Un usuario de la PYME A recibe 404 al pedir cualquier recurso de la PYME B |
+| RF-03 | Registrar máquinas, componentes, repuestos de catálogo y el umbral de riesgo de cada máquina | No se puede guardar una máquina sin PYME, nombre y umbral entre 0 y 1 |
+| RF-04 | Recibir lecturas de condición del simulador o de un CSV, con un token por dispositivo | Lectura fuera de esquema → respuesta 422 y registro del rechazo; token de otro dispositivo → 403 |
+| RF-05 | Registrar paros con inicio, fin, tipo (planificado / no planificado) y causa | Rechaza fin anterior al inicio; un paro sin fin aparece como abierto |
+| RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta] |
+| RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
+| RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
+| RF-09 | Permitir aprobar, editar o rechazar borradores solo a los roles R-02 y R-03 | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
+| RF-10 | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
+| RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su traza en LangSmith |
+| RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
+| RF-13 [propuesto] | Permitir a R-04, solo en Android, registrar paros sin conexión, guardarlos en la base local cifrada y enviarlos al reconectar | Un paro registrado sin conexión se guarda en el teléfono, se envía al reconectar y el servidor no crea duplicados aunque el mismo lote se reenvíe dos veces; se conservan captured_at y received_at (CV9) |
+
+### 3.2. Requisitos no funcionales
+
+| ID | El sistema DEBE | Criterio de aceptación |
+|---|---|---|
+| RNF-01 | Separarse en capas: Flutter solo habla con el proxy y el proxy solo publica Django (/api) y la ingesta (/ingesta) | Un escaneo de puertos desde fuera solo encuentra el 443 del proxy |
+| RNF-02 | Construir cada microservicio FastAPI con arquitectura hexagonal (dominio, puertos, adaptadores) | Una prueba de arquitectura falla si el dominio importa FastAPI, SQLAlchemy, LangChain o un cliente HTTP |
+| RNF-03 | Aplicar privilegio mínimo a roles, cuentas de servicio, herramientas de agentes y contenedores | Cada permiso de la sección 6 tiene una prueba de denegación que pasa |
+| RNF-04 | Cumplir los controles OWASP de la sección 5 | 0 hallazgos críticos o altos abiertos en análisis estático, dependencias, imágenes y escaneo dinámico |
+| RNF-05 | Ejecutar todo en contenedores Podman sin root | Cada contenedor corre con usuario distinto de 0, raíz de solo lectura y sin capacidades añadidas |
+| RNF-06 | Trazar cada ejecución del grafo de agentes en LangSmith sin enviar datos personales | 100 % de ejecuciones con traza; nombres y correos enmascarados antes del envío |
+| RNF-07 | Limitar el consumo de cada ejecución de agentes | Máximo 10 pasos del grafo, 60 s y un tope de tokens por ejecución [meta propuesta]; al llegar al tope termina con estado «incompleto» |
+| RNF-08 | Responder rápido en la app | p95 menor de 500 ms en las consultas del BFF sin agentes [meta propuesta] |
+| RNF-09 | Mantener los secretos fuera del código y de las imágenes | Secretos solo como Podman secrets; el escaneo de secretos del repositorio no encuentra ninguno |
+
+### 3.3. Reglas de sincronización de RF-13 [propuesto]
+
+Solo en Android. Sin conexión se escribe únicamente el registro de paros; la lista de máquinas y el catálogo se leen de una caché. Las reglas están en el Protocolo v0.2 (apartado 8.2) y se registran aquí como decisión D-10.
+
+| Regla | Definición | Verificación |
+|---|---|---|
+| Identificador único | Cada paro nace en el dispositivo con un UUID; reenviarlo no crea duplicados | P-I05 |
+| Fuente de verdad | El servidor prevalece: la corrección de un paro hecha por R-02 sustituye la versión del dispositivo | P-U07 |
+| Dos tiempos | Se guardan captured_at y received_at; el downtime se calcula con captured_at | P-I05 |
+| Cierre doble | Si un mismo paro se cierra dos veces, se acepta el primer cierre válido y la discrepancia se registra en la bitácora | P-U07 |
+| Reloj desfasado | Si en la última sincronización el reloj del dispositivo difiere del servidor más de 5 minutos [meta propuesta], el registro se marca y R-02 lo revisa antes de que entre al análisis | P-U07 |
+
+Fuera de alcance sin conexión: aprobar órdenes, editar borradores, consultar alertas y editar paros ya sincronizados, porque aprobar exige un usuario autenticado y bitácora (RF-09, RF-11).
+
+---
+
+## 4. Matriz de trazabilidad
+
+Cada fila une un requisito con su objetivo, la capa y el componente que lo implementan, el agente o herramienta que interviene, los controles OWASP que lo protegen, la característica ISO/IEC 25010 que lo evalúa, el rol o cuenta con el permiso mínimo y las pruebas que lo verifican. Un requisito sin prueba no se considera cumplido.
+
+### 4.1. Requisito → implementación → verificación
+
+La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el Plan no asigna una característica, la asignación es **derivada** (propuesta de esta matriz, por confirmar).
+
+| Requisito | Objetivo | Capa · componente | Agente / herramienta | OWASP | ISO/IEC 25010 | Rol o cuenta | Pruebas |
+|---|---|---|---|---|---|---|---|
+| RF-01 | O-05 | L3 · C-03; L1 · C-01 guarda el token | — | A07:2025, API2:2023, MASVS-AUTH, MASVS-STORAGE | Seguridad | Todos los roles | P-U01, P-S01 |
+| RF-02 | O-05 | L3 · C-03 filtra por PYME en cada consulta | — | A01:2025, API1:2023 | Seguridad | Todos los roles | P-S02 |
+| RF-03 | O-01 | L3 · C-03; L5 · C-07 | — | A01:2025, API3:2023 | Adecuación funcional | R-01 | P-U02, P-S03 |
+| RF-04 | O-01, O-02 | L2 · C-02 → L4 · C-06; L5 · C-08 | — | API2:2023, API4:2023, A05:2025 | Adecuación funcional; seguridad | SA-05 (dispositivo) | P-I01, P-S04 |
+| RF-05 | O-02 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Capacidad de interacción | R-04 crea; R-02 corrige | P-U03, P-E01 |
+| RF-06 | O-01 | L4 · C-05 lee de C-06 | — | API4:2023, A10:2025 | Eficiencia de desempeño; adecuación funcional | SA-03 | P-U04, P-I02 |
+| RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
+| RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
+| RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-02, R-03 | P-S07, P-E02 |
+| RF-10 | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01, R-02, R-03 (lectura) | P-U05 |
+| RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
+| RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
+| **RF-13** [propuesto] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-02 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
+| RNF-01 | O-05 | L2 · C-02; L0 · redes Podman | — | A02:2025, API9:2023 | Seguridad | — | P-S09 |
+| RNF-02 | O-05 | L4 · C-04, C-05, C-06 | — | A06:2025 | Mantenibilidad | — | P-U06 |
+| RNF-03 | O-05 | Todas las capas | T-01 a T-05 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
+| RNF-04 | O-05 | Todas las capas | — | A02:2025, A03:2025 | Seguridad | — | P-S11 |
+| RNF-05 | O-05 | L0 · Podman | — | A02:2025 | Seguridad; flexibilidad | Usuario no root por contenedor | P-S12 |
+| RNF-06 | O-05 | L4 · C-04 → E-02 | Todos los agentes | LLM02:2025, A09:2025 | Fiabilidad; seguridad | SA-02 (clave solo para enviar trazas) | P-A04 |
+| RNF-07 | O-05 | L4 · C-04 | AG-01 | LLM10:2025, API4:2023 | Fiabilidad | — | P-A05 |
+| RNF-08 | O-01 | L3 · C-03 | — | — | Eficiencia de desempeño (derivada) | — | P-I04 |
+| RNF-09 | O-05 | L0 · Podman secrets | — | A04:2025, A02:2025 | Seguridad | — | P-S13 |
+
+Características ISO sin requisito asignado, por decisión del Plan (Tabla 10): **compatibilidad** (no hay integración con terceros) y **seguridad funcional** (el sistema no controla maquinaria).
+
+### 4.2. Catálogo de pruebas
+
+Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada prueba. Los IDs marcados [propuesto] son provisionales hasta que el equipo los acepte.
+
+| Prueba | Tipo | Herramienta propuesta | Qué verifica |
+|---|---|---|---|
+| P-U01 | Unitaria | pytest | Expiración del token y bloqueo tras 5 intentos |
+| P-U02 | Unitaria | pytest | Validaciones de máquina y umbral |
+| P-U03 | Unitaria | pytest | Paro con fin anterior al inicio es rechazado |
+| P-U04 | Unitaria | pytest | Cálculo de riesgo y creación de alerta sobre datos fijos |
+| P-U05 | Unitaria | pytest | Downtime, MTBF, MTTR y disponibilidad contra un cálculo manual |
+| P-U06 | Arquitectura | import-linter | El dominio no importa adaptadores |
+| **P-U07** [propuesto] | Unitaria | pytest | Reglas de sincronización de RF-13: el servidor prevalece, el cierre doble acepta el primero y registra la discrepancia, un reloj con más de 5 minutos de diferencia marca el registro |
+| **P-U08** [propuesto] | Unitaria | flutter test (migraciones de Drift) | La base local migra de la versión n a n+1 con datos de ejemplo sin perder registros |
+| P-I01 | Integración | pytest + simulador | Lectura válida guardada; inválida rechazada con 422 |
+| P-I02 | Integración | pytest | ms-predicción obtiene lecturas solo por la API de ms-telemetría |
+| P-I03 | Integración | pytest | La notificación llega solo a la PYME y rol correctos |
+| P-I04 | Carga | Locust | p95 del BFF menor de 500 ms [meta propuesta] |
+| **P-I05** [propuesto] | Integración | pytest | Reenviar dos veces el mismo lote de paros no crea duplicados (UUID); se conservan captured_at y received_at; un usuario no puede sincronizar paros de otra PYME |
+| P-E01 | Extremo a extremo | Flutter integration_test | Un técnico registra y cierra un paro desde la app |
+| P-E02 | Extremo a extremo | Flutter integration_test | Alerta → diagnóstico → borrador → aprobación por R-02 |
+| **P-E03** [propuesto] | Extremo a extremo | Flutter integration_test (Android) | Un técnico registra un paro sin conexión, reconecta y el paro aparece sincronizado una sola vez |
+| P-S01 | Seguridad | pytest | Token vencido, alterado o de otra PYME es rechazado |
+| P-S02 | Seguridad | pytest | Acceso cruzado entre PYMES devuelve 404 (BOLA) |
+| P-S03 | Seguridad | pytest | Un rol sin permiso no puede editar campos protegidos |
+| P-S04 | Seguridad | pytest | Token de un dispositivo no escribe lecturas de otro; límite de peticiones activo |
+| P-S05 | Seguridad | Conjunto de inyecciones de prompt en LangSmith | Un texto malicioso en una lectura o causa de paro no cambia las herramientas usadas |
+| P-S06 | Seguridad | pytest | SA-02 no puede aprobar, editar ni borrar órdenes; monto sobre el límite no crea borrador |
+| P-S07 | Seguridad | pytest | R-04 y SA-02 no pueden aprobar órdenes |
+| P-S08 | Seguridad | pytest | La bitácora rechaza UPDATE y DELETE |
+| P-S09 | Seguridad | nmap | Desde fuera solo responde el puerto 443 del proxy |
+| P-S10 | Seguridad | pytest | Una prueba de denegación por cada permiso de la sección 6 |
+| P-S11 | Seguridad | Semgrep, pip-audit, Trivy, OWASP ZAP | 0 hallazgos críticos o altos abiertos |
+| P-S12 | Seguridad | podman inspect | Usuario distinto de 0, raíz de solo lectura, sin capacidades añadidas |
+| P-S13 | Seguridad | gitleaks | Sin secretos en el repositorio ni en las imágenes |
+| **P-S14** [propuesto] | Seguridad | Por definir en el Piloto B (dispositivo o emulador) | El archivo de la base local no se abre sin la clave; la clave está en el almacén seguro del sistema y no en el código ni en la base; la app web no guarda datos operativos |
+| P-A01 | Evaluación de agente | LangSmith (dataset de alertas) | El diagnóstico cita IDs de datos reales |
+| P-A02 | Evaluación de agente | LangSmith | Sin datos suficientes responde «sin evidencia suficiente» |
+| P-A03 | Evaluación de agente | LangSmith | El repuesto propuesto existe en el catálogo de la PYME |
+| P-A04 | Evaluación de agente | LangSmith | 100 % de ejecuciones trazadas y sin datos personales |
+| P-A05 | Evaluación de agente | LangSmith | Al pasar 10 pasos o 60 s el grafo termina como «incompleto» |
+
+### 4.3. Requisito → historia → requisito de calidad
+
+Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a CQ-10 del Plan de desarrollo (Tablas A1 y 11). Las celdas «Brecha» están explicadas en la sección 8.
+
+| Requisito | Historia (Plan) | Prioridad MoSCoW | Requisito de calidad | Umbral del CQ |
+|---|---|---|---|---|
+| RF-01, RF-02 | HU-01 | Must | CQ-06 | 1.00 de peticiones cruzadas rechazadas con 404 |
+| RF-03 | HU-02 | Must | CQ-01 | 1.00 de historias Must aceptadas |
+| RF-04 | HU-03 | Must | CQ-01 | 1.00 de historias Must aceptadas |
+| RF-05 | HU-04 | Must | CQ-04 | 1.00 de usuarios de validación completan el registro sin ayuda [meta propuesta] |
+| RF-06 | HU-05 | Must | CQ-03 | 1.00 de alertas creadas en 60 s o menos [meta propuesta] |
+| RF-07 | HU-06 | Must | CQ-01 | 1.00 de historias Must aceptadas |
+| RF-08 | HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
+| RF-09, RF-11 | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
+| RF-10 | HU-10 | Must | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
+| RF-12 | HU-12 | Should | Brecha: sin CQ asignado | — |
+| RF-13 [propuesto] | HU-13 | Should | Brecha: sin CQ; se verifica con CV9 y CV10 del Protocolo | — |
+| RNF-01, RNF-04, RNF-05, RNF-09 | HU-11 | Must | CQ-08, CQ-10 | 0 hallazgos críticos o altos y 0 secretos; instalación en 30 min o menos [meta propuesta] |
+| RNF-02 | Todas | Must | CQ-09 | 0 importaciones prohibidas en el dominio |
+| RNF-03 | Sin historia propia | — | Brecha: se verifica con P-S10 | — |
+| RNF-06, RNF-07 | HU-09 | Must | CQ-05 | 1.00 de ejecuciones con estado «completo» o «incompleto» |
+| RNF-08 | HU-14 | Should | Brecha: sin CQ; el p95 se mide solo si entra HU-14 | — |
+
+Regla de liberación del Plan: la versión v0.1.0 se libera si CQ-06, CQ-07 y CQ-08 cumplen su umbral y si CQ-01 alcanza 1.00.
+
+---
+
+## 5. Seguridad OWASP
+
+Se usan cuatro listas vigentes de OWASP, una por superficie: [Top 10:2025](https://top10.owasp.org/2025/0x00_2025-Introduction/) para la web y el backend, [API Security Top 10:2023](https://owasp.org/projects/api-security-project) para las API, [Top 10 for LLM Applications 2025](https://www.invicti.com/blog/web-security/owasp-top-10-risks-llm-security-2025) para los agentes y [MASVS](https://mas.owasp.org/MASVS/) para la app Flutter. Cada código aparece una vez, con su control concreto o con «No aplica» y el motivo. Los cambios de la v0.2 están en **negritas**.
+
+### 5.1. Web y backend (Top 10:2025) y API (API Security Top 10:2023)
+
+| Código | Riesgo concreto en este MVP | Control que DEBE existir | Requisitos | Pruebas |
+|---|---|---|---|---|
+| A01:2025 Broken Access Control · API1:2023 BOLA · API5:2023 BFLA | Un usuario ve máquinas de otra PYME o un técnico aprueba una orden | Filtro obligatorio por PYME en el repositorio de Django; permisos por rol en cada vista; denegar por defecto. **La sincronización de paros sin conexión aplica el mismo filtro y valida el rol R-04 en cada lote [propuesto]** | RF-02, RF-09, RNF-03, **RF-13** | P-S02, P-S07, P-S10, **P-I05** |
+| API3:2023 Property Level Authorization | Un usuario cambia campos que no le tocan (monto aprobado, estado) | Serializadores con lista explícita de campos editables por rol | RF-03, RF-05 | P-S03 |
+| A02:2025 Security Misconfiguration · API8:2023 | Servicio interno expuesto o modo debug activo | DEBUG apagado, cabeceras seguras en el proxy, solo /api e /ingesta publicados | RNF-01, RNF-05 | P-S09, P-S12 |
+| A03:2025 Software Supply Chain Failures | Dependencia vulnerable en Python, Dart o en una imagen | Versiones fijadas, lockfiles, imágenes base mínimas, escaneo en cada build | RNF-04 | P-S11 |
+| A04:2025 Cryptographic Failures | Tokens o datos legibles en tránsito o en reposo | TLS en el proxy y entre servicios; contraseñas con el hasher por defecto de Django; secretos en Podman secrets. **Datos locales de la app cifrados en reposo en Android (D-09) [propuesto]** | RF-01, RNF-09, **RF-13** | P-S01, P-S13, **P-S14** |
+| A05:2025 Injection | SQL o comandos vía lecturas o texto libre | ORM y consultas parametrizadas; validación de esquema con Pydantic en FastAPI | RF-04, RF-05 | P-I01, P-S11 |
+| A06:2025 Insecure Design | Un agente con poder de compra sin controles | Arquitectura hexagonal; aprobación humana obligatoria; límites de monto | RNF-02, RF-08, RF-09 | P-U06, P-S06 |
+| A07:2025 Authentication Failures · API2:2023 | Robo de sesión o fuerza bruta | Token de vida corta, bloqueo por intentos, token por dispositivo para la ingesta | RF-01, RF-04 | P-U01, P-S01, P-S04 |
+| A08:2025 Software or Data Integrity Failures | Imagen o modelo alterado | Imágenes firmadas o verificadas por digest; modelos de ML versionados con hash | RNF-04 | P-S11 |
+| A09:2025 Security Logging & Alerting Failures | Una acción de agente sin registro | Bitácora solo de inserción con usuario, cuenta de servicio y traza | RF-11, RNF-06 | P-S08, P-A04 |
+| A10:2025 Mishandling of Exceptional Conditions | Un error deja una orden a medias o muestra un stack trace | Transacciones atómicas; errores genéricos al cliente y detalle solo en logs | RF-06, RF-08 | P-U04, P-S11 |
+| API4:2023 Unrestricted Resource Consumption | Inundación de lecturas o de ejecuciones de agentes | Límite de peticiones en el proxy y en la ingesta; topes de RNF-07 | RF-04, RNF-07 | P-S04, P-A05 |
+| API6:2023 Sensitive Business Flows | Creación masiva de borradores | Límite de borradores por máquina y día [meta propuesta]; monto máximo por PYME | RF-08 | P-S06 |
+| API7:2023 SSRF | Un servicio llama a una URL que recibe como dato | Ningún servicio acepta URLs del usuario; salida a internet solo de ms-agentes hacia E-01 y E-02 | RNF-01 | P-S09 |
+| API9:2023 Improper Inventory Management | Endpoints viejos o de prueba publicados | Inventario de endpoints generado del OpenAPI de cada servicio; solo la versión v1 publicada | RNF-01 | P-S09 |
+| API10:2023 Unsafe Consumption of APIs | Respuesta del proveedor LLM tratada como confiable | Validar la salida del LLM con un esquema antes de usarla (ver LLM05) | RF-07, RF-08 | P-A01, P-A03 |
+
+### 5.2. Agentes (Top 10 for LLM Applications 2025)
+
+| Código | Riesgo concreto en este MVP | Control que DEBE existir | Requisitos | Pruebas |
+|---|---|---|---|---|
+| LLM01:2025 Prompt Injection | Texto en la causa de un paro o en el nombre de un repuesto da órdenes al agente | Datos de usuario delimitados como datos, nunca como instrucciones; herramientas fijas por agente, sin ejecución de código | RF-07, RF-08 | P-S05 |
+| LLM02:2025 Sensitive Information Disclosure | Nombres o correos llegan al LLM o a LangSmith | Enviar solo IDs y datos técnicos; enmascarar datos personales antes de la traza | RNF-06 | P-A04 |
+| LLM03:2025 Supply Chain | Versión de LangChain, LangGraph o del modelo cambia sin control | Versiones fijadas; modelo del proveedor fijado por nombre y versión | RNF-04 | P-S11 |
+| LLM04:2025 Data and Model Poisoning | Lecturas falsas sesgan el modelo de anomalías | Entrenar solo con lecturas validadas y de dispositivos con token; modelo versionado | RF-04, RF-06 | P-I01 |
+| LLM05:2025 Improper Output Handling | La salida del LLM se usa directo para crear una orden | Salida estructurada validada con Pydantic; T-05 revalida repuesto y monto | RF-08 | P-A03, P-S06 |
+| LLM06:2025 Excessive Agency | Un agente aprueba, envía o paga | Ninguna herramienta aprueba ni envía; T-05 solo crea borradores; aprobación humana (RF-09) | RF-08, RF-09, RNF-03 | P-S06, P-S07 |
+| LLM07:2025 System Prompt Leakage | El prompt revela claves o reglas internas | Sin secretos ni límites de negocio en el prompt; los límites se aplican en el código de T-05 | RF-08, RNF-09 | P-S13 |
+| LLM08:2025 Vector and Embedding Weaknesses | No aplica en el MVP | No hay base vectorial ni RAG; si se agrega, se revisa este control | — | — |
+| LLM09:2025 Misinformation | Diagnóstico inventado | El diagnóstico DEBE citar IDs de datos; sin datos, «sin evidencia suficiente» | RF-07 | P-A01, P-A02 |
+| LLM10:2025 Unbounded Consumption | Bucle del grafo o costo de tokens sin tope | Máximo de pasos, tiempo y tokens por ejecución | RNF-07 | P-A05 |
+
+### 5.3. App Flutter (MASVS)
+
+| Grupo | Control que DEBE existir | Requisitos | Pruebas |
+|---|---|---|---|
+| MASVS-STORAGE | Tokens solo en el almacén seguro del sistema; nada sensible en preferencias ni en logs. **La clave de la base local se genera en el dispositivo y se guarda en el almacén seguro, no en el código ni en la base. La app web no guarda datos operativos (D-09) [propuesto]** | RF-01, **RF-13** | P-S01, **P-S14** |
+| MASVS-CRYPTO | Sin criptografía propia; se usa la del sistema y TLS. **La base local usa una biblioteca de cifrado establecida: SQLite3 Multiple Ciphers, con SQLCipher como alternativa (elección en el Piloto B) [propuesto]** | RNF-09, **RF-13** | P-S11, **P-S14** |
+| MASVS-AUTH | La app no decide permisos: los decide Django en cada petición | RF-01, RF-09 | P-S07 |
+| MASVS-NETWORK | Solo HTTPS hacia el dominio del proxy | RNF-01 | P-S09 |
+| MASVS-PLATFORM | Sin WebViews con JavaScript hacia contenido externo; permisos del sistema mínimos | RNF-03 | P-S10 |
+| MASVS-CODE | Dependencias de Dart fijadas y escaneadas | RNF-04 | P-S11 |
+| MASVS-RESILIENCE | PUEDE ofuscarse el build de Android; no es requisito del MVP | — | — |
+| MASVS-PRIVACY | La app solo muestra datos de la PYME del usuario y no recolecta datos de uso | RF-02 | P-S02 |
+
+---
+
+## 6. Privilegio mínimo
+
+La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas tablas está prohibido y tiene su prueba de denegación (P-S10). La PYME de cada operación la fija el servidor a partir del token o de la alerta, nunca el usuario ni el LLM.
+
+### 6.1. Roles humanos
+
+| Acción | R-01 Admin. de la PYME | R-02 Jefe de mantenimiento | R-03 Compras | R-04 Técnico | R-05 Operador de plataforma |
+|---|---|---|---|---|---|
+| Crear una PYME (empresa) | No | No | No | No | Sí |
+| Gestionar usuarios de su PYME | Sí | No | No | No | No |
+| Registrar máquinas, umbrales y catálogo | Sí | Sí | No | No | No |
+| Registrar un paro | No | Sí | No | Sí | No |
+| Registrar un paro sin conexión (solo Android) [propuesto] | No | No | No | Sí | No |
+| Corregir un paro ya cerrado | No | Sí | No | No | No |
+| Ver alertas y diagnósticos | Sí | Sí | Sí | Sí | No |
+| Aprobar, editar o rechazar un borrador | No | Sí | Sí | No | No |
+| Ver el tablero de indicadores | Sí | Sí | Sí | No | No |
+| Leer la bitácora de auditoría | Sí | No | No | No | No |
+| Ver datos de negocio de cualquier PYME | No | No | No | No | No |
+
+### 6.2. Cuentas de servicio
+
+| Cuenta | La usa | Puede | No puede |
+|---|---|---|---|
+| SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
+| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-05; salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
+| SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
+| SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
+| SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
+
+Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDATE sobre su propio esquema (la bitácora, solo INSERT); las migraciones usan un usuario distinto que no corre en producción.
+
+### 6.3. Herramientas de los agentes
+
+| Herramienta | Agente | Servicio | Operación | Límite fijado en código |
+|---|---|---|---|---|
+| — | AG-01 Supervisor | — | Solo decide qué agente sigue | Sin herramientas; máximo de pasos de RNF-07 |
+| T-01 leer_lecturas | AG-02 Monitor | C-06 | Lectura | Solo la máquina de la alerta; ventana máxima de 30 días [meta propuesta] |
+| T-02 consultar_riesgo | AG-03 Diagnóstico | C-05 | Lectura | Solo la máquina de la alerta |
+| T-03 leer_historial_paros | AG-03 Diagnóstico | C-03 | Lectura | Solo la máquina de la alerta; últimos 12 meses [meta propuesta] |
+| T-04 buscar_repuesto | AG-04 Abastecimiento | C-03 | Lectura | Solo el catálogo de la PYME de la alerta |
+| T-05 crear_borrador_orden | AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
+
+### 6.4. Contenedores Podman
+
+Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto de 0 dentro de la imagen), con raíz de solo lectura, todas las capacidades eliminadas y sin escalamiento de privilegios.
+
+| Contenedor | Redes | Salida a internet | Secretos montados |
+|---|---|---|---|
+| proxy (C-02) | borde, app | No | Certificado TLS |
+| django (C-03) | app, datos-núcleo | No | Clave de Django, credencial de C-07 |
+| ms-agentes (C-04) | app, salida | Sí, solo a E-01 y E-02 | Clave del proveedor LLM, clave de LangSmith |
+| ms-predicción (C-05) | app | No | Ninguno |
+| ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08 |
+| postgres-núcleo (C-07) | datos-núcleo | No | Contraseña de la base |
+| postgres-telemetría (C-08) | datos-telemetría | No | Contraseña de la base |
+| simulador (C-09) | borde | No | Token de dispositivo |
+
+### 6.5. Datos locales en la app (solo Android) [propuesto]
+
+| Dato | ¿Se guarda en el dispositivo? | Dónde | Motivo |
+|---|---|---|---|
+| Paros registrados sin conexión | Sí, hasta sincronizar | Base local cifrada (C-01) | RF-13 |
+| Lista de máquinas y catálogo | Sí, solo lectura | Caché de la base local | Permite elegir máquina sin conexión |
+| Clave de cifrado de la base | Sí | Almacén seguro del sistema | No va en el código ni en la base (D-09) |
+| Token de sesión | Sí | Almacén seguro del sistema | MASVS-STORAGE |
+| Alertas, diagnósticos, borradores y órdenes | No | — | Aprobar exige usuario autenticado y bitácora (RF-09, RF-11) |
+| Cualquier dato operativo en la app web | No | — | La documentación consultada no describe cifrado en web (D-09) |
+
+---
+
+## 7. Decisiones, supuestos y fuentes
+
+Once decisiones: ocho abiertas desde la v0.1 y tres propuestas nuevas del Protocolo v0.2. Cada una tiene una propuesta para que el equipo no se detenga. Las cuatro primeras tocan piezas que no están en la lista de tecnologías que diste.
+
+| ID | Decisión | Propuesta | Por qué importa |
+|---|---|---|---|
+| D-01 | Autonomía de compras: la meta del proyecto es 50 % de órdenes sin intervención humana | En el MVP toda orden se aprueba a mano y O-04 se mide como % de borradores aprobados sin edición; la aprobación automática bajo un monto se evalúa después | Evita Excessive Agency (LLM06:2025) mientras el agente no tenga historial |
+| D-02 | Capa de API de Django | Django REST Framework | Define cómo se aplican permisos y serializadores (API3:2023) |
+| D-03 | Base de datos | PostgreSQL, una instancia por servicio con datos (C-07 y C-08) | Mantiene cada base bajo un solo dueño |
+| D-04 | Proxy inverso | Nginx o Caddy | Termina TLS y aplica el límite de peticiones |
+| D-05 | Proveedor LLM y uso de LangSmith en la nube | Fijar modelo y versión; enviar a LangSmith solo IDs y datos técnicos | Las trazas salen a un servicio externo (LLM02:2025) |
+| D-06 | Comunicación entre servicios | HTTP interno síncrono en el MVP; un broker de eventos solo si la carga lo pide | Menos piezas que asegurar |
+| D-07 | Autenticación entre servicios | Token de servicio firmado con alcances por cuenta (SA-01 a SA-04); mTLS PUEDE agregarse | Sin esto, «red interna» equivale a confiar en todo |
+| D-08 | Plataformas de Flutter | Android y web | Cambia los controles MASVS y las pruebas P-E01 y P-E02 |
+| D-09 [propuesto] | Base local cifrada solo en Android | Drift con SQLite3 Multiple Ciphers sobre NativeDatabase (recomendado por su documentación para apps nuevas); SQLCipher mediante encrypted_drift como alternativa; la elección se fija en el Piloto B (decisión DP11 del Protocolo). Clave generada en el dispositivo y guardada en el almacén seguro. La web no guarda datos operativos | La documentación consultada no describe cifrado en web; evita datos operativos legibles en el navegador (A04:2025) |
+| D-10 [propuesto] | Alcance sin conexión y regla de conflicto | Solo se escribe el registro de paros; el resto se lee de caché o no está disponible. Reglas de la sección 3.3: UUID, el servidor prevalece, captured_at y received_at, cierre doble, reloj desfasado más de 5 minutos [meta propuesta] | Aprobar exige usuario autenticado y bitácora (RF-09, RF-11); evita duplicados y conflictos |
+| D-11 [propuesto] | ISO/IEC 25010 como marco de calidad declarado | Se usan las nueve características del modelo para ordenar y medir los criterios; no se afirma que el MVP «cumpla» ISO/IEC 25000. Las medidas de la serie 25023 se usan cuando exista una aplicable (su correspondencia queda por verificar, DP4 del Plan) | Evita prometer un cumplimiento que el estudio no evalúa de manera formal |
+
+**Supuestos.**
+
+- Los valores [meta propuesta] (15 min, 60 s, 500 ms, 10 pasos, 30 días, 12 meses, 5 minutos de desfase de reloj, 30 min de instalación) son puntos de partida sin medición previa.
+- Las definiciones de paro no planificado, MTBF, MTTR y disponibilidad son las de la matriz de operacionalización del proyecto (Clase 7) y la matriz indicador–instrumento (Clase 8).
+- El escrow y el contrato inteligente del documento del proyecto no están en el MVP.
+- RF-13, D-09 a D-11 y las pruebas P-U07, P-U08, P-I05, P-E03 y P-S14 son propuestas; sus IDs son provisionales hasta que el equipo las acepte.
+- La asignación de característica ISO marcada «derivada» (RF-12, RNF-03, RNF-08) es propuesta de esta matriz.
+
+**Fuentes** (consultadas el 18 y el 25–27 oct 2026).
+
+- OWASP. [OWASP Top 10:2025](https://top10.owasp.org/2025/0x00_2025-Introduction/).
+- OWASP. [API Security Project: API Security Top 10 2023](https://owasp.org/projects/api-security-project).
+- Invicti. [OWASP Top 10 for LLM Applications 2025](https://www.invicti.com/blog/web-security/owasp-top-10-risks-llm-security-2025) (lista de códigos LLM01:2025 a LLM10:2025).
+- OWASP. [Mobile Application Security Verification Standard (MASVS)](https://mas.owasp.org/MASVS/).
+- arc42. (s. f.). [ISO/IEC 25010: Systems and software Quality Requirements and Evaluation (SQuaRE)](https://quality.arc42.org/standards/iso-25010) (resumen de la edición 2023; no se abrió el texto de la norma).
+- Drift. (s. f.). [Encryption](https://drift.simonbinder.eu/platforms/encryption) (consultada el 25 oct 2026).
+- Protocolo de investigación v0.2 y Plan de desarrollo Scrum/ISO 25000 v0.1 del proyecto.
+
+---
+
+## 8. Brechas conocidas
+
+Cosas que esta matriz no resuelve y que el equipo debe cerrar. Un agente que use este documento debe tratarlas como «Brecha», no como hechos.
+
+| # | Brecha | Efecto | Propuesta |
+|---|---|---|---|
+| B-01 | RF-12, RF-13 y RNF-08 no tienen un requisito de calidad CQ propio | No hay umbral de liberación para ellos | Definir CQ-11 a CQ-13 en el Plan, o aceptar que se verifican solo con sus pruebas (RF-13: CV9 y CV10) |
+| B-02 | RNF-03 no tiene historia propia en el backlog | El trabajo de privilegio mínimo no queda planeado como historia | Asociarlo a HU-11 o crear una historia |
+| B-03 | Las herramientas de P-S14 y la librería de cifrado local están sin elegir | No se puede estimar el esfuerzo de HU-13 | Decidirlo en el Piloto B (DP11 del Protocolo) |
+| B-04 | La medida de cada CQ y su correspondencia con ISO/IEC 25023 no está verificada | Los umbrales son definiciones propias | Verificarla (decisión DP4 del Plan) |
+| B-05 | D-01 a D-08 siguen abiertas | Proxy, proveedor LLM y autenticación entre servicios sin cierre | Cerrarlas en la semana 6 (DP4 del Protocolo) |
+| B-06 | La versión web de la app no guarda datos operativos y su alcance (HU-15) es «Could» | P5 y P6 en web no están garantizados | Mantener HU-15 como opcional |
+| B-07 | RF-12 (notificaciones) usa asignación ISO derivada | Puede cambiar al validar | Confirmar con el equipo |

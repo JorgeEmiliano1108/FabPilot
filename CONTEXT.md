@@ -1,0 +1,103 @@
+# Mantenimiento predictivo (app móvil)
+
+Lenguaje que usa la app Android para PYMES manufactureras. Cada cosa tiene un solo nombre en pantalla, en código y en pruebas.
+
+## Language
+
+### Máquinas y riesgo
+
+**Máquina**:
+Equipo de producción de una PYME que tiene puntaje de riesgo y umbral propios.
+_Avoid_: equipo, activo, unidad
+
+**Puntaje de riesgo**:
+Número de 0 a 1 que estima la probabilidad de falla de una máquina; se recalcula cada 15 min.
+_Avoid_: score, probabilidad, índice
+
+**Umbral**:
+Valor de 0 a 1, solo lectura en la app, a partir del cual el puntaje genera una alerta.
+_Avoid_: límite (reservado para dinero), threshold
+
+**Nivel de riesgo**:
+Bajo, Medio o Alto, derivado del puntaje y el umbral; cada uno tiene un chip único.
+_Avoid_: semáforo, severidad, prioridad
+
+**Alerta**:
+Aviso que se crea cuando el puntaje de una máquina supera su umbral.
+_Avoid_: alarma, incidente, evento
+
+### Diagnóstico
+
+**Diagnóstico**:
+Explicación de la causa probable de una alerta, generada por el asistente de IA con evidencia citada.
+_Avoid_: análisis, predicción, resultado de IA
+
+**Evidencia**:
+Lecturas y paros, citados por su ID (L-20481, P-318), en los que se apoya un diagnóstico.
+_Avoid_: fuentes, datos de entrada
+
+**Asistente de IA**:
+Nombre visible de los agentes que diagnostican y proponen borradores.
+_Avoid_: agente, bot, modelo, LLM
+
+**Sin evidencia suficiente**:
+Resultado válido del diagnóstico cuando los datos no alcanzan para explicar la alerta.
+_Avoid_: error, fallo del diagnóstico
+
+### Paros
+
+**Paro**:
+Periodo en que una máquina está detenida, con inicio, fin, tipo y causa.
+_Avoid_: parada, falla, incidencia, downtime
+
+**Paro abierto**:
+Paro sin fin registrado; aún no cuenta en los indicadores.
+_Avoid_: activo, en curso (como estado)
+
+**Pendiente de envío**:
+Paro guardado en el teléfono sin conexión que todavía no llega al servidor.
+_Avoid_: pendiente de enviar, offline, en cola
+
+### Compras
+
+**Borrador**:
+Propuesta de orden de compra de un repuesto que no tiene efecto hasta que una persona la aprueba.
+_Avoid_: orden, pedido, compra
+
+**Repuesto**:
+Artículo del catálogo de la PYME que puede proponerse en un borrador.
+_Avoid_: refacción, pieza, parte
+
+**Límite de monto**:
+Importe máximo en MXN por borrador definido por la PYME.
+_Avoid_: umbral, tope
+
+**Bitácora**:
+Registro de solo lectura de quién hizo qué y cuándo.
+_Avoid_: historial, log, auditoría (en pantalla)
+
+## Relationships
+
+- Una **PYME** tiene de 5 a 50 **Máquinas**; un usuario solo ve las de su PYME
+- Una **Máquina** tiene un **Umbral** y un **Puntaje de riesgo** vigente
+- Una **Alerta** pertenece a una **Máquina** y tiene exactamente un **Diagnóstico**
+- Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**
+- Una **Alerta** origina como máximo un **Borrador**; ninguno si el monto supera el **Límite de monto**
+- Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (R-02 o R-03)
+- Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
+
+## Example dialogue
+
+> **Dev:** "Si el diagnóstico no encuentra lecturas útiles, ¿muestro un error en la alerta?"
+> **Experta:** "No. Es **Sin evidencia suficiente**: un resultado válido. Se muestra en tono neutral y no se crea **Borrador**."
+> **Dev:** "¿Y el **Borrador** se puede llamar orden cuando Laura lo aprueba?"
+> **Experta:** "En pantalla sigue siendo **Borrador** con estado Aprobado; la app nunca compra nada."
+> **Dev:** "Para el técnico sin conexión, ¿el chip dice 'Pendiente de enviar'?"
+> **Experta:** "**Pendiente de envío**, igual en todas las pantallas."
+
+## Flagged ambiguities
+
+- "Pendiente de enviar" (P3) y "Pendiente de envío" (estados de dominio) — resuelto: **Pendiente de envío**.
+- "refacción" (objetivo del producto) y "repuesto" (pantallas) — resuelto: **Repuesto** en la interfaz.
+- "límite" se usaba para el umbral de riesgo y para el monto — resuelto: **Umbral** para riesgo, **Límite de monto** para dinero.
+- "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).

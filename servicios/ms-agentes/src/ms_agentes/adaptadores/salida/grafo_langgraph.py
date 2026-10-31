@@ -1,0 +1,104 @@
+"""Grafo multiagente AG-01..AG-04 con LangGraph (ADR 0011). Adaptador de salida: implementa `EjecutorDeGrafo`.
+
+Las reglas (topes, permisos por agente, límites de herramientas, enmascarado) viven en el dominio; aquí solo se cablean los nodos.
+Supuesto: el enrutamiento del supervisor es determinista en el esqueleto; el texto de lecturas o paros nunca decide qué herramienta se usa.
+"""
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from ...dominio.controlador import ControlDeEjecucion
+from ...dominio.errores import CitaInventada, MontoExcedeLimite, PropuestaInvalida
+from ...dominio.herramientas import HerramientasDeAlerta
+from ...dominio.limites import MAX_PASOS
+from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
+from ...dominio.privacidad import enmascarar
+
+MAX_CAUSA = 200  # el texto libre de un paro se recorta antes de llegar al modelo
+
+
+class Estado(TypedDict, total=False):
+    siguiente: str
+    lecturas: list
+    paros: list
+    riesgo: Any
+    diagnostico: Diagnostico
+    abastecimiento_hecho: bool
+    borrador_id: str | None
+    omitido_por_limite: bool
+
+
+def _datos_para_el_modelo(estado: Estado) -> dict:
+    """Solo IDs y datos técnicos (LLM02). El texto de usuario va dentro de «datos» y nunca como instrucción (LLM01)."""
+    return enmascarar({
+        "lecturas": [{"id": x.id, "valores": x.valores} for x in estado.get("lecturas", [])],
+        "paros": [{"id": p.id, "tipo": p.tipo, "causa": p.causa[:MAX_CAUSA]} for p in estado.get("paros", [])],
+        "riesgo": estado["riesgo"].model_dump() if estado.get("riesgo") else None,
+    })
+
+
+class EjecutorLangGraph:
+    def __init__(self, modelo):
+        self._modelo = modelo
+
+    def ejecutar(self, contexto: ContextoDeAlerta, herramientas: HerramientasDeAlerta, control: ControlDeEjecucion, traza_id: str) -> ResultadoDeEjecucion:
+        grafo = self._construir(herramientas, control)
+        final = grafo.invoke({}, config={"recursion_limit": MAX_PASOS * 2 + 5})  # el tope real lo impone el dominio, no LangGraph
+        diag = final.get("diagnostico") or Diagnostico(estado=EstadoDiagnostico.INCOMPLETO)
+        return ResultadoDeEjecucion(diagnostico=diag, borrador_id=final.get("borrador_id"), pasos=control.pasos, traza_id=traza_id,
+                                    borrador_omitido_por_limite=bool(final.get("omitido_por_limite")))
+
+    def _construir(self, herr: HerramientasDeAlerta, control: ControlDeEjecucion):
+        modelo = self._modelo
+
+        def supervisor(e: Estado) -> Estado:  # AG-01: sin herramientas; solo decide quién sigue
+            control.registrar_paso()
+            if "lecturas" not in e:
+                return {"siguiente": "monitor"}
+            if "diagnostico" not in e:
+                return {"siguiente": "diagnostico"}
+            if e["diagnostico"].estado is EstadoDiagnostico.COMPLETO and not e.get("abastecimiento_hecho"):
+                return {"siguiente": "abastecimiento"}
+            return {"siguiente": "fin"}
+
+        def monitor(e: Estado) -> Estado:  # AG-02: T-01
+            control.registrar_paso()
+            return {"lecturas": herr.t01_leer_lecturas("AG-02")}
+
+        def diagnostico(e: Estado) -> Estado:  # AG-03: T-02, T-03
+            control.registrar_paso()
+            riesgo, paros = herr.t02_consultar_riesgo("AG-03"), herr.t03_leer_historial_paros("AG-03")
+            parcial: Estado = {"riesgo": riesgo, "paros": paros}
+            if not e["lecturas"] and not paros:  # RF-07: sin datos no se inventa una causa
+                return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
+            propuesta = modelo.diagnosticar(_datos_para_el_modelo({**e, **parcial}))
+            control.registrar_tokens(modelo.tokens_ultima_llamada)
+            validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
+            if not set(propuesta.ids_citados) <= validos:  # LLM09: solo se cita lo que las herramientas devolvieron
+                raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
+            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.COMPLETO, causa_probable=propuesta.causa_probable, evidencia=sorted(propuesta.ids_citados))}
+
+        def abastecimiento(e: Estado) -> Estado:  # AG-04: T-04, T-05
+            control.registrar_paso()
+            candidatos = herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
+            if not candidatos:
+                return {"abastecimiento_hecho": True}
+            propuesta = modelo.elegir_repuesto(_datos_para_el_modelo(e), candidatos)
+            control.registrar_tokens(modelo.tokens_ultima_llamada)
+            if propuesta is None:
+                return {"abastecimiento_hecho": True}
+            if propuesta.repuesto_id not in {c.id for c in candidatos}:  # LLM05: solo del catálogo de la PYME
+                raise PropuestaInvalida(propuesta.repuesto_id)
+            try:
+                return {"abastecimiento_hecho": True, "borrador_id": herr.t05_crear_borrador_orden("AG-04", propuesta.repuesto_id, propuesta.cantidad)}
+            except MontoExcedeLimite:
+                return {"abastecimiento_hecho": True, "omitido_por_limite": True}
+
+        g = StateGraph(Estado)
+        for nombre, nodo in (("supervisor", supervisor), ("monitor", monitor), ("diagnostico", diagnostico), ("abastecimiento", abastecimiento)):
+            g.add_node(nombre, nodo)
+        g.add_edge(START, "supervisor")
+        g.add_conditional_edges("supervisor", lambda e: e["siguiente"], {"monitor": "monitor", "diagnostico": "diagnostico", "abastecimiento": "abastecimiento", "fin": END})
+        for n in ("monitor", "diagnostico", "abastecimiento"):
+            g.add_edge(n, "supervisor")
+        return g.compile()

@@ -1,0 +1,50 @@
+import logging
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from ...dominio.modelos import ContextoDeAlerta, ResultadoDeEjecucion
+from .seguridad import CuentaDeServicio
+
+registro = logging.getLogger(__name__)
+CUENTAS_QUE_INICIAN = {"SA-01"}  # Matriz §6.2: C-03 llama a C-04 para iniciar un diagnóstico
+
+
+class SolicitudDeDiagnostico(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pyme_id: int
+    maquina_id: int
+    alerta_id: int
+
+
+def crear_router(ejecutar, verificar_servicio) -> APIRouter:
+    router = APIRouter(prefix="/v1")
+
+    @router.get("/salud")
+    def salud():
+        return {"estado": "ok"}
+
+    @router.post("/diagnosticos", response_model=ResultadoDeEjecucion, tags=["diagnostico"])
+    def diagnosticar(cuerpo: SolicitudDeDiagnostico, cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)]):
+        # La PYME sale del token firmado por C-03; si el cuerpo dice otra, se rechaza (el modelo ni el cliente la eligen).
+        if cuenta.cuenta not in CUENTAS_QUE_INICIAN or "diagnosticos:iniciar" not in cuenta.alcances or cuenta.pyme_id != cuerpo.pyme_id:
+            raise HTTPException(403, "No tienes permiso para iniciar este diagnóstico.")
+        return ejecutar(ContextoDeAlerta(**cuerpo.model_dump()))
+
+    return router
+
+
+def manejador_de_http():
+    async def m(_r, exc: StarletteHTTPException):
+        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+    return m
+
+
+def manejador_generico():
+    async def m(_r, exc: Exception):
+        registro.exception("Error no controlado", exc_info=exc)
+        return JSONResponse({"detalle": "Ocurrió un error. Inténtalo de nuevo."}, status_code=500)
+    return m

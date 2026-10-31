@@ -1,0 +1,21 @@
+[Unit]
+Description=Simulador IoT C-09 (una corrida; no se inicia solo)
+After=proxy.service
+
+[Container]
+ContainerName=simulador
+Image=localhost/fabpilot-simulador:dev
+Network=borde.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Secret=token_sim_01,type=mount,target=/run/secrets/token
+# Certificado autofirmado de desarrollo; en un entorno con CA real se usa --ca y se quita --inseguro-dev.
+Exec=--url https://proxy:8443 --dispositivo sim-01 --token-archivo /run/secrets/token --semilla 42 --muestras 20 --degradar-desde 10 --inseguro-dev
+
+[Service]
+Type=oneshot
+RemainAfterExit=no
+Restart=no

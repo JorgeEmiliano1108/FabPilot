@@ -1,0 +1,6 @@
+FROM docker.io/library/nginx:alpine@sha256:a3554c0d0b48177b1413c26e01f695334428020d9df01243fbae3e11cfd17417
+COPY nginx.conf.tpl /etc/nginx/nginx.conf.tpl
+USER 101
+EXPOSE 8443
+# La raíz es de solo lectura: la configuración final se genera en /tmp con el DNS de la red.
+ENTRYPOINT ["/bin/sh","-c","dns=$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf); case \"$dns\" in *:*) dns=\"[$dns]\";; esac; sed \"s|__DNS__|$dns|\" /etc/nginx/nginx.conf.tpl > /tmp/nginx.conf && exec nginx -c /tmp/nginx.conf -g 'daemon off;'"]

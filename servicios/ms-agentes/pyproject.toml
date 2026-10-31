@@ -1,0 +1,49 @@
+[project]
+name = "ms-agentes"
+version = "0.1.0"
+description = "C-04 ms-agentes (FastAPI hexagonal)"
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi==0.162.0",
+  "uvicorn==0.54.0",
+  "pydantic==2.14.1",
+  "httpx==0.28.1",
+  "langgraph==1.2.18",
+  "langchain-core==1.7.0",
+  "langsmith==0.14.14",
+  "pyjwt==2.15.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "import-linter==2.15"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+# RNF-02 / P-U06 / Matriz §2.3. El dominio NO importa frameworks ni clientes; las capas solo apuntan hacia abajo.
+[tool.importlinter]
+root_package = "ms_agentes"
+exclude_type_checking_imports = true  # el dominio anota puertos solo bajo TYPE_CHECKING (ADR 0012)
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "El dominio no importa frameworks ni clientes (RNF-02)"
+type = "forbidden"
+source_modules = ["ms_agentes.dominio"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Capas: arranque > adaptadores > puertos > dominio (Matriz §2.3)"
+type = "layers"
+layers = ["ms_agentes.arranque", "ms_agentes.adaptadores", "ms_agentes.puertos", "ms_agentes.dominio"]
+
+[[tool.importlinter.contracts]]
+name = "Los adaptadores de entrada y de salida son independientes"
+type = "independence"
+modules = ["ms_agentes.adaptadores.entrada", "ms_agentes.adaptadores.salida"]

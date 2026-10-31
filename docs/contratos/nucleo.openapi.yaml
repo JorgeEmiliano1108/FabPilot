@@ -1,0 +1,196 @@
+openapi: 3.0.3
+info:
+  title: C-03 Núcleo y BFF
+  version: 0.1.0
+paths:
+  /api/interno/v1/alertas/:
+    post:
+      operationId: api_interno_v1_alertas_create
+      description: Endpoint interno para que C-05 cree alertas (SA-03, Matriz §6.2).
+        No se publica en el proxy.
+      tags:
+      - api
+      responses:
+        '501':
+          description: No response body
+  /api/v1/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/auth/token/:
+    post:
+      operationId: auth_token_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenConRol'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenConRol'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenConRol'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenConRol'
+          description: ''
+  /api/v1/maquinas/:
+    get:
+      operationId: maquinas_list
+      tags:
+      - maquinas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaquinaSerializador'
+          description: ''
+  /api/v1/maquinas/{id}/:
+    get:
+      operationId: maquinas_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - maquinas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaquinaSerializador'
+          description: ''
+  /api/v1/paros/sincronizar/:
+    post:
+      operationId: paros_sincronizar_create
+      description: 'Esqueleto: la sincronización (UUID idempotente, captured_at/received_at,
+        reglas §3.3) es HU-13.'
+      tags:
+      - paros
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoteParosSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoteParosSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoteParosSerializador'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoteParosSerializador'
+          description: ''
+components:
+  schemas:
+    LoteParosSerializador:
+      type: object
+      properties:
+        paros:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - paros
+    MaquinaSerializador:
+      type: object
+      description: 'Lista explícita de campos, solo lectura (API3:2023, RF-03: el
+        umbral es solo lectura en la app).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        umbral:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - id
+      - nombre
+      - umbral
+    TokenConRol:
+      type: object
+      description: El rol viaja en el token solo para que la app muestre u oculte;
+        Django decide en cada petición (MASVS-AUTH).
+      properties:
+        email:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - password
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - access
+      - refresh
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

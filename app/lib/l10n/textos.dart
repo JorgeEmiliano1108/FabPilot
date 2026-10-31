@@ -1,0 +1,381 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'textos_es.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of Textos
+/// returned by `Textos.of(context)`.
+///
+/// Applications need to include `Textos.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/textos.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: Textos.localizationsDelegates,
+///   supportedLocales: Textos.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the Textos.supportedLocales
+/// property.
+abstract class Textos {
+  Textos(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static Textos of(BuildContext context) {
+    return Localizations.of<Textos>(context, Textos)!;
+  }
+
+  static const LocalizationsDelegate<Textos> delegate = _TextosDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('es'),
+    Locale('es', 'MX'),
+  ];
+
+  /// No description provided for @nombreApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento predictivo'**
+  String get nombreApp;
+
+  /// No description provided for @pantallaEnConstruccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta pantalla se construye en el Sprint {sprint}.'**
+  String pantallaEnConstruccion(int sprint);
+
+  /// No description provided for @tituloInicioSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio de sesión'**
+  String get tituloInicioSesion;
+
+  /// No description provided for @tituloMaquinas.
+  ///
+  /// In es, this message translates to:
+  /// **'Máquinas'**
+  String get tituloMaquinas;
+
+  /// No description provided for @tituloParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Paros'**
+  String get tituloParos;
+
+  /// No description provided for @tituloAlerta.
+  ///
+  /// In es, this message translates to:
+  /// **'Alerta'**
+  String get tituloAlerta;
+
+  /// No description provided for @tituloBorradores.
+  ///
+  /// In es, this message translates to:
+  /// **'Borradores'**
+  String get tituloBorradores;
+
+  /// No description provided for @tituloTablero.
+  ///
+  /// In es, this message translates to:
+  /// **'Tablero'**
+  String get tituloTablero;
+
+  /// No description provided for @tituloNotificaciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones'**
+  String get tituloNotificaciones;
+
+  /// No description provided for @abrirMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir menú'**
+  String get abrirMenu;
+
+  /// No description provided for @notificacionesConConteo.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones, {n} sin leer'**
+  String notificacionesConConteo(int n);
+
+  /// No description provided for @volver.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver'**
+  String get volver;
+
+  /// No description provided for @pendientesDeEnviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes de enviar ({n})'**
+  String pendientesDeEnviar(int n);
+
+  /// No description provided for @ayuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Ayuda'**
+  String get ayuda;
+
+  /// No description provided for @apariencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Apariencia'**
+  String get apariencia;
+
+  /// No description provided for @acercaDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca de'**
+  String get acercaDe;
+
+  /// No description provided for @cerrarSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar sesión'**
+  String get cerrarSesion;
+
+  /// No description provided for @rolR01.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrador'**
+  String get rolR01;
+
+  /// No description provided for @rolR02.
+  ///
+  /// In es, this message translates to:
+  /// **'Jefe de mantenimiento'**
+  String get rolR02;
+
+  /// No description provided for @rolR03.
+  ///
+  /// In es, this message translates to:
+  /// **'Compras'**
+  String get rolR03;
+
+  /// No description provided for @rolR04.
+  ///
+  /// In es, this message translates to:
+  /// **'Técnico'**
+  String get rolR04;
+
+  /// No description provided for @rolR05.
+  ///
+  /// In es, this message translates to:
+  /// **'Operador de plataforma'**
+  String get rolR05;
+
+  /// No description provided for @estadoCargando.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando'**
+  String get estadoCargando;
+
+  /// No description provided for @estadoVacioAccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar'**
+  String get estadoVacioAccion;
+
+  /// No description provided for @estadoErrorTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar la información.'**
+  String get estadoErrorTitulo;
+
+  /// No description provided for @estadoErrorCuerpo.
+  ///
+  /// In es, this message translates to:
+  /// **'Algo falló al hablar con el servidor. Inténtalo de nuevo.'**
+  String get estadoErrorCuerpo;
+
+  /// No description provided for @reintentar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get reintentar;
+
+  /// No description provided for @bannerSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión. Ves los datos guardados; pueden estar desactualizados.'**
+  String get bannerSinConexion;
+
+  /// No description provided for @bannerSinConexionParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.'**
+  String get bannerSinConexionParos;
+
+  /// No description provided for @sesionVencidaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu sesión venció'**
+  String get sesionVencidaTitulo;
+
+  /// No description provided for @sesionVencidaCuerpo.
+  ///
+  /// In es, this message translates to:
+  /// **'Por seguridad, escribe de nuevo tu contraseña. Lo que estabas haciendo sigue abierto.'**
+  String get sesionVencidaCuerpo;
+
+  /// No description provided for @contrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña'**
+  String get contrasena;
+
+  /// No description provided for @continuar.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get continuar;
+
+  /// No description provided for @enviandoParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviando {actual} de {total}'**
+  String enviandoParos(int actual, int total);
+
+  /// No description provided for @estadoPendienteDeEnviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente de enviar'**
+  String get estadoPendienteDeEnviar;
+
+  /// No description provided for @estadoSincronizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizado'**
+  String get estadoSincronizado;
+
+  /// No description provided for @estadoErrorDeEnvio.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de envío'**
+  String get estadoErrorDeEnvio;
+
+  /// No description provided for @riesgoBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajo'**
+  String get riesgoBajo;
+
+  /// No description provided for @riesgoMedio.
+  ///
+  /// In es, this message translates to:
+  /// **'Medio'**
+  String get riesgoMedio;
+
+  /// No description provided for @riesgoAlto.
+  ///
+  /// In es, this message translates to:
+  /// **'Alto'**
+  String get riesgoAlto;
+}
+
+class _TextosDelegate extends LocalizationsDelegate<Textos> {
+  const _TextosDelegate();
+
+  @override
+  Future<Textos> load(Locale locale) {
+    return SynchronousFuture<Textos>(lookupTextos(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['es'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_TextosDelegate old) => false;
+}
+
+Textos lookupTextos(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'es':
+      {
+        switch (locale.countryCode) {
+          case 'MX':
+            return TextosEsMx();
+        }
+        break;
+      }
+  }
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'es':
+      return TextosEs();
+  }
+
+  throw FlutterError(
+    'Textos.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}
