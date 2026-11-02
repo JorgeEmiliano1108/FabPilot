@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Pruebas del núcleo
         run: pruebas/ejecutar_nucleo.sh
+      - name: Arquitectura de los microservicios (import-linter y P-U06)
+        run: pruebas/ejecutar_arquitectura.sh
       - name: Pruebas de servicios
         run: |
           for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
