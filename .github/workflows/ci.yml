@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Pruebas del núcleo (se excluye la prueba rota conocida, ver seguridad-por-diseno.md R-9)
-        run: pruebas/ejecutar_nucleo.sh --ignore=tests/test_alertas_internas.py
+      - name: Pruebas del núcleo
+        run: pruebas/ejecutar_nucleo.sh
       - name: Pruebas de servicios
         run: |
           for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
