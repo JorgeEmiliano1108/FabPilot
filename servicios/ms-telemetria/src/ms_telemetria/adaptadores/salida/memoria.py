@@ -1,0 +1,45 @@
+"""Adaptadores de salida en memoria (TL-1, TL-3): mismo contrato que los de PostgreSQL, sin base de datos.
+
+Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los reales (tests/contrato).
+"""
+from datetime import datetime
+
+from ...dominio.modelos import Dispositivo, Lectura, LecturaEntrante
+
+
+class RepositorioDispositivosMemoria:
+    def __init__(self):
+        self._por_hash: dict[str, tuple[Dispositivo, bool]] = {}
+
+    def registrar(self, hash_token: str, disp: Dispositivo, *, activo: bool = True) -> None:
+        """Alta fuera del puerto, como el CLI de registro de dispositivos en el adaptador SQL (SA-05)."""
+        self._por_hash[hash_token] = (disp, activo)
+
+    def buscar_por_hash_de_token(self, hash_token: str) -> Dispositivo | None:
+        encontrado = self._por_hash.get(hash_token)
+        return encontrado[0] if encontrado and encontrado[1] else None
+
+
+class RepositorioLecturasMemoria:
+    def __init__(self):
+        self._lecturas: list[Lectura] = []
+
+    def guardar(self, disp: Dispositivo, entrante: LecturaEntrante) -> Lectura:
+        # pyme y máquina salen del dispositivo registrado, nunca del cuerpo de la petición.
+        lectura = Lectura(id=len(self._lecturas) + 1, dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
+                          marca_de_tiempo=entrante.marca_de_tiempo, valores=dict(entrante.valores))
+        self._lecturas.append(lectura)
+        return lectura
+
+    def listar(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime, limite: int) -> list[Lectura]:
+        propias = [x for x in self._lecturas
+                   if x.pyme_id == pyme_id and x.maquina_id == maquina_id and desde <= x.marca_de_tiempo < hasta]
+        return sorted(propias, key=lambda x: x.marca_de_tiempo, reverse=True)[:limite]
+
+
+class RegistroDeRechazosMemoria:
+    def __init__(self):
+        self.registros: list[tuple[str | None, str]] = []
+
+    def registrar(self, dispositivo_id: str | None, motivo: str) -> None:
+        self.registros.append((dispositivo_id, motivo))
