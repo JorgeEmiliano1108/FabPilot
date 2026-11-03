@@ -7,7 +7,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | Requisitos, trazabilidad, decisiones, brechas | [MATRIZ_TRAZABILIDAD.md](MATRIZ_TRAZABILIDAD.md) | ISO/IEC 25010 (§4), OWASP (§5) |
 | Contexto y contenedores (C4) | [arquitectura/c4.md](arquitectura/c4.md) | — |
 | Frontend (Flutter) | [arquitectura/frontend.md](arquitectura/frontend.md) | OWASP MASVS |
-| Backend y microservicios | `../README.md` §4, ADR 0001, 0006–0015 | Arquitectura hexagonal |
+| Backend y microservicios | `../README.md` §4, ADR 0001, 0006–0016 | Arquitectura hexagonal |
 | APIs | [arquitectura/apis.md](arquitectura/apis.md), [contratos/](contratos/) | OWASP API Top 10:2023 |
 | Base de datos y datos de entrada | [arquitectura/datos.md](arquitectura/datos.md) | ISO/IEC 25012 |
 | Flujo de datos y amenazas | [arquitectura/flujo-de-datos.md](arquitectura/flujo-de-datos.md) | STRIDE |
