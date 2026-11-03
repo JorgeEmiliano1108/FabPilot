@@ -1,0 +1,30 @@
+# La inferencia de C-05 corre en el servidor, por lotes, disparada por un temporizador externo
+
+Estado: propuesta (pendiente de aprobación del responsable)
+
+**Principios.** TL-9 (Chollet §6.3.1, PDF 209) y TL-11 (medir antes de optimizar). TL-12 (huella de cómputo) es opcional y no se aplica aquí.
+
+**Contexto.** TL-9 dice que servir el modelo por API exige conexión confiable, tolera un viaje de ida y vuelta cercano a 500 ms y deja los datos visibles para el servidor bajo TLS. Se contrasta con las fuentes:
+- **RNF-08:** p95 menor de 500 ms [meta propuesta] en las consultas del BFF *sin agentes*.
+- **RF-06:** puntaje cada 15 min [meta propuesta] y alerta como máximo 60 s después del cálculo [meta propuesta].
+- **RF-13 y D-10:** sin conexión el teléfono solo escribe paros; el resto se lee de caché o no está disponible, y la base local no guarda alertas.
+- **RNF-06:** se refiere a las trazas del grafo de agentes (C-04) hacia LangSmith. C-05 no usa modelo de lenguaje ni LangSmith, así que RNF-06 **no aplica** a C-05.
+- **Código:** `crear_app` de `ms-prediccion` construye `EvaluarMaquina` y lo descarta (`_evaluar`): nada lo dispara. C-05 tampoco tiene un puerto que le diga qué máquinas evaluar ni con qué umbral (`MaquinaAEvaluar` exige PYME, máquina y umbral).
+
+**Decisión.**
+1. **Dónde.** La inferencia corre en C-05, en el servidor. No corre en el teléfono (contradice D-10) ni en el BFF.
+2. **Cuándo.** Por lotes cada 15 min (RF-06), **no por petición de la app**. La app consulta el último puntaje guardado a través de C-03; abrir una pantalla nunca dispara una inferencia. Así el cálculo queda fuera del p95 de RNF-08 y no depende de la conexión del teléfono: el viaje de ida y vuelta de TL-9 no está en la ruta de ninguna petición del usuario.
+3. **Quién dispara.** Un **temporizador externo** a C-05 (systemd de usuario con Quadlet, ADR 0005) invoca un endpoint interno de C-05. No hay planificador dentro del proceso.
+4. **Piezas por crear (HU-05, hoy inexistentes):** el endpoint interno de C-05 que dispara el lote y un puerto hacia C-03 con las máquinas y sus umbrales.
+
+**Consecuencias.**
+- Sin conexión, el teléfono no recibe alertas nuevas, y esto es coherente con D-10 (nada de alertas en el teléfono).
+- **TLS interno.** TL-9 supone datos visibles al servidor *bajo TLS*. Hoy el tráfico entre servicios va en HTTP (DT-08, R-1), así que la condición no se cumple entre C-06 → C-05 → C-03. Este ADR no lo decide: lo registra como riesgo ya abierto.
+- Un reinicio de C-05 no pierde ciclos y dos réplicas no duplican el lote, porque el reloj vive fuera.
+- La latencia del lote (que RF-06 acota a 60 s tras el cálculo) se mide con la prueba de carga P-I04 antes de optimizar (TL-11).
+- **Pregunta abierta, no decidida aquí:** si el puntaje sigue sobre el umbral en varios ciclos seguidos, ¿se crea una alerta nueva en cada ciclo o solo una por episodio? La Matriz define la alerta como el registro que se crea cuando el puntaje supera el umbral y `CONTEXT.md` da a cada alerta un único diagnóstico: con una alerta por ciclo se generaría una avalancha de alertas y de diagnósticos. Debe resolverse antes de implementar HU-05.
+
+**Alternativas descartadas.**
+- *Inferencia en el teléfono.* La base local solo guarda paros pendientes y caché de lectura (D-10, RF-13); no hay datos ni modelo allí.
+- *Inferencia por petición del usuario.* Rompe RNF-08 (el cálculo entraría al p95), la acopla a la conexión del teléfono y contradice los 15 min de RF-06.
+- *Planificador dentro de C-05.* Añade una librería de planificación que las fuentes no mencionan [Supuesto], pierde el ciclo si el contenedor reinicia y se duplica con dos réplicas.
