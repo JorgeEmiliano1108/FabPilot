@@ -1,6 +1,6 @@
 # Los datos del simulador no son datos de planta: riesgos registrados y auditoría de predicciones
 
-Estado: propuesta (pendiente de aprobación del responsable)
+Estado: aceptada (aprobada por el responsable el 2026-11-02)
 
 **Principios.** TL-8 (Chollet §6.1, PDF 200 y 201; auditoría de una muestra, §6.3.3, PDF 212), TL-5 (Rapaport §17.5 y §17.6.2, PDF 925 y 930; procedencia) y TL-3 (adición sin modificar).
 
