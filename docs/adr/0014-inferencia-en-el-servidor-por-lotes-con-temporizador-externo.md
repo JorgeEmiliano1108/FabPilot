@@ -1,6 +1,6 @@
 # La inferencia de C-05 corre en el servidor, por lotes, disparada por un temporizador externo
 
-Estado: propuesta (pendiente de aprobación del responsable)
+Estado: aceptada (aprobada por el responsable el 2026-11-02)
 
 **Principios.** TL-9 (Chollet §6.3.1, PDF 209) y TL-11 (medir antes de optimizar). TL-12 (huella de cómputo) es opcional y no se aplica aquí.
 
