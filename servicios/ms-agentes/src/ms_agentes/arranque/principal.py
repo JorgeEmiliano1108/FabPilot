@@ -1,11 +1,13 @@
 """Inyección de dependencias de C-04."""
 import logging
+from typing import NamedTuple
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
+from ..adaptadores.salida import memoria
 from ..adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
@@ -14,19 +16,50 @@ from ..dominio.herramientas import HerramientasDeAlerta
 from .config import claves_de_servicio, leer
 
 
-def construir_ejecutor() -> EjecutarDiagnostico:
+class Adaptadores(NamedTuple):
+    lecturas: object      # T-01
+    riesgo: object        # T-02
+    paros: object         # T-03
+    repuestos: object     # T-04
+    borradores: object    # T-05
+    modelo: object        # E-01
+    trazador: object      # E-02
+
+
+def _sobre_http() -> Adaptadores:
     clave = leer("CLAVE_SA_02", obligatorio=True)
-    telemetria = ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave)
-    prediccion = ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave)
     nucleo = NucleoPendiente()
     if leer("LANGSMITH_API_KEY"):
         from langsmith import Client
         trazador = TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY")))
     else:
         trazador = TrazadorEnLog()
+    return Adaptadores(
+        ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave), ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
+        nucleo, nucleo, nucleo, ModeloNoConfigurado(), trazador,  # el proveedor LLM real se cablea cuando se cierre D-05
+    )
+
+
+def _en_memoria() -> Adaptadores:
+    return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
+                       memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria())
+
+
+# TL-3: agregar otro proveedor (por ejemplo, un LLM real) es agregar un módulo de adaptadores y una entrada aquí; el dominio no cambia.
+ADAPTADORES = {"http": _sobre_http, "memoria": _en_memoria}
+
+
+def crear_adaptadores(clave: str) -> Adaptadores:
+    if clave not in ADAPTADORES:
+        raise RuntimeError(f"ADAPTADORES={clave!r} no existe; claves válidas: {', '.join(sorted(ADAPTADORES))}.")
+    return ADAPTADORES[clave]()
+
+
+def construir_ejecutor() -> EjecutarDiagnostico:
+    a = crear_adaptadores(leer("ADAPTADORES", "http"))  # [Supuesto] nombre de la variable; el valor por defecto conserva el comportamiento actual
     return EjecutarDiagnostico(
-        EjecutorLangGraph(ModeloNoConfigurado()), trazador,  # el proveedor LLM real se cablea cuando se cierre D-05
-        lambda ctx: HerramientasDeAlerta(ctx, telemetria, prediccion, nucleo, nucleo, nucleo),
+        EjecutorLangGraph(a.modelo), a.trazador,
+        lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores),
     )
 
 
