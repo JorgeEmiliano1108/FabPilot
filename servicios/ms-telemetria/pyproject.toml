@@ -38,6 +38,13 @@ forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "alembic", "psycopg",
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "Los puertos no dejan pasar tipos de la tecnología (TL-4)"
+type = "forbidden"
+source_modules = ["ms_telemetria.puertos"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "alembic", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Capas: arranque > adaptadores > puertos > dominio (Matriz §2.3)"
 type = "layers"
 layers = ["ms_telemetria.arranque", "ms_telemetria.adaptadores", "ms_telemetria.puertos", "ms_telemetria.dominio"]
