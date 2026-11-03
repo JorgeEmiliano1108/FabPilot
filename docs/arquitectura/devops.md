@@ -58,12 +58,12 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 
 ## 5. Pipeline de CI propuesto
 
-El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas etapas. **Todavía no se ejecutó en un runner**; los comandos de Semgrep, gitleaks y Trivy y las versiones fijadas deben validarse en la primera corrida. El job `python` excluye `tests/test_alertas_internas.py` porque hoy no se recolecta (importa `aplicaciones.alertas`, que no existe). Etapas mínimas, que corresponden a pruebas de la Matriz:
+El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas etapas. **Todavía no se ejecutó en un runner**; los comandos de Semgrep, gitleaks y Trivy y las versiones fijadas deben validarse en la primera corrida. El job `python` ejecuta la suite completa del núcleo: `tests/test_alertas_internas.py` está marcado `xfail(strict=True)` mientras `aplicaciones.alertas` no exista (DT-02). Etapas mínimas, que corresponden a pruebas de la Matriz:
 
 | Etapa | Herramienta | Prueba / requisito | Falla si… |
 |---|---|---|---|
 | Unitarias e integración Python | `pruebas/ejecutar_nucleo.sh`, `ejecutar_servicio.sh` ×4 | P-U*, P-I*, P-A*, P-S02…S08 | alguna falla |
-| Arquitectura | `import-linter` por servicio | P-U06, RNF-02, CQ-09 | el dominio importa algo prohibido |
+| Arquitectura | `pruebas/ejecutar_arquitectura.sh`: `import-linter` y prueba negativa P-U06 por servicio | P-U06, RNF-02, CQ-09, TL-4 | el dominio importa algo prohibido o un puerto importa un tipo de la tecnología |
 | App | `flutter analyze`, `flutter test` | P-U08, RF-13 | falla o hay avisos |
 | Análisis estático | Semgrep | P-S11, RNF-04 | hallazgo crítico o alto |
 | Dependencias | `pip-audit`, auditoría de Dart | P-S11, A03:2025 | vulnerabilidad crítica o alta |
