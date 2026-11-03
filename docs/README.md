@@ -7,7 +7,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | Requisitos, trazabilidad, decisiones, brechas | [MATRIZ_TRAZABILIDAD.md](MATRIZ_TRAZABILIDAD.md) | ISO/IEC 25010 (§4), OWASP (§5) |
 | Contexto y contenedores (C4) | [arquitectura/c4.md](arquitectura/c4.md) | — |
 | Frontend (Flutter) | [arquitectura/frontend.md](arquitectura/frontend.md) | OWASP MASVS |
-| Backend y microservicios | `../README.md` §4, ADR 0001, 0006–0012 | Arquitectura hexagonal |
+| Backend y microservicios | `../README.md` §4, ADR 0001, 0006–0015 | Arquitectura hexagonal |
 | APIs | [arquitectura/apis.md](arquitectura/apis.md), [contratos/](contratos/) | OWASP API Top 10:2023 |
 | Base de datos y datos de entrada | [arquitectura/datos.md](arquitectura/datos.md) | ISO/IEC 25012 |
 | Flujo de datos y amenazas | [arquitectura/flujo-de-datos.md](arquitectura/flujo-de-datos.md) | STRIDE |
@@ -24,4 +24,4 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 
 - Documentado y también implementado: autenticación, máquinas, bitácora solo inserción, ingesta de lecturas, riesgo placeholder, grafo de agentes con modelo simulado, base local cifrada y sincronizador de la app.
 - Documentado como **[objetivo]**: alertas (HU-05), sincronización en servidor (HU-13, responde 501), órdenes, notificaciones, tablero, pantallas de la app (esqueletos).
-- Brecha de código vista al auditar: `nucleo/tests/test_alertas_internas.py` importa `aplicaciones.alertas`, que no existe, y rompe la recolección de pytest del núcleo (`pruebas/ejecutar_nucleo.sh` falla sin `--ignore`).
+- Brecha de código vista al auditar: `nucleo/tests/test_alertas_internas.py` importa `aplicaciones.alertas`, que no existe (DT-02). Sus pruebas están marcadas `xfail(strict=True)`: la suite del núcleo se recolecta completa y la prueba pasa a fallo en cuanto exista la app.
