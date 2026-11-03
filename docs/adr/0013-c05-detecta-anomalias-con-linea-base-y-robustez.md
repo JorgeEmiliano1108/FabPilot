@@ -1,6 +1,6 @@
 # C-05 hace detección de anomalías, con una línea base que debe superar y requisitos de robustez
 
-Estado: propuesta (pendiente de aprobación del responsable)
+Estado: aceptada (aprobada por el responsable el 2026-11-02)
 
 **Principios.** TL-6 (Chollet §6.1, PDF 197; línea base, §5.2.2, PDF 176), TL-10 (Watt §5.3.1, PDF 128), TL-7 (Chollet §5.2, PDF 177) y TL-11 (medir antes de optimizar). Son método, no requisitos: si chocaran con la Matriz, gana la Matriz. Ninguno choca; la Matriz §1 ya incluye «Detección de anomalías con modelos clásicos de ML» y excluye el aprendizaje profundo.
 
