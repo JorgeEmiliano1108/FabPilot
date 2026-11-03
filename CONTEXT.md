@@ -11,7 +11,7 @@ Equipo de producción de una PYME que tiene puntaje de riesgo y umbral propios.
 _Avoid_: equipo, activo, unidad
 
 **Puntaje de riesgo**:
-Número de 0 a 1 que estima la probabilidad de falla de una máquina; se recalcula cada 15 min.
+Número de 0 a 1 que mide qué tan anómalo es el comportamiento reciente de una máquina frente a su operación normal; se recalcula cada 15 min. No es una probabilidad calibrada de falla.
 _Avoid_: score, probabilidad, índice
 
 **Umbral**:
@@ -100,4 +100,5 @@ _Avoid_: historial, log, auditoría (en pantalla)
 - "Pendiente de enviar" (P3) y "Pendiente de envío" (estados de dominio) — resuelto: **Pendiente de envío**.
 - "refacción" (objetivo del producto) y "repuesto" (pantallas) — resuelto: **Repuesto** en la interfaz.
 - "límite" se usaba para el umbral de riesgo y para el monto — resuelto: **Umbral** para riesgo, **Límite de monto** para dinero.
+- "probabilidad de falla" (definición anterior del **Puntaje de riesgo**) y detección de anomalías (Matriz §1) — resuelto: el puntaje mide anomalía, no probabilidad; no se muestra como porcentaje de probabilidad (ver ADR de C-05).
 - "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).
