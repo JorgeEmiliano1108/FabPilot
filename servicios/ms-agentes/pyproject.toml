@@ -39,6 +39,13 @@ forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "Los puertos no dejan pasar tipos de la tecnología (TL-4)"
+type = "forbidden"
+source_modules = ["ms_agentes.puertos"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Capas: arranque > adaptadores > puertos > dominio (Matriz §2.3)"
 type = "layers"
 layers = ["ms_agentes.arranque", "ms_agentes.adaptadores", "ms_agentes.puertos", "ms_agentes.dominio"]
