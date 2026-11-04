@@ -1,0 +1,79 @@
+#!/bin/bash
+# Reproduce en local, con Podman, las etapas de .github/workflows/ci.yml (DT-01).
+# Termina en 0 solo si TODAS las etapas ejecutadas pasan; las omitidas se listan aparte y no cuentan como paso.
+#
+# Uso: pruebas/ci-local.sh [--seguridad] [--solo etapa[,etapa...]]
+#   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos
+#   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
+#   --seguridad    añade semgrep, gitleaks y trivy (descargan imágenes y reglas de la red; Semgrep con
+#                  `--config auto` envía métricas, igual que el CI)
+#   --solo ...     ejecuta solo las etapas indicadas, por ejemplo: --solo arquitectura,servicios
+set -uo pipefail
+raiz="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$raiz"
+
+SEGURIDAD=0; SOLO=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --seguridad) SEGURIDAD=1 ;;
+    --solo) SOLO="${2:-}"; shift ;;
+    -h|--ayuda) sed -n 2,11p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "opción desconocida: $1 (ver --ayuda)"; exit 2 ;;
+  esac
+  shift
+done
+
+resultados=(); fallos=0; tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+seleccionada() { [ -z "$SOLO" ] || [[ ",$SOLO," == *",$1,"* ]]; }
+
+etapa() {  # etapa <nombre> <función o comando...>
+  local nombre=$1; shift
+  seleccionada "$nombre" || return 0
+  echo; echo "=== $nombre"
+  if "$@"; then resultados+=("OK        $nombre"); else resultados+=("FALLA     $nombre"); fallos=$((fallos + 1)); fi
+}
+
+omitir() { seleccionada "$1" && { echo; echo "=== $1: omitida ($2)"; resultados+=("OMITIDA   $1 ($2)"); }; return 0; }
+
+# Job «python»
+servicios() { local s; for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s" || return 1; done; }
+
+# Job «seguridad»: contratos sin cambios sin documentar
+contratos() {
+  infra/scripts/construir.sh nucleo ms-telemetria ms-prediccion ms-agentes \
+    && infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh \
+    && git diff --exit-code -- docs/contratos
+}
+
+# Job «app»
+app() { (cd app && flutter pub get && flutter analyze && flutter test); }
+
+# Job «seguridad» (opcional): mismas versiones que el CI. --security-opt label=disable evita reetiquetar el repo con SELinux.
+semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src; }
+gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
+trivy() {
+  infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador || return 1
+  local c
+  for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
+    podman save "localhost/fabpilot-$c:dev" -o "$tmp/$c.tar" || return 1
+    podman run --rm --security-opt label=disable -v "$tmp:/w" docker.io/aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || return 1
+  done
+}
+
+etapa nucleo       pruebas/ejecutar_nucleo.sh
+etapa arquitectura pruebas/ejecutar_arquitectura.sh
+etapa servicios    servicios
+etapa contratos    contratos
+if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
+if [ "$SEGURIDAD" = 1 ]; then
+  etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
+else
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"
+fi
+
+echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"
+if [ "$fallos" -gt 0 ]; then echo "ci-local: $fallos etapa(s) fallaron"; exit 1; fi
+omitidas=$(printf '%s\n' "${resultados[@]}" | grep -c '^OMITIDA' || true)
+echo "ci-local: todas las etapas ejecutadas pasaron ($omitidas omitida(s), no cuentan como paso)"
