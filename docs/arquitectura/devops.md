@@ -58,6 +58,8 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 
 ## 5. Pipeline de CI propuesto
 
+**Reproducción local.** `pruebas/ci-local.sh` ejecuta con Podman las etapas del CI que se pueden correr sin GitHub: `nucleo`, `arquitectura`, `servicios` y `contratos` (por defecto), `app` si Flutter está instalado y, con `--seguridad`, Semgrep, gitleaks y Trivy con las versiones de `ci.yml` (descargan imágenes y reglas de la red; Semgrep con `--config auto` envía métricas, igual que el CI). `--solo etapa[,etapa]` ejecuta solo las indicadas. Termina en 0 únicamente si **todas las etapas ejecutadas** pasan; las omitidas se listan aparte y no cuentan como paso. Comprobado el 2026-11-04: pasa sobre `main` (núcleo 40 passed y 9 xfailed; servicios 75, 51, 105 con 15 xfailed y simulador 5; contratos sin diferencias) y falla (`BROKEN`, código 1) con un `import fastapi` plantado en un dominio. Usa `--security-opt label=disable` en los montajes para no reetiquetar el repo con SELinux.
+
 El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas etapas. **Todavía no se ejecutó en un runner**; los comandos de Semgrep, gitleaks y Trivy y las versiones fijadas deben validarse en la primera corrida. El job `python` ejecuta la suite completa del núcleo: `tests/test_alertas_internas.py` está marcado `xfail(strict=True)` mientras `aplicaciones.alertas` no exista (DT-02). Etapas mínimas, que corresponden a pruebas de la Matriz:
 
 | Etapa | Herramienta | Prueba / requisito | Falla si… |
