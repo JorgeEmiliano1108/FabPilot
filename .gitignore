@@ -1,1 +1,61 @@
+# FabPilot: lo que NO se versiona. Es una red de seguridad contra accidentes, no un control de
+# seguridad: no oculta lo ya versionado (ver P-S13, escaneo de secretos).
+# Los .gitignore de app/ y app/android/ (plantilla de Flutter) se mantienen y no se repiten aquí.
+
+# Secretos y material criptográfico (RNF-09: los secretos viven en Podman secrets, nunca en el repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+secrets/
+
+# Python (núcleo, servicios, simulador)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Django: archivos recogidos por collectstatic (STATIC_ROOT = nucleo/estaticos) y bases locales
+/nucleo/estaticos/
+*.sqlite
+*.sqlite3
+*.db
+
+# Generados por scripts y por el CI
+*.tmp
+*.tar
+*.log
+*.bak
+*.orig
+*.rej
+
+# Editores y sistema operativo
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Claude Code: configuración local de cada persona (settings.json y hooks/ sí se versionan)
+.claude/settings.local.json
+
+# Copia local de skills de terceros
 skills-main/
