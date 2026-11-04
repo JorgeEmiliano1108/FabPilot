@@ -50,12 +50,20 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 | DT-34 | **Accesibilidad (WCAG 2.2 AA):** `DESIGN.md` §10 exige `Semantics` en cada elemento interactivo, objetivos de 48 dp (56 dp en P3), contraste 4.5:1 y texto escalable al 200 %, pero no hay ninguna prueba que lo compruebe (0 usos de `meetsGuideline`, `textContrastGuideline`, `androidTapTargetGuideline` o `textScaler` en `app/test/`) y cada pantalla tiene una sola coincidencia de `Semantics`, `semanticLabel` o `tooltip:`; el recorrido con TalkBack de P3 y P5 no se ha hecho | `app/lib/funciones/*/pantalla_*.dart`, `app/test/`, `DESIGN.md` §10 | WCAG 2.2 AA, MASVS | DESIGN §10, DT-20 | Por cada pantalla: pruebas de contraste, objetivo táctil, etiqueta y texto al 200 % sin desbordes en verde; recorrido con TalkBack de P3 y P5 documentado | Alta | Abierta (requiere Flutter) |
 | DT-35 | **Usabilidad:** sin `golden tests` por pantalla y estado ni `integration_test` (`DESIGN.md` §11); P-E01, P-E02 y P-E03 sin ejecutar; CQ-04 (tres técnicos registran un paro sin ayuda) sin medir; los mensajes de error deben decir cómo corregir (con RFC 9457 el `detail` cumple esa función) | `app/test/`, `DESIGN.md` §9, §11 | ISO/IEC 25010 capacidad de interacción; CQ-04 | DESIGN §11, DT-20 | Goldens de P1–P7 en sus estados; P-E01 a P-E03 en verde; CQ-04 medido con tres técnicos y registrado en `calidad/iso25012-25040.md` | Media | Abierta (requiere Flutter y usuarios) |
 | DT-36 | **Denegar por defecto:** `test_roles_y_permisos.py` parametriza por rol solo la lectura de máquinas y la sincronización de paros (2 de las 11 acciones de la Matriz §6.1) y verifica que ninguna vista conserve el permiso por defecto; el resto de acciones (aprobar, editar o rechazar un borrador; tablero; gestionar usuarios; corregir un paro cerrado) no tiene aún endpoint ni prueba de denegación | `nucleo/tests/test_roles_y_permisos.py`, `docs/MATRIZ_TRAZABILIDAD.md` §6.1 | A01:2025, API5:2023 | CQ-06, CQ-07 | Cada acción de §6.1 tiene una prueba de denegación por rol, generada de la tabla; un endpoint nuevo sin entrada en ella hace fallar la suite | Alta | Abierta (con DT-16 y DT-18) |
+| DT-37 | **Atomicidad:** el núcleo no usa transacciones (0 usos de `transaction.atomic` ni `ATOMIC_REQUESTS`). Hoy no hay escrituras compuestas (responden 501), pero la sincronización por lotes, la aprobación con su entrada de bitácora y la alerta con su diagnóstico las tendrán | `nucleo/aplicaciones/`, `nucleo/nucleo_comun/` | A08:2025, ISO/IEC 25012 consistencia | Plan de integridad (SI-01) | Cada caso de uso que escribe más de una fila, o una fila y su bitácora, es una transacción; prueba con falla inyectada a mitad: no queda nada escrito | Alta | Abierta |
+| DT-38 | **Concurrencia:** nada impide que dos personas aprueben el mismo borrador a la vez (RF-09); no hay `select_for_update` ni versión optimista | `nucleo/aplicaciones/ordenes/` (por crear) | A08:2025, A04:2025 (diseño) | SI-02 | Prueba con dos aprobaciones concurrentes: una gana y la otra recibe 409 | Alta | Abierta (con DT-18) |
+| DT-39 | **Recuperabilidad:** sin respaldo ni restauración; `devops.md` §4 promete `pg_dump` programado y no existe ningún script | `infra/scripts/`, `docs/arquitectura/devops.md` §4 | ISO/IEC 25012 recuperabilidad | SI-03 | `respaldar.sh` y `restaurar.sh` de C-07 y C-08, cifrados y fuera del contenedor; simulacro de restauración con los mismos conteos; RPO y RTO decididos [Supuesto] | Alta | Abierta |
+| DT-40 | **Escaneo programado:** `ci.yml` solo corre en `push` a `main` y en PR; una vulnerabilidad publicada después del despliegue en una dependencia que no cambia nunca se detectaría | `.github/workflows/ci.yml` | A03, A06:2025 | SI-04 | Trabajo programado [Supuesto: frecuencia] que vuelve a escanear imágenes y dependencias sin cambios de código; un hallazgo crítico o alto falla | Alta | Abierta |
+| DT-41 | **Auditoría de dependencias:** `devops.md` §5 promete `pip-audit` y la auditoría de Dart, pero `ci.yml` no los ejecuta | `.github/workflows/ci.yml`, `docs/arquitectura/devops.md` §5 | A03:2025 | SI-05 | `pip-audit` de los cinco paquetes y auditoría de la app en `ci.yml` y en `pruebas/ci-local.sh --seguridad` | Alta | Abierta |
+| DT-42 | **Respuesta a incidentes:** sin `SECURITY.md`, sin canal de reporte y sin guía de respuesta (aislar una PYME, rotar Podman secrets y claves SA-01…SA-05, revocar refresh) | Raíz del repo | A09:2025 | SI-06 | `SECURITY.md` y guía de respuesta en `docs/seguridad/`; simulacro registrado | Media | Abierta |
+| DT-43 | **Atomic Design en la app:** hay tokens (`tokens.dart`) y estados globales, pero 0 componentes compartidos de `DESIGN.md` §5; cada pantalla tendría que repetir la accesibilidad | `app/lib/nucleo/` | WCAG 2.2 AA, ISO/IEC 25010 capacidad de interacción | SI-07, DT-34 | Átomos, moléculas, organismos y plantillas en `app/lib/nucleo/componentes/` [Supuesto: ruta] con las garantías de `DESIGN.md` §10 probadas en cada átomo; ADR de la estructura | Media | Abierta (requiere Flutter) |
+| DT-44 | **Interruptor de emergencia de los agentes:** no se puede apagar C-04 sin redesplegar si se descubre una inyección de instrucciones (LLM01) | `servicios/ms-agentes/src/ms_agentes/arranque/` | LLM01, LLM06:2025 | SI-08 | Con el interruptor activado, C-04 no ejecuta el grafo, responde un estado claro y lo deja en la traza; prueba por estado | Media | Abierta |
 
 ## Efecto en la liberación
 
 | Criterio | Qué lo bloquea hoy |
 |---|---|
-| CQ-08 (0 hallazgos críticos o altos, 0 secretos) | DT-01 (Semgrep, Trivy y gitleaks nunca corrieron), DT-14 (P-S11, P-S13), DT-04, DT-05, DT-06, DT-09, DT-11, DT-29 |
+| CQ-08 (0 hallazgos críticos o altos, 0 secretos) | DT-01 (Semgrep, Trivy y gitleaks nunca corrieron), DT-14 (P-S11, P-S13), DT-04, DT-05, DT-06, DT-09, DT-11, DT-29, DT-40, DT-41 |
 | CQ-06 (peticiones entre PYMES rechazadas) | DT-16, DT-18, DT-36 (alertas, órdenes y tablero sin aislamiento probado) |
 | CQ-07 (intentos no autorizados rechazados) | DT-18, DT-36, DT-14 (P-S06), DT-33 (rebanada 11, UC-06) |
 | CQ-01 = 1.00 (todas las historias Must aceptadas) | HU-05, HU-06, HU-07, HU-08 y HU-10 sin implementar; dependen de D-05 y de DT-16 a DT-19, DT-23 y DT-26. **No es deuda: es backlog funcional; necesita una decisión de alcance y de fecha** |
@@ -65,10 +73,10 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 
 | Característica | Deuda |
 |---|---|
-| Seguridad (secure-by-design, OWASP) | DT-01, DT-04…DT-11, DT-13, DT-29, DT-36 (y R-1…R-9) |
-| Capacidad de interacción: accesibilidad y usabilidad | DT-20, DT-34, DT-35 |
+| Seguridad (secure-by-design, OWASP) | DT-01, DT-04…DT-11, DT-13, DT-29, DT-36, DT-40, DT-41, DT-42, DT-44 (y R-1…R-9) |
+| Capacidad de interacción: accesibilidad y usabilidad | DT-20, DT-34, DT-35, DT-43 |
 | Adecuación funcional | DT-16…DT-19, DT-23, DT-26 |
-| Fiabilidad | DT-22, DT-24, DT-27, DT-30 |
+| Fiabilidad e integridad de datos | DT-22, DT-24, DT-27, DT-30, DT-37, DT-38, DT-39 |
 | Mantenibilidad | DT-03, DT-28, DT-32 |
 | Eficiencia de desempeño | DT-10, DT-23 |
 | Verificabilidad y gobierno | DT-12, DT-14, DT-15, DT-21, DT-31, DT-33 |
@@ -80,9 +88,9 @@ El plan completo está en la sesión del 2026-11-04; se registran aquí las olas
 | Ola | Objetivo | Deuda | Días |
 |---|---|---|---|
 | 0 · Gobierno | Registro al día y decisiones tomadas | Este registro; DT-02 cerrada; DT-12 y DT-31 | 1 |
-| 1 · Verificación | Poder confiar en cualquier cambio posterior | Publicar `main` (lo hace el usuario); DT-01; P-S13 y P-S11 (DT-14); DT-03 mínimo | 2 |
-| 2 · Seguridad (CQ-08) | 0 hallazgos críticos o altos | DT-04, DT-05, DT-06, DT-11, DT-09, DT-10, DT-07, DT-29 | 2–3 |
-| 3 · Autorización (CQ-06, CQ-07) | Aislamiento y permisos probados | DT-18 mínimo, DT-16, DT-36, P-S06, rebanada 11 | 2–3 |
+| 1 · Verificación | Poder confiar en cualquier cambio posterior | Publicar `main` (lo hace el usuario); DT-01; P-S13 y P-S11 (DT-14); DT-03 mínimo; DT-40, DT-41, DT-42 | 2 |
+| 2 · Seguridad (CQ-08) | 0 hallazgos críticos o altos | DT-04, DT-05, DT-06, DT-11, DT-09, DT-10, DT-07, DT-29, DT-44 | 2–3 |
+| 3 · Integridad y autorización (CQ-06, CQ-07) | Datos íntegros, aislamiento y permisos probados | DT-37, DT-38, DT-39, DT-18 mínimo, DT-16, DT-36, P-S06, rebanada 11 | 2–3 |
 | 4 · Después de la fecha | Backlog y calidad | DT-17, DT-22…DT-28, DT-30, DT-32, DT-19, DT-13, DT-20, DT-34, DT-35, DT-08, DT-15, DT-21, DT-33 | — |
 
 DT-34 y DT-35 necesitan Flutter y personas; no se pueden verificar en el entorno de revisión actual, así que quedan marcadas como trabajo del usuario hasta que haya un entorno con Flutter.
