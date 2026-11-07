@@ -1,11 +1,11 @@
 # Plan de entrega v0.1.0 (alcance reducido)
 
-Actualizado el 2026-11-07 con las decisiones D-12, D-13 y D-14 del responsable y con la capacidad recalculada desde esa fecha.
+Actualizado el 2026-11-07 con las decisiones D-12, D-13 y D-14 del responsable, con la capacidad recalculada desde esa fecha y con las tareas PL-18 a PL-20 que surgieron del escaneo de seguridad de PL-03 (`seguridad/escaneo-2026-11-07.md`). D-20 y D-21 son propuestas pendientes de decisión.
 
 ## 1. Resumen
-v0.1.0 (alcance reducido, D-12) entrega un **backend demostrable y seguro**: firma Ed25519 por cuenta entre servicios (D-13), autenticación endurecida, borradores y aprobaciones con permisos, transacción, concurrencia y bitácora, y escaneos de seguridad ejecutados. Se demuestran **CQ-06, CQ-07, CQ-08 y CQ-09**; CQ-01 pasa a v0.2.
-La app queda fuera (D-14), igual que la funcionalidad nueva A a D (solo diseño y ADR por aprobar), las alertas, el diagnóstico con modelo de lenguaje, el tablero y las notificaciones. Para ajustar la capacidad pasan a v0.1.1 `check --deploy` y el simulador sin `--inseguro-dev` (PL-11 y PL-16).
-**Riesgo principal:** PL-04 necesita añadir `cryptography` (no está en ningún `uv.lock`) y tener red; si falla, D-13 se vuelve a decidir. Quedan 39 h planificadas frente a 38,4 planificables: las 0,6 h de exceso salen de la reserva.
+v0.1.0 (alcance reducido, D-12) entrega un **backend demostrable y seguro**: firma Ed25519 por cuenta entre servicios (D-13), autenticación endurecida, borradores y aprobaciones con permisos, transacción, concurrencia y bitácora, y los escaneos de seguridad ejecutados y corregidos. Se demuestran **CQ-06, CQ-07, CQ-08 (parcial, sin escaneo dinámico: D-21) y CQ-09**; CQ-01 pasa a v0.2.
+La app queda fuera (D-14), igual que la funcionalidad nueva A a D (solo diseño y ADR por aprobar), las alertas, el diagnóstico con modelo de lenguaje, el tablero y las notificaciones. `check --deploy` y el simulador sin `--inseguro-dev` (PL-11 y PL-16) pasan a v0.1.1.
+**Riesgo principal:** 43 h planificadas frente a 38,4 planificables (reserva efectiva 5,0 h, 10,4 %; D-20 propuesta). Si al cierre del lunes 09 el retraso pasa de 2 h, PL-13 y PL-14b pasan a v0.1.1 y CQ-07 sale de v0.1.0. PL-04 necesita además añadir `cryptography` y tener red; si falla, D-13 se vuelve a decidir.
 
 ## 2. Estado actual
 Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecutadas para este plan.
@@ -28,12 +28,12 @@ Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecu
 | RNF-01 | Parcial | El proxy publica 8443, no 443 (`proxy.container:9`); `/api/interno` bloqueado en `nginx.conf.tpl` sin prueba |
 | RNF-02 | Cumple | import-linter 4/4 contratos en los 3 servicios y P-U06 (2026-11-04) |
 | RNF-03 | Parcial | `test_ninguna_vista_queda_con_el_permiso_por_defecto`; 2 de 11 acciones de §6.1 con prueba; A-1 rompe el mínimo privilegio entre servicios |
-| RNF-04 | No verificable | Semgrep, Trivy y ZAP nunca se ejecutaron |
+| RNF-04 | No cumple | Escaneo del 2026-11-07 (`seguridad/escaneo-2026-11-07.md`): Semgrep 4 y Trivy 52 hallazgos altos o críticos abiertos; ZAP sin ejecutar |
 | RNF-05 | Parcial | Quadlet declara `User`, `ReadOnly` y `DropCapability` (ADR 0005); P-S12 sin ejecución registrada |
 | RNF-06 | Parcial | Enmascarado probado (`test_privacidad.py`, `test_grafo.py`); envío a LangSmith sin verificar (D-05) |
 | RNF-07 | Cumple (dominio) | `test_limites_y_herramientas.py`, `test_grafo.py`: 10 pasos, 60 s, tokens |
 | RNF-08 | No verificable | P-I04 no existe |
-| RNF-09 | Parcial | Secretos como Podman secrets (`secretos.sh`); P-S13 sin ejecutar |
+| RNF-09 | Parcial | Secretos como Podman secrets (`secretos.sh`); gitleaks sin hallazgos el 2026-11-07; P-S13 sin script propio |
 | CQ-01 | No cumple | Historias Must de RF-06…RF-10 y RF-12 sin implementar; se traslada a v0.2 por D-12 (2026-11-07) |
 | CQ-02 | No cumple | Sin tablero ni P-U05 |
 | CQ-03 | No cumple | Modelo placeholder |
@@ -41,7 +41,7 @@ Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecu
 | CQ-05 | Parcial | Estados completo, incompleto y sin evidencia probados con modelo de memoria |
 | CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 abierto |
 | CQ-07 | No cumple | Sin aprobaciones |
-| CQ-08 | No verificable | Escaneos nunca ejecutados; P-S13 sin prueba |
+| CQ-08 | No cumple | Mismo escaneo: gitleaks 0 secretos, pero hay hallazgos altos y un crítico abiertos; sin `pip-audit` ni ZAP. En v0.1.0 se declara parcial, sin escaneo dinámico (D-21, propuesta) |
 | CQ-09 | Cumple | 0 importaciones prohibidas (2026-11-04) |
 | CQ-10 | No verificable | Instalación no medida |
 
@@ -53,32 +53,39 @@ Recalculada el 2026-11-07, porque el 2026-11-06 pasó sin trabajo registrado en 
 | Días disponibles: 2026-11-07 a 2026-11-12 (6 días × 8 h × 1 persona) | 48 |
 | Reserva del 20 % para imprevistos y verificación | 9,6 |
 | Horas planificables | 38,4 |
-| Horas planificadas (sección 4) | 39 |
-| Exceso sobre lo planificable | 0,6 |
-| Reserva efectiva tras el exceso | 9,0 (18,8 % de 48 h) |
+| Horas planificadas (sección 4) | 43 |
+| Exceso sobre lo planificable | 4,6 |
+| Reserva efectiva tras el exceso | 5,0 (10,4 % de 48 h) |
 
-El exceso de 0,6 h sale de la reserva por decisión del responsable (opción 2 del 2026-11-07, que mueve PL-11 y PL-16 a v0.1.1). No se recortó ninguna tarea Must en silencio: si PL-03 encuentra un hallazgo crítico, la reserva de 9,0 h es el único margen y habría que decidir de nuevo (reducir alcance, mover la fecha o aceptar el riesgo).
+El exceso de 4,6 h se compone de 0,6 h que ya había (con PL-11 y PL-16 movidas a v0.1.1) y 4,0 h de tareas nuevas del escaneo de PL-03: PL-18 (1 h), PL-19 (2 h) y PL-20 (1 h). Sale de la reserva (ver D-20, propuesta). Ninguna tarea Must se recortó en silencio.
+
+**Corte pactado (parte de D-20).** Si al cierre del lunes 09 el retraso acumulado supera 2 h, PL-13 y PL-14b (aprobaciones, CQ-07) pasan a v0.1.1 y CQ-07 sale de v0.1.0. No se recorta ninguna tarea de seguridad: la funcionalidad cede antes que la seguridad. Alternativa: entrega el 2026-11-13, que devuelve 8 h.
 
 ## 4. Plan por día
 | Día | Tarea | ID cubierto | Horas | Criterio de terminado | Depende de |
 |---|---|---|---|---|---|
-| sáb 07 | PL-01 Registrar las decisiones D-12, D-13 y D-14 (tomadas el 2026-11-07) en la Matriz §7 y en este plan; el ADR 0016 queda pendiente (límite 2026-11-10) | DT-12 | 1 | `grep -cE "^\| D-1[234] " docs/MATRIZ_TRAZABILIDAD.md` = 3; ADR 0016 con decisión antes del 2026-11-10 | — |
-| sáb 07 | PL-03 Ejecutar `pruebas/ci-local.sh --seguridad` y clasificar cada hallazgo crítico o alto (incertidumbre técnica más alta, va primero) | CQ-08, RNF-04, P-S11, P-S13 | 3 | Salida registrada; cada crítico o alto con tarea o descarte motivado | — |
+| sáb 07 | PL-01 Registrar las decisiones D-12, D-13 y D-14 (tomadas el 2026-11-07) en la Matriz §7 y en este plan; el ADR 0016 queda pendiente (límite 2026-11-10) | DT-12 | 1 | `grep -cE "^\| D-1[234] " docs/MATRIZ_TRAZABILIDAD.md` = 3; ADR 0016 con decisión antes del 2026-11-10 (hecho el 2026-11-07) | — |
+| sáb 07 | PL-03 Ejecutar `pruebas/ci-local.sh --seguridad` y clasificar cada hallazgo crítico o alto (incertidumbre técnica más alta, va primero) | CQ-08, RNF-04, P-S11, P-S13 | 3 | Salida registrada; cada crítico o alto con tarea o descarte motivado (hecho el 2026-11-07: `seguridad/escaneo-2026-11-07.md`) | — |
 | sáb 07 | PL-04 ADR 0006 v2 (firma Ed25519 por cuenta) y `pyjwt[crypto]` con versión estable consultada en los 4 paquetes | A-1 (DT-45), RF-02, RNF-03 | 3 | `grep -c 'name = "cryptography"' nucleo/uv.lock servicios/*/uv.lock` = 1 en cada uno; `ci-local.sh` en 0 | PL-01 |
+| sáb 07 |PL-19a Proxy: `apk upgrade --no-cache` en `infra/proxy/Containerfile` (corrige el crítico de `brotli-libs` y los altos de `curl` y `libexpat`)| CQ-08, RNF-04, P-S11 | 0,5 | Trivy sobre `fabpilot-proxy:dev`: 0 críticos y 0 altos; `pruebas/seguridad/p_s12_contenedores.sh` en verde | PL-03 |
+| sáb 07 |PL-19s Consultar si existe un digest de `python:3.14-slim` con `apt` 3.0.4 o superior y `zlib1g` corregido (Trivy sobre la imagen base); anotar versión y fecha| CQ-08 | 0,5 | Respuesta (sí o no) anotada en `seguridad/escaneo-2026-11-07.md` | PL-03 |
 | dom 08 | PL-05 `infra/scripts/secretos.sh` genera par de claves por SA-01…SA-03 como Podman secrets | A-1 | 2 | `podman secret ls` lista privada y pública por cuenta; P-S13 sin hallazgos | PL-04 |
-| dom 08 | PL-06 Emisores (C-04, C-05) firman con su privada; verificadores (C-04, C-05, C-06 y `internos` de C-03) aceptan solo `EdDSA` con la pública de `sub` | A-1, P-S01 | 4 | Suites de los 4 paquetes en verde con `algorithms=["EdDSA"]` | PL-05 |
+| dom 08 | PL-06 Emisores (C-04, C-05) firman con su privada; verificadores (C-04, C-05, C-06 y `internos` de C-03) aceptan solo `EdDSA` con la pública de `sub` | A-1, P-S01 | 4 | Suites de los 4 paquetes en verde con `algorithms=["EdDSA"]`; Semgrep: 0 hallazgos de `unverified-jwt-decode` (la lectura de `sub` pasa a `kid` en la cabecera) | PL-05 |
 | dom 08 | PL-02 Registrar los 9 hallazgos Alta de la auditoría como DT-45…DT-53; bajar estados falsos (`owasp.md` A07/A09/A10, `calidad` trazabilidad, `frontend.md` MASVS, DT-01, DT-20, R-9) | DT-45…DT-53 | 2 | `grep -c "implementados y probados" docs/seguridad/owasp.md` = 0; `grep -cE "^\| DT-(4[5-9]\|5[0-3])" docs/deuda-tecnica.md` = 9 | — |
 | lun 09 | PL-07 Cada contenedor monta solo su privada y las públicas de quien lo llama; prueba de falsificación | A-1, P-S01, RNF-03 | 3 | Prueba nueva: token firmado con la privada de X para `sub` SA-Y → 401 (roja con HS256, verde tras el cambio); `grep Secret= infra/quadlet/*.container` sin privadas ajenas | PL-06 |
 | lun 09 | PL-08 Bloqueo tras 5 intentos fallidos y throttling DRF | DT-04, RF-01, P-U01 | 4 | P-U01: 6.º intento → 429 o bloqueo de 15 min; núcleo en verde | — |
+| lun 09 |PL-18 Quitar `pip` de la etapa final de `nucleo`, `ms-telemetria`, `ms-prediccion`, `ms-agentes` y `simulador`| CQ-08, RNF-04 | 1 | Trivy sobre las 5 imágenes: sin `msgpack`, `setuptools` ni `urllib3`; `pruebas/ci-local.sh --solo servicios` en verde | PL-03 |
 | mar 10 | PL-09 Rotación de refresh y lista negra | DT-04, RF-01 | 2 | Refresh reutilizado → 401; núcleo en verde | PL-08 |
 | mar 10 | PL-10 Los adaptadores de memoria no arrancan sin bandera de desarrollo | DT-29 | 2 | Prueba por servicio: `memoria` sin la bandera → error que la nombra; 3 suites en verde | — |
 | mar 10 | PL-14a Matriz de denegación generada desde la Matriz §6.1 para los endpoints existentes, con control de rutas no cubiertas | DT-36, P-S10, RNF-03 | 2 | Una ruta nueva sin entrada hace fallar la suite (comprobado con una ruta de prueba); núcleo en verde | — |
+| mar 10 |PL-19b Aplicar el digest corregido a las 5 imágenes Python o, si no existe, `apt-get install --only-upgrade apt zlib1g` en la etapa final| CQ-08, RNF-04 | 1 | Trivy sobre las 5 imágenes: 0 críticos y 0 altos; `ci-local.sh --solo servicios` en verde | PL-19s, PL-18 |
 | mié 11 | PL-12 Modelos `Borrador` y `Aprobacion` con filtro por PYME, metadatos del ADR 0016 y restricción de una aprobación por borrador | DT-18, RF-09 | 4 | Migración aplica y revierte; P-S02 sobre `Borrador`; escritura sin ORM que viola la restricción → `IntegrityError` | PL-01, PL-14a |
 | mié 11 | PL-13 Aprobar y rechazar solo R-02/R-03, en una transacción, con `select_for_update` y entrada de bitácora | RF-09, RF-11, DT-37, DT-38, A-5 (DT-49) | 4 | P-S07: R-04 y SA-02 → 403; dos aprobaciones concurrentes → una 200 y otra 409; falla inyectada → nada escrito; entrada de bitácora por decisión | PL-12 |
 | jue 12 | PL-14b Añadir borrador y aprobación a la matriz de denegación y etiquetar P-S06 | DT-36, P-S06, CQ-07 | 1 | Matriz cubre las rutas nuevas; P-S06 etiquetada | PL-13 |
+| jue 12 |PL-20 `uvx pip-audit` sobre los lockfiles de los 5 paquetes Python| CQ-08, RNF-04, DT-41 | 1 | Salida registrada en `docs/seguridad/`; 0 hallazgos críticos o altos, o cada uno con tarea o descarte motivado | — |
 | jue 12 | PL-17 Verificación de entrega: `ci-local.sh` y `--seguridad`, filas de CQ-06/07/08/09 en `calidad/iso25012-25040.md` §3 | CQ-06…CQ-09 | 2 | `ci-local.sh` en 0; una fila por CQ con fecha, versión y valor | Todas |
 
-Horas por día: sáb 07 = 7; dom 08 = 8; lun 09 = 7; mar 10 = 6; mié 11 = 8; jue 12 = 3. Total: 39 h. PL-11 y PL-16 pasan a v0.1.1 (sección 6); sus números no se reutilizan.
+Horas por día: sáb 07 = 8; dom 08 = 8; lun 09 = 8; mar 10 = 7; mié 11 = 8; jue 12 = 4. Total: 43 h. PL-11 y PL-16 pasan a v0.1.1 (sección 6). PL-18, PL-19a, PL-19s, PL-19b y PL-20 son tareas nuevas del escaneo de PL-03; PL-19 suma 2 h (0,5 + 0,5 + 1).
 
 ## 5. Funcionalidad nueva
 | Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
@@ -100,7 +107,8 @@ Horas por día: sáb 07 = 7; dom 08 = 8; lun 09 = 7; mar 10 = 6; mié 11 = 8; ju
 | Accesibilidad y Atomic Design de la app (A-9, DT-34, DT-35, DT-43) | v0.1.1 | Requiere Flutter y personas |
 | `X-Request-ID`, imágenes por digest, límites de recursos (DT-07, DT-09, DT-10) | v0.1.1 | No cabe |
 | Respaldo y restauración (DT-39) | v0.1.1 | No cabe; no afecta a los CQ de v0.1.0 |
-| Escaneo programado, auditoría de dependencias, `SECURITY.md` (DT-40, DT-41, DT-42) | v0.1.1 | PL-03 ejecuta los escaneos una vez; la programación no cabe |
+| Escaneo programado, auditoría programada de dependencias y `SECURITY.md` (DT-40, DT-41, DT-42) | v0.1.1 | PL-03 y PL-20 ejecutan los escaneos una vez; programarlos en el CI no cabe |
+| Escaneo dinámico OWASP ZAP (parte de P-S11, CQ-08) | v0.1.1 | Necesita la pila completa levantada con TLS y autenticación; estimado 3 a 4 h [Supuesto] que no caben (D-21, propuesta) |
 | Formatos del ADR 0016: problem+json y UTC (DT-22) | v0.1.1 | Pendiente de aprobación del ADR y no cabe |
 | Alertas internas y disparo del cálculo (DT-16, DT-23, RF-06) | v0.2 | Depende de la decisión de alerta por ciclo o por episodio y del modelo real |
 | Diagnóstico con LLM, T-03…T-05, tablero y notificaciones (RF-07, RF-08, RF-10, RF-12, DT-17, DT-19) | v0.2 | Depende de D-05 |
@@ -121,12 +129,14 @@ Horas por día: sáb 07 = 7; dom 08 = 8; lun 09 = 7; mar 10 = 6; mié 11 = 8; ju
 | D-17 Lista de dominios de fabricantes | Lista cerrada con revisión de términos; sin búsqueda web | Lista cerrada, revisada por una persona | Antes de v0.2 | Funcionalidad C |
 | D-18 Fuente de costos para el ahorro | Costo por hora capturado por la PYME; tarifa de referencia | Capturado por la PYME | Antes de v0.2 | Funcionalidad D |
 | D-19 Puerto público | 443 (requiere `net.ipv4.ip_unprivileged_port_start` en rootless); documentar 8443 | Documentar 8443 en v0.1.0 | 2026-11-12 | RNF-01 y P-S09 |
+| D-20 Capacidad tras PL-18, PL-19 y PL-20 | (1) Usar la reserva (queda 5,0 h) con el corte pactado; (2) mover PL-14b o PL-17 a v0.1.1; (3) entrega el 2026-11-13 | (1) | 2026-11-07 | Calendario de la sección 4 |
+| D-21 Escaneo dinámico (ZAP) en CQ-08 | (1) Diferir a v0.1.1 y declarar CQ-08 y RNF-04 parciales; (2) incluirlo y mover la entrega | (1) | 2026-11-09 | La declaración de CQ-08 |
 
 ## 8. Supuestos
 - Supuesto: el 2026-11-07 cuenta como día completo de 8 h y la entrega es al final del 2026-11-12 (6 días, 48 h).
 - Supuesto: las estimaciones son propias; no hay velocidad histórica medida.
 - Supuesto: hay red para consultar la versión estable de `cryptography`, regenerar `uv.lock` y descargar las imágenes de Semgrep, gitleaks y Trivy. El 2026-11-04 el proxy rechazó varios dominios; si PyPI o docker.io también fallan, PL-03 y PL-04 se bloquean y D-13 se vuelve a decidir (clave HMAC por pareja llamador-servicio).
 - Supuesto: PyJWT 2.15.1 con `cryptography` admite EdDSA; verificar al instalar.
-- Supuesto: los hallazgos de PL-03 caben en la reserva de 9,0 h; si aparece uno crítico, se replantea el corte.
+- Supuesto: PL-18, PL-19 y PL-20 se estimaron en 1, 2 y 1 h. Que exista un digest de Debian corregido es Supuesto (PL-19s lo comprueba). El coste de ZAP (3 a 4 h) es Supuesto. La reserva efectiva es de 5,0 h; si aparece un hallazgo crítico nuevo, se aplica el corte pactado.
 - Las decisiones D-12, D-13 y D-14 las tomó el responsable el 2026-11-07; el ADR 0016 sigue pendiente (límite 2026-11-10).
-- Los identificadores nuevos (RF-14…RF-17, HU-16…HU-19, D-12…D-19, DT-45…DT-53, T-06, E-03, P-S15…P-S17, P-U10, P-A06, P-A07, ADR 0017 y 0018, PL-xx) son propuestas. PL-xx son tareas de este plan, no requisitos.
+- Los identificadores nuevos (RF-14…RF-17, HU-16…HU-19, D-12…D-21, DT-45…DT-53, T-06, E-03, P-S15…P-S17, P-U10, P-A06, P-A07, ADR 0017 y 0018, PL-xx, PL-19a/19s/19b) son propuestas. PL-xx son tareas de este plan, no requisitos.

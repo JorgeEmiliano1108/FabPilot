@@ -458,6 +458,8 @@ Once decisiones: ocho abiertas desde la v0.1 y tres propuestas nuevas del Protoc
 | D-12 [propuesto] | Regla de liberación de v0.1.0 | **Decidida el 2026-11-07:** v0.1.0 se libera con CQ-06, CQ-07, CQ-08 y CQ-09; CQ-01 pasa a v0.2 (ver `PLAN_v0.1.0.md`) | CQ-01 no cabe con una persona y con D-05 abierta |
 | D-13 [propuesto] | Autenticación entre servicios (revisa la firma de D-07) | **Decidida el 2026-11-07:** firma Ed25519 por cuenta: cada servicio firma con su clave privada y los demás verifican con la pública. El ADR 0006 v2 lo formaliza (PL-04). Sustituye «HS256, clave por cuenta» | Con HS256 quien verifica un token puede emitirlo (hallazgo A-1 de la auditoría del 2026-11-04) |
 | D-14 [propuesto] | La app Flutter en v0.1.0 | **Decidida el 2026-11-07:** fuera de v0.1.0 | Sin inicio de sesión real ni pruebas ejecutadas no se entrega |
+| D-20 [propuesto] | Capacidad tras las tareas de seguridad del escaneo del 2026-11-07 | **Propuesta (2026-11-07):** usar la reserva (queda 5,0 h) con un corte pactado: si al cierre del 2026-11-09 el retraso supera 2 h, PL-13 y PL-14b pasan a v0.1.1 y CQ-07 sale de v0.1.0. Alternativa: entrega el 2026-11-13 | La seguridad va antes que la funcionalidad (CQ-08) |
+| D-21 [propuesto] | Escaneo dinámico en CQ-08 | **Propuesta (2026-11-07):** diferir OWASP ZAP a v0.1.1; v0.1.0 declara CQ-08 y RNF-04 parciales (estático, secretos, dependencias e imágenes) | ZAP exige la pila completa levantada y no cabe en la capacidad |
 
 **Supuestos.**
 
