@@ -17,6 +17,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | Calidad | [calidad/iso25010.md](calidad/iso25010.md), [calidad/iso25012-25040.md](calidad/iso25012-25040.md) | ISO/IEC 25010, 25012, 25040 |
 | DevOps | [arquitectura/devops.md](arquitectura/devops.md), `../.github/workflows/ci.yml` | — |
 | Deuda técnica | [deuda-tecnica.md](deuda-tecnica.md) | ISO/IEC 25010, OWASP |
+| Informe de estado (lo desarrollado y la deuda) | [informe-estado-2026-11-06.md](informe-estado-2026-11-06.md) | ISO/IEC 25010, OWASP |
 | Decisiones | [adr/](adr/) | ADR |
 | Glosario | `../CONTEXT.md` | — |
 
