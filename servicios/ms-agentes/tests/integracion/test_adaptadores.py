@@ -8,7 +8,9 @@ import jwt
 from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
 from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorLangSmith
 
-CLAVE = "k2" * 20
+from tests.claves import PARES
+
+CLAVE = PARES["SA-02"]
 
 
 def http(m):
@@ -22,7 +24,9 @@ def test_t01_usa_token_de_sa02_con_alcance_de_lectura_y_pyme():
         vistas.append(req)
         return httpx.Response(200, json=[{"id": "L-1", "marca_de_tiempo": "2026-10-25T14:00:00Z", "valores": {"a": 1.0}}])
     r = ClienteTelemetria("http://x", CLAVE, http(m)).leer(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
-    d = jwt.decode(vistas[0].headers["authorization"].split()[1], CLAVE, algorithms=["HS256"])
+    tk = vistas[0].headers["authorization"].split()[1]
+    assert {k: jwt.get_unverified_header(tk)[k] for k in ("alg", "kid")} == {"alg": "EdDSA", "kid": "SA-02"}  # B9
+    d = jwt.decode(tk, CLAVE.public_key(), algorithms=["EdDSA"])
     assert r[0].id == "L-1" and (d["sub"], d["scope"], d["pyme"]) == ("SA-02", "lecturas:leer", 1)
 
 
