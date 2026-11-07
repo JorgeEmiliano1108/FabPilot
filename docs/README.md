@@ -18,6 +18,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | DevOps | [arquitectura/devops.md](arquitectura/devops.md), `../.github/workflows/ci.yml` | — |
 | Deuda técnica | [deuda-tecnica.md](deuda-tecnica.md) | ISO/IEC 25010, OWASP |
 | Informe de estado (lo desarrollado y la deuda) | [informe-estado-2026-11-06.md](informe-estado-2026-11-06.md) | ISO/IEC 25010, OWASP |
+| Plan de entrega v0.1.0 (alcance reducido, entrega 2026-11-12) | [PLAN_v0.1.0.md](PLAN_v0.1.0.md) | Matriz §4.3 (regla de liberación) |
 | Decisiones | [adr/](adr/) | ADR |
 | Glosario | `../CONTEXT.md` | — |
 
