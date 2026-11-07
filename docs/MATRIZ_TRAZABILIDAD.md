@@ -308,6 +308,8 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 
 Regla de liberación del Plan: la versión v0.1.0 se libera si CQ-06, CQ-07 y CQ-08 cumplen su umbral y si CQ-01 alcanza 1.00.
 
+**Actualización D-12 (2026-11-07).** Para v0.1.0 con alcance reducido la regla pasa a: CQ-06, CQ-07, CQ-08 y CQ-09 cumplen su umbral; CQ-01 se traslada a v0.2. La regla original del Plan se conserva arriba como referencia (`PLAN_v0.1.0.md`).
+
 ---
 
 ## 5. Seguridad OWASP
@@ -453,6 +455,9 @@ Once decisiones: ocho abiertas desde la v0.1 y tres propuestas nuevas del Protoc
 | D-09 [propuesto] | Base local cifrada solo en Android | Drift con SQLite3 Multiple Ciphers sobre NativeDatabase (recomendado por su documentación para apps nuevas); SQLCipher mediante encrypted_drift como alternativa; la elección se fija en el Piloto B (decisión DP11 del Protocolo). Clave generada en el dispositivo y guardada en el almacén seguro. La web no guarda datos operativos | La documentación consultada no describe cifrado en web; evita datos operativos legibles en el navegador (A04:2025) |
 | D-10 [propuesto] | Alcance sin conexión y regla de conflicto | Solo se escribe el registro de paros; el resto se lee de caché o no está disponible. Reglas de la sección 3.3: UUID, el servidor prevalece, captured_at y received_at, cierre doble, reloj desfasado más de 5 minutos [meta propuesta] | Aprobar exige usuario autenticado y bitácora (RF-09, RF-11); evita duplicados y conflictos |
 | D-11 [propuesto] | ISO/IEC 25010 como marco de calidad declarado | Se usan las nueve características del modelo para ordenar y medir los criterios; no se afirma que el MVP «cumpla» ISO/IEC 25000. Las medidas de la serie 25023 se usan cuando exista una aplicable (su correspondencia queda por verificar, DP4 del Plan) | Evita prometer un cumplimiento que el estudio no evalúa de manera formal |
+| D-12 [propuesto] | Regla de liberación de v0.1.0 | **Decidida el 2026-11-07:** v0.1.0 se libera con CQ-06, CQ-07, CQ-08 y CQ-09; CQ-01 pasa a v0.2 (ver `PLAN_v0.1.0.md`) | CQ-01 no cabe con una persona y con D-05 abierta |
+| D-13 [propuesto] | Autenticación entre servicios (revisa la firma de D-07) | **Decidida el 2026-11-07:** firma Ed25519 por cuenta: cada servicio firma con su clave privada y los demás verifican con la pública. El ADR 0006 v2 lo formaliza (PL-04). Sustituye «HS256, clave por cuenta» | Con HS256 quien verifica un token puede emitirlo (hallazgo A-1 de la auditoría del 2026-11-04) |
+| D-14 [propuesto] | La app Flutter en v0.1.0 | **Decidida el 2026-11-07:** fuera de v0.1.0 | Sin inicio de sesión real ni pruebas ejecutadas no se entrega |
 
 **Supuestos.**
 
