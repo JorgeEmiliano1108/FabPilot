@@ -2,10 +2,10 @@
 import time
 from decimal import Decimal
 
-import jwt
 import pytest
-from django.conf import settings
 from rest_framework.test import APIClient
+
+from tests.claves import token as firmar
 
 URL = "/api/interno/v1/alertas/"
 
@@ -16,10 +16,9 @@ XFAIL_DT02 = pytest.mark.xfail(strict=True, reason="DT-02: aplicaciones.alertas 
 
 
 def token(pyme_id, scope="alertas:crear", sub="SA-03", clave=None, exp=300):
-    datos = {"sub": sub, "scope": scope, "exp": int(time.time()) + exp}
-    if pyme_id is not None:
-        datos["pyme"] = pyme_id
-    return jwt.encode(datos, clave or settings.CLAVES_SERVICIO["SA-03"], algorithm="HS256")
+    if pyme_id is None:
+        return firmar(sub, scope=scope, clave=clave, exp=int(time.time()) + exp, sin=("pyme",))
+    return firmar(sub, scope=scope, clave=clave, exp=int(time.time()) + exp, pyme=pyme_id)
 
 
 def llamar(cuerpo, tk):

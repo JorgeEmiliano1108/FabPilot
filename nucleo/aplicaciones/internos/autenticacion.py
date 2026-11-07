@@ -1,4 +1,4 @@
-"""Tokens de servicio (D-07, ADR 0006): JWT HS256 con `sub` = cuenta (SA-xx), `scope` y vencimiento corto."""
+"""Tokens de servicio (D-07, ADR 0006 v2): JWT EdDSA con `kid` = `sub` = cuenta (SA-xx), `scope`, `pyme` y vencimiento corto."""
 import jwt
 from django.conf import settings
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
@@ -25,12 +25,14 @@ class TokenDeServicio(BaseAuthentication):
         if len(partes) != 2 or partes[0].lower() != b"bearer":
             return None
         try:
-            cuenta = jwt.decode(partes[1], options={"verify_signature": False}).get("sub")
-            clave = settings.CLAVES_SERVICIO.get(cuenta)
-            if not clave:
+            cuenta = jwt.get_unverified_header(partes[1]).get("kid")
+            publica = settings.CLAVES_SERVICIO.get(cuenta)
+            if publica is None:
                 raise AuthenticationFailed(MENSAJE)
-            datos = jwt.decode(partes[1], clave, algorithms=["HS256"], options={"require": ["exp", "sub"]})
-        except (jwt.PyJWTError, AttributeError):
+            datos = jwt.decode(partes[1], publica, algorithms=["EdDSA"], options={"require": ["exp", "sub", "scope", "pyme"]})
+        except jwt.PyJWTError:
+            raise AuthenticationFailed(MENSAJE)
+        if datos["sub"] != cuenta:
             raise AuthenticationFailed(MENSAJE)
         # ADR 0006 / D-07: el token de servicio lleva la PYME sobre la que actúa; sin ella no hay acceso.
         pyme = datos.get("pyme")
