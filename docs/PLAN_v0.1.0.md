@@ -1,0 +1,119 @@
+# Plan de entrega v0.1.0 (alcance reducido)
+
+## 1. Resumen
+v0.1.0 entrega un **backend demostrable y seguro**: firma de tokens entre servicios corregida, autenticación endurecida, borradores y aprobaciones con permisos, transacción, concurrencia y bitácora, y escaneos de seguridad ejecutados. Se demuestran **CQ-06, CQ-07, CQ-08 y CQ-09**. Se pospone la app Flutter, la funcionalidad nueva A–D (solo diseño y ADR por aprobar), alertas, diagnóstico con LLM, tablero y notificaciones. **Riesgo principal:** la corrección de A-1 depende de añadir `cryptography` (no está en ningún `uv.lock`) y de tener red. Si no hay red, se aplica la alternativa de claves por pareja (D-13).
+
+## 2. Estado actual
+Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecutadas para este plan.
+
+| Requisito / CQ | Estado | Evidencia |
+|---|---|---|
+| RF-01 | Parcial | `nucleo/config/settings.py:104-105` (15 min / 8 h), `nucleo/tests/test_autenticacion.py`; sin bloqueo tras 5 intentos (DT-04) |
+| RF-02 | Parcial | `PymeManager` y `nucleo/tests/test_aislamiento_pyme.py` (P-S02) en máquinas y paros; claves HS256 compartidas permiten a un servicio elegir `pyme` (A-1, `infra/quadlet/*.container`) |
+| RF-03 | Parcial | `activos/models.py` (umbral 0–1); `MaquinaVista` solo lista y detalle; sin componentes ni repuestos (DT-18) |
+| RF-04 | Cumple | ms-telemetria 75 passed (2026-11-04): 422 con registro, 403 con token ajeno (`tests/integracion/test_api.py`) |
+| RF-05 | Parcial | `paros/models.py:30` restricción `fin > inicio`; P-U03 sin prueba |
+| RF-06 | No cumple | Modelo placeholder 0.0 (`modelo_y_almacen.py`); alertas internas 501 (`internos/vistas.py`); nada dispara el cálculo (DT-23) |
+| RF-07 | Parcial | Grafo y citas probados con modelo de memoria (`test_grafo.py`, `tests/contrato/`); desplegado = `ModeloNoConfigurado` (D-05) |
+| RF-08 | No cumple | T-04/T-05 `NotImplementedError` (`ms-agentes/.../clientes_http.py`) |
+| RF-09 | No cumple | Sin modelos de borrador ni aprobación (DT-18) |
+| RF-10 | No cumple | `aplicaciones/tablero/` vacía |
+| RF-11 | Parcial | Solo inserción a nivel de base (P-S08, `0003_solo_insercion.py`); nadie escribe entradas (A-5) |
+| RF-12 | No cumple | `aplicaciones/notificaciones/` vacía |
+| RF-13 | No cumple | Servidor 501 (`paros/vistas.py`); lógica de la app sin cablear y sin ejecutar |
+| RNF-01 | Parcial | El proxy publica 8443, no 443 (`proxy.container:9`); `/api/interno` bloqueado en `nginx.conf.tpl` sin prueba |
+| RNF-02 | Cumple | import-linter 4/4 contratos en los 3 servicios y P-U06 (2026-11-04) |
+| RNF-03 | Parcial | `test_ninguna_vista_queda_con_el_permiso_por_defecto`; 2 de 11 acciones de §6.1 con prueba; A-1 rompe el mínimo privilegio entre servicios |
+| RNF-04 | No verificable | Semgrep, Trivy y ZAP nunca se ejecutaron |
+| RNF-05 | Parcial | Quadlet declara `User`, `ReadOnly` y `DropCapability` (ADR 0005); P-S12 sin ejecución registrada |
+| RNF-06 | Parcial | Enmascarado probado (`test_privacidad.py`, `test_grafo.py`); envío a LangSmith sin verificar (D-05) |
+| RNF-07 | Cumple (dominio) | `test_limites_y_herramientas.py`, `test_grafo.py`: 10 pasos, 60 s, tokens |
+| RNF-08 | No verificable | P-I04 no existe |
+| RNF-09 | Parcial | Secretos como Podman secrets (`secretos.sh`); P-S13 sin ejecutar |
+| CQ-01 | No cumple | Historias Must de RF-06…RF-10 y RF-12 sin implementar |
+| CQ-02 | No cumple | Sin tablero ni P-U05 |
+| CQ-03 | No cumple | Modelo placeholder |
+| CQ-04 | No verificable | Sin P-E01 ni prueba con usuarios |
+| CQ-05 | Parcial | Estados completo, incompleto y sin evidencia probados con modelo de memoria |
+| CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 abierto |
+| CQ-07 | No cumple | Sin aprobaciones |
+| CQ-08 | No verificable | Escaneos nunca ejecutados; P-S13 sin prueba |
+| CQ-09 | Cumple | 0 importaciones prohibidas (2026-11-04) |
+| CQ-10 | No verificable | Instalación no medida |
+
+## 3. Capacidad
+- Días: 2026-11-06 a 2026-11-12, 7 días × 8 h × 1 persona = **56 h**.
+- Reserva del 20 % para imprevistos y verificación: **11,2 h**.
+- Planificables: **44,8 h**. Planificadas: **43 h**. Reserva efectiva: 13 h.
+
+## 4. Plan por día
+| Día | Tarea | ID cubierto | Horas | Criterio de terminado | Depende de |
+|---|---|---|---|---|---|
+| vie 06 | PL-01 Decisiones D-12, D-13, D-14 y ADR 0016 con el responsable | DT-12 | 1 | Cada decisión con estado y fecha en la sección 7 y en su ADR | — |
+| vie 06 | PL-02 Registrar los 9 hallazgos Alta de la auditoría como DT-45…DT-53; bajar estados falsos (`owasp.md` A07/A09/A10, `calidad` trazabilidad, `frontend.md` MASVS, DT-01, DT-20, R-9) | DT-45…DT-53 | 2 | `grep -c "implementados y probados" docs/seguridad/owasp.md` = 0; `grep -cE "^\| DT-(4[5-9]\|5[0-3])" docs/deuda-tecnica.md` = 9 | — |
+| vie 06 | PL-03 Ejecutar `pruebas/ci-local.sh --seguridad` y clasificar cada hallazgo crítico o alto (incertidumbre técnica más alta, va primero) | CQ-08, RNF-04, P-S11, P-S13 | 3 | Salida registrada; cada crítico o alto con tarea o descarte motivado | — |
+| sáb 07 | PL-04 ADR 0006 v2 (firma Ed25519 por cuenta) y `pyjwt[crypto]` con versión estable consultada en los 4 paquetes | A-1 (DT-45), RF-02, RNF-03 | 3 | `grep -c 'name = "cryptography"' nucleo/uv.lock servicios/*/uv.lock` = 1 en cada uno; `ci-local.sh` en 0 | PL-01 |
+| sáb 07 | PL-05 `infra/scripts/secretos.sh` genera par de claves por SA-01…SA-03 como Podman secrets | A-1 | 2 | `podman secret ls` lista privada y pública por cuenta; P-S13 sin hallazgos | PL-04 |
+| sáb 07 | PL-10 Los adaptadores de memoria no arrancan sin bandera de desarrollo | DT-29 | 2 | Prueba por servicio: `memoria` sin la bandera → error que la nombra; 3 suites en verde | — |
+| dom 08 | PL-06 Emisores (C-04, C-05) firman con su privada; verificadores (C-04, C-05, C-06 y `internos` de C-03) aceptan solo `EdDSA` con la pública de `sub` | A-1, P-S01 | 4 | Suites de los 4 paquetes en verde con `algorithms=["EdDSA"]` | PL-05 |
+| dom 08 | PL-07 Cada contenedor monta solo su privada y las públicas de quien lo llama; prueba de falsificación | A-1, P-S01, RNF-03 | 3 | Prueba nueva: token firmado con la privada de X para `sub` SA-Y → 401 (roja con HS256, verde tras el cambio); `grep Secret= infra/quadlet/*.container` sin privadas ajenas | PL-06 |
+| lun 09 | PL-08 Bloqueo tras 5 intentos fallidos y throttling DRF | DT-04, RF-01, P-U01 | 4 | P-U01: 6.º intento → 429 o bloqueo de 15 min; núcleo en verde | — |
+| lun 09 | PL-09 Rotación de refresh y lista negra | DT-04, RF-01 | 2 | Refresh reutilizado → 401; núcleo en verde | PL-08 |
+| mar 10 | PL-11 `check --deploy` limpio y `LOGGING` sin secretos | DT-05 | 3 | `manage.py check --deploy` con configuración de producción: 0 avisos; prueba de que el log no contiene contraseñas ni tokens | — |
+| mar 10 | PL-14a Matriz de denegación generada desde la Matriz §6.1 para los endpoints existentes, con control de rutas no cubiertas | DT-36, P-S10, RNF-03 | 2 | Una ruta nueva sin entrada hace fallar la suite (comprobado con una ruta de prueba); núcleo en verde | — |
+| mar 10 | PL-16 Unidad del simulador sin `--inseguro-dev` | DT-11 | 1 | `grep -c inseguro-dev infra/quadlet/simulador.container` = 0 | — |
+| mié 11 | PL-12 Modelos `Borrador` y `Aprobacion` con filtro por PYME, metadatos del ADR 0016 y restricción de una aprobación por borrador | DT-18, RF-09 | 4 | Migración aplica y revierte; P-S02 sobre `Borrador`; escritura sin ORM que viola la restricción → `IntegrityError` | PL-01, PL-14a |
+| mié 11 | PL-13 Aprobar y rechazar solo R-02/R-03, en una transacción, con `select_for_update` y entrada de bitácora | RF-09, RF-11, DT-37, DT-38, A-5 (DT-49) | 4 | P-S07: R-04 y SA-02 → 403; dos aprobaciones concurrentes → una 200 y otra 409; falla inyectada → nada escrito; entrada de bitácora por decisión | PL-12 |
+| jue 12 | PL-14b Añadir borrador y aprobación a la matriz de denegación y etiquetar P-S06 | DT-36, P-S06, CQ-07 | 1 | Matriz cubre las rutas nuevas; P-S06 etiquetada | PL-13 |
+| jue 12 | PL-17 Verificación de entrega: `ci-local.sh` y `--seguridad`, filas de CQ-06/07/08/09 en `calidad/iso25012-25040.md` §3 | CQ-06…CQ-09 | 2 | `ci-local.sh` en 0; una fila por CQ con fecha, versión y valor | Todas |
+
+Suma: 6 + 7 + 7 + 6 + 6 + 8 + 3 = **43 h**.
+
+## 5. Funcionalidad nueva
+| Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
+|---|---|---|---|---|
+| **A.** Registro de máquina por número de serie (RF-14 propuesto, HU-16) | Ninguno (no cabe tras los bloqueantes). Componentes ya están en RF-03 | v0.1.1: `numero_serie`, `fabricante`, `modelo`, `fecha_compra` en `Maquina`, modelo `Componente` (RF-03) e historial de solo inserción con encadenamiento por hash (cada evento guarda el hash del anterior), con el mismo patrón que la bitácora (P-S08). ADR 0017 por aprobar | C-03 (`activos`, migraciones), C-01 (P2), `docs/contratos/nucleo.openapi.yaml` | **Blockchain no resuelve un problema actual:** hay un solo operador y no hay partes que desconfíen entre sí. La tabla de solo inserción con cadena de hash detecta alteraciones con menos piezas. Se justificaría si varias organizaciones independientes (PYMES, fabricantes, aseguradoras) tuvieran que verificar el historial sin confiar en el operador. Riesgos: aislamiento al transferir una máquina entre PYMES; unicidad del número de serie (D-15). Prueba P-S15: UPDATE o DELETE rechazados y un eslabón alterado detectado |
+| **B.** Catálogo de fichas técnicas por modelo (RF-15 propuesto, HU-17) | Ninguno | v0.1.1: modelo `FichaTecnica` (fabricante, modelo, fuente, fecha de consulta, contenido estructurado, estado borrador/aprobada/rechazada, aprobada por) con metadatos del ADR 0016 | C-03 (modelo nuevo, permisos), C-01, contratos | ¿Catálogo global o por PYME, y quién aprueba (D-16)? Uno global editable por PYMES rompe el aislamiento. Prueba P-S16: una ficha no aprobada nunca se usa como fuente |
+| **C.** Búsqueda web del agente con lista blanca (RF-16 propuesto, HU-18, herramienta T-06, entidad E-03) | Ninguno | v0.2: puerto `BuscadorDeFichas` en C-04 con adaptador que solo acepta `https`, hosts exactos de la lista, sin redirecciones y con tamaño y tiempo máximos; el resultado solo crea un **borrador** de ficha (B) | C-04 (puerto, adaptador, grafo), red `salida`, Matriz §6.2/§6.3 (T-06, alcance de SA-02), ADR 0009 revisado (ADR 0018 por aprobar) | Inyección indirecta desde la página (LLM01): el contenido es dato, se extrae a un esquema estricto, sin herramientas de escritura en el mismo paso y con aprobación humana. Exfiltración por la URL: la consulta lleva solo fabricante y modelo, nunca datos de la PYME. Términos de uso y `robots.txt`: revisión humana por dominio antes de añadirlo (D-17). Hoy no hay lista de hosts ni filtro de salida (A-3, A-2): van antes. Depende de D-05. Pruebas: P-S17 (dominio fuera de lista rechazado) y P-A06 (texto malicioso en la página no cambia las herramientas) |
+| **D.** Recomendación con citas y ahorro estimado (RF-17 propuesto, HU-19) | Ninguno | v0.2: cálculo determinista en el dominio de C-04 (el LLM no calcula cifras, solo cita); se muestra como estimación con su fórmula y supuestos | C-04 (dominio), C-03 (costo por hora de paro por máquina), C-01 (P4) | No hay fuente de costos (D-18). Riesgo de sobreconfianza (LLM09): cifras sin fórmula visible. Prueba P-U10: estimación igual al cálculo manual; P-A07: cada recomendación cita IDs reales. Depende de RF-07 real y RF-10 |
+
+## 6. Pospuesto
+| Tarea | Versión destino | Motivo |
+|---|---|---|
+| Cabeceras de seguridad de Nginx y prueba de 429 (DT-06) | v0.1.1 | No cabe; no afecta autenticación, autorización ni aislamiento |
+| Salida a internet de `borde` y lista de hosts de C-04 (A-2, A-3) | v0.1.1 | No es bloqueante según la regla a; sí es requisito previo de C |
+| Puerto 443 o documentación a 8443 (A-4) | v0.1.1 | Necesita decisión (D-19) |
+| Autenticación de la app: login, reautenticación y logout (A-6, A-7) | v0.1.1, antes de cualquier funcionalidad de la app | La app no se entrega en v0.1.0 (D-14); no se puede verificar sin Flutter |
+| Accesibilidad y Atomic Design de la app (A-9, DT-34, DT-35, DT-43) | v0.1.1 | Requiere Flutter y personas |
+| `X-Request-ID`, imágenes por digest, límites de recursos (DT-07, DT-09, DT-10) | v0.1.1 | No cabe |
+| Respaldo y restauración (DT-39) | v0.1.1 | No cabe; no afecta a los CQ de v0.1.0 |
+| Escaneo programado, auditoría de dependencias, `SECURITY.md` (DT-40, DT-41, DT-42) | v0.1.1 | PL-03 ejecuta los escaneos una vez; la programación no cabe |
+| Formatos del ADR 0016: problem+json y UTC (DT-22) | v0.1.1 | Pendiente de aprobación del ADR y no cabe |
+| Alertas internas y disparo del cálculo (DT-16, DT-23, RF-06) | v0.2 | Depende de la decisión de alerta por ciclo o por episodio y del modelo real |
+| Diagnóstico con LLM, T-03…T-05, tablero y notificaciones (RF-07, RF-08, RF-10, RF-12, DT-17, DT-19) | v0.2 | Depende de D-05 |
+| Sincronización sin conexión (RF-13, DT-16) | v0.2 | RF-13 es propuesto (Should) |
+| TLS interno (DT-08) | v0.2 | No cabe |
+| Funcionalidad A y B | v0.1.1 | No cabe tras los bloqueantes |
+| Funcionalidad C y D | v0.2 | Dependen de D-05, A-2, A-3, B y RF-10 |
+
+## 7. Decisiones pendientes
+| Decisión | Opciones | Recomendación | Fecha límite | Qué se bloquea si no se decide |
+|---|---|---|---|---|
+| D-12 Regla de liberación de v0.1.0 | (1) Mantener CQ-01 = 1.00; (2) v0.1.0 = CQ-06, CQ-07, CQ-08 y CQ-09, con CQ-01 en v0.2 | (2): CQ-01 no cabe (HU de RF-06…RF-12 dependen de D-05) | 2026-11-06 | El corte entero del plan |
+| D-13 Corrección de A-1 | (1) Firma Ed25519 por cuenta (ADR 0006 v2); (2) clave HMAC por pareja llamador-servicio, sin dependencia nueva; (3) aceptar el riesgo | (1); (2) si no hay red para añadir `cryptography` | 2026-11-07 | PL-04…PL-07 y CQ-06 |
+| D-14 La app en v0.1.0 | (1) Fuera de v0.1.0 (sin login no maneja credenciales); (2) dentro, con login, reautenticación y logout verificados por el usuario con Flutter | (1) | 2026-11-06 | Si se elige (2): no cabe sin quitar RF-09 |
+| ADR 0016 (formatos y metadatos) | Aprobar, cambiar o rechazar | Aprobar | 2026-11-10 | PL-12 (campos de metadatos) |
+| D-15 Unicidad del número de serie | Único por PYME; único global con transferencia | Único global con transferencia registrada | Antes de v0.1.1 | Funcionalidad A |
+| D-16 Catálogo de fichas | Global aprobado por R-05; por PYME aprobado por R-02 | Por PYME en v0.1.1 | Antes de v0.1.1 | Funcionalidad B |
+| D-17 Lista de dominios de fabricantes | Lista cerrada con revisión de términos; sin búsqueda web | Lista cerrada, revisada por una persona | Antes de v0.2 | Funcionalidad C |
+| D-18 Fuente de costos para el ahorro | Costo por hora capturado por la PYME; tarifa de referencia | Capturado por la PYME | Antes de v0.2 | Funcionalidad D |
+| D-19 Puerto público | 443 (requiere `net.ipv4.ip_unprivileged_port_start` en rootless); documentar 8443 | Documentar 8443 en v0.1.0 | 2026-11-12 | RNF-01 y P-S09 |
+
+## 8. Supuestos
+- Supuesto: hoy cuenta como día completo y la entrega es al final del 2026-11-12; si no, la capacidad baja y la reserva absorbe hasta 13 h.
+- Supuesto: las estimaciones son propias; no hay velocidad histórica medida.
+- Supuesto: hay red para consultar la versión estable de `cryptography`, regenerar `uv.lock` y descargar las imágenes de Semgrep, gitleaks y Trivy. El 2026-11-04 el proxy rechazó varios dominios; si PyPI o docker.io también fallan, PL-03 y PL-04 se bloquean y se aplica D-13 (2).
+- Supuesto: PyJWT 2.15.1 con `cryptography` admite EdDSA; verificar al instalar.
+- Supuesto: los hallazgos de PL-03 caben en la reserva; si aparece uno crítico, se replantea el corte.
+- Supuesto: el responsable aprueba D-12, D-13 y D-14 el 2026-11-06.
+- Los identificadores nuevos (RF-14…RF-17, HU-16…HU-19, D-12…D-19, DT-45…DT-53, T-06, E-03, P-S15…P-S17, P-U10, P-A06, P-A07, ADR 0017 y 0018, PL-xx) son propuestas. PL-xx son tareas de este plan, no requisitos.
