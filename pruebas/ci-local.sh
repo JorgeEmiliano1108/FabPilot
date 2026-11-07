@@ -53,13 +53,15 @@ app() { (cd app && flutter pub get && flutter analyze && flutter test); }
 # Job «seguridad» (opcional): mismas versiones que el CI. --security-opt label=disable evita reetiquetar el repo con SELinux.
 semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src; }
 gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
-trivy() {
+trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría las demás
   infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador || return 1
-  local c
+  local c rc=0
   for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
     podman save "localhost/fabpilot-$c:dev" -o "$tmp/$c.tar" || return 1
-    podman run --rm --security-opt label=disable -v "$tmp:/w" docker.io/aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || return 1
+    echo "--- trivy: $c"
+    podman run --rm --security-opt label=disable -v "$tmp:/w" docker.io/aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
   done
+  return $rc
 }
 
 etapa nucleo       pruebas/ejecutar_nucleo.sh
