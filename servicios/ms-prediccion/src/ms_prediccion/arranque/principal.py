@@ -8,11 +8,11 @@ from ..adaptadores.salida import memoria
 from ..adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteTelemetria
 from ..adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria, ModeloPlaceholder
 from ..dominio.casos_de_uso import ConsultarRiesgo, EvaluarMaquina
-from .config import claves_de_servicio, leer
+from .config import clave_privada, claves_publicas, leer
 
 
 def _sobre_http():
-    clave = leer("CLAVE_SA_03", obligatorio=True)
+    clave = clave_privada("SA-03")
     return (ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave), ModeloPlaceholder(),
             ClienteAlertasNucleo(leer("URL_NUCLEO", "http://django:8000"), clave), AlmacenEnMemoria())
 
@@ -40,10 +40,10 @@ def construir_casos_de_uso():
 
 def crear_app() -> FastAPI:
     _evaluar, consultar = construir_casos_de_uso()  # `_evaluar` lo usará el planificador (brecha HU-05)
-    return montar(consultar, claves_de_servicio())
+    return montar(consultar, claves_publicas())
 
 
-def montar(consultar_riesgo, claves: dict[str, str]) -> FastAPI:
+def montar(consultar_riesgo, claves: dict) -> FastAPI:
     app = FastAPI(title="C-05 ms-predicción", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves)))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())

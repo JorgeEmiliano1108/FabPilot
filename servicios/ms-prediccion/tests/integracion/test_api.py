@@ -9,12 +9,13 @@ from ms_prediccion.arranque.principal import montar
 from ms_prediccion.dominio.casos_de_uso import ConsultarRiesgo
 from ms_prediccion.dominio.modelos import PuntajeDeRiesgo
 from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
+from tests.claves import PARES, publicas, token
 
-CLAVES = {"SA-02": "k2" * 20}
+CLAVES = publicas("SA-02")
 
 
-def servicio(cuenta="SA-02", scope="riesgo:leer", pyme=1, clave=None):
-    return {"Authorization": "Bearer " + jwt.encode({"sub": cuenta, "scope": scope, "pyme": pyme, "exp": int(time.time()) + 300}, clave or "k2" * 20, algorithm="HS256")}
+def servicio(cuenta="SA-02", scope="riesgo:leer", pyme=1, **extra):
+    return {"Authorization": "Bearer " + token(cuenta, scope=scope, pyme=pyme, **extra)}
 
 
 @pytest.fixture
@@ -36,9 +37,31 @@ def test_sa02_consulta_el_riesgo_de_su_pyme(cliente):
     assert r.status_code == 200 and r.json()["valor"] == 0.82
 
 
-def test_sin_token_o_con_clave_ajena_es_401(cliente):
+def test_sin_token_es_401(cliente):
     assert cliente.get("/v1/riesgo", params=P).status_code == 401
-    assert cliente.get("/v1/riesgo", params=P, headers=servicio(clave="x" * 30)).status_code == 401
+
+
+# ADR 0006 v2 / A-1: solo EdDSA, con la pública que indica `kid` y con `sub` igual a `kid`.
+RECHAZADOS = {
+    "firmado por otra cuenta con kid de SA-02": lambda: servicio(clave=PARES["SA-03"]),
+    "sub distinto de kid": lambda: servicio(sub="SA-03"),
+    "sin kid": lambda: servicio(kid=False),
+    "kid desconocido": lambda: servicio(kid="SA-03"),
+    "HS256": lambda: servicio(clave="secreto-cualquiera-de-32-bytes!!", alg="HS256"),
+    "alg none": lambda: {"Authorization": "Bearer " + jwt.encode(
+        {"sub": "SA-02", "scope": "riesgo:leer", "pyme": 1, "exp": int(time.time()) + 300}, None, algorithm="none", headers={"kid": "SA-02"})},
+    "vencido": lambda: servicio(exp=int(time.time()) - 10),
+    "sin pyme": lambda: servicio(sin=("pyme",)),
+    "pyme texto": lambda: servicio(pyme="1"),
+    "pyme booleana": lambda: servicio(pyme=True),
+    "sin scope": lambda: servicio(sin=("scope",)),
+    "basura": lambda: {"Authorization": "Bearer no-es-un-jwt"},
+}
+
+
+@pytest.mark.parametrize("caso", RECHAZADOS)
+def test_token_de_servicio_mal_formado_o_falsificado_es_401(cliente, caso):
+    assert cliente.get("/v1/riesgo", params=P, headers=RECHAZADOS[caso]()).status_code == 401
 
 
 @pytest.mark.parametrize("cabeceras,params", [
