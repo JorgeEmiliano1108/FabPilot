@@ -9,7 +9,7 @@ d=$(mktemp -d); umask 077; trap 'rm -rf "$d"' EXIT
 fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
 leer(){ podman secret inspect --showsecret --format '{{.SecretData}}' "$1" 2>/dev/null; }   # solo hacia un archivo o una tubería, nunca a la salida
 printf 'mensaje de prueba' > "$d/m"
-cuentas=(sa01 sa02 sa03)
+cuentas=(${CUENTAS_JWT:-sa01 sa02 sa03})   # CUENTAS_JWT existe solo para probar que esta prueba detecta pares mal formados
 
 for c in "${cuentas[@]}"; do
   priv="jwt_${c}_privada"; pub="jwt_${c}_publica"
@@ -17,7 +17,7 @@ for c in "${cuentas[@]}"; do
   leer "$priv" > "$d/$c.k"; leer "$pub" > "$d/$c.p"
   [ "$(head -1 "$d/$c.k")" = "-----BEGIN PRIVATE KEY-----" ] && ok "$c: la privada es una clave PEM privada" || mal "$c: la privada no tiene formato PEM privado"
   [ "$(head -1 "$d/$c.p")" = "-----BEGIN PUBLIC KEY-----" ] && ok "$c: la pública es una clave PEM pública" || mal "$c: la pública no tiene formato PEM público"
-  openssl pkey -in "$d/$c.k" -pubout 2>/dev/null | cmp -s - "$d/$c.p" && ok "$c: la pública corresponde a la privada" || mal "$c: la pública NO corresponde a la privada"
+  [ -n "$(openssl pkey -in "$d/$c.k" -pubout 2>/dev/null)" ] && [ "$(openssl pkey -in "$d/$c.k" -pubout 2>/dev/null)" = "$(openssl pkey -pubin -in "$d/$c.p" -pubout 2>/dev/null)" ] && ok "$c: la pública corresponde a la privada" || mal "$c: la pública NO corresponde a la privada"
   openssl pkey -in "$d/$c.k" -text -noout 2>/dev/null | grep -qi "ED25519" && ok "$c: es una clave Ed25519" || mal "$c: no es una clave Ed25519"
   if openssl pkeyutl -sign -inkey "$d/$c.k" -rawin -in "$d/m" -out "$d/$c.s" 2>/dev/null && openssl pkeyutl -verify -pubin -inkey "$d/$c.p" -rawin -in "$d/m" -sigfile "$d/$c.s" >/dev/null 2>&1
   then ok "$c: una firma verifica con su pública"; else mal "$c: la firma no verifica con su pública"; fi
@@ -32,8 +32,10 @@ for a in "${cuentas[@]}"; do for b in "${cuentas[@]}"; do
 done; done
 publicas=$(ls "$d"/*.p 2>/dev/null | wc -l)
 if [ "$publicas" -lt "${#cuentas[@]}" ]; then mal "faltan claves públicas para compararlas (hay $publicas de ${#cuentas[@]})"
-elif [ "$(cat "$d"/*.p | sort | uniq -d | wc -l)" = 0 ]; then ok "las claves públicas son todas distintas"
-else mal "hay claves públicas repetidas entre cuentas"; fi
+else
+  huellas=$(for f in "$d"/*.p; do openssl pkey -pubin -in "$f" -outform DER 2>/dev/null | sha256sum; done)   # huella de la clave completa, no de sus líneas
+  if [ "$(printf '%s\n' "$huellas" | sort | uniq -d | wc -l)" = 0 ]; then ok "las claves públicas son todas distintas"; else mal "hay claves públicas repetidas entre cuentas"; fi
+fi
 
 # Ninguna clave privada en los archivos versionados (este archivo se excluye: contiene el texto del encabezado).
 if git -C "$raiz" grep -I -l -e "BEGIN .*PRIVATE KEY" -- . ':!pruebas/seguridad/claves_de_servicio.sh' ':!skills-main' >/dev/null 2>&1
