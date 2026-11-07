@@ -1,10 +1,32 @@
 #!/bin/bash
 # Crea los Podman secrets (RNF-09). Idempotente: no reemplaza uno que ya existe.
+# Incluye los pares Ed25519 de las cuentas de servicio (jwt_saXX_privada y jwt_saXX_publica).
 # Los valores se generan al azar y nunca pasan por un archivo del repositorio.
 set -euo pipefail
 crear(){ podman secret exists "$1" 2>/dev/null && { echo "ya existe: $1"; return; }
          head -c 33 /dev/urandom | base64 | tr -d '\n=+/' | podman secret create "$1" - >/dev/null && echo "creado: $1"; }
 for n in pg_nucleo_super pg_nucleo_svc pg_nucleo_mig pg_telemetria_super pg_telemetria_svc pg_telemetria_mig django_secret_key clave_sa01 clave_sa02 clave_sa03; do crear "$n"; done
+
+# Pares de claves Ed25519 de las cuentas de servicio que firman (ADR 0006 v2, D-13; hallazgo A-1). La privada y la pública se crean
+# juntas en un directorio temporal privado y nunca pasan por un archivo del repositorio ni por la salida. No se regeneran si ya
+# existen (rotar un par es un acto explícito: borrar los dos secretos y volver a ejecutar) y un par a medias es un error, no se completa.
+# Las clave_sa0X de arriba (HS256) se retiran en PL-07, cuando ningún servicio las use. CUENTAS_JWT existe solo para probar los errores.
+par_ed25519(){
+  local priv="jwt_$1_privada" pub="jwt_$1_publica" hay_priv=0 hay_pub=0
+  podman secret exists "$priv" 2>/dev/null && hay_priv=1
+  podman secret exists "$pub" 2>/dev/null && hay_pub=1
+  if [ "$hay_priv$hay_pub" = 11 ]; then echo "ya existe: $priv, $pub"; return 0; fi
+  if [ "$hay_priv" != "$hay_pub" ]; then
+    echo "ERROR: par incompleto de $1 ($priv=$hay_priv, $pub=$hay_pub); borra el que quede y vuelve a ejecutar" >&2; return 1
+  fi
+  (
+    umask 077; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+    openssl genpkey -algorithm ED25519 -out "$d/k" 2>/dev/null && openssl pkey -in "$d/k" -pubout -out "$d/p" 2>/dev/null \
+      && podman secret create "$priv" "$d/k" >/dev/null && podman secret create "$pub" "$d/p" >/dev/null
+  ) || { podman secret rm "$priv" "$pub" >/dev/null 2>&1 || true; echo "ERROR: no se pudo crear el par de $1" >&2; return 1; }
+  echo "creado: $priv, $pub"
+}
+for c in ${CUENTAS_JWT:-sa01 sa02 sa03}; do par_ed25519 "$c"; done
 
 # Certificado TLS autofirmado SOLO para desarrollo (Supuesto: sin dominio real definido).
 if ! podman secret exists tls_cert 2>/dev/null; then
