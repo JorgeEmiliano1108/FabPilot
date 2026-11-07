@@ -1,0 +1,7 @@
+# Falsos positivos de gitleaks, uno por línea y por huella exacta (commit:archivo:regla:línea). No se admiten exclusiones por archivo ni por regla.
+# Cada entrada debe llevar su justificación y revisarse al cerrar cada ola (docs/seguridad/escaneo-2026-11-07.md).
+
+# 2026-11-07. La prueba pruebas/seguridad/claves_de_servicio.sh compara la primera línea de un secreto con el texto del encabezado PEM.
+# La regla private-key abarca varias líneas y se engancha con el "KEY-----" del encabezado público de la línea siguiente.
+# Es solo texto del encabezado: no hay ninguna línea de cuerpo de clave en ningún commit (comprobado con git grep sobre toda la historia).
+d08573830bb591237d666b1cdff157c04de7b2f5:pruebas/seguridad/claves_de_servicio.sh:private-key:18
