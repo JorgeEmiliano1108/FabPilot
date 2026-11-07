@@ -34,7 +34,7 @@ Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecu
 | RNF-07 | Cumple (dominio) | `test_limites_y_herramientas.py`, `test_grafo.py`: 10 pasos, 60 s, tokens |
 | RNF-08 | No verificable | P-I04 no existe |
 | RNF-09 | Parcial | Secretos como Podman secrets (`secretos.sh`); P-S13 sin ejecutar |
-| CQ-01 | No cumple | Historias Must de RF-06…RF-10 y RF-12 sin implementar Se traslada a v0.2 por D-12 (2026-11-07) |
+| CQ-01 | No cumple | Historias Must de RF-06…RF-10 y RF-12 sin implementar; se traslada a v0.2 por D-12 (2026-11-07) |
 | CQ-02 | No cumple | Sin tablero ni P-U05 |
 | CQ-03 | No cumple | Modelo placeholder |
 | CQ-04 | No verificable | Sin P-E01 ni prueba con usuarios |
