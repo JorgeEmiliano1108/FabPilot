@@ -2,6 +2,9 @@
 import os
 from pathlib import Path
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 
 def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) -> str | None:
     ruta = os.environ.get(f"{nombre}_FILE")
@@ -16,6 +19,20 @@ def url_base_de_datos() -> str:
     return f"postgresql+psycopg://{usuario}:{leer('DB_PASSWORD', obligatorio=True)}@{leer('DB_HOST', 'postgres-telemetria')}:{leer('DB_PORT', '5432')}/{leer('DB_NAME', 'telemetria')}"
 
 
-def claves_de_servicio() -> dict[str, str]:
-    """D-07: clave de cada cuenta que puede llamar a C-06 (SA-01, SA-02, SA-03). Ver ARQUITECTURA.md, I-10."""
-    return {c: v for c in ("SA-01", "SA-02", "SA-03") if (v := leer(f"CLAVE_{c.replace('-', '_')}"))}
+def clave_publica(nombre: str) -> Ed25519PublicKey | None:
+    """Lee una clave pública PEM (ADR 0006 v2). Si no es Ed25519, el servicio no arranca; el error nunca muestra la clave."""
+    pem = leer(nombre)
+    if pem is None:
+        return None
+    try:
+        clave = serialization.load_pem_public_key(pem.encode())
+    except (ValueError, TypeError):
+        clave = None
+    if not isinstance(clave, Ed25519PublicKey):
+        raise RuntimeError(f"{nombre} no es una clave pública Ed25519.") from None
+    return clave
+
+
+def claves_publicas() -> dict[str, Ed25519PublicKey]:
+    """D-07: pública de cada cuenta que puede llamar a C-06 (SA-01, SA-02, SA-03), en JWT_SA_0X_PUBLICA(_FILE). Ver ARQUITECTURA.md, I-10."""
+    return {c: v for c in ("SA-01", "SA-02", "SA-03") if (v := clave_publica(f"JWT_{c.replace('-', '_')}_PUBLICA"))}
