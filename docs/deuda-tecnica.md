@@ -66,7 +66,7 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 | CQ-08 (0 hallazgos críticos o altos, 0 secretos) | DT-01 (Semgrep, Trivy y gitleaks nunca corrieron), DT-14 (P-S11, P-S13), DT-04, DT-05, DT-06, DT-09, DT-11, DT-29, DT-40, DT-41 |
 | CQ-06 (peticiones entre PYMES rechazadas) | DT-16, DT-18, DT-36 (alertas, órdenes y tablero sin aislamiento probado) |
 | CQ-07 (intentos no autorizados rechazados) | DT-18, DT-36, DT-14 (P-S06), DT-33 (rebanada 11, UC-06) |
-| CQ-01 = 1.00 (todas las historias Must aceptadas) | HU-05, HU-06, HU-07, HU-08 y HU-10 sin implementar; dependen de D-05 y de DT-16 a DT-19, DT-23 y DT-26. **No es deuda: es backlog funcional; necesita una decisión de alcance y de fecha** |
+| CQ-01 = 1.00 (todas las historias Must aceptadas) | HU-05, HU-06, HU-07, HU-08 y HU-10 sin implementar; dependen de D-05 y de DT-16 a DT-19, DT-23 y DT-26. **No es deuda: es backlog funcional.** Decisión D-12 (2026-11-07): se traslada a v0.2; v0.1.0 se libera con CQ-06, CQ-07, CQ-08 y CQ-09 |
 | Capacidad de interacción (usabilidad y accesibilidad) | DT-20, DT-34, DT-35 |
 
 ## Cobertura por característica de calidad (ISO/IEC 25010)
