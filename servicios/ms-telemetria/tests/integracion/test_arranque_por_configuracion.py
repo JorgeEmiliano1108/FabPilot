@@ -38,3 +38,34 @@ def test_la_misma_aplicacion_ingiere_con_los_adaptadores_de_memoria():
     r = TestClient(app).post("/v1/ingesta/lecturas", json=cuerpo, headers={"Authorization": "Bearer tok-1"})
 
     assert r.status_code == 201 and r.json() == {"id": "L-1"}
+
+
+# ADR 0006 v2 (D-e): las públicas se cargan al arrancar desde JWT_SA_0X_PUBLICA(_FILE); una clave que no es Ed25519 impide arrancar.
+def _pem_publica(clave):
+    from cryptography.hazmat.primitives import serialization as s
+    return clave.public_key().public_bytes(s.Encoding.PEM, s.PublicFormat.SubjectPublicKeyInfo).decode()
+
+
+def test_las_publicas_se_cargan_desde_archivo_y_verifican(monkeypatch, tmp_path):
+    from ms_telemetria.arranque.config import claves_publicas
+    from tests.claves import PARES
+    for c in ("SA-01", "SA-02", "SA-03"):
+        monkeypatch.delenv(f"JWT_{c.replace('-', '_')}_PUBLICA", raising=False)
+    archivo = tmp_path / "pub"
+    archivo.write_text(_pem_publica(PARES["SA-02"]) + "\n")
+    monkeypatch.setenv("JWT_SA_02_PUBLICA_FILE", str(archivo))
+    publicas = claves_publicas()
+    assert set(publicas) == {"SA-02"}
+    assert publicas["SA-02"].public_bytes_raw() == PARES["SA-02"].public_key().public_bytes_raw()
+
+
+@pytest.mark.parametrize("contenido", ["texto-que-no-es-pem", "rsa"])
+def test_una_publica_que_no_es_ed25519_impide_arrancar_sin_mostrar_su_contenido(monkeypatch, contenido):
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from ms_telemetria.arranque.config import claves_publicas
+    if contenido == "rsa":
+        contenido = _pem_publica(rsa.generate_private_key(public_exponent=65537, key_size=2048))
+    monkeypatch.setenv("JWT_SA_01_PUBLICA", contenido)
+    with pytest.raises(RuntimeError, match="JWT_SA_01_PUBLICA no es una clave pública Ed25519") as e:
+        claves_publicas()
+    assert contenido not in str(e.value)
