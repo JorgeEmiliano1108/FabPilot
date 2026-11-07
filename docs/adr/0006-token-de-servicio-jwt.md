@@ -1,11 +1,47 @@
-# Autenticación entre servicios: token JWT firmado por cuenta (D-07)
+# Autenticación entre servicios: token JWT firmado con Ed25519 por cuenta (D-07, revisada por D-13)
 
-Estado: propuesta
+Estado: aceptada (v2, decisión D-13 del responsable el 2026-11-07). La implementación va en PL-05 a PL-07 de `PLAN_v0.1.0.md`; el hallazgo A-1 de la auditoría se cierra con la prueba de falsificación de PL-07. La v1 (HS256, una clave por cuenta) estaba en «propuesta» y nunca se aceptó; esta v2 la sustituye en el mismo archivo.
 
-**Contexto.** D-07 pide un token de servicio firmado con alcances por cuenta (SA-01 a SA-04). Sin esto «red interna» equivale a confiar en todo.
+**Contexto.** D-07 pide un token de servicio firmado con alcances por cuenta (SA-01 a SA-03; SA-05 es el token opaco de dispositivo y no cambia). Sin eso «red interna» equivale a confiar en todo. Con HS256 la misma clave firma y verifica, así que **quien puede verificar un token de una cuenta puede emitirlo**. Verificado el 2026-11-07 en `infra/quadlet/*.container`: `ms-telemetria` monta las claves de SA-01, SA-02 y SA-03; `django` y `ms-prediccion`, las de SA-02 y SA-03; `ms-agentes`, las de SA-01 y SA-02. Un servicio comprometido puede hacerse pasar por cualquier cuenta cuya clave monta, y como el claim `pyme` lo fija quien firma, elegir la PYME. Es el hallazgo A-1 de la auditoría del 2026-11-04 y rompe el mínimo privilegio de la Matriz §6.2.
 
-**Decisión.** Cada llamada entre servicios lleva `Authorization: Bearer <JWT>` firmado (HS256, clave por cuenta como Podman secret), con claims `sub` (cuenta), `scope` y `pyme` (la PYME de la operación, fijada por el servidor, no por el LLM) y vida de 5 minutos [Supuesto]. Cada servicio valida firma, vigencia y alcance en una dependencia de entrada. Alcances: ver `docs/MATRIZ_TRAZABILIDAD.md` §6.2 y §6.3.
+**Estándares verificados** (rfc-editor.org, 2026-11-07):
 
-**Consecuencias.** mTLS puede sumarse sin cambiar el contrato. En el Sprint 0 la red `app` va en HTTP (D-06); TLS interno queda como deuda técnica.
+| Estándar | Qué se verificó |
+|---|---|
+| RFC 7515, *JSON Web Signature* | Mayo de 2015, Proposed Standard. El parámetro de cabecera `kid` es «una pista sobre qué clave se usó para asegurar el JWS»; su estructura no está especificada y es una cadena que distingue mayúsculas |
+| RFC 8037, *CFRG ECDH and Signatures in JOSE* | Enero de 2017, Proposed Standard. Define `EdDSA` como valor de `alg` en JWS y las curvas `Ed25519` y `Ed448` (tipo de clave `OKP`) |
+| RFC 8032, *EdDSA* | Enero de 2017, Informational. Define el algoritmo de firma |
+| RFC 9864, *Fully-Specified Algorithms for JOSE and COSE* | Actualiza la RFC 8037. **Depreca el identificador polimórfico `EdDSA` de JOSE** y registra `Ed25519` y `Ed448` como identificadores completamente especificados. La página no muestra mes; el aviso de copyright dice 2025 |
 
-**Alternativas descartadas.** mTLS desde el inicio: más trabajo operativo para el MVP. Llaves de API estáticas: no expiran ni llevan la PYME.
+**Decisión.**
+1. **Firma:** Ed25519, un par de claves por cuenta emisora (SA-01, SA-02, SA-03). Cada llamada entre servicios lleva `Authorization: Bearer <JWT>` con cabecera `alg=EdDSA` y `kid=<cuenta>` (por ejemplo `SA-02`), y los claims de la v1: `sub` (cuenta), `scope`, `pyme` y vida de 5 minutos [Supuesto, sin cambio]. Se usa `EdDSA` y no `Ed25519` porque **PyJWT 2.15.1 solo ofrece `EdDSA`** (comprobado con `jwt.algorithms.get_default_algorithms()`); ver Consecuencias.
+2. **Reparto de claves (objetivo):**
+
+| Contenedor | Clave privada (firma) | Claves públicas (verifica) |
+|---|---|---|
+| `ms-agentes` (C-04) | SA-02 | SA-01 |
+| `ms-prediccion` (C-05) | SA-03 | SA-02 |
+| `ms-telemetria` (C-06) | ninguna | SA-01, SA-02, SA-03 |
+| `django` (C-03) | SA-01, cuando exista la llamada a C-04 y C-06 (hoy no hay cliente HTTP en el núcleo) | SA-03, y SA-02 cuando existan los endpoints de T-03 a T-05 |
+
+   Cada contenedor monta **solo** las claves de esa tabla, como Podman secrets de solo lectura (RNF-09). La clave pública no es secreta, pero su integridad es crítica, por eso viaja por el mismo mecanismo.
+3. **Verificación:** el verificador lee `kid` de la cabecera, lo busca en su lista de claves públicas permitidas (si no está, 401), exige `alg=EdDSA` (rechaza HS256, `none` y cualquier otro), verifica la firma, comprueba que `sub` coincide con `kid` y exige `exp`, `sub`, `scope` y `pyme`. Después se aplican las listas de cuentas y alcances que ya existen en cada servicio. Esto sustituye la lectura de `sub` sin verificar, que es lo que marca Semgrep (`unverified-jwt-decode`, 4 hallazgos del escaneo del 2026-11-07).
+4. **Dependencia:** `pyjwt[crypto]==2.15.1` en `nucleo`, `ms-telemetria`, `ms-prediccion` y `ms-agentes`, con **`cryptography` 50.0.2** (estable vigente consultada en PyPI el 2026-11-07, publicada el 2026-09-30, sin retirar, con rueda `cp311-abi3` para Linux x86_64) y, por dependencia, `cffi` 2.1.1 y `pycparser` 3.12, fijadas en los `uv.lock`.
+
+**Verificado al aplicar esta decisión (2026-11-07).** Con PyJWT 2.15.1 y `cryptography` 50.0.2: la firma y la verificación con Ed25519 funcionan, el `kid` viaja en la cabecera y se rechazan una firma hecha con otra clave privada (`InvalidSignatureError`), un token HS256 (`InvalidAlgorithmError`), `alg=none` (`InvalidAlgorithmError`) y un token vencido (`ExpiredSignatureError`). Con la dependencia añadida, las suites siguen igual (`nucleo` 40 passed y 9 xfailed; `ms-telemetria` 75; `ms-prediccion` 51; `ms-agentes` 105 passed y 15 xfailed) y Trivy no informa ningún hallazgo nuevo en las cuatro imágenes (9 antes y 9 después en cada una).
+
+**Consecuencias.**
+- **Qué mejora:** un servicio comprometido solo puede firmar como su propia cuenta (C-06 no firma nada; C-05, solo SA-03; C-04, solo SA-02). Se cierra A-1 cuando PL-07 pruebe que un token firmado con la clave de X para `sub` SA-Y da 401.
+- **Qué no mejora:** el emisor sigue fijando `pyme`, así que un servicio comprometido puede actuar sobre cualquier PYME **con el alcance de su propia cuenta**. Limitarlo exigiría que C-03 firme una delegación por operación; no se decide aquí. Un token robado sigue valiendo hasta 5 minutos (sin `jti` ni lista de revocación) mientras el tráfico interno vaya en HTTP (DT-08, R-1).
+- **`EdDSA` está deprecado por la RFC 9864** en favor de `Ed25519`. Hoy PyJWT no lo ofrece; cuando una versión estable lo admita, se cambia el valor de `alg` en emisores y verificadores a la vez (todos son del proyecto) y se retira `EdDSA`. Queda como deuda menor, a registrar en el registro de deuda.
+- **Rotación:** reemplazar el par y reiniciar los contenedores; no hay ventana en la que se acepten dos claves de la misma cuenta [Supuesto]. El procedimiento va en la guía de respuesta a incidentes (DT-42).
+- **Cadena de suministro:** `cryptography` incorpora una biblioteca binaria con su propio código criptográfico. Se vigila con Trivy y con el escaneo programado (DT-40).
+- **Docs que quedan desfasadas hasta PL-06 y PL-07:** `apis.md`, `flujo-de-datos.md` y `seguridad-por-diseno.md` todavía dicen HS256.
+- mTLS puede sumarse sin cambiar este contrato. En el Sprint 0 la red `app` va en HTTP (D-06); TLS interno sigue como deuda (DT-08).
+
+**Alternativas descartadas.**
+- *Mantener HS256 con una clave por cuenta (v1):* deja A-1 abierto; quien verifica puede emitir.
+- *HMAC con una clave por pareja llamador-servicio (D-13, opción 2):* no añade dependencia, pero multiplica los secretos y cada verificador sigue pudiendo firmar para esa pareja. Queda como alternativa si no fuera posible añadir `cryptography`.
+- *RS256 o ES256:* funcionan, pero con claves más grandes o firmas más lentas y sin ventaja para este caso; Ed25519 tiene claves y firmas pequeñas y es lo que decidió el responsable.
+- *mTLS desde el inicio:* más trabajo operativo para el MVP; complementaría la firma, no la sustituye.
+- *Llaves de API estáticas:* no expiran ni llevan la PYME.
