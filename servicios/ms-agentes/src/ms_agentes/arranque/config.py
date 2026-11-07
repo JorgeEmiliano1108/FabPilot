@@ -1,6 +1,9 @@
 import os
 from pathlib import Path
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
 
 def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) -> str | None:
     ruta = os.environ.get(f"{nombre}_FILE")
@@ -10,6 +13,30 @@ def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) 
     return valor
 
 
-def claves_de_servicio() -> dict[str, str]:
-    """Cuentas que pueden llamar a C-04: SA-01 (Django, inicia diagnósticos)."""
-    return {c: v for c in ("SA-01",) if (v := leer(f"CLAVE_{c.replace('-', '_')}"))}
+def _cargar(nombre: str, cargar, tipo, que: str):
+    """Analiza una clave PEM. Si no es Ed25519, el servicio no arranca; el error nunca muestra la clave."""
+    pem = leer(nombre)
+    if pem is None:
+        return None
+    try:
+        clave = cargar(pem.encode())
+    except (ValueError, TypeError):
+        clave = None
+    if not isinstance(clave, tipo):
+        raise RuntimeError(f"{nombre} no es una clave {que} Ed25519.") from None
+    return clave
+
+
+def clave_privada(cuenta: str) -> Ed25519PrivateKey:
+    """Privada con la que este servicio firma como `cuenta` (ADR 0006 v2), en JWT_SA_0X_PRIVADA(_FILE). Obligatoria."""
+    nombre = f"JWT_{cuenta.replace('-', '_')}_PRIVADA"
+    clave = _cargar(nombre, lambda b: serialization.load_pem_private_key(b, password=None), Ed25519PrivateKey, "privada")
+    if clave is None:
+        raise RuntimeError(f"Falta la variable de entorno {nombre} (o {nombre}_FILE).")
+    return clave
+
+
+def claves_publicas() -> dict[str, Ed25519PublicKey]:
+    """Cuentas que pueden llamar a C-04: SA-01 (Django, inicia diagnósticos), en JWT_SA_0X_PUBLICA(_FILE)."""
+    return {c: v for c in ("SA-01",)
+            if (v := _cargar(f"JWT_{c.replace('-', '_')}_PUBLICA", serialization.load_pem_public_key, Ed25519PublicKey, "pública"))}

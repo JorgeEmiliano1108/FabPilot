@@ -20,13 +20,15 @@ from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, Clien
 from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
 
-CLAVE = "k2" * 20
+from tests.claves import PARES
+
+CLAVE = PARES["SA-02"]
 XFAIL_DT17 = pytest.mark.xfail(strict=True, reason="DT-17: faltan los endpoints de C-03 (HU-06/HU-07); NucleoPendiente lanza NotImplementedError")
 XFAIL_D05 = pytest.mark.xfail(strict=True, reason="D-05: sin proveedor LLM; ModeloNoConfigurado falla a propósito")
 
 
 def _credenciales(req: httpx.Request) -> dict:
-    return jwt.decode(req.headers["authorization"].split()[1], CLAVE, algorithms=["HS256"])
+    return jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
 
 
 class FalsoC06:
