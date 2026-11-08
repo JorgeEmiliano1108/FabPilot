@@ -11,7 +11,13 @@ from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura
 from ms_telemetria.dominio.modelos import Dispositivo
 
 
-def test_la_clave_memoria_entrega_los_adaptadores_de_memoria():
+@pytest.fixture
+def en_desarrollo(monkeypatch):
+    """DT-29: los adaptadores de memoria solo arrancan con MODO=desarrollo."""
+    monkeypatch.setenv("MODO", "desarrollo")
+
+
+def test_la_clave_memoria_entrega_los_adaptadores_de_memoria(en_desarrollo):
     dispositivos, lecturas, rechazos = crear_persistencia("memoria")
     assert isinstance(dispositivos, memoria.RepositorioDispositivosMemoria)
     assert isinstance(lecturas, memoria.RepositorioLecturasMemoria)
@@ -28,7 +34,7 @@ def test_una_clave_desconocida_falla_nombrando_las_validas():
         crear_persistencia("mongo")
 
 
-def test_la_misma_aplicacion_ingiere_con_los_adaptadores_de_memoria():
+def test_la_misma_aplicacion_ingiere_con_los_adaptadores_de_memoria(en_desarrollo):
     dispositivos, lecturas, rechazos = crear_persistencia("memoria")
     dispositivos.registrar(hash_de_token("tok-1"), Dispositivo(id="sim-01", pyme_id=1, maquina_id=7))
     app = montar(RecibirLectura(dispositivos, lecturas, rechazos), ConsultarLecturas(lecturas),
@@ -69,3 +75,26 @@ def test_una_publica_que_no_es_ed25519_impide_arrancar_sin_mostrar_su_contenido(
     with pytest.raises(RuntimeError, match="JWT_SA_01_PUBLICA no es una clave pública Ed25519") as e:
         claves_publicas()
     assert contenido not in str(e.value)
+
+
+# DT-29 / PL-10 (A02:2025, A10:2025): una configuración que active la memoria por error en producción debe fallar al arrancar, no en silencio.
+@pytest.mark.parametrize("valor", [None, "produccion", "", "Desarrollo", "desarrollo ", "1"])
+def test_la_memoria_solo_arranca_con_el_valor_exacto_desarrollo_y_el_error_nombra_la_bandera(monkeypatch, valor):
+    if valor is None:
+        monkeypatch.delenv("MODO", raising=False)
+    else:
+        monkeypatch.setenv("MODO", valor)
+    with pytest.raises(RuntimeError, match=r"MODO=desarrollo"):
+        crear_persistencia("memoria")
+
+
+def test_arrancar_con_memoria_en_la_configuracion_y_sin_la_bandera_falla(monkeypatch):
+    monkeypatch.delenv("MODO", raising=False)
+    monkeypatch.setenv("PERSISTENCIA", "memoria")
+    with pytest.raises(RuntimeError, match=r"MODO=desarrollo"):
+        __import__("ms_telemetria.arranque.principal", fromlist=["x"]).crear_app()
+
+
+def test_las_claves_de_produccion_no_exigen_la_bandera(monkeypatch):
+    monkeypatch.delenv("MODO", raising=False)
+    crear_persistencia("postgres", motor=object())

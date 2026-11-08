@@ -13,7 +13,7 @@ from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
 from ..dominio.herramientas import HerramientasDeAlerta
-from .config import clave_privada, claves_publicas, leer
+from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
 
 class Adaptadores(NamedTuple):
@@ -47,11 +47,14 @@ def _en_memoria() -> Adaptadores:
 
 # TL-3: agregar otro proveedor (por ejemplo, un LLM real) es agregar un módulo de adaptadores y una entrada aquí; el dominio no cambia.
 ADAPTADORES = {"http": _sobre_http, "memoria": _en_memoria}
+SOLO_DESARROLLO = {"memoria"}   # DT-29: no arrancan en producción
 
 
 def crear_adaptadores(clave: str) -> Adaptadores:
     if clave not in ADAPTADORES:
         raise RuntimeError(f"ADAPTADORES={clave!r} no existe; claves válidas: {', '.join(sorted(ADAPTADORES))}.")
+    if clave in SOLO_DESARROLLO:
+        exigir_modo_desarrollo("ADAPTADORES", clave)
     return ADAPTADORES[clave]()
 
 
