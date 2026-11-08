@@ -3,15 +3,16 @@ Siempre con el token de SA-02, tiempo límite corto y sin seguir redirecciones (
 from datetime import datetime
 
 import httpx
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
 from .token_servicio import emitir
 
 
 class _Base:
-    def __init__(self, url_base: str, clave_sa02: str, http: httpx.Client | None = None):
+    def __init__(self, url_base: str, privada_sa02: Ed25519PrivateKey, http: httpx.Client | None = None):
         self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
-        self._clave = clave_sa02
+        self._clave = privada_sa02
 
     def _cab(self, scope: str, pyme_id: int) -> dict:
         return {"Authorization": f"Bearer {emitir('SA-02', self._clave, scope, pyme_id)}"}

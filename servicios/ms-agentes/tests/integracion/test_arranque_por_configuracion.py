@@ -12,6 +12,8 @@ from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.herramientas import HerramientasDeAlerta
 from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, LecturaResumen, ParoResumen, Repuesto, Riesgo
 
+from tests.claves import PARES
+
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 
 
@@ -24,7 +26,7 @@ def test_la_clave_memoria_entrega_los_adaptadores_de_memoria():
 
 
 def test_la_clave_http_entrega_los_adaptadores_actuales_sin_conectar(monkeypatch):
-    monkeypatch.setenv("CLAVE_SA_02", "k2" * 20)
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
     a = crear_adaptadores("http")
     assert isinstance(a.lecturas, ClienteTelemetria) and isinstance(a.riesgo, ClientePrediccion)
@@ -50,3 +52,45 @@ def test_el_mismo_dominio_diagnostica_con_todos_los_adaptadores_de_memoria():
 
     assert resultado.diagnostico.estado is EstadoDiagnostico.COMPLETO and resultado.borrador_id == "B-1"
     assert a.borradores.creados == [("B-1", 1, 42, 5, 1, "borrador")] and len(a.trazador.trazas) == 1
+
+
+# ADR 0006 v2 (D-e): las claves se cargan al arrancar; una que no es Ed25519 impide arrancar y el error no la muestra.
+def _pem_privada(clave):
+    from cryptography.hazmat.primitives import serialization as s
+    return clave.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()).decode()
+
+
+def _pem_publica(clave):
+    from cryptography.hazmat.primitives import serialization as s
+    return clave.public_key().public_bytes(s.Encoding.PEM, s.PublicFormat.SubjectPublicKeyInfo).decode()
+
+
+def test_la_privada_y_la_publica_se_cargan_desde_archivo(monkeypatch, tmp_path):
+    from ms_agentes.arranque.config import clave_privada, claves_publicas
+    (tmp_path / "k").write_text(_pem_privada(PARES["SA-02"]) + "\n")
+    (tmp_path / "p").write_text(_pem_publica(PARES["SA-01"]) + "\n")
+    monkeypatch.setenv("JWT_SA_02_PRIVADA_FILE", str(tmp_path / "k"))
+    monkeypatch.setenv("JWT_SA_01_PUBLICA_FILE", str(tmp_path / "p"))
+    assert clave_privada("SA-02").public_key().public_bytes_raw() == PARES["SA-02"].public_key().public_bytes_raw()
+    assert claves_publicas()["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
+
+
+def test_sin_privada_el_arranque_http_falla(monkeypatch):
+    monkeypatch.delenv("JWT_SA_02_PRIVADA", raising=False)
+    monkeypatch.delenv("JWT_SA_02_PRIVADA_FILE", raising=False)
+    with pytest.raises(RuntimeError, match="JWT_SA_02_PRIVADA"):
+        crear_adaptadores("http")
+
+
+@pytest.mark.parametrize("variable,funcion", [("JWT_SA_02_PRIVADA", "privada"), ("JWT_SA_01_PUBLICA", "publica")])
+@pytest.mark.parametrize("contenido", ["texto-que-no-es-pem", "rsa"])
+def test_una_clave_que_no_es_ed25519_impide_arrancar_sin_mostrar_su_contenido(monkeypatch, variable, funcion, contenido):
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from ms_agentes.arranque.config import clave_privada, claves_publicas
+    if contenido == "rsa":
+        otra = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        contenido = _pem_privada(otra) if funcion == "privada" else _pem_publica(otra)
+    monkeypatch.setenv(variable, contenido)
+    with pytest.raises(RuntimeError, match=f"{variable} no es una clave (privada|pública) Ed25519") as e:
+        clave_privada("SA-02") if funcion == "privada" else claves_publicas()
+    assert contenido not in str(e.value)

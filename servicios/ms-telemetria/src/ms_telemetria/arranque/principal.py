@@ -9,7 +9,7 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.repositorios import RegistroDeRechazosSQL, RepositorioDispositivosSQL, RepositorioLecturasSQL
 from ..dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema
-from .config import claves_de_servicio, leer, url_base_de_datos
+from .config import claves_publicas, leer, url_base_de_datos
 
 
 def _sobre_postgres(motor=None):
@@ -32,16 +32,16 @@ def crear_persistencia(clave: str, motor=None):
     return PERSISTENCIAS[clave](motor)
 
 
-def crear_app(motor=None, claves: dict[str, str] | None = None) -> FastAPI:
+def crear_app(motor=None, claves: dict | None = None) -> FastAPI:
     clave = leer("PERSISTENCIA", "postgres")  # [Supuesto] nombre de la variable; el valor por defecto conserva el comportamiento actual
     dispositivos, lecturas, rechazos = crear_persistencia(clave, motor)
     return montar(
         RecibirLectura(dispositivos, lecturas, rechazos), ConsultarLecturas(lecturas),
-        RegistrarRechazoDeEsquema(dispositivos, rechazos), claves if claves is not None else claves_de_servicio(),
+        RegistrarRechazoDeEsquema(dispositivos, rechazos), claves if claves is not None else claves_publicas(),
     )
 
 
-def montar(recibir, consultar, registrar_rechazo, claves: dict[str, str]) -> FastAPI:
+def montar(recibir, consultar, registrar_rechazo, claves: dict) -> FastAPI:
     # Sin /docs ni /openapi.json públicos (API9:2023): el contrato se genera a docs/contratos/.
     app = FastAPI(title="C-06 ms-telemetría", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(crear_router(recibir, consultar, verificador_de_servicio(claves)))

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 import jwt
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, Request
 
 
@@ -9,7 +10,7 @@ from fastapi import HTTPException, Request
 class CuentaDeServicio:
     cuenta: str
     alcances: frozenset[str]
-    pyme_id: int | None
+    pyme_id: int
 
 
 def token_bearer(request: Request) -> str | None:
@@ -25,21 +26,23 @@ def exigir_token(request: Request) -> str:
     return token
 
 
-def verificador_de_servicio(claves: dict[str, str]):
-    """Devuelve la función que valida un token de servicio con la clave de la cuenta que dice ser."""
+def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey]):
+    """Valida un token de servicio (ADR 0006 v2): `kid` elige la clave pública, solo EdDSA, y `sub` debe ser igual a `kid`."""
     def verificar(request: Request) -> CuentaDeServicio:
         token = token_bearer(request)
         no_valido = HTTPException(401, "Credenciales de servicio no válidas.", headers={"WWW-Authenticate": "Bearer"})
         if not token:
             raise no_valido
         try:
-            cuenta = jwt.decode(token, options={"verify_signature": False}).get("sub")
-            clave = claves.get(cuenta)
-            if not clave:
+            kid = jwt.get_unverified_header(token).get("kid")
+            publica = publicas.get(kid)
+            if publica is None:
                 raise no_valido
-            datos = jwt.decode(token, clave, algorithms=["HS256"], options={"require": ["exp", "sub"]})
-        except (jwt.PyJWTError, AttributeError):
+            datos = jwt.decode(token, publica, algorithms=["EdDSA"], options={"require": ["exp", "sub", "scope", "pyme"]})
+        except jwt.PyJWTError:
             raise no_valido
-        pyme = datos.get("pyme")
-        return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), int(pyme) if pyme is not None else None)
+        pyme = datos["pyme"]
+        if datos["sub"] != kid or not isinstance(pyme, int) or isinstance(pyme, bool):
+            raise no_valido
+        return CuentaDeServicio(kid, frozenset(str(datos["scope"]).split()), pyme)
     return verificar

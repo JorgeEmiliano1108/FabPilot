@@ -13,7 +13,7 @@ from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
 from ..dominio.herramientas import HerramientasDeAlerta
-from .config import claves_de_servicio, leer
+from .config import clave_privada, claves_publicas, leer
 
 
 class Adaptadores(NamedTuple):
@@ -27,7 +27,7 @@ class Adaptadores(NamedTuple):
 
 
 def _sobre_http() -> Adaptadores:
-    clave = leer("CLAVE_SA_02", obligatorio=True)
+    clave = clave_privada("SA-02")
     nucleo = NucleoPendiente()
     if leer("LANGSMITH_API_KEY"):
         from langsmith import Client
@@ -65,10 +65,10 @@ def construir_ejecutor() -> EjecutarDiagnostico:
 
 def crear_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(message)s")  # las trazas enmascaradas van a stdout (RNF-06)
-    return montar(construir_ejecutor(), claves_de_servicio())
+    return montar(construir_ejecutor(), claves_publicas())
 
 
-def montar(ejecutar, claves: dict[str, str]) -> FastAPI:
+def montar(ejecutar, claves: dict) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(crear_router(ejecutar, verificador_de_servicio(claves)))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
