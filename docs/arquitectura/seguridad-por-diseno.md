@@ -9,7 +9,7 @@ Resume cómo la arquitectura incorpora seguridad desde el diseño, no como capa 
 | Privilegio mínimo | Roles humanos R-01…R-05 y cuentas de servicio SA-01…SA-05 con alcance (`scope`) y PYME en el token; cada base tiene su propio rol de BD | Matriz §6; `infra/postgres/init-servicio.sh`; `pruebas/seguridad/aislamiento_bd.sh` |
 | Denegar por defecto | `roles_por_accion` en cada vista; endpoints internos con lista de cuentas permitidas | `nucleo/nucleo_comun/permisos.py`; `adaptadores/entrada/seguridad.py` |
 | Defensa en profundidad | Proxy → autenticación → permiso por rol → filtro por PYME → restricción en BD (bitácora solo inserción impuesta por migración) | Matriz §5.1; `nucleo/aplicaciones/bitacora/migrations` |
-| Segmentación | Cinco redes Podman; solo `ms-agentes` sale a internet; bases solo en su red | `infra/quadlet/*.network`, `devops.md` §2 |
+| Segmentación | Cinco redes Podman; bases solo en su red. **Objetivo:** solo `ms-agentes` sale a internet; hoy `borde` también tiene salida (proxy y simulador, DT-46) | `infra/quadlet/*.network`, `devops.md` §2 |
 | Superficie mínima | Solo `/api` e `/ingesta` por el proxy; sin `/docs` ni `/openapi.json` en FastAPI; admin de Django deshabilitado por defecto | `principal.py` de cada servicio; ADR 0010 |
 | Falla segura | Errores genéricos al cliente, detalle en logs; si el LLM falla, el resultado es `incompleto`, no un diagnóstico inventado | `manejador_generico`; Matriz LLM09 |
 | Validación en el borde | Pydantic `extra="forbid"`, valores finitos, tiempo no futuro; serializadores DRF con campos explícitos | `datos.md` §4 |
@@ -36,7 +36,7 @@ Origen: `flujo-de-datos.md` §4. Aquí se añaden severidad, responsable propues
 | R-6 | Certificado autofirmado y `--inseguro-dev` | Media | CA real; bandera ausente fuera de desarrollo | Revisión de unidades Quadlet |
 | R-7 | Sin `X-Request-ID` de correlación | Baja | Cabecera en proxy y logs de servicios | Prueba de integración |
 | R-8 | Endpoints de alertas, sincronización y herramientas T-03…T-05 son esqueletos 501 | Media | HU-05, HU-13 implementadas con pruebas | P-I05, P-S06 |
-| R-9 | `test_alertas_internas.py` roto: el control del endpoint de alertas no tiene prueba válida | Media | Alinear la prueba con el código o crear la app `alertas` | `pruebas/ejecutar_nucleo.sh` sin `--ignore` |
+| R-9 | El control del endpoint de alertas no tiene prueba válida: `test_alertas_internas.py` ya no rompe la recolección (DT-02) pero es `xfail` estricto hasta que exista la app `alertas` | Media | Crear la app `alertas` (DT-16) y quitar la marca | `pruebas/ejecutar_nucleo.sh` sin `xfail` |
 
 La deuda que no es de seguridad (calidad, funcionalidad, pruebas) está en `../deuda-tecnica.md`; allí se referencian R-1…R-9 sin repetirlos.
 

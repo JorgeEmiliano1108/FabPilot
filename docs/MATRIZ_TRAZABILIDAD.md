@@ -100,7 +100,7 @@ flowchart TB
   C02 --> C06
   C03 --> C07[("L5 · C-07 BD núcleo")]
   C03 --> C04["L4 · C-04 ms-agentes<br/>LangGraph"]
-  C03 --> C05["L4 · C-05 ms-predicción"]
+  C05["L4 · C-05 ms-predicción"] -->|alertas, endpoint interno| C03
   C03 --> C06["L4 · C-06 ms-telemetría"]
   C05 --> C06
   C06 --> C08[("L5 · C-08 BD telemetría")]
@@ -118,7 +118,7 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | ID | Componente | Capa | Tecnología | Responsabilidad única |
 |---|---|---|---|---|
 | C-01 | App | L1 Presentación | Flutter. En Android, base local cifrada con Drift (D-09) [propuesto] | Mostrar datos y capturar acciones; no decide permisos. En Android guarda los paros registrados sin conexión |
-| C-02 | Proxy inverso | L2 Borde | Por decidir (D-04) | TLS, límite de peticiones y rutas /api e /ingesta |
+| C-02 | Proxy inverso | L2 Borde | Nginx (ADR 0004, cierra D-04) | TLS, límite de peticiones y rutas /api e /ingesta |
 | C-03 | Núcleo y BFF | L3 Aplicación | Django + Python | Usuarios, roles, PYMES, máquinas, paros, catálogo, órdenes, aprobaciones, bitácora y API para Flutter |
 | C-04 | ms-agentes | L4 Servicios de dominio | FastAPI + LangGraph + LangChain + LangSmith | Ejecutar el grafo multiagente de diagnóstico y abastecimiento |
 | C-05 | ms-predicción | L4 Servicios de dominio | FastAPI + Python (ML clásico) | Calcular el riesgo por máquina y crear alertas |
@@ -180,7 +180,7 @@ Son 12 requisitos funcionales aprobados, 1 propuesto (RF-13) y 9 no funcionales;
 
 | ID | El sistema DEBE | Criterio de aceptación |
 |---|---|---|
-| RNF-01 | Separarse en capas: Flutter solo habla con el proxy y el proxy solo publica Django (/api) y la ingesta (/ingesta) | Un escaneo de puertos desde fuera solo encuentra el 443 del proxy |
+| RNF-01 | Separarse en capas: Flutter solo habla con el proxy y el proxy solo publica Django (/api) y la ingesta (/ingesta) | Un escaneo de puertos desde fuera solo encuentra el 443 del proxy (hoy el Quadlet publica 8443; D-19 pendiente, DT-48) |
 | RNF-02 | Construir cada microservicio FastAPI con arquitectura hexagonal (dominio, puertos, adaptadores) | Una prueba de arquitectura falla si el dominio importa FastAPI, SQLAlchemy, LangChain o un cliente HTTP |
 | RNF-03 | Aplicar privilegio mínimo a roles, cuentas de servicio, herramientas de agentes y contenedores | Cada permiso de la sección 6 tiene una prueba de denegación que pasa |
 | RNF-04 | Cumplir los controles OWASP de la sección 5 | 0 hallazgos críticos o altos abiertos en análisis estático, dependencias, imágenes y escaneo dinámico |
@@ -271,7 +271,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-S06 | Seguridad | pytest | SA-02 no puede aprobar, editar ni borrar órdenes; monto sobre el límite no crea borrador |
 | P-S07 | Seguridad | pytest | R-04 y SA-02 no pueden aprobar órdenes |
 | P-S08 | Seguridad | pytest | La bitácora rechaza UPDATE y DELETE |
-| P-S09 | Seguridad | nmap | Desde fuera solo responde el puerto 443 del proxy |
+| P-S09 | Seguridad | nmap | Desde fuera solo responde el puerto 443 del proxy (hoy 8443; D-19 pendiente, DT-48) |
 | P-S10 | Seguridad | pytest | Una prueba de denegación por cada permiso de la sección 6 |
 | P-S11 | Seguridad | Semgrep, pip-audit, Trivy, OWASP ZAP | 0 hallazgos críticos o altos abiertos |
 | P-S12 | Seguridad | podman inspect | Usuario distinto de 0, raíz de solo lectura, sin capacidades añadidas |
@@ -416,14 +416,14 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 
 | Contenedor | Redes | Salida a internet | Secretos montados |
 |---|---|---|---|
-| proxy (C-02) | borde, app | No | Certificado TLS |
-| django (C-03) | app, datos-núcleo | No | Clave de Django, credencial de C-07 |
-| ms-agentes (C-04) | app, salida | Sí, solo a E-01 y E-02 | Clave del proveedor LLM, clave de LangSmith |
-| ms-predicción (C-05) | app | No | Ninguno |
-| ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08 |
+| proxy (C-02) | borde, app | No (objetivo). **Hoy sí:** `borde` tiene `Internal=false` (DT-46) | Certificado TLS |
+| django (C-03) | app, datos-núcleo | No | Clave de Django, credencial de C-07, claves públicas de SA-02 y SA-03 |
+| ms-agentes (C-04) | app, salida | Sí, solo a E-01 y E-02 (objetivo: la lista de hosts no existe, DT-47) | Hoy: privada de SA-02 y pública de SA-01. Las claves del proveedor LLM y de LangSmith aún no existen |
+| ms-predicción (C-05) | app | No | Privada de SA-03 y pública de SA-02 |
+| ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08, claves públicas de SA-01, SA-02 y SA-03 |
 | postgres-núcleo (C-07) | datos-núcleo | No | Contraseña de la base |
 | postgres-telemetría (C-08) | datos-telemetría | No | Contraseña de la base |
-| simulador (C-09) | borde | No | Token de dispositivo |
+| simulador (C-09) | borde | No (objetivo). **Hoy sí:** `borde` tiene `Internal=false` (DT-46) | Token de dispositivo |
 
 ### 6.5. Datos locales en la app (solo Android) [propuesto]
 
@@ -440,24 +440,24 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 
 ## 7. Decisiones, supuestos y fuentes
 
-Once decisiones: ocho abiertas desde la v0.1 y tres propuestas nuevas del Protocolo v0.2. Cada una tiene una propuesta para que el equipo no se detenga. Las cuatro primeras tocan piezas que no están en la lista de tecnologías que diste.
+Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Protocolo v0.2 (D-09 a D-11) y las del plan de v0.1.0 (D-12, D-13, D-14, D-20 y D-21). D-15 a D-19 solo figuran en `PLAN_v0.1.0.md` §7 y aún no se han llevado aquí. Cada una tiene una propuesta para que el equipo no se detenga. Las cuatro primeras tocan piezas que no están en la lista de tecnologías que diste.
 
 | ID | Decisión | Propuesta | Por qué importa |
 |---|---|---|---|
 | D-01 | Autonomía de compras: la meta del proyecto es 50 % de órdenes sin intervención humana | En el MVP toda orden se aprueba a mano y O-04 se mide como % de borradores aprobados sin edición; la aprobación automática bajo un monto se evalúa después | Evita Excessive Agency (LLM06:2025) mientras el agente no tenga historial |
 | D-02 | Capa de API de Django | Django REST Framework | Define cómo se aplican permisos y serializadores (API3:2023) |
 | D-03 | Base de datos | PostgreSQL, una instancia por servicio con datos (C-07 y C-08) | Mantiene cada base bajo un solo dueño |
-| D-04 | Proxy inverso | Nginx o Caddy | Termina TLS y aplica el límite de peticiones |
+| D-04 | Proxy inverso | Nginx o Caddy. **Decidida:** Nginx (ADR 0004, aceptada) | Termina TLS y aplica el límite de peticiones |
 | D-05 | Proveedor LLM y uso de LangSmith en la nube | Fijar modelo y versión; enviar a LangSmith solo IDs y datos técnicos | Las trazas salen a un servicio externo (LLM02:2025) |
 | D-06 | Comunicación entre servicios | HTTP interno síncrono en el MVP; un broker de eventos solo si la carga lo pide | Menos piezas que asegurar |
-| D-07 | Autenticación entre servicios | Token de servicio firmado con alcances por cuenta (SA-01 a SA-04); mTLS PUEDE agregarse | Sin esto, «red interna» equivale a confiar en todo |
+| D-07 | Autenticación entre servicios | Token de servicio firmado con alcances por cuenta; mTLS PUEDE agregarse. **Decidida y revisada por D-13:** SA-01 a SA-03 firman con su par Ed25519 (ADR 0006 v2); SA-04 no llama a otros servicios y SA-05 es el token opaco del dispositivo | Sin esto, «red interna» equivale a confiar en todo |
 | D-08 | Plataformas de Flutter | Android y web | Cambia los controles MASVS y las pruebas P-E01 y P-E02 |
 | D-09 [propuesto] | Base local cifrada solo en Android | Drift con SQLite3 Multiple Ciphers sobre NativeDatabase (recomendado por su documentación para apps nuevas); SQLCipher mediante encrypted_drift como alternativa; la elección se fija en el Piloto B (decisión DP11 del Protocolo). Clave generada en el dispositivo y guardada en el almacén seguro. La web no guarda datos operativos | La documentación consultada no describe cifrado en web; evita datos operativos legibles en el navegador (A04:2025) |
 | D-10 [propuesto] | Alcance sin conexión y regla de conflicto | Solo se escribe el registro de paros; el resto se lee de caché o no está disponible. Reglas de la sección 3.3: UUID, el servidor prevalece, captured_at y received_at, cierre doble, reloj desfasado más de 5 minutos [meta propuesta] | Aprobar exige usuario autenticado y bitácora (RF-09, RF-11); evita duplicados y conflictos |
 | D-11 [propuesto] | ISO/IEC 25010 como marco de calidad declarado | Se usan las nueve características del modelo para ordenar y medir los criterios; no se afirma que el MVP «cumpla» ISO/IEC 25000. Las medidas de la serie 25023 se usan cuando exista una aplicable (su correspondencia queda por verificar, DP4 del Plan) | Evita prometer un cumplimiento que el estudio no evalúa de manera formal |
-| D-12 [propuesto] | Regla de liberación de v0.1.0 | **Decidida el 2026-11-07:** v0.1.0 se libera con CQ-06, CQ-07, CQ-08 y CQ-09; CQ-01 pasa a v0.2 (ver `PLAN_v0.1.0.md`) | CQ-01 no cabe con una persona y con D-05 abierta |
-| D-13 [propuesto] | Autenticación entre servicios (revisa la firma de D-07) | **Decidida el 2026-11-07:** firma Ed25519 por cuenta: cada servicio firma con su clave privada y los demás verifican con la pública. El ADR 0006 v2 lo formaliza (PL-04). Sustituye «HS256, clave por cuenta» | Con HS256 quien verifica un token puede emitirlo (hallazgo A-1 de la auditoría del 2026-11-04) |
-| D-14 [propuesto] | La app Flutter en v0.1.0 | **Decidida el 2026-11-07:** fuera de v0.1.0 | Sin inicio de sesión real ni pruebas ejecutadas no se entrega |
+| D-12 [decidida] | Regla de liberación de v0.1.0 | **Decidida el 2026-11-07:** v0.1.0 se libera con CQ-06, CQ-07, CQ-08 y CQ-09; CQ-01 pasa a v0.2 (ver `PLAN_v0.1.0.md`) | CQ-01 no cabe con una persona y con D-05 abierta |
+| D-13 [decidida] | Autenticación entre servicios (revisa la firma de D-07) | **Decidida el 2026-11-07:** firma Ed25519 por cuenta: cada servicio firma con su clave privada y los demás verifican con la pública. El ADR 0006 v2 lo formaliza (PL-04). Sustituye «HS256, clave por cuenta» | Con HS256 quien verifica un token puede emitirlo (hallazgo A-1 de la auditoría del 2026-11-04) |
+| D-14 [decidida] | La app Flutter en v0.1.0 | **Decidida el 2026-11-07:** fuera de v0.1.0 | Sin inicio de sesión real ni pruebas ejecutadas no se entrega |
 | D-20 [propuesto] | Capacidad tras las tareas de seguridad del escaneo del 2026-11-07 | **Propuesta (2026-11-07):** usar la reserva (queda 5,0 h) con un corte pactado: si al cierre del 2026-11-09 el retraso supera 2 h, PL-13 y PL-14b pasan a v0.1.1 y CQ-07 sale de v0.1.0. Alternativa: entrega el 2026-11-13 | La seguridad va antes que la funcionalidad (CQ-08) |
 | D-21 [propuesto] | Escaneo dinámico en CQ-08 | **Propuesta (2026-11-07):** diferir OWASP ZAP a v0.1.1; v0.1.0 declara CQ-08 y RNF-04 parciales (estático, secretos, dependencias e imágenes) | ZAP exige la pila completa levantada y no cabe en la capacidad |
 
@@ -491,6 +491,6 @@ Cosas que esta matriz no resuelve y que el equipo debe cerrar. Un agente que use
 | B-02 | RNF-03 no tiene historia propia en el backlog | El trabajo de privilegio mínimo no queda planeado como historia | Asociarlo a HU-11 o crear una historia |
 | B-03 | Las herramientas de P-S14 y la librería de cifrado local están sin elegir | No se puede estimar el esfuerzo de HU-13 | Decidirlo en el Piloto B (DP11 del Protocolo) |
 | B-04 | La medida de cada CQ y su correspondencia con ISO/IEC 25023 no está verificada | Los umbrales son definiciones propias | Verificarla (decisión DP4 del Plan) |
-| B-05 | D-01 a D-08 siguen abiertas | Proxy, proveedor LLM y autenticación entre servicios sin cierre | Cerrarlas en la semana 6 (DP4 del Protocolo) |
+| B-05 | Siguen abiertas las decisiones D-01 a D-08 que no tienen cierre | D-04 (proxy, ADR 0004) y D-07 (autenticación entre servicios, ADR 0006 v2) ya están cerradas; las demás siguen como indican sus filas | Cerrarlas en la semana 6 (DP4 del Protocolo) |
 | B-06 | La versión web de la app no guarda datos operativos y su alcance (HU-15) es «Could» | P5 y P6 en web no están garantizados | Mantener HU-15 como opcional |
 | B-07 | RF-12 (notificaciones) usa asignación ISO derivada | Puede cambiar al validar | Confirmar con el equipo |

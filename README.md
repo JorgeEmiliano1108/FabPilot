@@ -73,7 +73,7 @@ flowchart TB
   SIM --> PX
   PX -- "/ingesta" --> TEL
   CORE <--> DB1
-  CORE --> PRED
+  PRED --> CORE
   CORE --> AGT
   TEL <--> DB2
   PRED --> TEL
@@ -94,18 +94,18 @@ Reglas de la vista:
 ### 4.2 Estructura hexagonal de cada microservicio
 
 ```
-services/<nombre>/
-  src/<nombre>/
-    domain/          # entidades, reglas, eventos. Sin importar frameworks ni E/S
-    application/     # casos de uso; orquestan dominio a través de puertos
-    ports/           # interfaces (repositorios, clientes, reloj, bus)
-    adapters/
-      inbound/       # rutas FastAPI, esquemas de entrada/salida
-      outbound/      # SQLAlchemy, clientes HTTP, LLM, LangSmith
-    config/          # carga de configuración y secretos
+servicios/<nombre>/
+  src/<paquete>/        # ms_telemetria, ms_prediccion, ms_agentes
+    dominio/            # entidades, reglas y casos de uso (casos_de_uso.py). Sin importar frameworks ni E/S
+    puertos/            # interfaces (Protocol): repositorios, clientes, herramientas
+    adaptadores/
+      entrada/          # rutas FastAPI, seguridad, esquemas de entrada y salida
+      salida/           # SQLAlchemy, clientes HTTP, LLM, LangSmith, adaptadores de memoria (solo desarrollo)
+    arranque/           # configuración, secretos e inyección de dependencias: único lugar donde se unen dominio y adaptadores
   tests/
-    unit/            # dominio y casos de uso con puertos falsos
-    integration/     # adaptadores contra dependencias reales o contenedores
+    unidad/             # dominio y casos de uso con puertos falsos
+    integracion/        # API, arranque y adaptadores contra dependencias reales o falsas
+    contrato/           # una suite por puerto, contra el adaptador de memoria y el real (TL-2)
 ```
 
 Reglas: el dominio no importa FastAPI, SQLAlchemy, LangChain ni clientes HTTP. Cambiar de proveedor LLM o de base de datos implica escribir un adaptador, no tocar el dominio.
@@ -231,8 +231,8 @@ Reglas de sincronización:
 | ID | Hace | Prohibido |
 |---|---|---|
 | T-01 | Consultar lecturas recientes | Escribir |
-| T-02 | Consultar paros e historial | Escribir |
-| T-03 | Consultar alertas y riesgo | Escribir |
+| T-02 | Consultar el riesgo de la máquina (C-05) | Escribir |
+| T-03 | Consultar el historial de paros (C-03) | Escribir |
 | T-04 | Consultar catálogo y límites | Escribir |
 | T-05 | Crear **borrador** de orden | Aprobar, enviar, pagar |
 

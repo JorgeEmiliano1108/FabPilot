@@ -8,12 +8,12 @@ La app queda fuera (D-14), igual que la funcionalidad nueva A a D (solo diseño 
 **Riesgo principal:** 43 h planificadas frente a 38,4 planificables (reserva efectiva 5,0 h, 10,4 %; D-20 propuesta). Si al cierre del lunes 09 el retraso pasa de 2 h, PL-13 y PL-14b pasan a v0.1.1 y CQ-07 sale de v0.1.0. PL-04 necesita además añadir `cryptography` y tener red; si falla, D-13 se vuelve a decidir.
 
 ## 2. Estado actual
-Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecutadas para este plan.
+Pruebas: última ejecución real del cuerpo de esta tabla el 2026-11-04 (`pruebas/ci-local.sh`). Las filas RF-01, RF-02, RNF-03, RNF-09 y CQ-06 se revisaron el 2026-11-08 con lo hecho en PL-05 a PL-10 y PL-18.
 
 | Requisito / CQ | Estado | Evidencia |
 |---|---|---|
-| RF-01 | Parcial | `nucleo/config/settings.py:104-105` (15 min / 8 h), `nucleo/tests/test_autenticacion.py`; sin bloqueo tras 5 intentos (DT-04) |
-| RF-02 | Parcial | `PymeManager` y `nucleo/tests/test_aislamiento_pyme.py` (P-S02) en máquinas y paros; claves HS256 compartidas permiten a un servicio elegir `pyme` (A-1, `infra/quadlet/*.container`) |
+| RF-01 | Parcial | `nucleo/config/settings.py:104-105` (15 min / 8 h), `nucleo/tests/test_autenticacion.py`; **desde el 2026-11-08:** bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Faltan los validadores de contraseña (DT-04) |
+| RF-02 | Parcial | `PymeManager` y `nucleo/tests/test_aislamiento_pyme.py` (P-S02) en máquinas y paros; A-1 (DT-45) corregido en el repositorio con Ed25519 y montaje mínimo (PL-04 a PL-07); falta aplicarlo a la pila en marcha. El emisor sigue fijando `pyme` (ADR 0006) |
 | RF-03 | Parcial | `activos/models.py` (umbral 0–1); `MaquinaVista` solo lista y detalle; sin componentes ni repuestos (DT-18) |
 | RF-04 | Cumple | ms-telemetria 75 passed (2026-11-04): 422 con registro, 403 con token ajeno (`tests/integracion/test_api.py`) |
 | RF-05 | Parcial | `paros/models.py:30` restricción `fin > inicio`; P-U03 sin prueba |
@@ -27,19 +27,19 @@ Pruebas: última ejecución real 2026-11-04 (`pruebas/ci-local.sh`); no re-ejecu
 | RF-13 | No cumple | Servidor 501 (`paros/vistas.py`); lógica de la app sin cablear y sin ejecutar |
 | RNF-01 | Parcial | El proxy publica 8443, no 443 (`proxy.container:9`); `/api/interno` bloqueado en `nginx.conf.tpl` sin prueba |
 | RNF-02 | Cumple | import-linter 4/4 contratos en los 3 servicios y P-U06 (2026-11-04) |
-| RNF-03 | Parcial | `test_ninguna_vista_queda_con_el_permiso_por_defecto`; 2 de 11 acciones de §6.1 con prueba; A-1 rompe el mínimo privilegio entre servicios |
+| RNF-03 | Parcial | `test_ninguna_vista_queda_con_el_permiso_por_defecto`; 2 de 11 acciones de §6.1 con prueba (DT-36); el mínimo privilegio entre servicios se corrigió en el repositorio (A-1, DT-45) |
 | RNF-04 | No cumple | Escaneo del 2026-11-07 (`seguridad/escaneo-2026-11-07.md`): Semgrep 4 y Trivy 52 hallazgos altos o críticos abiertos; ZAP sin ejecutar |
 | RNF-05 | Parcial | Quadlet declara `User`, `ReadOnly` y `DropCapability` (ADR 0005); P-S12 sin ejecución registrada |
 | RNF-06 | Parcial | Enmascarado probado (`test_privacidad.py`, `test_grafo.py`); envío a LangSmith sin verificar (D-05) |
 | RNF-07 | Cumple (dominio) | `test_limites_y_herramientas.py`, `test_grafo.py`: 10 pasos, 60 s, tokens |
 | RNF-08 | No verificable | P-I04 no existe |
-| RNF-09 | Parcial | Secretos como Podman secrets (`secretos.sh`); gitleaks sin hallazgos el 2026-11-07; P-S13 sin script propio |
+| RNF-09 | Parcial | Secretos como Podman secrets (`secretos.sh`); gitleaks sin hallazgos el 2026-11-07; `claves_de_servicio.sh` busca claves privadas versionadas; claves privadas JWT con `mode=0400` (los demás secretos aún no, DT-66) |
 | CQ-01 | No cumple | Historias Must de RF-06…RF-10 y RF-12 sin implementar; se traslada a v0.2 por D-12 (2026-11-07) |
 | CQ-02 | No cumple | Sin tablero ni P-U05 |
 | CQ-03 | No cumple | Modelo placeholder |
 | CQ-04 | No verificable | Sin P-E01 ni prueba con usuarios |
 | CQ-05 | Parcial | Estados completo, incompleto y sin evidencia probados con modelo de memoria |
-| CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 abierto |
+| CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 corregido en el repositorio; faltan alertas, órdenes y tablero |
 | CQ-07 | No cumple | Sin aprobaciones |
 | CQ-08 | No cumple | Mismo escaneo: gitleaks 0 secretos, pero hay hallazgos altos y un crítico abiertos; sin `pip-audit` ni ZAP. En v0.1.0 se declara parcial, sin escaneo dinámico (D-21, propuesta) |
 | CQ-09 | Cumple | 0 importaciones prohibidas (2026-11-04) |
@@ -71,7 +71,7 @@ El exceso de 4,6 h se compone de 0,6 h que ya había (con PL-11 y PL-16 movidas 
 | sáb 07 |PL-19s Consultar si existe un digest de `python:3.14-slim` con `apt` 3.0.4 o superior y `zlib1g` corregido (Trivy sobre la imagen base); anotar versión y fecha| CQ-08 | 0,5 | Respuesta (sí o no) anotada en `seguridad/escaneo-2026-11-07.md` (hecho el 2026-11-07: sí, en parte; corrige `apt` pero no `zlib1g`) | PL-03 |
 | dom 08 | PL-05 `infra/scripts/secretos.sh` genera par de claves por SA-01…SA-03 como Podman secrets | A-1 | 2 | `podman secret ls` lista privada y pública por cuenta; P-S13 sin hallazgos (hecho el 2026-11-07: `pruebas/seguridad/claves_de_servicio.sh` en verde; gitleaks con 1 falso positivo suprimido por huella exacta en `.gitleaksignore`, ver `seguridad/escaneo-2026-11-07.md`) | PL-04 |
 | dom 08 | PL-06 Emisores (C-04, C-05) firman con su privada; verificadores (C-04, C-05, C-06 y `internos` de C-03) aceptan solo `EdDSA` con la pública de `sub` | A-1, P-S01 | 4 | Suites de los 4 paquetes en verde con `algorithms=["EdDSA"]`; Semgrep: 0 hallazgos de `unverified-jwt-decode` (la lectura de `sub` pasa a `kid` en la cabecera) (hecho el 2026-11-08: núcleo 48 passed y 9 xfailed; ms-telemetria 90; ms-prediccion 69; ms-agentes 123 y 15 xfailed; Semgrep 0 hallazgos ERROR, antes 4; ver ADR 0006) | PL-05 |
-| dom 08 | PL-02 Registrar los 9 hallazgos Alta de la auditoría como DT-45…DT-53; bajar estados falsos (`owasp.md` A07/A09/A10, `calidad` trazabilidad, `frontend.md` MASVS, DT-01, DT-20, R-9) | DT-45…DT-53 | 2 | `grep -c "implementados y probados" docs/seguridad/owasp.md` = 0; `grep -cE "^\| DT-(4[5-9]\|5[0-3])" docs/deuda-tecnica.md` = 9 | — |
+| dom 08 | PL-02 Registrar los 9 hallazgos Alta de la auditoría como DT-45…DT-53; bajar estados falsos (`owasp.md` A07/A09/A10, `calidad` trazabilidad, `frontend.md` MASVS, DT-01, DT-20, R-9) | DT-45…DT-53 | 2 | `grep -c "implementados y probados" docs/seguridad/owasp.md` = 0; `grep -cE "^\| DT-(4[5-9]\|5[0-3])" docs/deuda-tecnica.md` = 9 (hecho el 2026-11-08, ampliado a DT-45…DT-74 por la auditoría del 2026-11-08; ver `deuda-tecnica.md`) | — |
 | lun 09 | PL-07 Cada contenedor monta solo su privada y las públicas de quien lo llama; prueba de falsificación | A-1, P-S01, RNF-03 | 3 | Prueba nueva: token firmado con la privada de X para `sub` SA-Y → 401 (roja con HS256, verde tras el cambio); `grep Secret= infra/quadlet/*.container` sin privadas ajenas (hecho el 2026-11-08 en el repositorio: `montajes_de_claves.sh` y `falsificacion_jwt.sh`, ver ADR 0006; **falta aplicarlo a la pila en marcha**: reiniciar las unidades, decisión del responsable) | PL-06 |
 | lun 09 | PL-08 Bloqueo tras 5 intentos fallidos y throttling DRF | DT-04, RF-01, P-U01 | 4 | P-U01: 6.º intento → 429 o bloqueo de 15 min; núcleo en verde (hecho el 2026-11-08: núcleo 62 passed y 9 xfailed, 14 pruebas nuevas; Semgrep 0 hallazgos ERROR; falta aplicar la migración 0002 a la pila en marcha, ver ADR 0008) | — |
 | lun 09 |PL-18 Quitar `pip` de la etapa final de `nucleo`, `ms-telemetria`, `ms-prediccion`, `ms-agentes` y `simulador`| CQ-08, RNF-04 | 1 | Trivy sobre las 5 imágenes: sin `msgpack`, `setuptools` ni `urllib3`; `pruebas/ci-local.sh --solo servicios` en verde (hecho el 2026-11-08: las cinco imágenes pasan de 9 a 4 hallazgos altos o críticos y ya no informan `msgpack`, `setuptools` ni `urllib3`; quedan los 4 de PL-19b; ver `seguridad/escaneo-2026-11-07.md`) | PL-03 |
@@ -139,4 +139,4 @@ Horas por día: sáb 07 = 8; dom 08 = 8; lun 09 = 8; mar 10 = 7; mié 11 = 8; ju
 - Supuesto: PyJWT 2.15.1 con `cryptography` admite EdDSA; verificar al instalar.
 - Supuesto: PL-18, PL-19 y PL-20 se estimaron en 1, 2 y 1 h. Que exista un digest de Debian corregido es Supuesto (PL-19s lo comprueba). El coste de ZAP (3 a 4 h) es Supuesto. La reserva efectiva es de 5,0 h; si aparece un hallazgo crítico nuevo, se aplica el corte pactado.
 - Las decisiones D-12, D-13 y D-14 las tomó el responsable el 2026-11-07; el ADR 0016 sigue pendiente (límite 2026-11-10).
-- Los identificadores nuevos (RF-14…RF-17, HU-16…HU-19, D-12…D-21, DT-45…DT-53, T-06, E-03, P-S15…P-S17, P-U10, P-A06, P-A07, ADR 0017 y 0018, PL-xx, PL-19a/19s/19b) son propuestas. PL-xx son tareas de este plan, no requisitos.
+- Los identificadores nuevos (RF-14…RF-17, HU-16…HU-19, D-12…D-21, T-06, E-03, P-S15…P-S17, P-U10, P-A06, P-A07, ADR 0017 y 0018, PL-xx, PL-19a/19s/19b) son propuestas. PL-xx son tareas de este plan, no requisitos.

@@ -2,7 +2,7 @@
 
 Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servicios/ms-telemetria/src/ms_telemetria/adaptadores/salida/tablas.py` (C-08, migración `migraciones/versiones/0001_inicial.py`). Si este documento y el código difieren, manda el código y se corrige el documento. Vocabulario: `CONTEXT.md`. Requisitos: `docs/MATRIZ_TRAZABILIDAD.md`.
 
-**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Orden/Borrador, Aprobación, Notificación (apps `ordenes`, `notificaciones`, `tablero` vacías). Se muestran como *planificado* según README §6.
+**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora, Intento de acceso (`cuentas_intento_acceso`, PL-08) y la lista negra de tokens (`token_blacklist_*`, PL-09) (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Orden/Borrador, Aprobación, Notificación (apps `ordenes`, `notificaciones`, `tablero` vacías). Se muestran como *planificado* según README §6.
 
 ## 1. Bases de datos y propietarios
 
@@ -11,7 +11,7 @@ Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servic
 | `nucleo` (C-07) | PostgreSQL 18 | C-03 Django (`svc_django`) | `nucleo` | `svc_django`: SELECT/INSERT/UPDATE · `migraciones_nucleo`: dueño, solo para migrar |
 | `telemetria` (C-08) | PostgreSQL 18 | C-06 ms-telemetría | `telemetria` | análogo (`infra/postgres/init-servicio.sh`) |
 
-C-05 ms-predicción **no tiene base**: guarda el último puntaje en memoria (`AlmacenEnMemoria`); se pierde al reiniciar (deuda D-T3).
+C-05 ms-predicción **no tiene base**: guarda el último puntaje en memoria (`AlmacenEnMemoria`); se pierde al reiniciar (DT-19).
 
 ## 2. Diagrama entidad-relación
 
