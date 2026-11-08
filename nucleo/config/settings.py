@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",  # DT-04: sin esta app la lista negra no hace nada y simplejwt no avisa
     "drf_spectacular",
     "aplicaciones.pymes",
     "aplicaciones.cuentas",
@@ -109,7 +110,9 @@ SPECTACULAR_SETTINGS = {
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_ACCESO_MINUTOS", 15)),
     "REFRESH_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_REFRESCO_MINUTOS", 480)),
-    "ROTATE_REFRESH_TOKENS": False,
+    # DT-04 / PL-09: cada refresco entrega un refresh nuevo y deja el anterior en la lista negra; uno usado o cerrado no vuelve a servir.
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": False,
     "AUTH_HEADER_TYPES": ("Bearer",),
     "TOKEN_OBTAIN_SERIALIZER": "aplicaciones.cuentas.serializadores.TokenConRol",
