@@ -26,9 +26,23 @@ http {
     ssl_certificate_key /run/secrets/tls.key;
     ssl_protocols TLSv1.2 TLSv1.3;
 
+    # Cabeceras de seguridad (AU-4, DT-06; A02:2025). `always` las pone también en 404 y 5xx. El proxy es la única fuente: las que el destino
+    # (Django) ya trae se descartan con proxy_hide_header para no duplicarlas ni contradecirlas. La CSP es la más estricta porque la API solo
+    # sirve JSON y ninguna respuesta debe cargar nada ni incrustarse.
     add_header X-Content-Type-Options nosniff always;
-    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header Cache-Control "no-store" always;
+    add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header Strict-Transport-Security;
+    proxy_hide_header Cache-Control;
+    proxy_hide_header Content-Security-Policy;
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header Referrer-Policy;
+    proxy_hide_header Permissions-Policy;
     client_max_body_size 1m;
 
     # La API interna (llamadas entre servicios, D-07) solo existe en la red `app`; desde fuera no se publica.
