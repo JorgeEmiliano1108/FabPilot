@@ -77,6 +77,8 @@ jobs:
         run: pipx install uv==0.13.6
       - name: Vulnerabilidades en las dependencias de Python (pip-audit, PL-20)
         run: pruebas/seguridad/auditoria_dependencias.sh
+      - name: Base de las imágenes Python al día y única (PL-19b)
+        run: pruebas/seguridad/base_de_imagenes.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh
