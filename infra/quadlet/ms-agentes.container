@@ -13,13 +13,14 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
-Secret=clave_sa01,type=mount,target=/run/secrets/clave_sa01
-Secret=clave_sa02,type=mount,target=/run/secrets/clave_sa02
+# ADR 0006 v2: firma como SA-02 con su privada y verifica a SA-01 con su pública. Ninguna otra clave de servicio.
+Secret=jwt_sa02_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_privada
+Secret=jwt_sa01_publica,type=mount,target=/run/secrets/jwt_sa01_publica
 # Claves del proveedor LLM (E-01) y de LangSmith (E-02): se montan cuando se cierre D-05; no existen aún.
-Environment=CLAVE_SA_01_FILE=/run/secrets/clave_sa01
-Environment=CLAVE_SA_02_FILE=/run/secrets/clave_sa02
 Environment=URL_TELEMETRIA=http://ms-telemetria:8000
 Environment=URL_PREDICCION=http://ms-prediccion:8000
+Environment=JWT_SA_02_PRIVADA_FILE=/run/secrets/jwt_sa02_privada
+Environment=JWT_SA_01_PUBLICA_FILE=/run/secrets/jwt_sa01_publica
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s

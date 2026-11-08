@@ -5,12 +5,13 @@
 set -euo pipefail
 crear(){ podman secret exists "$1" 2>/dev/null && { echo "ya existe: $1"; return; }
          head -c 33 /dev/urandom | base64 | tr -d '\n=+/' | podman secret create "$1" - >/dev/null && echo "creado: $1"; }
-for n in pg_nucleo_super pg_nucleo_svc pg_nucleo_mig pg_telemetria_super pg_telemetria_svc pg_telemetria_mig django_secret_key clave_sa01 clave_sa02 clave_sa03; do crear "$n"; done
+for n in pg_nucleo_super pg_nucleo_svc pg_nucleo_mig pg_telemetria_super pg_telemetria_svc pg_telemetria_mig django_secret_key; do crear "$n"; done
 
 # Pares de claves Ed25519 de las cuentas de servicio que firman (ADR 0006 v2, D-13; hallazgo A-1). La privada y la pública se crean
 # juntas en un directorio temporal privado y nunca pasan por un archivo del repositorio ni por la salida. No se regeneran si ya
 # existen (rotar un par es un acto explícito: borrar los dos secretos y volver a ejecutar) y un par a medias es un error, no se completa.
-# Las clave_sa0X de arriba (HS256) se retiran en PL-07, cuando ningún servicio las use. CUENTAS_JWT existe solo para probar los errores.
+# Las claves HMAC clave_sa0X (HS256) ya no se crean: PL-06 y PL-07 las sustituyeron por estos pares. Los secretos clave_sa0X que
+# queden en un equipo ya no los usa ningún contenedor; se borran a mano con `podman secret rm`. CUENTAS_JWT existe solo para probar los errores.
 par_ed25519(){
   local priv="jwt_$1_privada" pub="jwt_$1_publica" hay_priv=0 hay_pub=0
   podman secret exists "$priv" 2>/dev/null && hay_priv=1

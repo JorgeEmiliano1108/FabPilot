@@ -11,13 +11,13 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
-# Matriz §6.4 dice «Ninguno»; pero D-07 exige claves de servicio (SA-02 para verificar, SA-03 para firmar). Ver ARQUITECTURA.md, I-10.
-Secret=clave_sa02,type=mount,target=/run/secrets/clave_sa02
-Secret=clave_sa03,type=mount,target=/run/secrets/clave_sa03
-Environment=CLAVE_SA_02_FILE=/run/secrets/clave_sa02
-Environment=CLAVE_SA_03_FILE=/run/secrets/clave_sa03
+# ADR 0006 v2: firma como SA-03 con su privada y verifica a SA-02 con su pública. Ninguna otra clave de servicio.
+Secret=jwt_sa03_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa03_privada
+Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
 Environment=URL_TELEMETRIA=http://ms-telemetria:8000
 Environment=URL_NUCLEO=http://django:8000
+Environment=JWT_SA_03_PRIVADA_FILE=/run/secrets/jwt_sa03_privada
+Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=15s
