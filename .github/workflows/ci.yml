@@ -1,4 +1,5 @@
 # CI de FabPilot. Etapas de docs/arquitectura/devops.md §5. NO se ha ejecutado: validar en la primera corrida.
+# Debe equivaler a pruebas/ci-local.sh: lo comprueba pruebas/seguridad/paridad_ci.sh (AU-1, DT-55).
 # Las acciones y herramientas están fijadas por versión; las imágenes de Podman se construyen con los scripts del repositorio.
 name: ci
 on:
@@ -16,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Pruebas del núcleo
         run: pruebas/ejecutar_nucleo.sh
       - name: Arquitectura de los microservicios (import-linter y P-U06)
@@ -23,11 +26,19 @@ jobs:
       - name: Pruebas de servicios
         run: |
           for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
+      - name: Montaje de claves por contenedor (ADR 0006 v2)
+        run: pruebas/seguridad/montajes_de_claves.sh
+      - name: Ninguna unidad de producción activa la memoria (DT-29)
+        run: pruebas/seguridad/modo_de_produccion.sh
+      - name: El CI equivale a ci-local.sh
+        run: pruebas/seguridad/paridad_ci.sh
 
   app:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@v2.23.0
         with:
           channel: stable
@@ -39,6 +50,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Semgrep (SAST)
         run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
       - name: gitleaks (secretos)
@@ -46,11 +58,21 @@ jobs:
       - name: Construir imágenes
         run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
       - name: Trivy sobre las imágenes propias
+        # Escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría los hallazgos de las demás.
+        # `podman save -o` no sobrescribe un archivo existente, por eso se borra antes.
         run: |
+          rc=0
           for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
-            podman save "localhost/fabpilot-$c:dev" -o "$c.tar"
-            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed
+            rm -f "$c.tar"
+            podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
+            echo "--- trivy: $c"
+            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
           done
+          exit $rc
+      - name: Imágenes finales sin pip (PL-18)
+        run: pruebas/seguridad/sin_pip.sh
+      - name: Tablas nuevas con el privilegio mínimo de svc_django (PL-08, PL-09)
+        run: pruebas/seguridad/roles_y_migraciones.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh
