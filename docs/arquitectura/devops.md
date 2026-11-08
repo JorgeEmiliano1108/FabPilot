@@ -22,6 +22,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | Claves de servicio | `pruebas/seguridad/claves_de_servicio.sh` | Los pares `jwt_saXX_*` existen, son Ed25519 y coherentes; ninguna privada en el repositorio |
 | Falsificación de tokens | `pruebas/seguridad/falsificacion_jwt.sh` | Con las claves reales, en una red desechable: un token firmado con la privada de X para la cuenta Y da 401 en C-04, C-05 y C-06 |
 | Imágenes sin gestor de paquetes | `pruebas/seguridad/sin_pip.sh` (en `ci-local.sh --seguridad`) | Construye las cinco imágenes finales de Python con etiqueta `:sinpip`: sin `pip`, sin `ensurepip` y con la aplicación importando |
+| Roles y migraciones | `pruebas/seguridad/roles_y_migraciones.sh` (en `ci-local.sh --seguridad`) | PostgreSQL desechable con el script de roles de producción: migra como `migraciones_nucleo` y ejercita acceso, bloqueo, rotación y cierre de sesión como `svc_django`; comprueba que no puede borrar |
 | App Flutter | `cd app && flutter test` | Pruebas de widget, migraciones de Drift y sincronización |
 
 ## 2. Entornos y redes
