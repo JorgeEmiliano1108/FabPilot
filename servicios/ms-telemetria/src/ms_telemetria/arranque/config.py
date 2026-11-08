@@ -19,20 +19,21 @@ def url_base_de_datos() -> str:
     return f"postgresql+psycopg://{usuario}:{leer('DB_PASSWORD', obligatorio=True)}@{leer('DB_HOST', 'postgres-telemetria')}:{leer('DB_PORT', '5432')}/{leer('DB_NAME', 'telemetria')}"
 
 
-def clave_publica(nombre: str) -> Ed25519PublicKey | None:
-    """Lee una clave pública PEM (ADR 0006 v2). Si no es Ed25519, el servicio no arranca; el error nunca muestra la clave."""
+def _cargar(nombre: str, cargar, tipo, que: str):
+    """Analiza una clave PEM. Si no es Ed25519, el servicio no arranca; el error nunca muestra la clave."""
     pem = leer(nombre)
     if pem is None:
         return None
     try:
-        clave = serialization.load_pem_public_key(pem.encode())
+        clave = cargar(pem.encode())
     except (ValueError, TypeError):
         clave = None
-    if not isinstance(clave, Ed25519PublicKey):
-        raise RuntimeError(f"{nombre} no es una clave pública Ed25519.") from None
+    if not isinstance(clave, tipo):
+        raise RuntimeError(f"{nombre} no es una clave {que} Ed25519.") from None
     return clave
 
 
 def claves_publicas() -> dict[str, Ed25519PublicKey]:
     """D-07: pública de cada cuenta que puede llamar a C-06 (SA-01, SA-02, SA-03), en JWT_SA_0X_PUBLICA(_FILE). Ver ARQUITECTURA.md, I-10."""
-    return {c: v for c in ("SA-01", "SA-02", "SA-03") if (v := clave_publica(f"JWT_{c.replace('-', '_')}_PUBLICA"))}
+    return {c: v for c in ("SA-01", "SA-02", "SA-03")
+            if (v := _cargar(f"JWT_{c.replace('-', '_')}_PUBLICA", serialization.load_pem_public_key, Ed25519PublicKey, "pública"))}
