@@ -26,6 +26,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/modo_de_produccion.sh` | Ningún Quadlet activa la memoria ni `MODO=desarrollo` (DT-29); estática, en `ci-local.sh` |
 | `pruebas/seguridad/sin_pip.sh` | Las cinco imágenes finales de Python no llevan `pip` (PL-18); en `ci-local.sh --seguridad` |
 | `pruebas/seguridad/paridad_ci.sh` | El CI de GitHub ejecuta lo mismo que `ci-local.sh` y el bucle de Trivy no oculta imágenes (AU-1); estática |
+| `pruebas/seguridad/base_de_imagenes.sh` | Las cinco imágenes Python usan la misma base y llevan `apt` y `zlib1g` corregidos (PL-19b); en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
@@ -37,7 +38,7 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 |---|---|---|
 | A01 Control de acceso, API1 BOLA, API5 BFLA | Parcial | Filtro por PYME probado en máquinas y paros. Permisos por rol: 2 de 11 acciones (DT-36). Órdenes y aprobaciones no existen |
 | A02 Configuración incorrecta | Parcial | Contenedores sin root y de solo lectura (P-S12). Faltan HSTS y cookies (DT-05), cabeceras de Nginx (DT-06), límites de recursos (DT-10) |
-| A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); 4 CVE altos de Debian por imagen (DT-71); `pip-audit` de Python sin hallazgos y sin auditar la app (DT-41); CI sin ejecutar (DT-01, DT-55) |
+| A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); Trivy sin altos ni críticos en las 6 imágenes el 2026-11-08 (DT-71 hecha); `pip-audit` de Python sin hallazgos y sin auditar la app (DT-41); CI sin ejecutar (DT-01, DT-55) |
 | A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
 | A05 Inyección | Por diseño, sin prueba específica | ORM de Django y validación de Pydantic; no hay una prueba de inyección |
 | A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Faltan validadores de contraseña (DT-04), bloqueo en el admin (DT-57); la app: DT-50 y DT-51 |
