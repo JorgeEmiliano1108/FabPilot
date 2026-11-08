@@ -11,6 +11,13 @@ from tests.claves import publicas
 
 
 @pytest.fixture(autouse=True)
+def limite_de_ritmo_limpio():
+    """El límite de ritmo guarda sus contadores en la caché del proceso: sin esto, unas pruebas agotarían el de otras."""
+    from django.core.cache import cache
+    cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def claves_de_servicio(settings):
     """ADR 0006 v2: el núcleo verifica tokens de SA-02 y SA-03 con sus públicas; los pares se generan en memoria."""
     settings.CLAVES_SERVICIO = publicas("SA-02", "SA-03")

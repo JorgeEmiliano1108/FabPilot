@@ -45,3 +45,16 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f"{self.nombre} ({self.rol})"
+
+
+class IntentoDeAcceso(models.Model):
+    """Intentos fallidos de acceso por correo (RF-01, DT-04). La clave es el SHA-256 del correo normalizado: sirve igual para un correo
+    que no existe, así la respuesta no revela qué cuentas existen (A07:2025), y la tabla no guarda correos de desconocidos."""
+
+    clave = models.CharField(max_length=64, unique=True)
+    fallidos = models.PositiveSmallIntegerField(default=0)
+    ultimo_fallo = models.DateTimeField(null=True)
+    bloqueado_hasta = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "cuentas_intento_acceso"
