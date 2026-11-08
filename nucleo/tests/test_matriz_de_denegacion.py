@@ -1,0 +1,110 @@
+"""PL-14a / DT-36 / RNF-03 / P-S10 (A01:2025, API5:2023): matriz de denegación sobre los endpoints que existen, derivada de la Matriz §6.1.
+
+Cada ruta de la API debe estar clasificada en `RUTAS`: pública (sin autenticación por diseño), de servicio (solo tokens de servicio) o por
+rol (con las acciones de §6.1 que la gobiernan). Una ruta nueva sin clasificar hace fallar `test_toda_ruta_esta_clasificada`, así que nadie
+puede publicar un endpoint sin decidir quién puede usarlo. Los roles permitidos salen de `matriz_de_acceso.py`, generado desde la Matriz;
+`pruebas/permisos/generar_matriz_de_acceso.py --comprobar` falla si se separan."""
+import pytest
+from django.urls import get_resolver, path
+from rest_framework.test import APIClient
+
+from nucleo_comun.roles import Rol
+from tests.matriz_de_acceso import ACCIONES, ROLES
+
+PUBLICA, SERVICIO, ROL = "publica", "servicio", "rol"
+
+
+
+def roles_que(*acciones):
+    """Unión de los roles que §6.1 permite en esas acciones."""
+    return frozenset().union(*(ACCIONES[a] for a in acciones))
+
+
+# [Supuesto] §6.1 no lista «ver máquinas»: lo ve quien registra máquinas o paros (R-04 la lee por la caché sin conexión, RF-13, §6.5).
+LECTURA_DE_MAQUINAS = roles_que("Registrar máquinas, umbrales y catálogo", "Registrar un paro")
+SINCRONIZAR_PAROS = ACCIONES["Registrar un paro sin conexión (solo Android) [propuesto]"]
+
+RUTAS: dict[str, dict] = {
+    "api/v1/salud": {"tipo": PUBLICA, "metodo": "GET", "url": "/api/v1/salud"},
+    # Acceso, refresco y cierre de sesión son públicos por diseño: el control es el bloqueo por intentos y el límite de ritmo (ADR 0008).
+    "api/v1/auth/token/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/token/", "cuerpo": {}},
+    "api/v1/auth/refresh/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/refresh/", "cuerpo": {}},
+    "api/v1/auth/logout/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/logout/", "cuerpo": {}},
+    "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
+    "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
+    "api/v1/^paros/sincronizar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/sincronizar/", "cuerpo": {"paros": []},
+                                    "roles": SINCRONIZAR_PAROS},
+    # API interna: solo tokens de servicio (ADR 0006). Ningún usuario humano, con cualquier rol, puede usarla.
+    "api/interno/v1/alertas/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/alertas/", "cuerpo": {}},
+}
+
+
+def rutas(patrones, prefijo=""):
+    """Todas las rutas del resolvedor, como texto (por ejemplo `api/v1/^maquinas/$`)."""
+    for p in patrones:
+        if hasattr(p, "url_patterns"):
+            yield from rutas(p.url_patterns, prefijo + str(p.pattern))
+        else:
+            yield prefijo + str(p.pattern)
+
+
+def sin_clasificar(patrones, tabla):
+    return sorted(set(rutas(patrones)) - set(tabla))
+
+
+def test_los_roles_de_la_matriz_son_los_del_codigo():
+    assert set(ROLES) == {r.value for r in Rol}, "las columnas de §6.1 y el enum Rol no coinciden"
+
+
+def test_toda_ruta_esta_clasificada():
+    faltan = sin_clasificar(get_resolver().url_patterns, RUTAS)
+    assert not faltan, f"rutas sin clasificar en RUTAS (decide quién puede usarlas, Matriz §6.1): {faltan}"
+
+
+def test_no_quedan_entradas_de_rutas_que_ya_no_existen():
+    assert not (set(RUTAS) - set(rutas(get_resolver().url_patterns)))
+
+
+def test_una_ruta_nueva_sin_clasificar_hace_fallar_el_control():
+    patrones = list(get_resolver().url_patterns) + [path("api/v1/nueva/", lambda r: None)]
+    assert "api/v1/nueva/" in sin_clasificar(patrones, RUTAS)
+
+
+def llamar(cliente, ruta, maquina):
+    r = RUTAS[ruta]
+    url = r["url"].format(maquina=maquina.pk)
+    return cliente.get(url) if r["metodo"] == "GET" else cliente.post(url, r.get("cuerpo"), format="json")
+
+
+def con_rol(rol, crear_usuario, cliente_de, pyme):
+    """R-05 no pertenece a ninguna PYME (Matriz §6.1)."""
+    return cliente_de(crear_usuario(rol, None if rol == Rol.OPERADOR_PLATAFORMA else pyme))
+
+
+POR_ROL = [k for k, v in RUTAS.items() if v["tipo"] == ROL]
+
+
+@pytest.mark.parametrize("ruta", POR_ROL)
+def test_sin_credenciales_toda_ruta_por_rol_es_401(ruta, db, maquina_a):
+    assert llamar(APIClient(), ruta, maquina_a).status_code == 401
+
+
+@pytest.mark.parametrize("ruta,rol", [(k, r) for k in POR_ROL for r in Rol], ids=lambda x: x.value if isinstance(x, Rol) else x)
+def test_matriz_de_denegacion_por_ruta_y_rol(ruta, rol, crear_usuario, cliente_de, pyme_a, maquina_a):
+    codigo = llamar(con_rol(rol, crear_usuario, cliente_de, pyme_a), ruta, maquina_a).status_code
+    if rol.value in RUTAS[ruta]["roles"]:
+        assert codigo not in (401, 403), f"{rol.value} debería poder usar {ruta} según §6.1, pero recibió {codigo}"
+    else:
+        assert codigo == 403, f"{rol.value} no debería poder usar {ruta} según §6.1, pero recibió {codigo}"
+
+
+@pytest.mark.parametrize("ruta", [k for k, v in RUTAS.items() if v["tipo"] == SERVICIO])
+def test_la_api_interna_solo_admite_tokens_de_servicio(ruta, db, maquina_a, crear_usuario, cliente_de, pyme_a):
+    assert llamar(APIClient(), ruta, maquina_a).status_code == 401
+    for rol in Rol:
+        assert llamar(con_rol(rol, crear_usuario, cliente_de, pyme_a), ruta, maquina_a).status_code == 401, rol
+
+
+@pytest.mark.parametrize("ruta", [k for k, v in RUTAS.items() if v["tipo"] == PUBLICA])
+def test_las_rutas_publicas_no_piden_credenciales(ruta, db, maquina_a):
+    assert llamar(APIClient(), ruta, maquina_a).status_code not in (401, 403)
