@@ -9,7 +9,7 @@ La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aqu
 | P-S01 | Tokens y sesión | Servicio: `pruebas/seguridad/falsificacion_jwt.sh` (60 casos con claves reales), `nucleo/tests/test_servicios.py`, `pruebas/seguridad/montajes_de_claves.sh`. Usuario: `nucleo/tests/test_autenticacion.py`, `test_bloqueo_de_acceso.py`, `test_rotacion_de_refresh.py` |
 | P-S02 | Aislamiento entre PYMES (404) | `nucleo/tests/test_aislamiento_pyme.py` (máquinas y paros). Alertas, órdenes y tablero no existen |
 | P-S04 | Token de dispositivo ajeno → 403 | Pruebas de `ms-telemetria` |
-| P-S07, P-S10 | Roles por acción | `nucleo/tests/test_roles_y_permisos.py`: 2 de las 11 acciones de la Matriz §6.1 (DT-36) |
+| P-S07, P-S10 | Roles por acción | `nucleo/tests/test_matriz_de_denegacion.py`: los 8 endpoints existentes clasificados y probados por rol, con los roles permitidos generados de la Matriz §6.1; una ruta nueva sin clasificar hace fallar la suite. `test_roles_y_permisos.py` añade más casos. Faltan las acciones sin endpoint (DT-36) |
 | P-S08 | Bitácora solo inserción | `nucleo/tests/test_bitacora_solo_insercion.py`. **Nadie escribe entradas** (DT-49) |
 | P-S06 | El agente no aprueba; límite de monto | Que ninguna herramienta puede aprobar se prueba en `servicios/ms-agentes/tests/` (`test_limites_y_herramientas.py`, sin la etiqueta P-S06). El límite de monto no tiene evidencia: T-05 aún no tiene endpoint (DT-17) |
 | P-S09 | Solo el proxy expuesto | `pruebas/seguridad/p_s09_puertos.sh` (manual). Solo escanea puertos: no prueba que `/api/interno/` dé 404 en el proxy |
@@ -26,6 +26,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/modo_de_produccion.sh` | Ningún Quadlet activa la memoria ni `MODO=desarrollo` (DT-29); estática, en `ci-local.sh` |
 | `pruebas/seguridad/sin_pip.sh` | Las cinco imágenes finales de Python no llevan `pip` (PL-18); en `ci-local.sh --seguridad` |
 | `pruebas/seguridad/paridad_ci.sh` | El CI de GitHub ejecuta lo mismo que `ci-local.sh` y el bucle de Trivy no oculta imágenes (AU-1); estática |
+| `pruebas/permisos/generar_matriz_de_acceso.py --comprobar` | Los datos de la matriz de denegación coinciden con la Matriz §6.1; estática, en `ci-local.sh` y en el CI |
 | `pruebas/seguridad/base_de_imagenes.sh` | Las cinco imágenes Python usan la misma base y llevan `apt` y `zlib1g` corregidos (PL-19b); en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
@@ -36,7 +37,7 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 
 | Control | Estado | Evidencia y deuda |
 |---|---|---|
-| A01 Control de acceso, API1 BOLA, API5 BFLA | Parcial | Filtro por PYME probado en máquinas y paros. Permisos por rol: 2 de 11 acciones (DT-36). Órdenes y aprobaciones no existen |
+| A01 Control de acceso, API1 BOLA, API5 BFLA | Parcial | Filtro por PYME probado en máquinas y paros. Permisos por rol probados en los 8 endpoints existentes (DT-36); órdenes y aprobaciones no existen |
 | A02 Configuración incorrecta | Parcial | Contenedores sin root y de solo lectura (P-S12). Faltan HSTS y cookies (DT-05), cabeceras de Nginx (DT-06), límites de recursos (DT-10) |
 | A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); Trivy sin altos ni críticos en las 6 imágenes el 2026-11-08 (DT-71 hecha); `pip-audit` de Python sin hallazgos y sin auditar la app (DT-41); CI sin ejecutar (DT-01, DT-55) |
 | A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
