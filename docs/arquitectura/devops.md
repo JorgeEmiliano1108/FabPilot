@@ -18,6 +18,9 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | P-S09 puertos | `pruebas/seguridad/p_s09_puertos.sh` | `nmap` sobre la IP de la interfaz; solo debe responder el puerto del proxy |
 | P-S12 contenedores | `pruebas/seguridad/p_s12_contenedores.sh` | `podman inspect`: usuario ≠ 0, raíz de solo lectura, sin capacidades |
 | Aislamiento de BD | `pruebas/seguridad/aislamiento_bd.sh` | Privilegios mínimos por rol de BD |
+| Montaje de claves de servicio | `pruebas/seguridad/montajes_de_claves.sh` (también en `ci-local.sh`) | Lee los Quadlet: cada contenedor monta solo sus claves Ed25519 (ADR 0006 v2); no necesita Podman |
+| Claves de servicio | `pruebas/seguridad/claves_de_servicio.sh` | Los pares `jwt_saXX_*` existen, son Ed25519 y coherentes; ninguna privada en el repositorio |
+| Falsificación de tokens | `pruebas/seguridad/falsificacion_jwt.sh` | Con las claves reales, en una red desechable: un token firmado con la privada de X para la cuenta Y da 401 en C-04, C-05 y C-06 |
 | App Flutter | `cd app && flutter test` | Pruebas de widget, migraciones de Drift y sincronización |
 
 ## 2. Entornos y redes
