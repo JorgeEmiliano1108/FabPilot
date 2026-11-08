@@ -109,9 +109,21 @@ SIMPLE_JWT = {
     "TOKEN_OBTAIN_SERIALIZER": "aplicaciones.cuentas.serializadores.TokenConRol",
 }
 
-# D-07: claves por cuenta de servicio para validar tokens de servicio (ADR 0006). Propuesta: ver ARQUITECTURA.md.
-CLAVES_SERVICIO = {
-    cuenta: leer(f"CLAVE_{cuenta.replace('-', '_')}")
-    for cuenta in ("SA-02", "SA-03")
-    if leer(f"CLAVE_{cuenta.replace('-', '_')}")
-}
+# D-07 / ADR 0006 v2: pública Ed25519 de cada cuenta que llama al núcleo, en JWT_SA_0X_PUBLICA(_FILE).
+# Una clave que no es Ed25519 impide arrancar; el error nunca muestra la clave.
+def _publica(nombre):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    pem = leer(nombre)
+    if pem is None:
+        return None
+    try:
+        clave = serialization.load_pem_public_key(pem.encode())
+    except (ValueError, TypeError):
+        clave = None
+    if not isinstance(clave, Ed25519PublicKey):
+        raise RuntimeError(f"{nombre} no es una clave pública Ed25519.") from None
+    return clave
+
+
+CLAVES_SERVICIO = {c: v for c in ("SA-02", "SA-03") if (v := _publica(f"JWT_{c.replace('-', '_')}_PUBLICA"))}
