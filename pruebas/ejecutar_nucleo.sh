@@ -13,5 +13,4 @@ for _ in $(seq 40); do podman exec "$bd" pg_isready -U postgres -h 127.0.0.1 >/d
 sleep 2
 podman run --rm --network "$red" \
   -e DJANGO_SECRET_KEY=solo-pruebas -e DB_HOST="$bd" -e DB_NAME=nucleo -e DB_USER=postgres -e DB_PASSWORD=solo-pruebas \
-  -e CLAVE_SA_02=clave-sa02-solo-pruebas -e CLAVE_SA_03=clave-sa03-solo-pruebas \
   localhost/fabpilot-nucleo-pruebas:dev pytest "$@"
