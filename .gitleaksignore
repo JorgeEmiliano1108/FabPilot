@@ -5,3 +5,8 @@
 # La regla private-key abarca varias líneas y se engancha con el "KEY-----" del encabezado público de la línea siguiente.
 # Es solo texto del encabezado: no hay ninguna línea de cuerpo de clave en ningún commit (comprobado con git grep sobre toda la historia).
 d08573830bb591237d666b1cdff157c04de7b2f5:pruebas/seguridad/claves_de_servicio.sh:private-key:18
+
+# generic-api-key en pruebas/seguridad/roles_y_migraciones.sh (PL-09): era la contraseña fija de dos usuarios de prueba de un PostgreSQL
+# desechable que existe unos segundos. Ya no está en el código (se genera en cada ejecución), pero la línea sigue en el historial de d9c5065,
+# que no se reescribe. Se ignora esa huella exacta y no la regla ni el archivo.
+d9c5065c418082b71ba565d4d60fdba942933a85:pruebas/seguridad/roles_y_migraciones.sh:generic-api-key:47
