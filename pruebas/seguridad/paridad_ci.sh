@@ -1,0 +1,37 @@
+#!/bin/bash
+# El CI de GitHub equivale a pruebas/ci-local.sh (AU-1; DT-55; A03:2025, A08:2025). Lo que se verifica en local debe verificarse también
+# en el CI, o un cambio podría pasar aquí y romperse allí sin que nadie lo vea. La prueba lee los dos archivos (no ejecuta nada):
+#  1. Todo script de pruebas que ci-local.sh ejecuta como etapa aparece en ci.yml.
+#  2. Todo `actions/checkout` lleva `persist-credentials: false` (contenedores de terceros montan el espacio de trabajo).
+#  3. El bucle de Trivy acumula el código de salida y falla al final: abortar en la primera imagen ocultaría los hallazgos de las demás.
+#  4. Ningún resto de las claves HMAC antiguas (CLAVE_SA_0X) en ci.yml ni en los ejecutores de pruebas.
+# CI_YML y CI_LOCAL existen solo para probar que esta prueba detecta errores. Uso: pruebas/seguridad/paridad_ci.sh
+set -uo pipefail
+raiz="$(cd "$(dirname "$0")/../.." && pwd)"
+ci="${CI_YML:-$raiz/.github/workflows/ci.yml}"; local_sh="${CI_LOCAL:-$raiz/pruebas/ci-local.sh}"
+fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+[ -f "$ci" ] && [ -f "$local_sh" ] || { echo "FALLA  no se encuentran $ci o $local_sh"; exit 1; }
+
+# 1. Etapas de ci-local.sh que son scripts del repositorio.
+scripts=$(sed -n 's/^[[:space:]]*etapa[[:space:]]\+[a-z]\+[[:space:]]\+\(pruebas\/[A-Za-z0-9_\/.-]*\.sh\).*/\1/p' "$local_sh" | sort -u)
+[ -n "$scripts" ] || mal "no se encontraron etapas de scripts en $local_sh (¿cambió su formato?)"
+for s in $scripts; do
+  if grep -qF "$s" "$ci"; then ok "ci.yml ejecuta $s"; else mal "ci.yml no ejecuta $s, que ci-local.sh sí ejecuta"; fi
+done
+
+# 2. persist-credentials.
+checkouts=$(grep -c 'uses: actions/checkout' "$ci"); sin_cred=$(grep -c 'persist-credentials: false' "$ci")
+if [ "$checkouts" -gt 0 ] && [ "$checkouts" -eq "$sin_cred" ]; then ok "los $checkouts checkout llevan persist-credentials: false"
+else mal "hay $checkouts checkout y $sin_cred con persist-credentials: false"; fi
+
+# 3. Bucle de Trivy: acumula y falla al final.
+paso=$(awk '/- name: Trivy/{f=1;print;next} f&&/^      - /{exit} f{print}' "$ci")
+if [ -z "$paso" ]; then mal "no se encontró el paso de Trivy en ci.yml"
+elif echo "$paso" | grep -qE '\|\| *rc=1' && echo "$paso" | grep -qE 'exit "?\$rc"?|return "?\$rc"?'; then ok "el bucle de Trivy acumula el código de salida y falla al final"
+else mal "el bucle de Trivy no acumula el código de salida (se detendría en la primera imagen con hallazgos)"; fi
+
+# 4. Restos de HS256.
+restos=$(grep -ln 'CLAVE_SA_0' "$ci" "$raiz"/pruebas/ejecutar_*.sh 2>/dev/null | sed "s|$raiz/||" | tr '\n' ' ')
+if [ -z "$restos" ]; then ok "ningún resto de CLAVE_SA_0X en ci.yml ni en los ejecutores de pruebas"; else mal "quedan CLAVE_SA_0X en: $restos"; fi
+
+if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi
