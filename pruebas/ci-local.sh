@@ -3,7 +3,7 @@
 # Termina en 0 solo si TODAS las etapas ejecutadas pasan; las omitidas se listan aparte y no cuentan como paso.
 #
 # Uso: pruebas/ci-local.sh [--seguridad] [--solo etapa[,etapa...]]
-#   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), modo (sin memoria en producción, PL-10), paridad (el CI de GitHub equivale a este script, AU-1)
+#   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), modo (sin memoria en producción, PL-10), paridad (el CI de GitHub equivale a este script, AU-1), permisos (la matriz de acceso de las pruebas coincide con la Matriz §6.1, PL-14a)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
 #   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) pipaudit (vulnerabilidades en los uv.lock, PL-20) y base (base de las imágenes Python al día, PL-19b) (descargan imágenes y reglas de la red; Semgrep con
 #                  `--config auto` envía métricas, igual que el CI)
@@ -71,6 +71,7 @@ etapa contratos    contratos
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 etapa modo         pruebas/seguridad/modo_de_produccion.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
+etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
 if [ "$SEGURIDAD" = 1 ]; then
   etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
