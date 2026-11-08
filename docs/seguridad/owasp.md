@@ -12,7 +12,7 @@ La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aqu
 | P-S07, P-S10 | Roles por acción | `nucleo/tests/test_matriz_de_denegacion.py`: los 8 endpoints existentes clasificados y probados por rol, con los roles permitidos generados de la Matriz §6.1; una ruta nueva sin clasificar hace fallar la suite. `test_roles_y_permisos.py` añade más casos. Faltan las acciones sin endpoint (DT-36) |
 | P-S08 | Bitácora solo inserción | `nucleo/tests/test_bitacora_solo_insercion.py`. **Nadie escribe entradas** (DT-49) |
 | P-S06 | El agente no aprueba; límite de monto | Que ninguna herramienta puede aprobar se prueba en `servicios/ms-agentes/tests/` (`test_limites_y_herramientas.py`, sin la etiqueta P-S06). El límite de monto no tiene evidencia: T-05 aún no tiene endpoint (DT-17) |
-| P-S09 | Solo el proxy expuesto | `pruebas/seguridad/p_s09_puertos.sh` (manual). Solo escanea puertos: no prueba que `/api/interno/` dé 404 en el proxy |
+| P-S09 | Solo el proxy expuesto | `pruebas/seguridad/p_s09_puertos.sh` (manual) solo escanea puertos. Que `/api/interno/` dé 404 en el proxy, también con rutas disfrazadas, lo prueba `pruebas/seguridad/cabeceras_del_proxy.sh` |
 | P-S11 | SAST, dependencias, imágenes, ZAP | Ejecutado **en local** el 2026-11-07 (Semgrep, Trivy, gitleaks; ver `escaneo-2026-11-07.md`). `pip-audit` ejecutado el 2026-11-08 sobre los 4 `uv.lock` (0 vulnerabilidades); ZAP y la auditoría de Dart sin ejecutar (DT-41). El CI de GitHub nunca se ha ejecutado (DT-01) |
 | P-S12 | Contenedores sin root | `pruebas/seguridad/p_s12_contenedores.sh` (manual) |
 | P-S13 | Secretos en el repositorio | gitleaks en local, sin fugas (una falsa alarma suprimida por huella exacta, ver `.gitleaksignore`); `pruebas/seguridad/claves_de_servicio.sh` busca claves privadas versionadas |
@@ -26,6 +26,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/modo_de_produccion.sh` | Ningún Quadlet activa la memoria ni `MODO=desarrollo` (DT-29); estática, en `ci-local.sh` |
 | `pruebas/seguridad/sin_pip.sh` | Las cinco imágenes finales de Python no llevan `pip` (PL-18); en `ci-local.sh --seguridad` |
 | `pruebas/seguridad/paridad_ci.sh` | El CI de GitHub ejecuta lo mismo que `ci-local.sh` y el bucle de Trivy no oculta imágenes (AU-1); estática |
+| `pruebas/seguridad/cabeceras_del_proxy.sh` | Cabeceras de seguridad, `/api/interno/` sin evasión y límite de ritmo en el proxy real, en un contenedor desechable; en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/permisos/generar_matriz_de_acceso.py --comprobar` | Los datos de la matriz de denegación coinciden con la Matriz §6.1; estática, en `ci-local.sh` y en el CI |
 | `pruebas/seguridad/base_de_imagenes.sh` | Las cinco imágenes Python usan la misma base y llevan `apt` y `zlib1g` corregidos (PL-19b); en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
@@ -38,11 +39,11 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 | Control | Estado | Evidencia y deuda |
 |---|---|---|
 | A01 Control de acceso, API1 BOLA, API5 BFLA | Parcial | Filtro por PYME probado en máquinas y paros. Permisos por rol probados en los 8 endpoints existentes (DT-36); órdenes y aprobaciones no existen |
-| A02 Configuración incorrecta | Parcial | Contenedores sin root y de solo lectura (P-S12). Faltan HSTS y cookies (DT-05), cabeceras de Nginx (DT-06), límites de recursos (DT-10) |
+| A02 Configuración incorrecta | Parcial | Contenedores sin root y de solo lectura (P-S12); cabeceras de seguridad del proxy y límite de ritmo probados (DT-06 hecha). Faltan HSTS y cookies de Django (DT-05), límites de recursos (DT-10) y el endurecimiento de TLS (DT-65) |
 | A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); Trivy sin altos ni críticos en las 6 imágenes el 2026-11-08 (DT-71 hecha); `pip-audit` de Python sin hallazgos y sin auditar la app (DT-41); CI sin ejecutar (DT-01, DT-55) |
 | A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
 | A05 Inyección | Por diseño, sin prueba específica | ORM de Django y validación de Pydantic; no hay una prueba de inyección |
-| A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Faltan validadores de contraseña (DT-04), bloqueo en el admin (DT-57); la app: DT-50 y DT-51 |
+| A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Política de contraseñas completa (DT-04 hecha). Falta el bloqueo en el admin (DT-57); la app: DT-50 y DT-51 |
 | A09 Registro y alertas | **No cumple** | Sin registro de eventos de seguridad (DT-54); la bitácora no tiene escritor (DT-49) |
 | A10 Condiciones excepcionales | Parcial | Errores genéricos al cliente (`nucleo_comun/errores.py`). Sin transacciones de negocio (DT-37) |
 | API4 Consumo de recursos | Parcial | Límite de ritmo en acceso y refresco y en Nginx. Sin paginación (DT-64), sin límites de recursos (DT-10) |

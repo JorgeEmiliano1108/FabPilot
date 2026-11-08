@@ -96,8 +96,8 @@ La auditoría del 2026-11-08 (documentación frente a código, seguridad y prepa
 | PL-02+ (amplía PL-02, que pasa de 2 a 3 h): registrar DT-45…DT-74 y corregir unos 40 desajustes | 3 | **hecho el 2026-11-08** | 74 filas bien formadas; 9 de DT-45…DT-53; `owasp.md` sin «implementados y probados»; `apis.md` sin HS256; ningún enlace relativo roto |
 | AU-1: el CI de GitHub equivale a `ci-local.sh` (DT-55) | 1 | **hecho el 2026-11-08** | `pruebas/seguridad/paridad_ci.sh` en verde (detecta 7 defectos introducidos) y el paso real de Trivy escanea las 6 imágenes aunque la primera falle. El CI remoto **no se ejecutó**: nunca se ha ejecutado (DT-01) |
 | AU-2: registro de eventos de seguridad (DT-54, A09) | 2 | pendiente | `LOGGING` en JSON; logger `seguridad` para accesos fallidos, bloqueos, 401 y 403; pruebas con `caplog`; ningún correo en claro |
-| AU-3: validadores de contraseña completos (cierra DT-04) | 0,5 | pendiente | Prueba en rojo y luego en verde |
-| AU-4: cabeceras de Nginx (DT-06) | 0,5 | pendiente | CSP, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` en las respuestas; P-S09 en verde |
+| AU-3: validadores de contraseña completos (cierra DT-04) | 0,5 | **hecho el 2026-11-08** | 7 pruebas en rojo y luego en verde; cuatro mutaciones las hacen fallar; núcleo 110 passed y 9 xfailed |
+| AU-4: cabeceras de Nginx (DT-06) | 0,5 | **hecho el 2026-11-08** | `cabeceras_del_proxy.sh` en verde (rojo antes) y cuatro mutaciones de la configuración la hacen fallar. Cierra también el hueco de P-S09 sobre `/api/interno/` |
 
 **Horas pendientes tras esta ampliación: 18 h** (PL-14a 2, PL-19b 1, PL-20 1, AU-2 2, AU-3 0,5, AU-4 0,5, PL-12 4, PL-13 4, PL-14b 1, PL-17 2) frente a 32 h de capacidad del 09 al 12 (4 días × 8 h): reserva de 14 h [Supuesto: el día 08 queda cerrado]. Orden recomendado: PL-20 primero (es la tarea con más incertidumbre y no depende de nada), después PL-19b, PL-14a, AU-2 a AU-4, PL-12 a PL-14b y PL-17.
 
