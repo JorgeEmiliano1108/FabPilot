@@ -13,6 +13,32 @@ paths:
       responses:
         '501':
           description: No response body
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: 'Cierra la sesión en el servidor: el refresh enviado queda en la
+        lista negra. El acceso ya emitido vale hasta que venza (15 min).'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenBlacklist'
+          description: ''
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh_create
@@ -163,6 +189,14 @@ components:
       - id
       - nombre
       - umbral
+    TokenBlacklist:
+      type: object
+      properties:
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - refresh
     TokenConRol:
       type: object
       description: El rol viaja en el token solo para que la app muestre u oculte;
@@ -179,13 +213,14 @@ components:
       - password
     TokenRefresh:
       type: object
+      description: Entrega un acceso nuevo y un refresh nuevo; el refresh enviado
+        deja de servir.
       properties:
+        refresh:
+          type: string
         access:
           type: string
           readOnly: true
-        refresh:
-          type: string
-          writeOnly: true
       required:
       - access
       - refresh

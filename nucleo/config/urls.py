@@ -6,7 +6,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from aplicaciones.activos.vistas import MaquinaVista
-from aplicaciones.cuentas.vistas import AccesoConBloqueo, RefrescoConLimite
+from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, RefrescoConLimite
 from aplicaciones.paros.vistas import ParoVista
 
 
@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/v1/salud", salud),
     path("api/v1/auth/token/", AccesoConBloqueo.as_view()),
     path("api/v1/auth/refresh/", RefrescoConLimite.as_view()),
+    path("api/v1/auth/logout/", CierreDeSesion.as_view()),
     path("api/v1/", include(router.urls)),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
 ]
