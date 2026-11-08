@@ -35,7 +35,7 @@ Estado: aceptada (v2, decisión D-13 del responsable el 2026-11-07). La implemen
 - **Reglas del verificador (iguales en los cuatro):** `kid` elige la pública; solo `EdDSA`; se exigen `exp`, `sub`, `scope` y `pyme`; `sub` debe ser igual a `kid`; `pyme` debe ser entera y no booleana. Todo fallo da el mismo 401. En los tres servicios, una `pyme` no numérica antes producía un 500, porque la conversión estaba fuera del `try`.
 - **Pruebas:** ms-telemetria 90, ms-prediccion 69, ms-agentes 123 (15 xfailed, sin cambio), núcleo 48 (9 xfailed, sin cambio); import-linter cumple 4 contratos por servicio y P-U06 detecta la importación prohibida. Los pares de prueba se generan en memoria; gitleaks no encuentra fugas y `claves_de_servicio.sh` da «todo en orden». Con mutaciones se comprobó que cada comprobación del verificador (`sub = kid`, `pyme`, algoritmo, claims exigidos) hace fallar al menos una prueba en los cuatro paquetes.
 - **Semgrep:** 0 hallazgos ERROR (antes 4 de `unverified-jwt-decode`). Se midió con la misma imagen y configuración que `ci-local.sh` pero con `--network host`, porque desde la red de Podman el contenedor no alcanzó `semgrep.dev` (`Network unreachable`) mientras el host sí; `ci-local.sh --seguridad` falló por esa causa y no por un hallazgo.
-- **Estado intermedio hasta PL-07:** los quadlet siguen montando `clave_sa0X` y el código ya no las lee. No reconstruir ni reiniciar la pila antes de PL-07: ms-prediccion y ms-agentes no arrancan y el resto da 401.
+- **Estado intermedio hasta aplicar PL-06 a PL-10 a la pila en marcha:** los Quadlet del repositorio ya montan solo las claves Ed25519 (PL-07) y el código ya no lee `clave_sa0X`, pero las unidades en ejecución siguen con la configuración anterior. Para aplicarlo hay que ejecutar `infra/scripts/migrar-nucleo.sh`, `infra/scripts/instalar.sh` y reiniciar las unidades.
 - **A-1 sigue abierto** en este punto; PL-07 lo cierra en el código (ver abajo).
 
 **Verificado en PL-07 (2026-11-08).** Cada contenedor monta solo las claves de la tabla del reparto.
@@ -50,7 +50,7 @@ Estado: aceptada (v2, decisión D-13 del responsable el 2026-11-07). La implemen
 - **`EdDSA` está deprecado por la RFC 9864** en favor de `Ed25519`. Hoy PyJWT no lo ofrece; cuando una versión estable lo admita, se cambia el valor de `alg` en emisores y verificadores a la vez (todos son del proyecto) y se retira `EdDSA`. Queda como deuda menor, a registrar en el registro de deuda.
 - **Rotación:** reemplazar el par y reiniciar los contenedores; no hay ventana en la que se acepten dos claves de la misma cuenta [Supuesto]. El procedimiento va en la guía de respuesta a incidentes (DT-42).
 - **Cadena de suministro:** `cryptography` incorpora una biblioteca binaria con su propio código criptográfico. Se vigila con Trivy y con el escaneo programado (DT-40).
-- **Docs que quedan desfasadas hasta PL-06 y PL-07:** `apis.md`, `flujo-de-datos.md` y `seguridad-por-diseno.md` todavía dicen HS256.
+- **Docs desfasadas:** `apis.md`, `flujo-de-datos.md` y `seguridad-por-diseno.md` se corrigieron el 2026-11-08 (PL-02+).
 - mTLS puede sumarse sin cambiar este contrato. En el Sprint 0 la red `app` va en HTTP (D-06); TLS interno sigue como deuda (DT-08).
 
 **Alternativas descartadas.**

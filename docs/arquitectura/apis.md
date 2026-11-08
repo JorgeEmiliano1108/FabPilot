@@ -2,7 +2,7 @@
 
 Contrato máquina-legible: `docs/contratos/nucleo.openapi.yaml` (C-03, generado con `infra/scripts/contrato.sh`; el esquema **no** se publica por el proxy, API9:2023). Este catálogo cubre además los tres microservicios FastAPI, cuyo OpenAPI se exporta a `docs/contratos/ms-<servicio>.openapi.json` con `infra/scripts/contratos-servicios.sh` (§8).
 
-## 1. Superficie pública (solo por el proxy, puerto 443)
+## 1. Superficie pública (solo por el proxy, puerto 8443 hoy; la Matriz dice 443, decisión D-19 pendiente, DT-48)
 
 | Ruta pública | Destino | Quién llama | Autenticación |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Límites (API4:2023, `[meta propuesta]`): `/api` 20 req/s (ráfaga 40), `/ingest
 | `POST /api/v1/paros/sincronizar/` | R-04 (solo Android) | **501** (HU-13) |
 | `POST /api/interno/v1/alertas/` | SA-03 | **501** (HU-05) |
 | `GET /api/v1/salud` | — | implementado |
-| Alta de máquina/umbral/catálogo | R-01, R-02 | solo admin (`/api/admin/`, deshabilitado por defecto) |
+| Alta de máquina/umbral | R-01, R-02 | solo admin (`/api/admin/`, deshabilitado por defecto; solo `Maquina` está registrada). El catálogo de repuestos no existe (DT-18) |
 | Paros (CRUD), alertas, diagnósticos, borradores, aprobación, tablero, notificaciones, bitácora | según Matriz §6.1 | **sin endpoint** |
 
 Reglas comunes: permisos por rol en cada vista (`roles_por_accion`, denegar por defecto); recurso de otra PYME → 404; serializadores con campos explícitos (API3:2023).
@@ -54,7 +54,7 @@ Herramientas hacia otros servicios (únicas vías de acción, Matriz §6.3): T-0
 
 ## 6. Autenticación entre servicios (D-07, ADR 0006)
 
-Verificado en el código (`adaptadores/entrada/seguridad.py` de cada FastAPI): cada llamada lleva un JWT HS256 firmado con la clave de la cuenta que declara en `sub` (Podman secret `CLAVE_SA_0x`), con `exp` obligatorio y los claims `scope` y `pyme`. El endpoint exige además que la cuenta esté en su lista permitida, que tenga el alcance y que `pyme` coincida con la PYME consultada. El ADR 0006 sigue marcado «propuesta» aunque el código ya lo implementa: pendiente de pasarlo a «aceptada». La red `app` va en HTTP (TLS interno es deuda).
+Verificado en el código (`adaptadores/entrada/seguridad.py` de cada FastAPI y `nucleo/aplicaciones/internos/autenticacion.py`), según el ADR 0006 v2 (aceptada el 2026-11-07): cada llamada lleva `Authorization: Bearer <JWT>` firmado con **Ed25519** por la cuenta que firma (SA-01, SA-02 o SA-03), con cabecera `alg=EdDSA` y `kid=<cuenta>`, y los claims `sub`, `scope`, `pyme` y `exp` (5 minutos), todos obligatorios. El verificador elige la clave pública por `kid`, acepta solo `EdDSA`, exige que `sub` sea igual a `kid` y que `pyme` sea un entero; todo fallo da el mismo 401. Después, el endpoint exige que la cuenta esté en su lista permitida, que tenga el alcance y que `pyme` coincida con la PYME consultada. Cada contenedor monta solo las claves que necesita (privada de la cuenta que firma y públicas de quien lo llama, `uid=10001`, `mode=0400` en las privadas); lo comprueba `pruebas/seguridad/montajes_de_claves.sh` y `falsificacion_jwt.sh` prueba que un token firmado con la privada de X para la cuenta Y da 401. El emisor sigue fijando `pyme`: un servicio comprometido puede actuar sobre cualquier PYME con el alcance de su propia cuenta. La red `app` va en HTTP (TLS interno es deuda, DT-08). Deuda pendiente: `aud`, `iss` y `jti` (DT-62) y `Ed25519` en lugar de `EdDSA` (DT-72).
 
 ## 7. Convenciones
 

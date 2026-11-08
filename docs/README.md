@@ -23,8 +23,10 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | Decisiones | [adr/](adr/) | ADR |
 | Glosario | `../CONTEXT.md` | — |
 
-## Estado de la documentación frente al código (2026-10-30)
+## Estado de la documentación frente al código (2026-11-08)
 
-- Documentado y también implementado: autenticación, máquinas, bitácora solo inserción, ingesta de lecturas, riesgo placeholder, grafo de agentes con modelo simulado, base local cifrada y sincronizador de la app.
-- Documentado como **[objetivo]**: alertas (HU-05), sincronización en servidor (HU-13, responde 501), órdenes, notificaciones, tablero, pantallas de la app (esqueletos).
-- Brecha de código vista al auditar: `nucleo/tests/test_alertas_internas.py` importa `aplicaciones.alertas`, que no existe (DT-02). Sus pruebas están marcadas `xfail(strict=True)`: la suite del núcleo se recolecta completa y la prueba pasa a fallo en cuanto exista la app.
+- Documentado y también implementado: autenticación de usuarios con bloqueo por intentos, límite de ritmo, rotación de refresh y cierre de sesión (ADR 0008); tokens de servicio con Ed25519 y claves mínimas por contenedor (ADR 0006 v2); máquinas; ingesta de lecturas; riesgo placeholder; grafo de agentes con modelo simulado; adaptadores de memoria solo con `MODO=desarrollo`; imágenes de Python sin `pip`; base local cifrada y sincronizador de la app (sin ejecutar en dispositivo).
+- **Parcial:** bitácora (existe la restricción de solo inserción, **nadie escribe entradas**, DT-49); registro de eventos de seguridad (ausente, DT-54); permisos por rol (2 de 11 acciones probadas, DT-36).
+- Documentado como **[objetivo]**: alertas (HU-05), sincronización en servidor (HU-13, responde 501), órdenes y aprobaciones, notificaciones, tablero, lista de hosts permitidos de C-04 (DT-47), salida a internet solo de C-04 (hoy `borde` también, DT-46), pantallas de la app (esqueletos).
+- Las dos auditorías (2026-11-04 y 2026-11-08) están registradas como DT-45 a DT-74 en `deuda-tecnica.md`. El estado de los controles OWASP, con su evidencia, está en `seguridad/owasp.md`.
+- `nucleo/tests/test_alertas_internas.py` importa `aplicaciones.alertas`, que no existe (DT-02, DT-16). Sus pruebas están marcadas `xfail(strict=True)`: la suite del núcleo se recolecta completa y la prueba pasa a fallo en cuanto exista la app.
