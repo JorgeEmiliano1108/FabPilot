@@ -8,7 +8,7 @@ from ..adaptadores.salida import memoria
 from ..adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteTelemetria
 from ..adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria, ModeloPlaceholder
 from ..dominio.casos_de_uso import ConsultarRiesgo, EvaluarMaquina
-from .config import clave_privada, claves_publicas, leer
+from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
 
 def _sobre_http():
@@ -23,12 +23,15 @@ def _en_memoria():
 
 # TL-3: agregar otro proveedor es agregar un módulo de adaptadores y una entrada aquí; el dominio no cambia.
 ADAPTADORES = {"http": _sobre_http, "memoria": _en_memoria}
+SOLO_DESARROLLO = {"memoria"}   # DT-29: no arrancan en producción
 
 
 def crear_adaptadores(clave: str):
     """Devuelve (lecturas, modelo, alertas, almacén) para la clave dada."""
     if clave not in ADAPTADORES:
         raise RuntimeError(f"ADAPTADORES={clave!r} no existe; claves válidas: {', '.join(sorted(ADAPTADORES))}.")
+    if clave in SOLO_DESARROLLO:
+        exigir_modo_desarrollo("ADAPTADORES", clave)
     return ADAPTADORES[clave]()
 
 
