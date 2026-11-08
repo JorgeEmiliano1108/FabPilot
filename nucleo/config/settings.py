@@ -90,6 +90,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["nucleo_comun.permisos.DenegarPorDefecto"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "nucleo_comun.errores.manejador",
+    # DT-04 / API4:2023: límite de ritmo por IP solo en acceso y refresco (las vistas declaran su alcance). [Supuesto] los valores.
+    # La caché es la del proceso y gunicorn corre con 2: el límite efectivo puede llegar al doble. La garantía fuerte es el bloqueo por
+    # cuenta, que vive en la base (aplicaciones/cuentas/bloqueo.py). Nginx ya limita el ritmo general de la API (20 r/s por IP).
+    "DEFAULT_THROTTLE_RATES": {"acceso": leer("LIMITE_ACCESO", "20/min"), "refresco": leer("LIMITE_REFRESCO", "30/min")},
+    # Detrás de C-02, que sobrescribe X-Forwarded-For con la IP real del cliente (infra/proxy/nginx.conf.tpl): se confía en 1 salto.
+    "NUM_PROXIES": 1,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 SPECTACULAR_SETTINGS = {
