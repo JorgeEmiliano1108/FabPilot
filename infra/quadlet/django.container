@@ -15,16 +15,17 @@ NoNewPrivileges=true
 Tmpfs=/tmp
 Secret=django_secret_key,type=mount,target=/run/secrets/django_secret_key
 Secret=pg_nucleo_svc,type=mount,target=/run/secrets/db_password
-Secret=clave_sa02,type=mount,target=/run/secrets/clave_sa02
-Secret=clave_sa03,type=mount,target=/run/secrets/clave_sa03
+# ADR 0006 v2: solo verifica (SA-02 y SA-03). La privada de SA-01 se monta cuando exista el cliente HTTP del núcleo hacia C-04 y C-06.
+Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
+Secret=jwt_sa03_publica,type=mount,target=/run/secrets/jwt_sa03_publica
 Environment=DJANGO_SECRET_KEY_FILE=/run/secrets/django_secret_key
 Environment=DB_HOST=postgres-nucleo
 Environment=DB_NAME=nucleo
 Environment=DB_USER=svc_django
 Environment=DB_PASSWORD_FILE=/run/secrets/db_password
-Environment=CLAVE_SA_02_FILE=/run/secrets/clave_sa02
-Environment=CLAVE_SA_03_FILE=/run/secrets/clave_sa03
 Environment=ADMIN_HABILITADO=false
+Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
+Environment=JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud',timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s
