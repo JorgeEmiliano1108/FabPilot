@@ -13,6 +13,12 @@ COPY . .
 CMD ["pytest"]
 
 FROM base AS final
+# PL-18: la imagen de ejecución no necesita un gestor de paquetes. pip trae copias propias de msgpack y urllib3 con CVE (escaneo del
+# 2026-11-07) y dejar `pip install` disponible a quien ejecute código en el contenedor es una facilidad innecesaria. Se usa la ruta
+# absoluta porque `python` ya es el del entorno virtual, que no lleva pip. Borrar ensurepip evita volver a sembrar pip con `python -m ensurepip`.
+RUN /usr/local/bin/python -m pip uninstall -y pip \
+ && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.* \
+ && rm -rf "$(/usr/local/bin/python -c 'import ensurepip, os; print(os.path.dirname(ensurepip.__file__))')"
 COPY --from=construccion /app/.venv /app/.venv
 COPY . .
 # Entorno mínimo solo para recolectar estáticos del admin (ADR 0010); no es un secreto real.
