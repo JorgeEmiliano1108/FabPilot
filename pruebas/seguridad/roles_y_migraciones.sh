@@ -37,14 +37,16 @@ def comprobar(descripcion, obtenido, esperado):
     global fallos
     if obtenido == esperado: print(f"OK     {descripcion}: {obtenido}")
     else: fallos += 1; print(f"FALLA  {descripcion}: {obtenido} (se esperaba {esperado})")
+import secrets
+CLAVE = secrets.token_urlsafe(24)   # generada en cada ejecución: ninguna contraseña fija, ni siquiera de prueba
 pyme = Pyme.objects.create(nombre="PYME de prueba de roles", limite_monto=Decimal("1000.00"))
-Usuario.objects.create_user("uno@prueba.mx", "contrasena-solo-pruebas-1", nombre="Uno", rol="R-04", pyme=pyme)
-Usuario.objects.create_user("dos@prueba.mx", "contrasena-solo-pruebas-1", nombre="Dos", rol="R-04", pyme=pyme)
+Usuario.objects.create_user("uno@prueba.mx", CLAVE, nombre="Uno", rol="R-04", pyme=pyme)
+Usuario.objects.create_user("dos@prueba.mx", CLAVE, nombre="Dos", rol="R-04", pyme=pyme)
 c = APIClient()
 post = lambda url, datos: c.post(url, datos, format="json")
 comprobar("PL-08: 5 accesos fallidos", [post("/api/v1/auth/token/", {"email": "uno@prueba.mx", "password": "mal"}).status_code for _ in range(5)], [401] * 5)
 comprobar("PL-08: el sexto se bloquea (INSERT y UPDATE en cuentas_intento_acceso)", post("/api/v1/auth/token/", {"email": "uno@prueba.mx", "password": "mal"}).status_code, 429)
-r = post("/api/v1/auth/token/", {"email": "dos@prueba.mx", "password": "contrasena-solo-pruebas-1"})
+r = post("/api/v1/auth/token/", {"email": "dos@prueba.mx", "password": CLAVE})
 comprobar("PL-09: acceso correcto (INSERT en token_blacklist_outstandingtoken)", r.status_code, 200)
 refresh = r.json()["refresh"]
 r2 = post("/api/v1/auth/refresh/", {"refresh": refresh})
