@@ -3,7 +3,7 @@
 # Termina en 0 solo si TODAS las etapas ejecutadas pasan; las omitidas se listan aparte y no cuentan como paso.
 #
 # Uso: pruebas/ci-local.sh [--seguridad] [--solo etapa[,etapa...]]
-#   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos
+#   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
 #   --seguridad    añade semgrep, gitleaks y trivy (descargan imágenes y reglas de la red; Semgrep con
 #                  `--config auto` envía métricas, igual que el CI)
@@ -68,6 +68,7 @@ etapa nucleo       pruebas/ejecutar_nucleo.sh
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
 etapa contratos    contratos
+etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
 if [ "$SEGURIDAD" = 1 ]; then
   etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
