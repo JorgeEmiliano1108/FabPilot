@@ -8,9 +8,10 @@ from fastapi.testclient import TestClient
 
 from ms_telemetria.arranque.principal import montar
 from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema
+from tests.claves import PARES, publicas, token
 from tests.unidad.test_casos_de_uso import Dispositivos, Lecturas, Rechazos
 
-CLAVES = {"SA-01": "k1" * 20, "SA-02": "k2" * 20, "SA-03": "k3" * 20}
+CLAVES = publicas("SA-01", "SA-02", "SA-03")
 AHORA = datetime.now(timezone.utc)
 
 
@@ -29,8 +30,8 @@ def con(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-def servicio(cuenta, scope="lecturas:leer", pyme=1, clave=None):
-    return jwt.encode({"sub": cuenta, "scope": scope, "pyme": pyme, "exp": int(time.time()) + 300}, clave or CLAVES[cuenta], algorithm="HS256")
+def servicio(cuenta, scope="lecturas:leer", pyme=1, **extra):
+    return token(cuenta, scope=scope, pyme=pyme, **extra)
 
 
 def test_lectura_valida_se_guarda(entorno):
@@ -75,7 +76,30 @@ def test_cuentas_autorizadas_leen_con_su_alcance(entorno, cuenta):
 def test_sin_token_de_servicio_es_401_y_con_clave_ajena_tambien(entorno):
     cliente = entorno[0]
     assert cliente.get("/v1/lecturas", params=PARAMS()).status_code == 401
-    assert cliente.get("/v1/lecturas", params=PARAMS(), headers=con(servicio("SA-02", clave="otra" * 10))).status_code == 401
+    assert cliente.get("/v1/lecturas", params=PARAMS(), headers=con(servicio("SA-02", clave=PARES["SA-04"]))).status_code == 401
+
+
+# ADR 0006 v2 / A-1: el verificador solo acepta EdDSA, con la pública que indica `kid` y con `sub` igual a `kid`.
+RECHAZADOS = {
+    "firmado por otra cuenta con kid de SA-02": lambda: servicio("SA-02", clave=PARES["SA-01"]),
+    "sub distinto de kid": lambda: token("SA-02", sub="SA-03"),
+    "sin kid": lambda: servicio("SA-02", kid=False),
+    "kid desconocido": lambda: servicio("SA-02", kid="SA-04"),
+    "HS256": lambda: servicio("SA-02", clave="secreto-cualquiera-de-32-bytes!!", alg="HS256"),
+    "alg none": lambda: jwt.encode({"sub": "SA-02", "scope": "lecturas:leer", "pyme": 1, "exp": int(time.time()) + 300},
+                                   None, algorithm="none", headers={"kid": "SA-02"}),
+    "vencido": lambda: servicio("SA-02", exp=int(time.time()) - 10),
+    "sin pyme": lambda: servicio("SA-02", sin=("pyme",)),
+    "pyme texto": lambda: servicio("SA-02", pyme="1"),
+    "pyme booleana": lambda: servicio("SA-02", pyme=True),
+    "sin scope": lambda: servicio("SA-02", sin=("scope",)),
+    "basura": lambda: "no-es-un-jwt",
+}
+
+
+@pytest.mark.parametrize("caso", RECHAZADOS)
+def test_token_de_servicio_mal_formado_o_falsificado_es_401(entorno, caso):
+    assert entorno[0].get("/v1/lecturas", params=PARAMS(), headers=con(RECHAZADOS[caso]())).status_code == 401
 
 
 def test_alcance_o_pyme_equivocados_son_403(entorno):
