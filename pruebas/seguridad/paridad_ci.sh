@@ -1,7 +1,7 @@
 #!/bin/bash
 # El CI de GitHub equivale a pruebas/ci-local.sh (AU-1; DT-55; A03:2025, A08:2025). Lo que se verifica en local debe verificarse también
 # en el CI, o un cambio podría pasar aquí y romperse allí sin que nadie lo vea. La prueba lee los dos archivos (no ejecuta nada):
-#  1. Todo script de pruebas que ci-local.sh ejecuta como etapa aparece en ci.yml.
+#  1. Todo script de pruebas (.sh o .py) que ci-local.sh ejecuta como etapa aparece en ci.yml.
 #  2. Todo `actions/checkout` lleva `persist-credentials: false` (contenedores de terceros montan el espacio de trabajo).
 #  3. El bucle de Trivy acumula el código de salida y falla al final: abortar en la primera imagen ocultaría los hallazgos de las demás.
 #  4. Ningún resto de las claves HMAC antiguas (CLAVE_SA_0X) en ci.yml ni en los ejecutores de pruebas.
@@ -13,7 +13,7 @@ fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos +
 [ -f "$ci" ] && [ -f "$local_sh" ] || { echo "FALLA  no se encuentran $ci o $local_sh"; exit 1; }
 
 # 1. Etapas de ci-local.sh que son scripts del repositorio.
-scripts=$(sed -n 's/^[[:space:]]*etapa[[:space:]]\+[a-z]\+[[:space:]]\+\(pruebas\/[A-Za-z0-9_\/.-]*\.sh\).*/\1/p' "$local_sh" | sort -u)
+scripts=$(sed -n 's/^[[:space:]]*etapa[[:space:]]\+[a-z]\+[[:space:]]\+\(pruebas\/[A-Za-z0-9_\/.-]*\.\(sh\|py\)\).*/\1/p' "$local_sh" | sort -u)
 [ -n "$scripts" ] || mal "no se encontraron etapas de scripts en $local_sh (¿cambió su formato?)"
 for s in $scripts; do
   if grep -qF "$s" "$ci"; then ok "ci.yml ejecuta $s"; else mal "ci.yml no ejecuta $s, que ci-local.sh sí ejecuta"; fi
