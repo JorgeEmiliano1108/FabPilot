@@ -10,7 +10,7 @@ trap limpiar EXIT; limpiar
 podman network create "$red" >/dev/null
 dir="$raiz/servicios/$srv"; [ "$srv" = simulador ] && dir="$raiz/simulador"
 podman build -q --target pruebas -t "localhost/fabpilot-$srv-pruebas:dev" "$dir" >/dev/null
-entorno=(-e CLAVE_SA_01=clave-sa01-solo-pruebas-0123456789 -e CLAVE_SA_02=clave-sa02-solo-pruebas-0123456789 -e CLAVE_SA_03=clave-sa03-solo-pruebas-0123456789)
+entorno=()   # los servicios ya no leen las claves HMAC antiguas (ADR 0006 v2): las pruebas generan sus pares Ed25519 en memoria
 if [ "$srv" = "ms-telemetria" ]; then
   podman run -d --rm --name "$bd" --network "$red" --tmpfs /var/lib/postgresql -e POSTGRES_PASSWORD=solo-pruebas -e POSTGRES_DB=telemetria \
     docker.io/library/postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5 >/dev/null
