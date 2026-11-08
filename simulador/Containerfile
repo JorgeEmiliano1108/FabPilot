@@ -1,11 +1,16 @@
-FROM docker.io/library/python:3.14-slim@sha256:82abc9f53600280b0757126f83c5a7d47088592d2acb6b4c0b9e97f76865508c AS pruebas
+FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS pruebas
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src
 WORKDIR /app
 RUN pip install --no-cache-dir pytest==9.2.0
 COPY . .
 CMD ["pytest"]
 
-FROM docker.io/library/python:3.14-slim@sha256:82abc9f53600280b0757126f83c5a7d47088592d2acb6b4c0b9e97f76865508c AS final
+FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS final
+# PL-19b: la base fijada (python:3.14-slim, índice del 2026-11-05) trae apt 3.0.4, que ya corrige CVE-2026-109518, pero zlib1g sigue en la versión
+# vulnerable (CVE-2026-76844, CVE-2026-85091) aunque Debian-Security ya publicó `+deb13u1`. Se actualiza solo ese paquete y se borran las listas de apt.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+ && rm -rf /var/lib/apt/lists/*
 # PL-18: la imagen de ejecución no necesita un gestor de paquetes. pip trae copias propias de msgpack y urllib3 con CVE (escaneo del
 # 2026-11-07) y dejar `pip install` disponible a quien ejecute código en el contenedor es una facilidad innecesaria. Se usa la ruta
 # absoluta porque `python` ya es el del entorno virtual, que no lleva pip. Borrar ensurepip evita volver a sembrar pip con `python -m ensurepip`.
