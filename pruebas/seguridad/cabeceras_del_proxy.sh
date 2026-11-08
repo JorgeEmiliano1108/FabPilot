@@ -1,0 +1,68 @@
+#!/bin/bash
+# El proxy C-02 publica las cabeceras de seguridad, no expone la API interna y limita el ritmo (AU-4; DT-06, DT-14; A02:2025, API4:2023, P-S09).
+# Construye la imagen del proxy con etiqueta propia (:cabeceras), la levanta en una red desechable con un certificado temporal y comprueba,
+# con `curl` desde dentro del contenedor (el proxy resuelve sus destinos de forma perezosa, así que arranca sin los servicios detrás):
+#  1. Cabeceras de seguridad en respuestas 200 y 404 (están con `always`), y que `Server` no revela la versión.
+#  2. `/api/interno/` da 404 también con rutas disfrazadas (barras dobles, `.` y `..`, `%69` en lugar de `i`): un 502 o 504 significaría
+#     que la petición llegó a reenviarse. Esto cubre el hueco de P-S09, que solo escanea puertos.
+#  3. Un destino que ya pone sus propias cabeceras (Django las pone) no produce valores duplicados ni contradictorios: nginx es la única fuente.
+#  4. Pasado el límite de ritmo (20 r/s con ráfaga de 40 en /api/), la API responde 429.
+# No toca tu pila. Uso: pruebas/seguridad/cabeceras_del_proxy.sh
+set -uo pipefail
+raiz="$(cd "$(dirname "$0")/../.." && pwd)"; img=localhost/fabpilot-proxy:cabeceras; red=fabpilot-prueba-proxy; c=proxy-cabeceras
+d=$(mktemp -d); chmod 755 "$d"
+limpiar(){ podman rm -f "$c" fake-upstream >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1; rm -rf "$d"; }; trap limpiar EXIT; limpiar >/dev/null 2>&1; d=$(mktemp -d); chmod 755 "$d"
+fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+podman build -q -t "$img" "$raiz/infra/proxy" >/dev/null 2>&1 || { echo "FALLA  no se pudo construir el proxy"; exit 1; }
+openssl req -x509 -newkey rsa:2048 -nodes -subj "/CN=localhost" -days 1 -keyout "$d/tls.key" -out "$d/tls.crt" >/dev/null 2>&1 && chmod 644 "$d"/tls.*
+podman network create "$red" >/dev/null || exit 1
+podman run -d --rm --name "$c" --network "$red" --user 101 --read-only --cap-drop all --security-opt no-new-privileges --security-opt label=disable --tmpfs /tmp \
+  -v "$d/tls.crt:/run/secrets/tls.crt:ro" -v "$d/tls.key:/run/secrets/tls.key:ro" "$img" >/dev/null || { echo "FALLA  no arrancó el proxy"; exit 1; }
+curl_(){ podman exec "$c" curl -sk "$@"; }
+for _ in $(seq 30); do [ "$(curl_ -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/salud 2>/dev/null)" = 200 ] && break; sleep 1; done
+
+# 1. Cabeceras
+declare -A ESPERADAS=( [strict-transport-security]="max-age=31536000; includeSubDomains" [content-security-policy]="default-src 'none'; frame-ancestors 'none'"
+  [x-frame-options]="DENY" [referrer-policy]="no-referrer" [permissions-policy]="geolocation=(), microphone=(), camera=()"
+  [x-content-type-options]="nosniff" [cache-control]="no-store" )
+for ruta in /salud /no-existe /api/interno/v1/alertas/; do
+  cab=$(curl_ -D - -o /dev/null "https://127.0.0.1:8443$ruta" | tr -d '\r' | tr 'A-Z' 'a-z')
+  codigo=$(echo "$cab" | awk 'NR==1{print $2}'); faltan=""
+  for h in "${!ESPERADAS[@]}"; do
+    valor=$(echo "$cab" | sed -n "s/^$h: //p" | head -1); esperado=$(echo "${ESPERADAS[$h]}" | tr 'A-Z' 'a-z')
+    [ "$valor" = "$esperado" ] || faltan="$faltan $h"
+  done
+  if [ -z "$faltan" ]; then ok "$ruta ($codigo): las 7 cabeceras de seguridad con su valor"; else mal "$ruta ($codigo): cabecera ausente o con otro valor:$faltan"; fi
+  if echo "$cab" | grep -E '^server:' | grep -q '[0-9]'; then mal "$ruta: la cabecera Server revela una versión"; fi
+done
+
+# 2. API interna: 404 aunque se disfrace la ruta
+for p in "/api/interno/v1/alertas/" "/api//interno/v1/alertas/" "/api/./interno/v1/alertas/" "/api/x/../interno/v1/alertas/" "/api/%69nterno/v1/alertas/" "/API/interno/v1/alertas/"; do
+  codigo=$(curl_ --path-as-is -o /dev/null -w '%{http_code}' "https://127.0.0.1:8443$p")
+  if [ "$codigo" = 404 ]; then ok "$p -> 404"; else mal "$p -> $codigo (se esperaba 404; 502 o 504 indicarían que se reenvió)"; fi
+done
+
+# 3. Destino con cabeceras propias: se levanta un servidor falso con el alias `django` (no el nombre, que usa tu pila) que dice lo contrario.
+podman run -d --rm --name fake-upstream --network "$red" --network-alias django --read-only --cap-drop all --security-opt no-new-privileges --user 10001 \
+  docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d python -c "
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_GET(s):
+        s.send_response(200)
+        for k, v in (('X-Frame-Options', 'SAMEORIGIN'), ('Referrer-Policy', 'same-origin'), ('X-Content-Type-Options', 'nosniff')): s.send_header(k, v)
+        s.end_headers(); s.wfile.write(b'ok')
+    def log_message(*a): pass
+HTTPServer(('0.0.0.0', 8000), H).serve_forever()" >/dev/null
+for _ in $(seq 20); do [ "$(curl_ -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/api/v1/prueba 2>/dev/null)" = 200 ] && break; sleep 1; done
+cab=$(curl_ -D - -o /dev/null https://127.0.0.1:8443/api/v1/prueba | tr -d '\r' | tr 'A-Z' 'a-z')
+for par in "x-frame-options:deny" "referrer-policy:no-referrer" "x-content-type-options:nosniff"; do
+  h=${par%%:*}; v=${par#*:}; n=$(echo "$cab" | grep -c "^$h:"); val=$(echo "$cab" | sed -n "s/^$h: //p" | head -1)
+  if [ "$n" = 1 ] && [ "$val" = "$v" ]; then ok "con un destino que dice otra cosa, $h aparece una vez y vale $v"; else mal "$h aparece $n vez/veces con valor '$val' (se esperaba una vez con $v)"; fi
+done
+
+# 4. Límite de ritmo
+# Un solo curl con 300 peticiones en paralelo: procesos curl sueltos irían más despacio que el límite (20 r/s y ráfaga de 40) y no lo superarían.
+cuenta=$(podman exec "$c" curl -sk -Z --parallel-max 100 -o /dev/null -w '%{http_code}\n' "https://127.0.0.1:8443/api/v1/salud?n=[1-300]" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
+if echo "$cuenta" | grep -q ' 429;'; then ok "300 peticiones en paralelo a /api/: ${cuenta}hay 429"; else mal "300 peticiones en paralelo a /api/ no dieron ningún 429: $cuenta"; fi
+
+if [ "$fallos" -eq 0 ]; then echo "proxy: todo en orden"; else echo "proxy: $fallos fallo(s)"; exit 1; fi
