@@ -73,6 +73,10 @@ jobs:
         run: pruebas/seguridad/sin_pip.sh
       - name: Tablas nuevas con el privilegio mínimo de svc_django (PL-08, PL-09)
         run: pruebas/seguridad/roles_y_migraciones.sh
+      - name: Instalar uv (la misma versión que los Containerfile)
+        run: pipx install uv==0.13.6
+      - name: Vulnerabilidades en las dependencias de Python (pip-audit, PL-20)
+        run: pruebas/seguridad/auditoria_dependencias.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh
