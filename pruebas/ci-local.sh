@@ -5,7 +5,7 @@
 # Uso: pruebas/ci-local.sh [--seguridad] [--solo etapa[,etapa...]]
 #   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
-#   --seguridad    añade semgrep, gitleaks y trivy (descargan imágenes y reglas de la red; Semgrep con
+#   --seguridad    añade semgrep, gitleaks, trivy y sinpip (imágenes finales sin pip, PL-18) (descargan imágenes y reglas de la red; Semgrep con
 #                  `--config auto` envía métricas, igual que el CI)
 #   --solo ...     ejecuta solo las etapas indicadas, por ejemplo: --solo arquitectura,servicios
 set -uo pipefail
@@ -72,8 +72,9 @@ etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
 if [ "$SEGURIDAD" = 1 ]; then
   etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
+  etapa sinpip pruebas/seguridad/sin_pip.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"
