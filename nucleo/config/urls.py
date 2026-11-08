@@ -4,9 +4,9 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.cuentas.vistas import AccesoConBloqueo, RefrescoConLimite
 from aplicaciones.paros.vistas import ParoVista
 
 
@@ -26,8 +26,8 @@ router.register("paros", ParoVista, basename="paro")
 
 urlpatterns = [
     path("api/v1/salud", salud),
-    path("api/v1/auth/token/", TokenObtainPairView.as_view()),
-    path("api/v1/auth/refresh/", TokenRefreshView.as_view()),
+    path("api/v1/auth/token/", AccesoConBloqueo.as_view()),
+    path("api/v1/auth/refresh/", RefrescoConLimite.as_view()),
     path("api/v1/", include(router.urls)),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
 ]
