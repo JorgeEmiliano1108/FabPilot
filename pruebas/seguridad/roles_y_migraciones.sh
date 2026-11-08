@@ -1,0 +1,62 @@
+#!/bin/bash
+# Las tablas que crean las migraciones funcionan con el privilegio mínimo de svc_django (Matriz §6.2; PL-08, PL-09).
+# Levanta un PostgreSQL desechable con el MISMO script de roles que producción (infra/postgres/init-servicio.sh), migra como
+# migraciones_nucleo con la imagen del núcleo y ejercita, conectado como svc_django (solo SELECT, INSERT y UPDATE), el acceso, el
+# bloqueo por intentos, la rotación del refresh y el cierre de sesión. Las pruebas de pytest corren como superusuario y no ven esto.
+# No toca tu pila: red, contenedores y contraseñas propios y desechables. Uso: pruebas/seguridad/roles_y_migraciones.sh
+set -uo pipefail
+raiz="$(cd "$(dirname "$0")/../.." && pwd)"; red=fabpilot-prueba-roles; bd=pg-prueba-roles; img=localhost/fabpilot-nucleo:roles
+d=$(mktemp -d); chmod 755 "$d"; trap 'podman rm -f "$bd" >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1; rm -rf "$d"' EXIT
+podman rm -f "$bd" >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1
+printf 'solo-pruebas-svc' > "$d/pg_svc"; printf 'solo-pruebas-mig' > "$d/pg_mig"; printf 'solo-pruebas-super' > "$d/pg_super"; chmod 644 "$d"/pg_*
+podman build -q -t "$img" "$raiz/nucleo" >/dev/null || { echo "FALLA  no se pudo construir el núcleo"; exit 1; }
+podman network create "$red" >/dev/null || exit 1
+podman run -d --rm --name "$bd" --network "$red" --tmpfs /var/lib/postgresql --security-opt label=disable \
+  -v "$d/pg_svc:/run/secrets/pg_svc:ro" -v "$d/pg_mig:/run/secrets/pg_mig:ro" -v "$d/pg_super:/run/secrets/pg_super:ro" \
+  -v "$raiz/infra/postgres/init-servicio.sh:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro" \
+  -e POSTGRES_PASSWORD_FILE=/run/secrets/pg_super -e DB_NAME=nucleo -e SVC_ROLE=svc_django -e MIG_ROLE=migraciones_nucleo \
+  docker.io/library/postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5 >/dev/null || exit 1
+for _ in $(seq 60); do podman exec "$bd" pg_isready -U postgres -h 127.0.0.1 -d nucleo >/dev/null 2>&1 && podman exec "$bd" psql -U postgres -d nucleo -tAc "select 1 from pg_roles where rolname='svc_django'" 2>/dev/null | grep -q 1 && break; sleep 1; done
+sleep 2
+django(){ local u=$1 p=$2; shift 2   # el resto son opciones de podman, la imagen y el comando
+  podman run --rm --network "$red" --security-opt label=disable -e DJANGO_SECRET_KEY=solo-pruebas -e DB_HOST="$bd" -e DB_NAME=nucleo \
+  -e DB_USER="$u" -e DB_PASSWORD="$p" "$@"; }
+echo "--- migraciones como migraciones_nucleo"
+django migraciones_nucleo solo-pruebas-mig "$img" python manage.py migrate --noinput >/dev/null 2>"$d/mig.err" && echo "OK     las migraciones se aplican con el rol de migraciones" || { echo "FALLA  migrate: $(tail -2 "$d/mig.err")"; exit 1; }
+echo "--- ejercicio como svc_django (SELECT, INSERT y UPDATE)"
+cat > "$d/ejercicio.py" <<'PY'
+import sys
+from decimal import Decimal
+from django.test.utils import setup_test_environment
+from rest_framework.test import APIClient
+setup_test_environment()
+from aplicaciones.cuentas.models import Usuario
+from aplicaciones.pymes.models import Pyme
+fallos = 0
+def comprobar(descripcion, obtenido, esperado):
+    global fallos
+    if obtenido == esperado: print(f"OK     {descripcion}: {obtenido}")
+    else: fallos += 1; print(f"FALLA  {descripcion}: {obtenido} (se esperaba {esperado})")
+pyme = Pyme.objects.create(nombre="PYME de prueba de roles", limite_monto=Decimal("1000.00"))
+Usuario.objects.create_user("uno@prueba.mx", "contrasena-solo-pruebas-1", nombre="Uno", rol="R-04", pyme=pyme)
+Usuario.objects.create_user("dos@prueba.mx", "contrasena-solo-pruebas-1", nombre="Dos", rol="R-04", pyme=pyme)
+c = APIClient()
+post = lambda url, datos: c.post(url, datos, format="json")
+comprobar("PL-08: 5 accesos fallidos", [post("/api/v1/auth/token/", {"email": "uno@prueba.mx", "password": "mal"}).status_code for _ in range(5)], [401] * 5)
+comprobar("PL-08: el sexto se bloquea (INSERT y UPDATE en cuentas_intento_acceso)", post("/api/v1/auth/token/", {"email": "uno@prueba.mx", "password": "mal"}).status_code, 429)
+r = post("/api/v1/auth/token/", {"email": "dos@prueba.mx", "password": "contrasena-solo-pruebas-1"})
+comprobar("PL-09: acceso correcto (INSERT en token_blacklist_outstandingtoken)", r.status_code, 200)
+refresh = r.json()["refresh"]
+r2 = post("/api/v1/auth/refresh/", {"refresh": refresh})
+comprobar("PL-09: refresco rota (INSERT en token_blacklist_blacklistedtoken)", r2.status_code, 200)
+comprobar("PL-09: el refresh usado no se reutiliza", post("/api/v1/auth/refresh/", {"refresh": refresh}).status_code, 401)
+comprobar("PL-09: cierre de sesión", post("/api/v1/auth/logout/", {"refresh": r2.json()["refresh"]}).status_code, 200)
+from django.db import connection, DatabaseError
+with connection.cursor() as cur:
+    try: cur.execute("delete from cuentas_intento_acceso"); borro = "permitido"
+    except DatabaseError: borro = "denegado"
+comprobar("svc_django NO puede borrar (por eso flushexpiredtokens no corre con este rol)", borro, "denegado")
+print("roles y migraciones: todo en orden" if fallos == 0 else f"roles y migraciones: {fallos} fallo(s)")
+sys.exit(1 if fallos else 0)
+PY
+django svc_django solo-pruebas-svc -v "$d/ejercicio.py:/ejercicio.py:ro" "$img" python manage.py shell -c "exec(open('/ejercicio.py').read())"
