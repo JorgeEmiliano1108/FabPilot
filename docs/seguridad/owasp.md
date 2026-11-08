@@ -25,6 +25,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/montajes_de_claves.sh` | Cada Quadlet monta solo sus claves Ed25519 (ADR 0006 v2); estática, en `ci-local.sh` |
 | `pruebas/seguridad/modo_de_produccion.sh` | Ningún Quadlet activa la memoria ni `MODO=desarrollo` (DT-29); estática, en `ci-local.sh` |
 | `pruebas/seguridad/sin_pip.sh` | Las cinco imágenes finales de Python no llevan `pip` (PL-18); en `ci-local.sh --seguridad` |
+| `pruebas/seguridad/paridad_ci.sh` | El CI de GitHub ejecuta lo mismo que `ci-local.sh` y el bucle de Trivy no oculta imágenes (AU-1); estática |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
 ## 2. Cobertura por lista
