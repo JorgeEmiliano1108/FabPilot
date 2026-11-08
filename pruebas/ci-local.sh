@@ -5,7 +5,7 @@
 # Uso: pruebas/ci-local.sh [--seguridad] [--solo etapa[,etapa...]]
 #   Etapas por defecto (job «python» y contratos del job «seguridad»): nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), modo (sin memoria en producción, PL-10), paridad (el CI de GitHub equivale a este script, AU-1)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
-#   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) y pipaudit (vulnerabilidades en los uv.lock, PL-20) (descargan imágenes y reglas de la red; Semgrep con
+#   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) pipaudit (vulnerabilidades en los uv.lock, PL-20) y base (base de las imágenes Python al día, PL-19b) (descargan imágenes y reglas de la red; Semgrep con
 #                  `--config auto` envía métricas, igual que el CI)
 #   --solo ...     ejecuta solo las etapas indicadas, por ejemplo: --solo arquitectura,servicios
 set -uo pipefail
@@ -77,8 +77,9 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa sinpip pruebas/seguridad/sin_pip.sh
   etapa roles pruebas/seguridad/roles_y_migraciones.sh
   etapa pipaudit pruebas/seguridad/auditoria_dependencias.sh
+  etapa base pruebas/seguridad/base_de_imagenes.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir base "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"
