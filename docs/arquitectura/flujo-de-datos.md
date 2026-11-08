@@ -47,8 +47,8 @@ Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + opera
 
 | Frontera | Quién cruza | Control en la frontera | Estado |
 |---|---|---|---|
-| Z0 → Z1 | App, dispositivos | TLS, límite 20 y 50 req/s, 404 a rutas no publicadas, `client_max_body_size 1m`, `nosniff` y HSTS | Implementado (`infra/proxy/nginx.conf.tpl`) **salvo** CSP, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` (DT-06); límites de tasa sin prueba; certificado autofirmado de desarrollo; puerto publicado 8443 (DT-48) |
-| Z1 → Z2 | Proxy | Solo `/api` e `/ingesta`; `/api/interno/` bloqueado | Implementado; P-S09 (`pruebas/seguridad/p_s09_puertos.sh`) solo escanea puertos y **no prueba** que `/api/interno/` dé 404 (DT-14) |
+| Z0 → Z1 | App, dispositivos | TLS, límite 20 y 50 req/s, 404 a rutas no publicadas, `client_max_body_size 1m`, cabeceras de seguridad (HSTS, CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`, `no-store`) | Implementado y probado en el proxy real (`pruebas/seguridad/cabeceras_del_proxy.sh`, DT-06); certificado autofirmado de desarrollo; puerto publicado 8443 (DT-48) |
+| Z1 → Z2 | Proxy | Solo `/api` e `/ingesta`; `/api/interno/` bloqueado | Implementado; que `/api/interno/` dé 404, incluso con rutas disfrazadas, lo prueba `cabeceras_del_proxy.sh`; P-S09 (`p_s09_puertos.sh`) solo escanea puertos |
 | Dentro de Z2 | Servicio a servicio | JWT Ed25519 por cuenta con `kid`, `scope` y `pyme`; lista de cuentas permitidas por endpoint; cada contenedor monta solo sus claves (ADR 0006 v2) | Implementado en los tres FastAPI y en el núcleo (falta aplicarlo a la pila en marcha, DT-45); **sin TLS interno** (DT-08) |
 | Z2 → Z3 | Servicios a su BD | Un solo dueño por BD, rol con SELECT/INSERT/UPDATE, red separada | Implementado (`infra/postgres/init-servicio.sh`) |
 | Z2 → Z4 | Solo C-04 | **Objetivo:** lista fija de hosts en el adaptador, que **no existe** hoy (DT-47); sin ejecución de código | Riesgo aceptado: la red no filtra por dominio y `borde` tampoco bloquea la salida del proxy y del simulador (ADR 0009, DT-46) |
