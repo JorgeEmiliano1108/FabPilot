@@ -32,6 +32,8 @@ jobs:
         run: pruebas/seguridad/modo_de_produccion.sh
       - name: El CI equivale a ci-local.sh
         run: pruebas/seguridad/paridad_ci.sh
+      - name: La matriz de acceso de las pruebas coincide con la Matriz §6.1 (PL-14a)
+        run: pruebas/permisos/generar_matriz_de_acceso.py --comprobar
 
   app:
     runs-on: ubuntu-latest
