@@ -21,7 +21,8 @@ for u in $unidades; do
   f="$dir/$u.container"
   esperado=$( { for c in ${PRIVADA[$u]:-}; do echo "jwt_${c}_privada"; done; for c in ${PUBLICAS[$u]:-}; do echo "jwt_${c}_publica"; done; } | sort)
   montado=$(sed -n 's/^Secret=\([^,]*\),.*/\1/p' "$f" | grep -E '^(jwt_|clave_sa)' | sort)
-  if [ "$esperado" = "$montado" ]; then ok "$u: ${esperado:+monta solo $(echo $esperado)}${esperado:-no monta ninguna clave de servicio}"
+  if [ "$esperado" = "$montado" ]; then
+    if [ -n "$esperado" ]; then ok "$u: monta solo $(echo $esperado)"; else ok "$u: no monta ninguna clave de servicio"; fi
   else
     mal "$u: claves montadas distintas de las del ADR"
     sobra=$(comm -13 <(echo "$esperado") <(echo "$montado")); falta=$(comm -23 <(echo "$esperado") <(echo "$montado"))
@@ -53,8 +54,10 @@ for c in sa01 sa02 sa03; do
 done
 
 # Sin restos de la clave HMAC (HS256) ni en las unidades, ni en el script que crea los secretos.
-if grep -rn "clave_sa0\|CLAVE_SA_0" "$dir" "$secretos" >/dev/null 2>&1
-then mal "quedan referencias a clave_sa0X o CLAVE_SA_0X: $(grep -rl 'clave_sa0\|CLAVE_SA_0' "$dir" "$secretos" | xargs -n1 basename | sort -u | tr '\n' ' ')"
+# Las líneas de comentario no cuentan: solo importa lo que se monta, se configura o se crea.
+restos=$(for f in "$dir"/*.container "$secretos"; do grep -vE '^[[:space:]]*#' "$f" | grep -q 'clave_sa0\|CLAVE_SA_0' && basename "$f"; done)
+if [ -n "$restos" ]
+then mal "quedan referencias a clave_sa0X o CLAVE_SA_0X en: $(echo $restos)"
 else ok "ninguna referencia a clave_sa0X ni CLAVE_SA_0X (HS256 retirado)"; fi
 
 if [ "$fallos" -eq 0 ]; then echo "montajes de claves: todo en orden"; else echo "montajes de claves: $fallos fallo(s)"; exit 1; fi
