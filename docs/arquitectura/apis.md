@@ -16,7 +16,7 @@ Límites (API4:2023, `[meta propuesta]`): `/api` 20 req/s (ráfaga 40), `/ingest
 
 | Método y ruta | Rol / cuenta | Estado |
 |---|---|---|
-| `POST /api/v1/auth/token/`, `POST /api/v1/auth/refresh/` | todos | implementado |
+| `POST /api/v1/auth/token/`, `POST /api/v1/auth/refresh/` (rota el refresh), `POST /api/v1/auth/logout/` (lista negra) | todos | implementado |
 | `GET /api/v1/maquinas/`, `GET /api/v1/maquinas/{id}/` | R-01, R-02, R-04 | implementado |
 | `POST /api/v1/paros/sincronizar/` | R-04 (solo Android) | **501** (HU-13) |
 | `POST /api/interno/v1/alertas/` | SA-03 | **501** (HU-05) |
