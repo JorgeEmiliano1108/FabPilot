@@ -36,7 +36,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | `datos-telemetria` | ms-telemetría, postgres-telemetría |
 | `salida` | solo ms-agentes (internet hacia E-01 y E-02, ADR 0009) |
 
-Cada `.container` en `infra/quadlet/` declara `User=10001`, `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` y los secretos que monta (RNF-05, RNF-09). El proxy escucha en 8443 sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). **Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado).
+Cada `.container` en `infra/quadlet/` declara `User` (10001; 70 en PostgreSQL y 101 en el proxy), `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` (salvo el simulador, que es de un solo uso) y los secretos que monta (RNF-05, RNF-09). El proxy escucha en 8443 sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). **Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado).
 
 ## 3. Secuencia de arranque desde cero
 
@@ -55,7 +55,7 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 | Tema | Estado | Pendiente |
 |---|---|---|
 | Salud | `/api/v1/salud` (Django), `/v1/salud` (FastAPI), `/salud` (proxy); `HealthCmd` en Quadlet | Alertar si el estado no es `healthy` |
-| Logs | Estructurados, sin datos personales; trazas de agentes a LangSmith o a log (`TrazadorEnLog`) | Agregación centralizada |
+| Logs | Parcialmente estructurados (DT-07, DT-54), sin datos personales; trazas de agentes a LangSmith o a log (`TrazadorEnLog`) | Agregación centralizada |
 | Correlación | **No implementada** | `X-Request-ID` en el proxy y propagarlo (README §7) |
 | Respaldo y restauración | Volúmenes `pg-nucleo`, `pg-telemetria` | `pg_dump` programado y prueba de restauración |
 | Rotación de secretos | Se crean una vez | Procedimiento de rotación (`podman secret rm` + recrear + reinicio) |
@@ -82,7 +82,7 @@ El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas
 | Carga | Locust | P-I04, RNF-08 | p95 > 500 ms `[meta propuesta]` |
 | Contratos | `contrato.sh`, `contratos-servicios.sh` y `git diff --exit-code docs/contratos` | README §6 | contrato cambiado sin actualizar |
 
-Regla de liberación del Plan: v0.1.0 si CQ-06, CQ-07 y CQ-08 cumplen su umbral y CQ-01 llega a 1.00 (Matriz §4.3).
+Regla de liberación del Plan (Matriz §4.3, D-12): v0.1.0 si CQ-06, CQ-07, CQ-08 (parcial y sin escaneo dinámico si se acepta D-21) y CQ-09 cumplen su umbral; CQ-01 pasa a v0.2.
 
 ## 6. Cadena de suministro
 

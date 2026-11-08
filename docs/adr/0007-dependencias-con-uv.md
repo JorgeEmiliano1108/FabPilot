@@ -6,6 +6,6 @@ Estado: aceptada
 
 **Decisión.** `pyproject.toml` y `uv.lock` por componente Python. `uv` se ejecuta dentro de la imagen de construcción (multi-etapa), no en el anfitrión. Las imágenes finales no contienen `uv` ni compiladores.
 
-**Consecuencias.** `pip-audit` y Trivy leen `uv.lock`. Las versiones vigentes al momento de fijar quedan en `docs/adr/0011-versiones-fijadas.md`.
+**Consecuencias.** `pip-audit` y Trivy leen `uv.lock`. Las versiones vigentes al momento de fijar quedan en el `pyproject.toml` y el `uv.lock` de cada paquete.
 
 **Alternativas descartadas.** `pip-tools`: más pasos. Poetry: no aporta sobre `uv` aquí.

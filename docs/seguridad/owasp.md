@@ -1,31 +1,56 @@
 # OWASP: vista de estado
 
-La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aquí). Este documento solo indica **qué evidencia existe hoy**. Listas usadas: Top 10:2025 (web/backend), API Security Top 10:2023, Top 10 for LLM Applications 2025 y MASVS.
+La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aquí). Este documento solo indica **qué evidencia existe hoy**. Listas usadas: Top 10:2025 (web/backend), API Security Top 10:2023, Top 10 for LLM Applications 2025 y MASVS. Actualizado el 2026-11-08 (hallazgo A-8, DT-52: la versión anterior declaraba como cubiertos y probados controles que no lo estaban).
 
 ## 1. Pruebas de seguridad y evidencia
 
 | Prueba | Qué verifica | Evidencia hoy |
 |---|---|---|
-| P-S01 | Tokens/sesión | Sin evidencia registrada |
-| P-S02 | Aislamiento entre PYMES (404) | `nucleo/tests/test_aislamiento_pyme.py` |
+| P-S01 | Tokens y sesión | Servicio: `pruebas/seguridad/falsificacion_jwt.sh` (60 casos con claves reales), `nucleo/tests/test_servicios.py`, `pruebas/seguridad/montajes_de_claves.sh`. Usuario: `nucleo/tests/test_autenticacion.py`, `test_bloqueo_de_acceso.py`, `test_rotacion_de_refresh.py` |
+| P-S02 | Aislamiento entre PYMES (404) | `nucleo/tests/test_aislamiento_pyme.py` (máquinas y paros). Alertas, órdenes y tablero no existen |
 | P-S04 | Token de dispositivo ajeno → 403 | Pruebas de `ms-telemetria` |
-| P-S07, P-S10 | Roles por acción | `nucleo/tests/test_roles_y_permisos.py` |
-| P-S08 | Bitácora solo inserción | `nucleo/tests/test_bitacora_solo_insercion.py` |
-| P-S06 | Agente no aprueba; límite de monto | Sin evidencia (T-05 es esqueleto) |
-| P-S09 | Solo el proxy expuesto | `pruebas/seguridad/p_s09_puertos.sh` (manual) |
-| P-S11 | SAST, dependencias, imágenes, ZAP | Definido en CI; **no ejecutado** |
+| P-S07, P-S10 | Roles por acción | `nucleo/tests/test_roles_y_permisos.py`: 2 de las 11 acciones de la Matriz §6.1 (DT-36) |
+| P-S08 | Bitácora solo inserción | `nucleo/tests/test_bitacora_solo_insercion.py`. **Nadie escribe entradas** (DT-49) |
+| P-S06 | El agente no aprueba; límite de monto | Que ninguna herramienta puede aprobar se prueba en `servicios/ms-agentes/tests/` (`test_limites_y_herramientas.py`, sin la etiqueta P-S06). El límite de monto no tiene evidencia: T-05 aún no tiene endpoint (DT-17) |
+| P-S09 | Solo el proxy expuesto | `pruebas/seguridad/p_s09_puertos.sh` (manual). Solo escanea puertos: no prueba que `/api/interno/` dé 404 en el proxy |
+| P-S11 | SAST, dependencias, imágenes, ZAP | Ejecutado **en local** el 2026-11-07 (Semgrep, Trivy, gitleaks; ver `escaneo-2026-11-07.md`). `pip-audit` y ZAP sin ejecutar (DT-41). El CI de GitHub nunca se ha ejecutado (DT-01) |
 | P-S12 | Contenedores sin root | `pruebas/seguridad/p_s12_contenedores.sh` (manual) |
-| P-S13 | Secretos en el repositorio | gitleaks en CI; **no ejecutado** |
+| P-S13 | Secretos en el repositorio | gitleaks en local, sin fugas (una falsa alarma suprimida por huella exacta, ver `.gitleaksignore`); `pruebas/seguridad/claves_de_servicio.sh` busca claves privadas versionadas |
 | P-S14 | Cifrado local en dispositivo | Pruebas de Drift en `app/test`; **sin ejecutar en dispositivo** |
+
+Pruebas de seguridad sin identificador en el catálogo de la Matriz:
+
+| Prueba | Qué verifica |
+|---|---|
+| `pruebas/seguridad/montajes_de_claves.sh` | Cada Quadlet monta solo sus claves Ed25519 (ADR 0006 v2); estática, en `ci-local.sh` |
+| `pruebas/seguridad/modo_de_produccion.sh` | Ningún Quadlet activa la memoria ni `MODO=desarrollo` (DT-29); estática, en `ci-local.sh` |
+| `pruebas/seguridad/sin_pip.sh` | Las cinco imágenes finales de Python no llevan `pip` (PL-18); en `ci-local.sh --seguridad` |
+| `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
 ## 2. Cobertura por lista
 
-| Lista | Estado |
-|---|---|
-| Top 10:2025 / API 2023 | Controles A01, A05, A07, A09, A10, API1, API3, API5 implementados y probados en el núcleo y telemetría. A03 y A08 (cadena de suministro) dependen del CI. |
-| LLM 2025 | Controles de LLM01, LLM05, LLM06, LLM09, LLM10 con pruebas contra modelo simulado; LLM08 no aplica. Sin evaluación con un proveedor real (D-05 abierta). |
-| MASVS | STORAGE/CRYPTO probados en laboratorio, no en dispositivo; AUTH y NETWORK por diseño. |
+Un control cuenta como «probado» solo si hay una prueba que falla cuando el control se quita.
+
+| Control | Estado | Evidencia y deuda |
+|---|---|---|
+| A01 Control de acceso, API1 BOLA, API5 BFLA | Parcial | Filtro por PYME probado en máquinas y paros. Permisos por rol: 2 de 11 acciones (DT-36). Órdenes y aprobaciones no existen |
+| A02 Configuración incorrecta | Parcial | Contenedores sin root y de solo lectura (P-S12). Faltan HSTS y cookies (DT-05), cabeceras de Nginx (DT-06), límites de recursos (DT-10) |
+| A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); 4 CVE altos de Debian por imagen (DT-71); `pip-audit` sin ejecutar (DT-41); CI sin ejecutar (DT-01, DT-55) |
+| A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
+| A05 Inyección | Por diseño, sin prueba específica | ORM de Django y validación de Pydantic; no hay una prueba de inyección |
+| A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Faltan validadores de contraseña (DT-04), bloqueo en el admin (DT-57); la app: DT-50 y DT-51 |
+| A09 Registro y alertas | **No cumple** | Sin registro de eventos de seguridad (DT-54); la bitácora no tiene escritor (DT-49) |
+| A10 Condiciones excepcionales | Parcial | Errores genéricos al cliente (`nucleo_comun/errores.py`). Sin transacciones de negocio (DT-37) |
+| API4 Consumo de recursos | Parcial | Límite de ritmo en acceso y refresco y en Nginx. Sin paginación (DT-64), sin límites de recursos (DT-10) |
+| LLM01 Inyección de instrucciones | No verificable | No hay modelo real (D-05); sin pruebas de inyección (DT-70) |
+| LLM02 Datos sensibles | Parcial | Enmascarado de correos y teléfonos probado (RNF-06); los nombres de personas no (DT-59) |
+| LLM05 Salida no tratada | No cumple | La salida del modelo se usa sin sanear (DT-61) |
+| LLM06 Agencia excesiva | Parcial | Ninguna herramienta puede aprobar (probado con modelo simulado); la lista de hosts permitidos no existe (DT-47) |
+| LLM10 Consumo excesivo | Parcial | Topes entre pasos probados (RNF-07); sin tiempo límite por llamada (DT-60) |
+| MASVS | Parcial | STORAGE y CRYPTO probados en laboratorio, no en dispositivo; AUTH con huecos conocidos (DT-50, DT-51); NETWORK por diseño |
+
+Sin evaluación con un proveedor de modelo real (D-05 abierta).
 
 ## 3. Cómo ejecutar
 
-`pruebas/ejecutar_nucleo.sh`, `pruebas/ejecutar_servicio.sh <servicio>`, `pruebas/seguridad/*.sh`, `cd app && flutter test`. Nota: `ejecutar_nucleo.sh` falla hoy por `test_alertas_internas.py` (ver `seguridad-por-diseno.md` R-9); usar `--ignore=tests/test_alertas_internas.py` mientras tanto.
+`pruebas/ci-local.sh` (etapas por defecto), `pruebas/ci-local.sh --seguridad` (añade Semgrep, gitleaks, Trivy, `sinpip` y `roles`), `pruebas/ejecutar_nucleo.sh`, `pruebas/ejecutar_servicio.sh <servicio>`, `pruebas/seguridad/*.sh` y `cd app && flutter test`. Semgrep desde un contenedor de Podman puede no alcanzar `semgrep.dev`; se ejecuta con `--network host`.
