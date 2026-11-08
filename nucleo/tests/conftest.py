@@ -7,6 +7,13 @@ from aplicaciones.activos.models import Maquina
 from aplicaciones.cuentas.models import Usuario
 from aplicaciones.pymes.models import Pyme
 from nucleo_comun.roles import Rol
+from tests.claves import publicas
+
+
+@pytest.fixture(autouse=True)
+def claves_de_servicio(settings):
+    """ADR 0006 v2: el núcleo verifica tokens de SA-02 y SA-03 con sus públicas; los pares se generan en memoria."""
+    settings.CLAVES_SERVICIO = publicas("SA-02", "SA-03")
 
 
 @pytest.fixture
