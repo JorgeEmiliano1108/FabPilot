@@ -87,6 +87,24 @@ El exceso de 4,6 h se compone de 0,6 h que ya había (con PL-11 y PL-16 movidas 
 
 Horas por día: sáb 07 = 8; dom 08 = 8; lun 09 = 8; mar 10 = 7; mié 11 = 8; jue 12 = 4. Total: 43 h. PL-11 y PL-16 pasan a v0.1.1 (sección 6). PL-18, PL-19a, PL-19s, PL-19b y PL-20 son tareas nuevas del escaneo de PL-03; PL-19 suma 2 h (0,5 + 0,5 + 1).
 
+### 4.1 Ampliación del 2026-11-08 (auditoría de arquitectura y DevSecOps)
+
+La auditoría del 2026-11-08 (documentación frente a código, seguridad y preparación para la liberación) añadió tareas y amplió PL-02. Las deudas que originan las tareas están en `deuda-tecnica.md` (DT-45 a DT-74).
+
+| Tarea | Horas | Estado | Criterio de terminado |
+|---|---|---|---|
+| PL-02+ (amplía PL-02, que pasa de 2 a 3 h): registrar DT-45…DT-74 y corregir unos 40 desajustes | 3 | **hecho el 2026-11-08** | 74 filas bien formadas; 9 de DT-45…DT-53; `owasp.md` sin «implementados y probados»; `apis.md` sin HS256; ningún enlace relativo roto |
+| AU-1: el CI de GitHub equivale a `ci-local.sh` (DT-55) | 1 | **hecho el 2026-11-08** | `pruebas/seguridad/paridad_ci.sh` en verde (detecta 7 defectos introducidos) y el paso real de Trivy escanea las 6 imágenes aunque la primera falle. El CI remoto **no se ejecutó**: nunca se ha ejecutado (DT-01) |
+| AU-2: registro de eventos de seguridad (DT-54, A09) | 2 | pendiente | `LOGGING` en JSON; logger `seguridad` para accesos fallidos, bloqueos, 401 y 403; pruebas con `caplog`; ningún correo en claro |
+| AU-3: validadores de contraseña completos (cierra DT-04) | 0,5 | pendiente | Prueba en rojo y luego en verde |
+| AU-4: cabeceras de Nginx (DT-06) | 0,5 | pendiente | CSP, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` en las respuestas; P-S09 en verde |
+
+**Horas pendientes tras esta ampliación: 18 h** (PL-14a 2, PL-19b 1, PL-20 1, AU-2 2, AU-3 0,5, AU-4 0,5, PL-12 4, PL-13 4, PL-14b 1, PL-17 2) frente a 32 h de capacidad del 09 al 12 (4 días × 8 h): reserva de 14 h [Supuesto: el día 08 queda cerrado]. Orden recomendado: PL-20 primero (es la tarea con más incertidumbre y no depende de nada), después PL-19b, PL-14a, AU-2 a AU-4, PL-12 a PL-14b y PL-17.
+
+**Ajuste propuesto a D-20 (pendiente de decisión):** como el plan va por delante, el corte pactado pasa del cierre del lunes 09 al cierre del miércoles 11: si PL-13 no está en verde, PL-13 y PL-14b pasan a v0.1.1 y CQ-07 sale de v0.1.0. No se recorta ninguna tarea de seguridad.
+
+**Pospuesto a v0.1.1 por esta auditoría:** DT-05, DT-56 a DT-70 salvo los que arriba se hacen, DT-72 a DT-74; la lista de hosts permitidos de C-04 (DT-47) hasta que exista el adaptador del modelo de lenguaje (D-05).
+
 ## 5. Funcionalidad nueva
 | Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
 |---|---|---|---|---|
