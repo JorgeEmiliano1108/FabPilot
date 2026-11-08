@@ -81,6 +81,8 @@ jobs:
         run: pruebas/seguridad/auditoria_dependencias.sh
       - name: Base de las imágenes Python al día y única (PL-19b)
         run: pruebas/seguridad/base_de_imagenes.sh
+      - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
+        run: pruebas/seguridad/cabeceras_del_proxy.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh
