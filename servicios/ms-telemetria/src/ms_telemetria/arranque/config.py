@@ -1,4 +1,5 @@
 """Configuración por variables de entorno. Los secretos llegan como archivo (VAR_FILE, Podman secret)."""
+import logging
 import os
 from pathlib import Path
 
@@ -12,6 +13,14 @@ def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) 
     if obligatorio and valor is None:
         raise RuntimeError(f"Falta la variable de entorno {nombre} (o {nombre}_FILE).")
     return valor
+
+def exigir_modo_desarrollo(variable: str, clave: str) -> None:
+    """DT-29 (A02:2025, A10:2025): los adaptadores de memoria pierden los datos al reiniciar y, en producción, fallarían en silencio
+    (sin dispositivos, sin alertas, sin trazas). Solo arrancan con MODO=desarrollo, valor exacto; sin él, el servicio no arranca."""
+    if leer("MODO") != "desarrollo":
+        raise RuntimeError(f"{variable}={clave!r} solo se permite con MODO=desarrollo: los adaptadores de memoria no guardan nada y en producción "
+                           "fallarían en silencio. Usa la clave de producción o, solo en desarrollo, define MODO=desarrollo.")
+    logging.getLogger(__name__).warning("MODO=desarrollo con %s=%r: los datos no se guardan. No usar en producción.", variable, clave)
 
 
 def url_base_de_datos() -> str:

@@ -14,10 +14,16 @@ from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, Lect
 
 from tests.claves import PARES
 
+
+@pytest.fixture
+def en_desarrollo(monkeypatch):
+    """DT-29: los adaptadores de memoria solo arrancan con MODO=desarrollo."""
+    monkeypatch.setenv("MODO", "desarrollo")
+
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 
 
-def test_la_clave_memoria_entrega_los_adaptadores_de_memoria():
+def test_la_clave_memoria_entrega_los_adaptadores_de_memoria(en_desarrollo):
     a = crear_adaptadores("memoria")
     assert isinstance(a.lecturas, memoria.LectorDeLecturasMemoria) and isinstance(a.riesgo, memoria.ConsultorDeRiesgoMemoria)
     assert isinstance(a.paros, memoria.LectorDeHistorialParosMemoria) and isinstance(a.repuestos, memoria.BuscadorDeRepuestosMemoria)
@@ -39,7 +45,7 @@ def test_una_clave_desconocida_falla_nombrando_las_validas():
         crear_adaptadores("autogen")
 
 
-def test_el_mismo_dominio_diagnostica_con_todos_los_adaptadores_de_memoria():
+def test_el_mismo_dominio_diagnostica_con_todos_los_adaptadores_de_memoria(en_desarrollo):
     a = crear_adaptadores("memoria")
     a.lecturas.sembrar(1, 7, LecturaResumen(id="L-1", marca_de_tiempo=AHORA - timedelta(hours=1), valores={"vibracion_mm_s": 7.8}))
     a.riesgo.sembrar(1, 7, Riesgo(valor=0.82, umbral=0.70))
@@ -94,3 +100,28 @@ def test_una_clave_que_no_es_ed25519_impide_arrancar_sin_mostrar_su_contenido(mo
     with pytest.raises(RuntimeError, match=f"{variable} no es una clave (privada|pública) Ed25519") as e:
         clave_privada("SA-02") if funcion == "privada" else claves_publicas()
     assert contenido not in str(e.value)
+
+
+# DT-29 / PL-10 (A02:2025, A10:2025): una configuración que active la memoria por error en producción debe fallar al arrancar, no en silencio.
+@pytest.mark.parametrize("valor", [None, "produccion", "", "Desarrollo", "desarrollo ", "1"])
+def test_la_memoria_solo_arranca_con_el_valor_exacto_desarrollo_y_el_error_nombra_la_bandera(monkeypatch, valor):
+    if valor is None:
+        monkeypatch.delenv("MODO", raising=False)
+    else:
+        monkeypatch.setenv("MODO", valor)
+    with pytest.raises(RuntimeError, match=r"MODO=desarrollo"):
+        crear_adaptadores("memoria")
+
+
+def test_arrancar_con_memoria_en_la_configuracion_y_sin_la_bandera_falla(monkeypatch):
+    monkeypatch.delenv("MODO", raising=False)
+    monkeypatch.setenv("ADAPTADORES", "memoria")
+    with pytest.raises(RuntimeError, match=r"MODO=desarrollo"):
+        __import__("ms_agentes.arranque.principal", fromlist=["x"]).construir_ejecutor()
+
+
+def test_las_claves_de_produccion_no_exigen_la_bandera(monkeypatch):
+    monkeypatch.delenv("MODO", raising=False)
+    monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
+    crear_adaptadores("http")

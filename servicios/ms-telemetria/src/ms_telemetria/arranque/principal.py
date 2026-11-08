@@ -9,7 +9,7 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.repositorios import RegistroDeRechazosSQL, RepositorioDispositivosSQL, RepositorioLecturasSQL
 from ..dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema
-from .config import claves_publicas, leer, url_base_de_datos
+from .config import claves_publicas, exigir_modo_desarrollo, leer, url_base_de_datos
 
 
 def _sobre_postgres(motor=None):
@@ -24,11 +24,14 @@ def _en_memoria(motor=None):
 # TL-3: agregar otro proveedor de persistencia es agregar un módulo de adaptadores y una entrada aquí;
 # el dominio no cambia ni ramifica por proveedor.
 PERSISTENCIAS = {"postgres": _sobre_postgres, "memoria": _en_memoria}
+SOLO_DESARROLLO = {"memoria"}   # DT-29: no arrancan en producción
 
 
 def crear_persistencia(clave: str, motor=None):
     if clave not in PERSISTENCIAS:
         raise RuntimeError(f"PERSISTENCIA={clave!r} no existe; claves válidas: {', '.join(sorted(PERSISTENCIAS))}.")
+    if clave in SOLO_DESARROLLO:
+        exigir_modo_desarrollo("PERSISTENCIA", clave)
     return PERSISTENCIAS[clave](motor)
 
 
