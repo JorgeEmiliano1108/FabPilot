@@ -6,15 +6,27 @@ from nucleo_comun.roles import Rol
 from .models import Maquina
 
 
+ROLES_QUE_CONFIGURAN = {Rol.ADMIN, Rol.JEFE_MANTENIMIENTO}   # Matriz §6.1: «Registrar máquinas, umbrales y catálogo»
+
+
 @admin.register(Maquina)
 class MaquinaAdmin(admin.ModelAdmin):
     list_display = ("nombre", "umbral")
     exclude = ("pyme",)
 
     def _autorizado(self, request):
-        return request.user.is_active and request.user.rol in {Rol.ADMIN, Rol.JEFE_MANTENIMIENTO}
+        return request.user.is_active and request.user.rol in ROLES_QUE_CONFIGURAN
 
-    has_module_permission = has_view_permission = has_add_permission = _autorizado
+    # Django llama a has_view_permission y has_change_permission con y sin objeto, y a has_add_permission y has_module_permission sin él:
+    # cada método lleva la firma que Django usa.
+    def has_module_permission(self, request):
+        return self._autorizado(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._autorizado(request)
+
+    def has_add_permission(self, request):
+        return self._autorizado(request)
 
     def has_change_permission(self, request, obj=None):
         return self._autorizado(request)

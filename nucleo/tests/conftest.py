@@ -6,7 +6,6 @@ from rest_framework.test import APIClient
 from aplicaciones.activos.models import Maquina
 from aplicaciones.cuentas.models import Usuario
 from aplicaciones.pymes.models import Pyme
-from nucleo_comun.roles import Rol
 from tests.claves import publicas
 
 
