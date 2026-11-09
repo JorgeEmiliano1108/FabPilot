@@ -105,6 +105,22 @@ La auditoría del 2026-11-08 (documentación frente a código, seguridad y prepa
 
 **Pospuesto a v0.1.1 por esta auditoría:** DT-05, DT-56 a DT-70 salvo los que arriba se hacen, DT-72 a DT-74; la lista de hosts permitidos de C-04 (DT-47) hasta que exista el adaptador del modelo de lenguaje (D-05).
 
+### 4.2 Rebanadas de cierre (plan del 2026-11-09)
+
+Siguen el orden de ejecución; cada una incluye código, prueba, documentación y CI.
+
+| Rebanada | Qué | h | Estado |
+|---|---|---|---|
+| S1 | Higiene: admin de máquinas (R1, defecto real), ruff `F,E9` en `ci-local.sh` y en el CI, imports sin usar, comentarios obsoletos | 1 | **hecha el 2026-11-09**: 8 pruebas nuevas del admin (núcleo 118 passed y 9 xfailed), `lint.sh` en verde y en rojo ante un import sin usar y un nombre sin definir, Semgrep 0 hallazgos ERROR |
+| S2 | AU-2: registro de eventos de seguridad (DT-54) | 2 | pendiente |
+| S3 | PL-12: `Borrador` y `Aprobacion` | 4 | pendiente |
+| S4 | PL-13: aprobar y rechazar con transacción, bloqueo y bitácora | 4 | pendiente |
+| S5 | PL-14b: matriz de denegación con las rutas nuevas | 1 | pendiente |
+| S7a | Guarda por hash contra la divergencia de las copias de seguridad | 1 | pendiente |
+| S6 | PL-17: verificación de la entrega | 2 | pendiente |
+
+**Pendiente: 14 h** frente a 24 h de los días 10 al 12 (sin contar lo que quede de hoy). S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
+
 ## 5. Funcionalidad nueva
 | Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
 |---|---|---|---|---|
@@ -127,7 +143,7 @@ La auditoría del 2026-11-08 (documentación frente a código, seguridad y prepa
 | Respaldo y restauración (DT-39) | v0.1.1 | No cabe; no afecta a los CQ de v0.1.0 |
 | Escaneo programado, auditoría programada de dependencias y `SECURITY.md` (DT-40, DT-41, DT-42) | v0.1.1 | PL-03 y PL-20 ejecutan los escaneos una vez; programarlos en el CI no cabe |
 | Escaneo dinámico OWASP ZAP (parte de P-S11, CQ-08) | v0.1.1 | Necesita la pila completa levantada con TLS y autenticación; estimado 3 a 4 h [Supuesto] que no caben (D-21, propuesta) |
-| Formatos del ADR 0016: problem+json y UTC (DT-22) | v0.1.1 | Pendiente de aprobación del ADR y no cabe |
+| Formatos del ADR 0016: problem+json y UTC (DT-22) | v0.1.1 | ADR aprobado el 2026-11-09 (D-22); el cambio de formato de errores no cabe en v0.1.0 |
 | Alertas internas y disparo del cálculo (DT-16, DT-23, RF-06) | v0.2 | Depende de la decisión de alerta por ciclo o por episodio y del modelo real |
 | Diagnóstico con LLM, T-03…T-05, tablero y notificaciones (RF-07, RF-08, RF-10, RF-12, DT-17, DT-19) | v0.2 | Depende de D-05 |
 | Sincronización sin conexión (RF-13, DT-16) | v0.2 | RF-13 es propuesto (Should) |
@@ -141,14 +157,14 @@ La auditoría del 2026-11-08 (documentación frente a código, seguridad y prepa
 | D-12 Regla de liberación de v0.1.0 | (1) Mantener CQ-01 = 1.00; (2) v0.1.0 = CQ-06, CQ-07, CQ-08 y CQ-09, con CQ-01 en v0.2 | (2): CQ-01 no cabe (HU de RF-06…RF-12 dependen de D-05) | **Decidida el 2026-11-07: opción (2)** | Nada: el corte queda fijado en esta versión del plan |
 | D-13 Corrección de A-1 | (1) Firma Ed25519 por cuenta (ADR 0006 v2); (2) clave HMAC por pareja llamador-servicio, sin dependencia nueva; (3) aceptar el riesgo | (1); (2) si no hay red para añadir `cryptography` | **Decidida el 2026-11-07: opción (1), firma Ed25519 por cuenta** | Nada si PL-04 confirma que `cryptography` se instala; si no, se vuelve a decidir (opción 2) |
 | D-14 La app en v0.1.0 | (1) Fuera de v0.1.0 (sin login no maneja credenciales); (2) dentro, con login, reautenticación y logout verificados por el usuario con Flutter | (1) | **Decidida el 2026-11-07: opción (1), la app fuera de v0.1.0** | Nada |
-| ADR 0016 (formatos y metadatos) | Aprobar, cambiar o rechazar | Aprobar | 2026-11-10 | PL-12 (campos de metadatos) |
+| ADR 0016 (formatos y metadatos) | Aprobar, cambiar o rechazar | Aprobar | 2026-11-10 | **Decidido el 2026-11-09: aprobado (D-22)**. Desbloquea PL-12 |
 | D-15 Unicidad del número de serie | Único por PYME; único global con transferencia | Único global con transferencia registrada | Antes de v0.1.1 | Funcionalidad A |
 | D-16 Catálogo de fichas | Global aprobado por R-05; por PYME aprobado por R-02 | Por PYME en v0.1.1 | Antes de v0.1.1 | Funcionalidad B |
 | D-17 Lista de dominios de fabricantes | Lista cerrada con revisión de términos; sin búsqueda web | Lista cerrada, revisada por una persona | Antes de v0.2 | Funcionalidad C |
 | D-18 Fuente de costos para el ahorro | Costo por hora capturado por la PYME; tarifa de referencia | Capturado por la PYME | Antes de v0.2 | Funcionalidad D |
 | D-19 Puerto público | 443 (requiere `net.ipv4.ip_unprivileged_port_start` en rootless); documentar 8443 | Documentar 8443 en v0.1.0 | 2026-11-12 | RNF-01 y P-S09 |
-| D-20 Capacidad tras PL-18, PL-19 y PL-20 | (1) Usar la reserva (queda 5,0 h) con el corte pactado; (2) mover PL-14b o PL-17 a v0.1.1; (3) entrega el 2026-11-13 | (1) | 2026-11-07 | Calendario de la sección 4 |
-| D-21 Escaneo dinámico (ZAP) en CQ-08 | (1) Diferir a v0.1.1 y declarar CQ-08 y RNF-04 parciales; (2) incluirlo y mover la entrega | (1) | 2026-11-09 | La declaración de CQ-08 |
+| D-20 Capacidad tras PL-18, PL-19 y PL-20 | (1) Usar la reserva (queda 5,0 h) con el corte pactado; (2) mover PL-14b o PL-17 a v0.1.1; (3) entrega el 2026-11-13 | (1) | 2026-11-07 | **Decidida el 2026-11-09: opción (1) con el corte al cierre del miércoles 11** (Matriz §7, D-20) |
+| D-21 Escaneo dinámico (ZAP) en CQ-08 | (1) Diferir a v0.1.1 y declarar CQ-08 y RNF-04 parciales; (2) incluirlo y mover la entrega | (1) | 2026-11-09 | **Decidida el 2026-11-09: opción (1)** (Matriz §7, D-21) |
 
 ## 8. Supuestos
 - Supuesto: el 2026-11-07 cuenta como día completo de 8 h y la entrega es al final del 2026-11-12 (6 días, 48 h).
@@ -156,5 +172,5 @@ La auditoría del 2026-11-08 (documentación frente a código, seguridad y prepa
 - Supuesto: hay red para consultar la versión estable de `cryptography`, regenerar `uv.lock` y descargar las imágenes de Semgrep, gitleaks y Trivy. El 2026-11-04 el proxy rechazó varios dominios; si PyPI o docker.io también fallan, PL-03 y PL-04 se bloquean y D-13 se vuelve a decidir (clave HMAC por pareja llamador-servicio).
 - Supuesto: PyJWT 2.15.1 con `cryptography` admite EdDSA; verificar al instalar.
 - Supuesto: PL-18, PL-19 y PL-20 se estimaron en 1, 2 y 1 h. Que exista un digest de Debian corregido es Supuesto (PL-19s lo comprueba). El coste de ZAP (3 a 4 h) es Supuesto. La reserva efectiva es de 5,0 h; si aparece un hallazgo crítico nuevo, se aplica el corte pactado.
-- Las decisiones D-12, D-13 y D-14 las tomó el responsable el 2026-11-07; el ADR 0016 sigue pendiente (límite 2026-11-10).
+- Las decisiones D-12, D-13 y D-14 las tomó el responsable el 2026-11-07. El 2026-11-09 aprobó el plan de cierre, con lo que quedan decididas D-20, D-21 y D-22 a D-27 (ADR 0016 incluido).
 - Los identificadores nuevos (RF-14…RF-17, HU-16…HU-19, D-12…D-21, T-06, E-03, P-S15…P-S17, P-U10, P-A06, P-A07, ADR 0017 y 0018, PL-xx, PL-19a/19s/19b) son propuestas. PL-xx son tareas de este plan, no requisitos.
