@@ -36,7 +36,7 @@ def crear_adaptadores(clave: str):
 
 
 def construir_casos_de_uso():
-    clave = leer("ADAPTADORES", "http")  # [Supuesto] nombre de la variable; el valor por defecto conserva el comportamiento actual
+    clave = leer("ADAPTADORES", "http")  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
     lecturas, modelo, alertas, almacen = crear_adaptadores(clave)
     return EvaluarMaquina(lecturas, modelo, alertas, almacen), ConsultarRiesgo(almacen)
 

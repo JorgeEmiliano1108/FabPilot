@@ -43,6 +43,6 @@ def _cargar(nombre: str, cargar, tipo, que: str):
 
 
 def claves_publicas() -> dict[str, Ed25519PublicKey]:
-    """D-07: pública de cada cuenta que puede llamar a C-06 (SA-01, SA-02, SA-03), en JWT_SA_0X_PUBLICA(_FILE). Ver ARQUITECTURA.md, I-10."""
+    """D-07: pública de cada cuenta que puede llamar a C-06 (SA-01, SA-02, SA-03), en JWT_SA_0X_PUBLICA(_FILE). Ver el ADR 0006 v2."""
     return {c: v for c in ("SA-01", "SA-02", "SA-03")
             if (v := _cargar(f"JWT_{c.replace('-', '_')}_PUBLICA", serialization.load_pem_public_key, Ed25519PublicKey, "pública"))}

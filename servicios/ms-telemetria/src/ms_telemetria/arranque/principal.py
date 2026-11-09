@@ -36,7 +36,7 @@ def crear_persistencia(clave: str, motor=None):
 
 
 def crear_app(motor=None, claves: dict | None = None) -> FastAPI:
-    clave = leer("PERSISTENCIA", "postgres")  # [Supuesto] nombre de la variable; el valor por defecto conserva el comportamiento actual
+    clave = leer("PERSISTENCIA", "postgres")  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
     dispositivos, lecturas, rechazos = crear_persistencia(clave, motor)
     return montar(
         RecibirLectura(dispositivos, lecturas, rechazos), ConsultarLecturas(lecturas),
