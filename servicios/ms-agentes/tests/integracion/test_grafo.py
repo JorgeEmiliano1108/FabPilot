@@ -1,7 +1,6 @@
 """AG-01..AG-04 con LangGraph y puertos falsos. P-A01 a P-A05 en su parte estructural (el dataset de LangSmith llega con el proveedor real)."""
 from datetime import datetime, timezone
 
-import pytest
 
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
