@@ -46,6 +46,6 @@ def clave_privada(cuenta: str) -> Ed25519PrivateKey:
 
 
 def claves_publicas() -> dict[str, Ed25519PublicKey]:
-    """Cuentas que pueden llamar a C-05: SA-02 (T-02), en JWT_SA_0X_PUBLICA(_FILE). Ver ARQUITECTURA.md, I-3 e I-10."""
+    """Cuentas que pueden llamar a C-05: SA-02 (T-02), en JWT_SA_0X_PUBLICA(_FILE). Ver el ADR 0006 v2."""
     return {c: v for c in ("SA-02",)
             if (v := _cargar(f"JWT_{c.replace('-', '_')}_PUBLICA", serialization.load_pem_public_key, Ed25519PublicKey, "pública"))}

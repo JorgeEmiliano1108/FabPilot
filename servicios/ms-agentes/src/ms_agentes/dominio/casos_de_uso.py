@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from .controlador import ControlDeEjecucion
 from .errores import CitaInventada, LimiteExcedido
-from .herramientas import HerramientasDeAlerta
 from .modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
 from .privacidad import enmascarar
 
