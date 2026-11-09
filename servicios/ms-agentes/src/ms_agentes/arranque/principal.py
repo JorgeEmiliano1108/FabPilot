@@ -59,7 +59,7 @@ def crear_adaptadores(clave: str) -> Adaptadores:
 
 
 def construir_ejecutor() -> EjecutarDiagnostico:
-    a = crear_adaptadores(leer("ADAPTADORES", "http"))  # [Supuesto] nombre de la variable; el valor por defecto conserva el comportamiento actual
+    a = crear_adaptadores(leer("ADAPTADORES", "http"))  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
     return EjecutarDiagnostico(
         EjecutorLangGraph(a.modelo), a.trazador,
         lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores),
