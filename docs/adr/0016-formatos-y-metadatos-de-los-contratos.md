@@ -1,6 +1,8 @@
 # Formatos y metadatos comunes: contratos generados, UUID, UTC, errores RFC 9457 y procedencia
 
-Estado: propuesta (pendiente de aprobación del responsable)
+Estado: aceptada el 2026-11-09 (decisión D-22: el responsable aprobó el plan que la incluye)
+
+**Alcance en v0.1.0.** `Borrador` y `Aprobacion` adoptan la clave entera y los metadatos mínimos (PL-12). El formato de errores RFC 9457 y el cambio de zona horaria a UTC siguen en v0.1.1 (DT-22): hasta entonces los errores del núcleo usan `{"detalle"}`.
 
 **Principios.** TL-5 (Rapaport §17.5 y §17.6.2, PDF 925 y 930: la decisión es conjunta y la desconfianza viene del criterio, los casos, el programa y los datos de entrada; por eso cada alerta y cada diagnóstico guardan su procedencia), TL-4 (los puertos no dejan pasar tipos de la tecnología) y TG-3 (el ORM solo vive en el adaptador). **Sin respaldo en los libros:** los libros de las fuentes no tratan formatos de intercambio, identificadores, zonas horarias ni formato de errores. Esas elecciones son una propuesta del proyecto, justificadas aquí por las normas verificadas y por el código. TL-5 respalda *que* se guarde la procedencia, no los nombres de campo.
 
