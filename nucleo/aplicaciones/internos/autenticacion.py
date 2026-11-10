@@ -5,7 +5,14 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
 
+from nucleo_comun.registro import marcar
+
 MENSAJE = "Credenciales de servicio no válidas."
+
+
+def _rechazo(kid):
+    """401 con el evento `token_de_servicio_rechazado`. El `kid` lo manda el cliente: se recorta a 40 caracteres."""
+    return marcar(AuthenticationFailed(MENSAJE), "token_de_servicio_rechazado", kid=None if kid is None else str(kid)[:40])
 
 
 class CuentaDeServicio:
@@ -24,20 +31,21 @@ class TokenDeServicio(BaseAuthentication):
         partes = get_authorization_header(request).split()
         if len(partes) != 2 or partes[0].lower() != b"bearer":
             return None
+        cuenta = None
         try:
             cuenta = jwt.get_unverified_header(partes[1]).get("kid")
             publica = settings.CLAVES_SERVICIO.get(cuenta)
             if publica is None:
-                raise AuthenticationFailed(MENSAJE)
+                raise _rechazo(cuenta)
             datos = jwt.decode(partes[1], publica, algorithms=["EdDSA"], options={"require": ["exp", "sub", "scope", "pyme"]})
         except jwt.PyJWTError:
-            raise AuthenticationFailed(MENSAJE)
+            raise _rechazo(cuenta)
         if datos["sub"] != cuenta:
-            raise AuthenticationFailed(MENSAJE)
+            raise _rechazo(cuenta)
         # ADR 0006 / D-07: el token de servicio lleva la PYME sobre la que actúa; sin ella no hay acceso.
         pyme = datos.get("pyme")
         if not isinstance(pyme, int) or isinstance(pyme, bool):
-            raise AuthenticationFailed(MENSAJE)
+            raise _rechazo(cuenta)
         return CuentaDeServicio(cuenta, set(str(datos.get("scope", "")).split()), pyme), None
 
 
