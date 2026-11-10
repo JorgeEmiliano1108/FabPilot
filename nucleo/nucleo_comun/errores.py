@@ -4,12 +4,29 @@ import logging
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
+from . import registro as seguridad
+
 registro = logging.getLogger(__name__)
+
+
+NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
+
+
+def _registrar_denegacion(estado, exc, peticion):
+    """Una línea por cada 401, 403 o 429 (A09:2025). `exc.evento_de_seguridad`, si existe, trae el nombre y los campos específicos."""
+    if estado not in NOMBRE_POR_ESTADO or peticion is None:
+        return
+    nombre, campos = getattr(exc, "evento_de_seguridad", (NOMBRE_POR_ESTADO[estado], {}))
+    usuario = peticion.user if peticion.user.is_authenticated else None
+    comunes = {"estado": estado, "metodo": peticion.method, "ruta": peticion.path, "ip": seguridad.ip_de(peticion),
+               "usuario": getattr(usuario, "pk", None), "rol": getattr(usuario, "rol", None), "cuenta": getattr(usuario, "cuenta", None)}
+    seguridad.evento(nombre, **{k: v for k, v in comunes.items() if v is not None}, **campos)
 
 
 def manejador(exc, contexto):
     respuesta = exception_handler(exc, contexto)
     if respuesta is not None:
+        _registrar_denegacion(respuesta.status_code, exc, contexto.get("request"))
         detalle = respuesta.data.get("detail") if isinstance(respuesta.data, dict) else None
         if detalle is not None:
             respuesta.data = {"detalle": str(detalle)}
