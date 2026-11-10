@@ -112,14 +112,14 @@ Siguen el orden de ejecución; cada una incluye código, prueba, documentación 
 | Rebanada | Qué | h | Estado |
 |---|---|---|---|
 | S1 | Higiene: admin de máquinas (R1, defecto real), ruff `F,E9` en `ci-local.sh` y en el CI, imports sin usar, comentarios obsoletos | 1 | **hecha el 2026-11-09**: 8 pruebas nuevas del admin (núcleo 118 passed y 9 xfailed), `lint.sh` en verde y en rojo ante un import sin usar y un nombre sin definir, Semgrep 0 hallazgos ERROR |
-| S2 | AU-2: registro de eventos de seguridad (DT-54) | 2 | pendiente |
+| S2 | AU-2: registro de eventos de seguridad (DT-54) | 2 | **hecha el 2026-11-09**: 12 pruebas nuevas en el núcleo (130 passed) y 4 por servicio; 17 mutaciones las hacen fallar; falsificación de tokens con 60 casos, Semgrep 0 hallazgos ERROR; límite: DT-82 |
 | S3 | PL-12: `Borrador` y `Aprobacion` | 4 | pendiente |
 | S4 | PL-13: aprobar y rechazar con transacción, bloqueo y bitácora | 4 | pendiente |
 | S5 | PL-14b: matriz de denegación con las rutas nuevas | 1 | pendiente |
 | S7a | Guarda por hash contra la divergencia de las copias de seguridad | 1 | pendiente |
 | S6 | PL-17: verificación de la entrega | 2 | pendiente |
 
-**Pendiente: 14 h** frente a 24 h de los días 10 al 12 (sin contar lo que quede de hoy). S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
+**Pendiente: 12 h** (S3 4, S4 4, S5 1, S7a 1, S6 2) frente a 24 h de los días 10 al 12. S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
 
 ## 5. Funcionalidad nueva
 | Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
