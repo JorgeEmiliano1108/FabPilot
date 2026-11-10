@@ -75,6 +75,16 @@ Entrada.objects.create(pyme=pyme, actor_tipo="persona", accion="aprobar borrador
 comprobar("PL-12: svc_django crea un borrador, cambia su estado (UPDATE), registra la decisión y la entrada de bitácora con su referencia",
           (Borrador.objects.de(pyme).get(pk=borrador.pk).estado, Entrada.objects.de(pyme).filter(referencia=f"borrador:{borrador.pk}").count()), ("aprobado", 1))
 comprobar("svc_django NO puede borrar borradores ni decisiones", (puede_borrar("ordenes_aprobacion"), puede_borrar("ordenes_borrador")), ("denegado", "denegado"))
+# PL-13: decidir por HTTP exige SELECT ... FOR UPDATE, que PostgreSQL permite solo con el privilegio UPDATE: con svc_django ha de funcionar.
+from nucleo_comun.roles import Rol
+jefe = Usuario.objects.create_user("jefe@prueba.mx", CLAVE, nombre="Jefe", rol=Rol.JEFE_MANTENIMIENTO, pyme=pyme)
+pendiente = Borrador.objects.create(pyme=pyme, maquina=maquina, descripcion="Banda", cantidad=1, monto=Decimal("50.00"),
+                                    creado_por_tipo="cuenta_de_servicio", creado_por="SA-02")
+c2 = APIClient()
+c2.credentials(HTTP_AUTHORIZATION="Bearer " + post("/api/v1/auth/token/", {"email": "jefe@prueba.mx", "password": CLAVE}).json()["access"])
+comprobar("PL-13: el jefe aprueba un borrador por HTTP con svc_django (SELECT FOR UPDATE, UPDATE, INSERT)", c2.post(f"/api/v1/borradores/{pendiente.pk}/aprobar/", {}, format="json").status_code, 200)
+comprobar("PL-13: una segunda decisión sobre el mismo borrador da 409", c2.post(f"/api/v1/borradores/{pendiente.pk}/rechazar/", {}, format="json").status_code, 409)
+comprobar("PL-13: la decisión dejó su entrada de bitácora", Entrada.objects.de(pyme).filter(referencia=f"borrador:{pendiente.pk}").count(), 1)
 print("roles y migraciones: todo en orden" if fallos == 0 else f"roles y migraciones: {fallos} fallo(s)")
 sys.exit(1 if fallos else 0)
 PY
