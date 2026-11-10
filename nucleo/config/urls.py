@@ -6,6 +6,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, RefrescoConLimite
 from aplicaciones.paros.vistas import ParoVista
 
@@ -23,6 +24,7 @@ def salud(_request):
 router = SimpleRouter()
 router.register("maquinas", MaquinaVista, basename="maquina")
 router.register("paros", ParoVista, basename="paro")
+router.register("borradores", BorradorVista, basename="borrador")
 
 urlpatterns = [
     path("api/v1/salud", salud),
