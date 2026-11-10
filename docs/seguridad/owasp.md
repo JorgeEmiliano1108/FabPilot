@@ -7,7 +7,7 @@ La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aqu
 | Prueba | Qué verifica | Evidencia hoy |
 |---|---|---|
 | P-S01 | Tokens y sesión | Servicio: `pruebas/seguridad/falsificacion_jwt.sh` (60 casos con claves reales), `nucleo/tests/test_servicios.py`, `pruebas/seguridad/montajes_de_claves.sh`. Usuario: `nucleo/tests/test_autenticacion.py`, `test_bloqueo_de_acceso.py`, `test_rotacion_de_refresh.py` |
-| P-S02 | Aislamiento entre PYMES (404) | `nucleo/tests/test_aislamiento_pyme.py` (máquinas y paros). Alertas, órdenes y tablero no existen |
+| P-S02 | Aislamiento entre PYMES (404) | `nucleo/tests/test_aislamiento_pyme.py` (máquinas y paros) y `test_borradores.py` (borradores y aprobaciones, a nivel de modelo: el 404 de la API llega con S4). Alertas y tablero no existen |
 | P-S04 | Token de dispositivo ajeno → 403 | Pruebas de `ms-telemetria` |
 | P-S07, P-S10 | Roles por acción | `nucleo/tests/test_matriz_de_denegacion.py`: los 8 endpoints existentes clasificados y probados por rol, con los roles permitidos generados de la Matriz §6.1; una ruta nueva sin clasificar hace fallar la suite. `test_roles_y_permisos.py` añade más casos. Faltan las acciones sin endpoint (DT-36) |
 | P-S08 | Bitácora solo inserción | `nucleo/tests/test_bitacora_solo_insercion.py`. **Nadie escribe entradas** (DT-49) |
