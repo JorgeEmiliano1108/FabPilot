@@ -20,9 +20,9 @@ Pruebas: última ejecución real del cuerpo de esta tabla el 2026-11-04 (`prueba
 | RF-06 | No cumple | Modelo placeholder 0.0 (`modelo_y_almacen.py`); alertas internas 501 (`internos/vistas.py`); nada dispara el cálculo (DT-23) |
 | RF-07 | Parcial | Grafo y citas probados con modelo de memoria (`test_grafo.py`, `tests/contrato/`); desplegado = `ModeloNoConfigurado` (D-05) |
 | RF-08 | No cumple | T-04/T-05 `NotImplementedError` (`ms-agentes/.../clientes_http.py`) |
-| RF-09 | No cumple | Sin modelos de borrador ni aprobación (DT-18) |
+| RF-09 | Parcial | **Desde el 2026-11-10:** modelos `Borrador` y `Aprobacion` y endpoints para aprobar y rechazar, solo R-02 y R-03, con transacción y 409 (S3, S4). Falta crearlos (T-05, v0.2) y editarlos (D-27) |
 | RF-10 | No cumple | `aplicaciones/tablero/` vacía |
-| RF-11 | Parcial | Solo inserción a nivel de base (P-S08, `0003_solo_insercion.py`); nadie escribe entradas (A-5) |
+| RF-11 | Parcial | Solo inserción a nivel de base (P-S08, `0003_solo_insercion.py`); **desde el 2026-11-10** cada decisión de un borrador escribe su entrada con `referencia`. No escriben las acciones de los agentes (A-5, DT-49) |
 | RF-12 | No cumple | `aplicaciones/notificaciones/` vacía |
 | RF-13 | No cumple | Servidor 501 (`paros/vistas.py`); lógica de la app sin cablear y sin ejecutar |
 | RNF-01 | Parcial | El proxy publica 8443, no 443 (`proxy.container:9`); `/api/interno` bloqueado en `nginx.conf.tpl` sin prueba |
@@ -40,7 +40,7 @@ Pruebas: última ejecución real del cuerpo de esta tabla el 2026-11-04 (`prueba
 | CQ-04 | No verificable | Sin P-E01 ni prueba con usuarios |
 | CQ-05 | Parcial | Estados completo, incompleto y sin evidencia probados con modelo de memoria |
 | CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 corregido en el repositorio; faltan alertas, órdenes y tablero |
-| CQ-07 | No cumple | Sin aprobaciones |
+| CQ-07 | Parcial | **Desde el 2026-11-10:** P-S07 probado (R-01, R-04 y R-05 reciben 403; un token de servicio recibe 401; sin efectos). Falta la matriz completa y las filas de CQ (S5, S6) |
 | CQ-08 | No cumple | Mismo escaneo: gitleaks 0 secretos, pero hay hallazgos altos y un crítico abiertos; sin `pip-audit` ni ZAP. En v0.1.0 se declara parcial, sin escaneo dinámico (D-21, propuesta) |
 | CQ-09 | Cumple | 0 importaciones prohibidas (2026-11-04) |
 | CQ-10 | No verificable | Instalación no medida |
@@ -114,12 +114,12 @@ Siguen el orden de ejecución; cada una incluye código, prueba, documentación 
 | S1 | Higiene: admin de máquinas (R1, defecto real), ruff `F,E9` en `ci-local.sh` y en el CI, imports sin usar, comentarios obsoletos | 1 | **hecha el 2026-11-09**: 8 pruebas nuevas del admin (núcleo 118 passed y 9 xfailed), `lint.sh` en verde y en rojo ante un import sin usar y un nombre sin definir, Semgrep 0 hallazgos ERROR |
 | S2 | AU-2: registro de eventos de seguridad (DT-54) | 2 | **hecha el 2026-11-09**: 12 pruebas nuevas en el núcleo (130 passed) y 4 por servicio; 17 mutaciones las hacen fallar; falsificación de tokens con 60 casos, Semgrep 0 hallazgos ERROR; límite: DT-82 |
 | S3 | PL-12: `Borrador` y `Aprobacion` | 4 | **hecha el 2026-11-09**: 23 pruebas nuevas (núcleo 153 passed y 9 xfailed); 10 mutaciones las hacen fallar; migraciones que se revierten y se reaplican con los roles reales; `svc_django` crea y actualiza pero no borra. El 404 de la API (P-S02 completo) llega con S4 |
-| S4 | PL-13: aprobar y rechazar con transacción, bloqueo y bitácora | 4 | pendiente |
-| S5 | PL-14b: matriz de denegación con las rutas nuevas | 1 | pendiente |
+| S4 | PL-13: aprobar y rechazar con transacción, bloqueo y bitácora | 4 | **hecha el 2026-11-10**: 37 pruebas nuevas (núcleo 190 passed y 9 xfailed); concurrencia real con dos conexiones; nueve mutaciones las hacen fallar; funciona con `svc_django`; DT-38 hecha |
+| S5 | PL-14b: matriz de denegación con las rutas nuevas | 1 | parcial: las dos rutas ya entraron en la matriz (el control de rutas lo exigió en S4); faltan etiquetar P-S06 como parcial y las filas de la Matriz y de `owasp.md` |
 | S7a | Guarda por hash contra la divergencia de las copias de seguridad | 1 | pendiente |
 | S6 | PL-17: verificación de la entrega | 2 | pendiente |
 
-**Pendiente: 8 h** (S4 4, S5 1, S7a 1, S6 2) frente a 24 h de los días 10 al 12. S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
+**Pendiente: 4 h** (S5 1, S7a 1, S6 2) frente a 16 h de los días 11 y 12; el corte pactado del miércoles 11 ya no aplica a S4, que está en verde. S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
 
 ## 5. Funcionalidad nueva
 | Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
