@@ -1,3 +1,4 @@
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -15,15 +16,28 @@ from .serializadores import BorradorSerializador
 DECIDEN = {Rol.JEFE_MANTENIMIENTO, Rol.COMPRAS}
 
 
+RESPUESTAS = {
+    200: BorradorSerializador,
+    401: OpenApiResponse(description="Sin sesión de usuario (un token de servicio tampoco decide)."),
+    403: OpenApiResponse(description="El rol no puede decidir borradores."),
+    404: OpenApiResponse(description="No existe en la PYME de quien decide."),
+    409: OpenApiResponse(description="El borrador ya se decidió; la decisión es final."),
+}
+
+
 class BorradorVista(VistaDePyme):
     modelo = Borrador
     serializer_class = BorradorSerializador
     roles_por_accion = {"aprobar": DECIDEN, "rechazar": DECIDEN}
 
+    @extend_schema(request=None, responses=RESPUESTAS, summary="Aprobar un borrador",
+                   description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")
     @action(detail=True, methods=["post"])
     def aprobar(self, request, pk=None):
         return self._decidir(request, pk, Decision.APROBAR)
 
+    @extend_schema(request=None, responses=RESPUESTAS, summary="Rechazar un borrador",
+                   description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")
     @action(detail=True, methods=["post"])
     def rechazar(self, request, pk=None):
         return self._decidir(request, pk, Decision.RECHAZAR)
