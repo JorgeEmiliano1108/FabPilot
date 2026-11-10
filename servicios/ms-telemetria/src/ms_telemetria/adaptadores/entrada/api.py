@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ...dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
 from ...dominio.modelos import LecturaEntrante
-from .seguridad import CuentaDeServicio, exigir_token, token_bearer
+from .seguridad import CuentaDeServicio, exigir_token, registrar_denegacion, token_bearer
 
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_LEEN = {"SA-01", "SA-02", "SA-03"}  # Matriz §6.2: Django, agentes (T-01) y predicción leen lecturas
@@ -74,7 +74,8 @@ def manejador_de_validacion(registrar_rechazo):
 
 def manejador_de_http():
     """Mismo formato de error que C-03: {"detalle": ...}. Sin trazas ni detalles internos (A10:2025)."""
-    async def manejador(_request: Request, exc: StarletteHTTPException):
+    async def manejador(request: Request, exc: StarletteHTTPException):
+        registrar_denegacion(request, exc)
         return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
     return manejador
 
