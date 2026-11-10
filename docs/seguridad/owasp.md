@@ -29,6 +29,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/cabeceras_del_proxy.sh` | Cabeceras de seguridad, `/api/interno/` sin evasión y límite de ritmo en el proxy real, en un contenedor desechable; en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/permisos/generar_matriz_de_acceso.py --comprobar` | Los datos de la matriz de denegación coinciden con la Matriz §6.1; estática, en `ci-local.sh` y en el CI |
 | `pruebas/seguridad/base_de_imagenes.sh` | Las cinco imágenes Python usan la misma base y llevan `apt` y `zlib1g` corregidos (PL-19b); en `ci-local.sh --seguridad` y en el CI |
+| `nucleo/tests/test_eventos_de_seguridad.py` y `servicios/*/tests/integracion/test_eventos_de_seguridad.py` | Cada 401, 403 y 429 se registra una vez como JSON; sin correo, contraseña ni token en el registro; un 404 no es un evento (S2) |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
@@ -44,7 +45,7 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 | A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
 | A05 Inyección | Por diseño, sin prueba específica | ORM de Django y validación de Pydantic; no hay una prueba de inyección |
 | A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Política de contraseñas completa (DT-04 hecha). Falta el bloqueo en el admin (DT-57); la app: DT-50 y DT-51 |
-| A09 Registro y alertas | **No cumple** | Sin registro de eventos de seguridad (DT-54); la bitácora no tiene escritor (DT-49) |
+| A09 Registro y alertas | Parcial | Eventos de seguridad en JSON en el núcleo y los servicios, sin datos personales (DT-54 hecha). La bitácora no tiene escritor (DT-49); el formato difiere entre núcleo y servicios y no hay `X-Request-ID` (DT-82, DT-07) |
 | A10 Condiciones excepcionales | Parcial | Errores genéricos al cliente (`nucleo_comun/errores.py`). Sin transacciones de negocio (DT-37) |
 | API4 Consumo de recursos | Parcial | Límite de ritmo en acceso y refresco y en Nginx. Sin paginación (DT-64), sin límites de recursos (DT-10) |
 | LLM01 Inyección de instrucciones | No verificable | No hay modelo real (D-05); sin pruebas de inyección (DT-70) |
