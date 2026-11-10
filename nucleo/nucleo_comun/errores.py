@@ -1,12 +1,21 @@
 """Errores genéricos al cliente; el detalle solo va a los logs (A10:2025). Nunca códigos internos ni trazas."""
 import logging
 
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 from . import registro as seguridad
 
 registro = logging.getLogger(__name__)
+
+
+class Conflicto(APIException):
+    """409: la operación choca con el estado actual del recurso (por ejemplo, un borrador que ya se decidió)."""
+
+    status_code = 409
+    default_detail = "La operación entra en conflicto con el estado actual del recurso."
+    default_code = "conflicto"
 
 
 NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
