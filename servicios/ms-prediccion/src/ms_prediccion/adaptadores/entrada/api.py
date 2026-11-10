@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .seguridad import CuentaDeServicio
+from .seguridad import CuentaDeServicio, registrar_denegacion
 
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_CONSULTAN = {"SA-02"}  # T-02 la usa AG-03 (Matriz §6.3); SA-02 solo lee
@@ -39,7 +39,8 @@ def crear_router(consultar_riesgo, verificar_servicio) -> APIRouter:
 
 
 def manejador_de_http():
-    async def m(_r, exc: StarletteHTTPException):
+    async def m(request, exc: StarletteHTTPException):
+        registrar_denegacion(request, exc)
         return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
     return m
 
