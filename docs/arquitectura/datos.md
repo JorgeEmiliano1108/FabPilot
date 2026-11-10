@@ -2,7 +2,7 @@
 
 Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servicios/ms-telemetria/src/ms_telemetria/adaptadores/salida/tablas.py` (C-08, migración `migraciones/versiones/0001_inicial.py`). Si este documento y el código difieren, manda el código y se corrige el documento. Vocabulario: `CONTEXT.md`. Requisitos: `docs/MATRIZ_TRAZABILIDAD.md`.
 
-**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora, Intento de acceso (`cuentas_intento_acceso`, PL-08) y la lista negra de tokens (`token_blacklist_*`, PL-09) (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Orden/Borrador, Aprobación, Notificación (apps `ordenes`, `notificaciones`, `tablero` vacías). Se muestran como *planificado* según README §6.
+**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora (con la columna `referencia`, D-26), Borrador y Aprobación (`ordenes_borrador`, `ordenes_aprobacion`, S3), Intento de acceso (`cuentas_intento_acceso`, PL-08) y la lista negra de tokens (`token_blacklist_*`, PL-09) (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Notificación (apps `notificaciones` y `tablero` vacías). `Borrador` no tiene claves foráneas a Alerta ni a Repuesto hasta v0.2 (D-24). Se muestran como *planificado* según README §6.
 
 ## 1. Bases de datos y propietarios
 
