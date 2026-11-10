@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ...dominio.modelos import ContextoDeAlerta, ResultadoDeEjecucion
-from .seguridad import CuentaDeServicio
+from .seguridad import CuentaDeServicio, registrar_denegacion
 
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_INICIAN = {"SA-01"}  # Matriz §6.2: C-03 llama a C-04 para iniciar un diagnóstico
@@ -38,7 +38,8 @@ def crear_router(ejecutar, verificar_servicio) -> APIRouter:
 
 
 def manejador_de_http():
-    async def m(_r, exc: StarletteHTTPException):
+    async def m(request, exc: StarletteHTTPException):
+        registrar_denegacion(request, exc)
         return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
     return m
 
