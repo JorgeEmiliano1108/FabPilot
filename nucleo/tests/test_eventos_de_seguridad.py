@@ -36,7 +36,7 @@ def test_un_acceso_fallido_se_registra_una_vez_con_la_huella_y_sin_datos_persona
     assert u.email not in caplog.text and MALA not in caplog.text
 
 
-def test_el_quinto_fallo_registra_el_bloqueo_y_el_sexto_intento_se_registra_como_bloqueado(crear_usuario, pyme_a, eventos):
+def test_el_quinto_fallo_registra_el_bloqueo_y_el_sexto_intento_se_registra_como_bloqueado(crear_usuario, pyme_a, eventos, caplog):
     u = crear_usuario(Rol.TECNICO, pyme_a)
     for _ in range(5):
         entrar(u.email)
@@ -44,6 +44,8 @@ def test_el_quinto_fallo_registra_el_bloqueo_y_el_sexto_intento_se_registra_como
     assert nombres.count("cuenta_bloqueada") == 1 and nombres.count("acceso_fallido") == 5
     assert entrar(u.email, CLAVE).status_code == 429
     assert eventos()[-1]["evento"] == "acceso_bloqueado" and eventos()[-1]["estado"] == 429
+    assert u.email not in caplog.text and CLAVE not in caplog.text        # ni el aviso de bloqueo ni el del intento bloqueado llevan el correo
+    assert {e["huella"] for e in eventos()} == {eventos()[0]["huella"]}   # la misma persona, la misma huella en todos los eventos
 
 
 def test_un_acceso_correcto_se_registra_en_info_sin_el_correo(crear_usuario, pyme_a, eventos, caplog):
@@ -79,6 +81,13 @@ def test_un_403_por_rol_se_registra_con_usuario_y_rol(crear_usuario, cliente_de,
     e = eventos()[eventos_antes]
     assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["usuario"] == u.pk and e["rol"] == Rol.COMPRAS.value
     assert e["ruta"] == "/api/v1/maquinas/" and e["metodo"] == "GET"
+
+
+def test_un_404_no_es_un_evento_de_seguridad(crear_usuario, cliente_de, pyme_a, eventos):
+    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))     # iniciar sesión ya registró un acceso_correcto, que no se cuenta aquí
+    antes = len(eventos())
+    assert cliente.get("/api/v1/maquinas/999999/").status_code == 404
+    assert eventos()[antes:] == []
 
 
 def test_un_401_sin_credenciales_se_registra_sin_usuario(db, eventos):
