@@ -23,6 +23,9 @@ django(){ local u=$1 p=$2; shift 2   # el resto son opciones de podman, la image
   -e DB_USER="$u" -e DB_PASSWORD="$p" "$@"; }
 echo "--- migraciones como migraciones_nucleo"
 django migraciones_nucleo solo-pruebas-mig "$img" python manage.py migrate --noinput >/dev/null 2>"$d/mig.err" && echo "OK     las migraciones se aplican con el rol de migraciones" || { echo "FALLA  migrate: $(tail -2 "$d/mig.err")"; exit 1; }
+echo "--- revertir y volver a aplicar las migraciones de órdenes y bitácora (PL-12)"
+django migraciones_nucleo solo-pruebas-mig "$img" sh -c 'python manage.py migrate ordenes zero && python manage.py migrate bitacora 0003 && python manage.py migrate' >/dev/null 2>"$d/rev.err" \
+  && echo "OK     las migraciones de órdenes y bitácora se revierten y se vuelven a aplicar" || { echo "FALLA  revertir y reaplicar: $(tail -2 "$d/rev.err")"; exit 1; }
 echo "--- ejercicio como svc_django (SELECT, INSERT y UPDATE)"
 cat > "$d/ejercicio.py" <<'PY'
 import sys
@@ -53,11 +56,25 @@ r2 = post("/api/v1/auth/refresh/", {"refresh": refresh})
 comprobar("PL-09: refresco rota (INSERT en token_blacklist_blacklistedtoken)", r2.status_code, 200)
 comprobar("PL-09: el refresh usado no se reutiliza", post("/api/v1/auth/refresh/", {"refresh": refresh}).status_code, 401)
 comprobar("PL-09: cierre de sesión", post("/api/v1/auth/logout/", {"refresh": r2.json()["refresh"]}).status_code, 200)
-from django.db import connection, DatabaseError
-with connection.cursor() as cur:
-    try: cur.execute("delete from cuentas_intento_acceso"); borro = "permitido"
-    except DatabaseError: borro = "denegado"
-comprobar("svc_django NO puede borrar (por eso flushexpiredtokens no corre con este rol)", borro, "denegado")
+from django.db import connection, DatabaseError, transaction
+def puede_borrar(tabla):
+    try:
+        with transaction.atomic(), connection.cursor() as cur: cur.execute(f"delete from {tabla}")
+        return "permitido"
+    except DatabaseError: return "denegado"
+comprobar("svc_django NO puede borrar (por eso flushexpiredtokens no corre con este rol)", puede_borrar("cuentas_intento_acceso"), "denegado")
+from aplicaciones.activos.models import Maquina
+from aplicaciones.bitacora.models import Entrada
+from aplicaciones.ordenes.models import Aprobacion, Borrador
+maquina = Maquina.objects.create(pyme=pyme, nombre="Torno de prueba de roles", umbral=Decimal("0.70"))
+borrador = Borrador.objects.create(pyme=pyme, maquina=maquina, descripcion="Rodamiento 6204", cantidad=1, monto=Decimal("100.00"),
+                                   creado_por_tipo="cuenta_de_servicio", creado_por="SA-02")
+borrador.estado = "aprobado"; borrador.save()
+Aprobacion.objects.create(borrador=borrador, pyme=pyme, resultado="aprobado", creado_por_tipo="persona", creado_por="1")
+Entrada.objects.create(pyme=pyme, actor_tipo="persona", accion="aprobar borrador", referencia=f"borrador:{borrador.pk}")
+comprobar("PL-12: svc_django crea un borrador, cambia su estado (UPDATE), registra la decisión y la entrada de bitácora con su referencia",
+          (Borrador.objects.de(pyme).get(pk=borrador.pk).estado, Entrada.objects.de(pyme).filter(referencia=f"borrador:{borrador.pk}").count()), ("aprobado", 1))
+comprobar("svc_django NO puede borrar borradores ni decisiones", (puede_borrar("ordenes_aprobacion"), puede_borrar("ordenes_borrador")), ("denegado", "denegado"))
 print("roles y migraciones: todo en orden" if fallos == 0 else f"roles y migraciones: {fallos} fallo(s)")
 sys.exit(1 if fallos else 0)
 PY
