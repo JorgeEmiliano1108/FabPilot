@@ -19,10 +19,11 @@ Límites (API4:2023, `[meta propuesta]`): `/api` 20 req/s (ráfaga 40), `/ingest
 | `POST /api/v1/auth/token/`, `POST /api/v1/auth/refresh/` (rota el refresh), `POST /api/v1/auth/logout/` (lista negra) | todos | implementado |
 | `GET /api/v1/maquinas/`, `GET /api/v1/maquinas/{id}/` | R-01, R-02, R-04 | implementado |
 | `POST /api/v1/paros/sincronizar/` | R-04 (solo Android) | **501** (HU-13) |
+| `POST /api/v1/borradores/{id}/aprobar/`, `POST /api/v1/borradores/{id}/rechazar/` | R-02, R-03 | implementado: una decisión por borrador, 409 si ya se decidió, 404 si es de otra PYME; un token de servicio recibe 401 |
 | `POST /api/interno/v1/alertas/` | SA-03 | **501** (HU-05) |
 | `GET /api/v1/salud` | — | implementado |
 | Alta de máquina/umbral | R-01, R-02 | solo admin (`/api/admin/`, deshabilitado por defecto; solo `Maquina` está registrada). El catálogo de repuestos no existe (DT-18) |
-| Paros (CRUD), alertas, diagnósticos, borradores, aprobación, tablero, notificaciones, bitácora | según Matriz §6.1 | **sin endpoint** |
+| Paros (CRUD), alertas, diagnósticos, crear o editar borradores, tablero, notificaciones, bitácora | según Matriz §6.1 | **sin endpoint** |
 
 Reglas comunes: permisos por rol en cada vista (`roles_por_accion`, denegar por defecto); recurso de otra PYME → 404; serializadores con campos explícitos (API3:2023).
 
