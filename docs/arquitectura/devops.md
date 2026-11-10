@@ -61,7 +61,7 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 | Tema | Estado | Pendiente |
 |---|---|---|
 | Salud | `/api/v1/salud` (Django), `/v1/salud` (FastAPI), `/salud` (proxy); `HealthCmd` en Quadlet | Alertar si el estado no es `healthy` |
-| Logs | Parcialmente estructurados (DT-07, DT-54), sin datos personales; trazas de agentes a LangSmith o a log (`TrazadorEnLog`) | Agregación centralizada |
+| Logs | Eventos de seguridad en JSON (núcleo: `FormatoJson`; servicios: línea JSON de 401 y 403); gunicorn con registro de accesos; sin datos personales; trazas de agentes a LangSmith o a log (`TrazadorEnLog`). Sin `X-Request-ID` (DT-07) y con formato distinto entre núcleo y servicios (DT-82) | Agregación centralizada |
 | Correlación | **No implementada** | `X-Request-ID` en el proxy y propagarlo (README §7) |
 | Respaldo y restauración | Volúmenes `pg-nucleo`, `pg-telemetria` | `pg_dump` programado y prueba de restauración |
 | Rotación de secretos | Se crean una vez | Procedimiento de rotación (`podman secret rm` + recrear + reinicio) |
