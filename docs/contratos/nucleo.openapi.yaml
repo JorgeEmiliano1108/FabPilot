@@ -93,6 +93,68 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenConRol'
           description: ''
+  /api/v1/borradores/{id}/aprobar/:
+    post:
+      operationId: borradores_aprobar_create
+      description: Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de
+        bitácora en una transacción.
+      summary: Aprobar un borrador
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - borradores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorradorSerializador'
+          description: ''
+        '401':
+          description: Sin sesión de usuario (un token de servicio tampoco decide).
+        '403':
+          description: El rol no puede decidir borradores.
+        '404':
+          description: No existe en la PYME de quien decide.
+        '409':
+          description: El borrador ya se decidió; la decisión es final.
+  /api/v1/borradores/{id}/rechazar/:
+    post:
+      operationId: borradores_rechazar_create
+      description: Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de
+        bitácora en una transacción.
+      summary: Rechazar un borrador
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - borradores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorradorSerializador'
+          description: ''
+        '401':
+          description: Sin sesión de usuario (un token de servicio tampoco decide).
+        '403':
+          description: El rol no puede decidir borradores.
+        '404':
+          description: No existe en la PYME de quien decide.
+        '409':
+          description: El borrador ya se decidió; la decisión es final.
   /api/v1/maquinas/:
     get:
       operationId: maquinas_list
@@ -159,6 +221,49 @@ paths:
           description: ''
 components:
   schemas:
+    BorradorSerializador:
+      type: object
+      description: 'Solo campos explícitos (API3:2023): sin la PYME ni los metadatos
+        internos.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        maquina:
+          type: integer
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+        cantidad:
+          type: integer
+          readOnly: true
+        monto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoEnum'
+          readOnly: true
+      required:
+      - cantidad
+      - descripcion
+      - estado
+      - id
+      - maquina
+      - monto
+    EstadoEnum:
+      enum:
+      - pendiente
+      - aprobado
+      - rechazado
+      type: string
+      description: |-
+        * `pendiente` - pendiente
+        * `aprobado` - aprobado
+        * `rechazado` - rechazado
     LoteParosSerializador:
       type: object
       properties:
