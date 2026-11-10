@@ -46,6 +46,17 @@ CLAVE = "contrasena-solo-para-pruebas-1"
 
 
 @pytest.fixture
+def crear_borrador(db):
+    """Un borrador de la PYME y máquina dadas. Se crea con el ORM porque el endpoint de T-05 llega en v0.2 (D-24)."""
+    def _crear(pyme, maquina, **extra):
+        from aplicaciones.ordenes.models import Borrador
+        datos = dict(pyme=pyme, maquina=maquina, descripcion="Rodamiento 6204", cantidad=2, monto=Decimal("850.00"),
+                     creado_por_tipo="cuenta_de_servicio", creado_por="SA-02") | extra
+        return Borrador.objects.create(**datos)
+    return _crear
+
+
+@pytest.fixture
 def crear_usuario(db):
     def _crear(rol, pyme, email=None):
         return Usuario.objects.create_user(

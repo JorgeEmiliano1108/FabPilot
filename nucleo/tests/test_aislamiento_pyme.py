@@ -29,7 +29,7 @@ def test_de_none_se_rechaza():
 
 
 def test_todo_modelo_con_pyme_usa_el_gestor_obligatorio(db):
-    for app in ("activos", "paros", "bitacora"):
+    for app in ("activos", "paros", "bitacora", "ordenes"):
         for modelo in apps.get_app_config(app).get_models():
             assert isinstance(modelo.objects, PymeManager), modelo
 
