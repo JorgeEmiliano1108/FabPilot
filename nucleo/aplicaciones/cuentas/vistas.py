@@ -5,7 +5,11 @@ import logging
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from drf_spectacular.utils import extend_schema_serializer
+from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, Throttled
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -106,3 +110,23 @@ class CierreDeSesion(TokenBlacklistView):
         respuesta = super().post(request, *args, **kwargs)
         evento("cierre_de_sesion", logging.INFO)
         return respuesta
+
+
+class PerfilSerializador(serializers.Serializer):
+    """Solo lo que la app muestra de la sesión (DESIGN.md P1/P2): sin correo, sin identificadores, sin claves (API3:2023)."""
+
+    nombre = serializers.CharField(read_only=True)
+    rol = serializers.CharField(read_only=True)
+    pyme = serializers.CharField(read_only=True, allow_null=True)
+
+
+class Perfil(APIView):
+    """`GET /api/v1/auth/yo/` (DU-3): quién es la persona que llama. Describe solo a quien presenta el token, así que no existe un objeto
+    ajeno que pedir (RF-02). Un token de servicio no es una persona: la autenticación JWT de usuario lo rechaza con 401 (D-23)."""
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = PerfilSerializador
+
+    def get(self, request):
+        u = request.user
+        return Response(PerfilSerializador({"nombre": u.nombre, "rol": u.rol, "pyme": u.pyme.nombre if u.pyme_id else None}).data)
