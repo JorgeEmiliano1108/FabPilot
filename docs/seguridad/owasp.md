@@ -32,6 +32,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/base_de_imagenes.sh` | Las cinco imágenes Python usan la misma base y llevan `apt` y `zlib1g` corregidos (PL-19b); en `ci-local.sh --seguridad` y en el CI |
 | `nucleo/tests/test_eventos_de_seguridad.py` y `servicios/*/tests/integracion/test_eventos_de_seguridad.py` | Cada 401, 403 y 429 se registra una vez como JSON; sin correo, contraseña ni token en el registro; un 404 no es un evento (S2) |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
+| `nucleo/tests/test_importacion_csv_seguridad.py` | P-S18 [propuesto]: la importación del CSV trata el archivo como no confiable: fórmulas y SQL se guardan como texto, una instrucción en la causa no dispara nada, la PYME y las columnas ajenas se rechazan o se ignoran, límites de tamaño y de filas, lo que no es CSV UTF-8 se rechaza, sin 500 (PL-33) |
 | `pruebas/seguridad/copias_identicas.sh` | El código de seguridad duplicado entre servicios (`seguridad.py`, `tests/claves.py`, `token_servicio.py`) es idéntico por hash; una corrección en una sola copia falla (S7a); estática, en `ci-local.sh` y en el CI |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
