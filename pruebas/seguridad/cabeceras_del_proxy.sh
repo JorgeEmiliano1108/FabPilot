@@ -6,7 +6,8 @@
 #  2. `/api/interno/` da 404 también con rutas disfrazadas (barras dobles, `.` y `..`, `%69` en lugar de `i`): un 502 o 504 significaría
 #     que la petición llegó a reenviarse. Esto cubre el hueco de P-S09, que solo escanea puertos.
 #  3. Un destino que ya pone sus propias cabeceras (Django las pone) no produce valores duplicados ni contradictorios: nginx es la única fuente.
-#  4. Pasado el límite de ritmo (20 r/s con ráfaga de 40 en /api/), la API responde 429.
+#  4. Tamaño del cuerpo: 1 MB en toda la API y en /ingesta/, salvo la ruta exacta de importación de paros (2 MB, RF-18); cualquier otra ruta conserva el 1 MB.
+#  5. Pasado el límite de ritmo (20 r/s con ráfaga de 40 en /api/), la API responde 429.
 # No toca tu pila. Uso: pruebas/seguridad/cabeceras_del_proxy.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; img=localhost/fabpilot-proxy:cabeceras; red=fabpilot-prueba-proxy; c=proxy-cabeceras
@@ -60,7 +61,19 @@ for par in "x-frame-options:deny" "referrer-policy:no-referrer" "x-content-type-
   if [ "$n" = 1 ] && [ "$val" = "$v" ]; then ok "con un destino que dice otra cosa, $h aparece una vez y vale $v"; else mal "$h aparece $n vez/veces con valor '$val' (se esperaba una vez con $v)"; fi
 done
 
-# 4. Límite de ritmo
+# 4. Tamaño del cuerpo. El destino falso solo contesta GET: una petición que LLEGA a él recibe 501; una que nginx corta por tamaño recibe 413.
+podman exec "$c" sh -c 'head -c 1500000 /dev/zero > /tmp/b15; head -c 3000000 /dev/zero > /tmp/b30'
+codigo_post(){ podman exec "$c" curl -sk -X POST --data-binary "@$2" -o /dev/null -w '%{http_code}' "https://127.0.0.1:8443$1"; }
+for caso in "/api/v1/paros/importar/ b15 llega" "/api/v1/paros/importar/ b30 413" "/api/v1/maquinas/ b15 413" "/ingesta/lecturas b15 413"; do
+  set -- $caso; r=$(codigo_post "$1" "/tmp/$2")
+  if [ "$3" = llega ]; then
+    if [ "$r" != 413 ] && [ "$r" != 000 ]; then ok "POST de ${2#b} (1,5 MB o 3 MB) a $1 llega al destino ($r)"; else mal "POST ($2) a $1 dio $r y debía llegar al destino"; fi
+  else
+    if [ "$r" = 413 ]; then ok "POST ($2) a $1 -> 413"; else mal "POST ($2) a $1 -> $r (se esperaba 413)"; fi
+  fi
+done
+
+# 5. Límite de ritmo
 # Un solo curl con 300 peticiones en paralelo: procesos curl sueltos irían más despacio que el límite (20 r/s y ráfaga de 40) y no lo superarían.
 cuenta=$(podman exec "$c" curl -sk -Z --parallel-max 100 -o /dev/null -w '%{http_code}\n' "https://127.0.0.1:8443/api/v1/salud?n=[1-300]" | sort | uniq -c | tr -s ' ' | tr '\n' ';')
 if echo "$cuenta" | grep -q ' 429;'; then ok "300 peticiones en paralelo a /api/: ${cuenta}hay 429"; else mal "300 peticiones en paralelo a /api/ no dieron ningún 429: $cuenta"; fi
