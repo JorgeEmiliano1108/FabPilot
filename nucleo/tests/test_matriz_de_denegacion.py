@@ -23,6 +23,7 @@ def roles_que(*acciones):
 # [Supuesto] §6.1 no lista «ver máquinas»: lo ve quien registra máquinas o paros (R-04 la lee por la caché sin conexión, RF-13, §6.5).
 LECTURA_DE_MAQUINAS = roles_que("Registrar máquinas, umbrales y catálogo", "Registrar un paro")
 SINCRONIZAR_PAROS = ACCIONES["Registrar un paro sin conexión (solo Android) [propuesto]"]
+IMPORTAR_PAROS = ACCIONES["Importar el historial de paros desde un archivo CSV [propuesto]"]
 DECIDIR_BORRADORES = ACCIONES["Aprobar, editar o rechazar un borrador"]      # «editar» queda fuera de v0.1.0 (D-27): solo hay aprobar y rechazar
 
 RUTAS: dict[str, dict] = {
@@ -37,6 +38,8 @@ RUTAS: dict[str, dict] = {
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^paros/sincronizar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/sincronizar/", "cuerpo": {"paros": []},
                                     "roles": SINCRONIZAR_PAROS},
+    # La importación es multipart: la matriz prueba la puerta del rol (403 antes de leer el cuerpo); el comportamiento está en test_importar_paros.py.
+    "api/v1/^paros/importar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/importar/", "cuerpo": {}, "roles": IMPORTAR_PAROS},
     # Un id que no existe: la matriz prueba la puerta del rol, que se evalúa antes de buscar el borrador. Las decisiones en sí: test_decidir_borradores.py.
     "api/v1/^borradores/(?P<pk>[^/.]+)/aprobar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/aprobar/", "cuerpo": {},
                                                     "roles": DECIDIR_BORRADORES},

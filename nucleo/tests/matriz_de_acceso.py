@@ -11,6 +11,7 @@ ACCIONES = {
     'Registrar un paro': frozenset(['R-01', 'R-04']),
     'Registrar un paro sin conexión (solo Android) [propuesto]': frozenset(['R-04']),
     'Corregir un paro ya cerrado': frozenset(['R-01']),
+    'Importar el historial de paros desde un archivo CSV [propuesto]': frozenset(['R-01']),
     'Ver alertas y diagnósticos': frozenset(['R-01', 'R-04']),
     'Aprobar, editar o rechazar un borrador': frozenset(['R-01']),
     'Ver el tablero de indicadores': frozenset(['R-01']),
