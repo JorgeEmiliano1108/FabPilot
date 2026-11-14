@@ -46,7 +46,7 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 | A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); Trivy sin altos ni críticos en las 6 imágenes el 2026-11-08 (DT-71 hecha); `pip-audit` de Python sin hallazgos y sin auditar la app (DT-41); CI sin ejecutar (DT-01, DT-55) |
 | A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
 | A05 Inyección | Por diseño, sin prueba específica | ORM de Django y validación de Pydantic; no hay una prueba de inyección |
-| A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Política de contraseñas completa (DT-04 hecha). Falta el bloqueo en el admin (DT-57); la app: DT-50 y DT-51 |
+| A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Política de contraseñas completa (DT-04 hecha). Falta el bloqueo en el admin (DT-57); la app: DT-50 y DT-51 con código y pruebas escritos el 2026-11-14 (`ServicioDeAutenticacionHttp`), sin ejecutar por falta de Flutter |
 | A09 Registro y alertas | Parcial | Eventos de seguridad en JSON en el núcleo y los servicios, sin datos personales (DT-54 hecha). La bitácora no tiene escritor (DT-49); el formato difiere entre núcleo y servicios y no hay `X-Request-ID` (DT-82, DT-07) |
 | A10 Condiciones excepcionales | Parcial | Errores genéricos al cliente (`nucleo_comun/errores.py`). Sin transacciones de negocio (DT-37) |
 | API4 Consumo de recursos | Parcial | Límite de ritmo en acceso y refresco y en Nginx. Sin paginación (DT-64), sin límites de recursos (DT-10) |
@@ -55,7 +55,7 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 | LLM05 Salida no tratada | No cumple | La salida del modelo se usa sin sanear (DT-61) |
 | LLM06 Agencia excesiva | Parcial | Ninguna herramienta puede aprobar (probado con modelo simulado); la lista de hosts permitidos no existe (DT-47) |
 | LLM10 Consumo excesivo | Parcial | Topes entre pasos probados (RNF-07); sin tiempo límite por llamada (DT-60) |
-| MASVS | Parcial | STORAGE y CRYPTO probados en laboratorio, no en dispositivo; AUTH con huecos conocidos (DT-50, DT-51); NETWORK por diseño |
+| MASVS | Parcial | STORAGE y CRYPTO probados en laboratorio, no en dispositivo; AUTH con DT-50 y DT-51 corregidos en código, sin ejecutar; NETWORK por diseño |
 
 Sin evaluación con un proveedor de modelo real (D-05 abierta).
 
