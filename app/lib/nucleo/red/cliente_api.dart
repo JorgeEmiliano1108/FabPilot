@@ -30,6 +30,9 @@ class ConexionNotifier extends Notifier<bool> {
 
 final conexionProvider = NotifierProvider<ConexionNotifier, bool>(ConexionNotifier.new);
 
+/// Acceso y cierre de sesión: un 401 aquí no significa «sesión vencida» (credenciales malas o refresh ya usado).
+const _rutasDeSesion = {'/api/v1/auth/token/', '/api/v1/auth/logout/'};
+
 class ClienteApi {
   ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, h.Client? cliente}) : _http = cliente ?? h.Client();
   final String base;
@@ -68,7 +71,7 @@ class ClienteApi {
       throw SinConexion();
     }
     alCambiarConexion(true);
-    if (r.statusCode == 401 && ruta != '/api/v1/auth/token/') {
+    if (r.statusCode == 401 && !_rutasDeSesion.contains(ruta)) {
       alVencerSesion(); // RF-01: reautenticar SIN perder lo que la persona hacía
       throw SesionVencida();
     }
