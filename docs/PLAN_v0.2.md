@@ -40,16 +40,16 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 ### Sprint 6 (30 h)
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
 |---|---|---|---|---|---|
-| 6 | `respaldar.sh` cifrado y fuera del contenedor (DT-39) | PL-25 | 4 | S6 | Volcado cifrado por base; `pruebas/seguridad/respaldo.sh` en 0 |
-| 6 | `restaurar.sh` y simulacro con los mismos conteos | PL-26 | 4 | PL-25 | Conteos iguales antes y después (P-S20 [propuesto]) |
+| 6 | `respaldar.sh` cifrado y fuera del contenedor (DT-39) | PL-25 | 4 | S6 | Volcado cifrado por base; `pruebas/seguridad/respaldo.sh` en 0 **Hecha el 2026-11-14: `infra/scripts/respaldar.sh`; `pruebas/seguridad/respaldo.sh` en 0, 3 mutaciones la hacen fallar** |
+| 6 | `restaurar.sh` y simulacro con los mismos conteos | PL-26 | 4 | PL-25 | Conteos iguales antes y después (P-S20 [propuesto]) **Hecha el 2026-11-14: `infra/scripts/restaurar.sh` (simulacro en un PostgreSQL desechable, 19 y 4 tablas con las mismas filas)** |
 | 6 | Decidir RPO, RTO y retención (D-30) | PL-27 | 1 | — | D-30 decidida en Matriz §7 |
-| 6 | Privacidad: mapa de datos, aviso, ARCO, retención | PL-34 | 3 | PL-27 | `docs/seguridad/privacidad.md` revisado por el responsable |
-| 6 | Puerta de datos reales: lista y `pruebas/datos_reales/puerta.sh` | PL-80 | 3 | PL-25 | El script lista cada condición como cumple/falta y sale distinto de 0 si falta alguna |
-| 6 | Spike: GPU desde Podman sin root | PL-35 | 4 | D-32 | Contenedor sin root lista la GPU; comando y salida en el ADR 0019 |
+| 6 | Privacidad: mapa de datos, aviso, ARCO, retención | PL-34 | 3 | PL-27 | `docs/seguridad/privacidad.md` revisado por el responsable **Borrador escrito el 2026-11-14; falta la revisión del responsable y D-30** |
+| 6 | Puerta de datos reales: lista y `pruebas/datos_reales/puerta.sh` | PL-80 | 3 | PL-25 | El script lista cada condición como cumple/falta y sale distinto de 0 si falta alguna **Hecha el 2026-11-14: `pruebas/datos_reales/puerta.sh` (hoy cerrada: 6 de 8 condiciones faltan)** |
+| 6 | Spike: GPU desde Podman sin root | PL-35 | 4 | D-32 | Contenedor sin root lista la GPU; comando y salida en el ADR 0019 **Parcial: GPU RTX 4050 de 6 GiB visible, falta `nvidia-container-toolkit` y CDI (ver ADR 0019); espera D-32** |
 | 6 | Candidatos de modelo y licencia (citada de su fuente) | PL-36 | 2 | PL-35 | Tabla; «no verificado» si no se lee la licencia |
 | 6 | Roles: ADR 0021, Matriz §6.1 y generador (D-33) | PL-79a | 3 | — | `generar_matriz_de_acceso.py --comprobar` en 0 con dos roles |
 | 6 | Roles: enum, migración de datos y matriz de denegación | PL-79b | 4 | PL-79a | `nucleo/tests/test_matriz_de_denegacion.py` en verde; migración reversible; mutación: dar a Técnico una acción de Administrador falla la prueba |
-| 6 | ADR 0020: importación CSV y columnas | PL-30 | 2 | PL-21 | ADR en «propuesta»; esquema en `docs/contratos/` |
+| 6 | ADR 0020: importación CSV y columnas | PL-30 | 2 | PL-21 | ADR en «propuesta»; esquema en `docs/contratos/` **Borrador del ADR 0020 escrito el 2026-11-14; por aprobar (D-31)** |
 
 ### Sprint 7: app de captura (32 h; sin holgura sobre el plan)
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
