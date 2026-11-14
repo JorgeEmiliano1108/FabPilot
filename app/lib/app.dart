@@ -6,6 +6,7 @@ import 'funciones/paros/datos/repositorio_local_provider.dart';
 import 'l10n/textos.dart';
 import 'nucleo/estados/estados.dart';
 import 'nucleo/navegacion/enrutador.dart';
+import 'nucleo/sesion/autenticacion.dart';
 import 'nucleo/tema/tema.dart';
 
 class AplicacionMantenimiento extends ConsumerWidget {
@@ -30,7 +31,10 @@ class AplicacionMantenimiento extends ConsumerWidget {
       ],
       routerConfig: ref.watch(enrutadorProvider),
       builder: (context, child) =>
-          CapaDeSesionVencida(child: child ?? const SizedBox.shrink()),
+          CapaDeSesionVencida(
+            child: child ?? const SizedBox.shrink(),
+            alReautenticar: (contrasena) => ref.read(servicioDeAutenticacionProvider).reautenticar(contrasena),
+          ),
     );
   }
 }
