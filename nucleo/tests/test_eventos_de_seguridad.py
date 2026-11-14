@@ -74,13 +74,13 @@ def test_el_cierre_de_sesion_se_registra(crear_usuario, pyme_a, eventos):
 
 
 def test_un_403_por_rol_se_registra_con_usuario_y_rol(crear_usuario, cliente_de, pyme_a, eventos):
-    u = crear_usuario(Rol.COMPRAS, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     cliente = cliente_de(u)
     eventos_antes = len(eventos())
-    assert cliente.get("/api/v1/maquinas/").status_code == 403
+    assert cliente.post("/api/v1/borradores/1/aprobar/", {}, format="json").status_code == 403
     e = eventos()[eventos_antes]
-    assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["usuario"] == u.pk and e["rol"] == Rol.COMPRAS.value
-    assert e["ruta"] == "/api/v1/maquinas/" and e["metodo"] == "GET"
+    assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["usuario"] == u.pk and e["rol"] == Rol.TECNICO.value
+    assert e["ruta"] == "/api/v1/borradores/1/aprobar/" and e["metodo"] == "POST"
 
 
 def test_un_404_no_es_un_evento_de_seguridad(crear_usuario, cliente_de, pyme_a, eventos):
