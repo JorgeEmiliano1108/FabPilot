@@ -24,16 +24,10 @@ void main() {
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
-    testWidgets('R-03: inicia en Borradores con 2 destinos y campana', (t) async {
-      await montar(t, Rol.r03);
-      expect(etiquetasDeBarra(t), ['Borradores', 'Tablero']);
-      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
-    });
-
-    testWidgets('R-01: Máquinas y Tablero, sin campana', (t) async {
+    testWidgets('R-01 (Administrador, D-33): 4 destinos y campana', (t) async {
       await montar(t, Rol.r01);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Tablero']);
-      expect(find.byIcon(Icons.notifications_outlined), findsNothing);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Tablero']);
+      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
     testWidgets('el nombre de la PYME está siempre visible en la barra superior (RF-02)', (t) async {
@@ -66,23 +60,13 @@ void main() {
       expect(c.read(sesionProvider).rol, Rol.r04);
     });
 
-    testWidgets('R-03 no entra a Máquinas ni a una alerta (P4 es solo de R-02)', (t) async {
-      await montar(t, Rol.r03);
-      final router = GoRouterAyuda.de(t);
-      for (final ruta in ['/maquinas', '/alerta/7', '/paros']) {
-        router.go(ruta);
-        await t.pumpAndSettle();
-        expect(router.state.uri.path, '/borradores', reason: ruta);
-      }
-    });
-
-    testWidgets('R-01 no entra a Borradores ni a Paros', (t) async {
+    testWidgets('R-01 (Administrador) entra a Máquinas, Paros, Borradores y una alerta; R-04 no entra a Borradores (D-33)', (t) async {
       await montar(t, Rol.r01);
       final router = GoRouterAyuda.de(t);
-      for (final ruta in ['/borradores', '/paros']) {
+      for (final ruta in ['/maquinas', '/paros', '/borradores', '/tablero']) {
         router.go(ruta);
         await t.pumpAndSettle();
-        expect(router.state.uri.path, '/maquinas', reason: ruta);
+        expect(router.state.uri.path, ruta);
       }
     });
 
