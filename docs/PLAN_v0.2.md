@@ -105,7 +105,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 ### Sprint 11: importación, tablero, avisos y detalle (29 h)
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
 |---|---|---|---|---|---|
-| 11 | RF-18 endpoint con vista previa y confirmación (Administrador) | PL-32 | 4 | PL-31, PL-79b | P-I06 [propuesto]; una entrada de bitácora por carga |
+| 11 | RF-18 endpoint con vista previa y confirmación (Administrador) | PL-32 | 4 | PL-31, PL-79b | P-I06 [propuesto]; una entrada de bitácora por carga **Hecha el 2026-11-14: `POST /api/v1/paros/importar/` (multipart; sin `huella` previsualiza, con la `huella` confirma), solo Administrador; núcleo 277 passed y 9 xfailed; 9 mutaciones las hacen fallar; el proxy admite 2 MB solo en esa ruta. Sin aplicar a la pila** |
 | 11 | Pruebas de seguridad del CSV | PL-33 | 3 | PL-32 | P-S18: fórmulas, tamaño, codificación, `pyme` en el archivo, duplicados |
 | 11 | P8 app: importar historial de paros (propuesto en DESIGN.md) | PL-81 | 4 | PL-32 | Prueba de widget (usuario); DESIGN.md actualizado |
 | 11 | RF-10 tablero (servidor) | PL-63 | 4 | PL-44, PL-57a | P-U05: igual al cálculo manual |
