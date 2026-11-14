@@ -123,6 +123,7 @@ class _DialogoReautenticacion extends ConsumerStatefulWidget {
 class _EstadoDialogo extends ConsumerState<_DialogoReautenticacion> {
   final _c = TextEditingController();
   bool _ver = false;
+  bool _rechazada = false;
   @override
   void dispose() {
     _c.dispose();
@@ -130,8 +131,19 @@ class _EstadoDialogo extends ConsumerState<_DialogoReautenticacion> {
   }
 
   Future<void> _continuar() async {
-    final ok = await (widget.alReautenticar?.call(_c.text) ?? Future.value(true));
-    if (ok && mounted) ref.read(sesionProvider.notifier).reautenticada();
+    // DT-50: sin verificador o ante cualquier fallo la reautenticación NO procede (falla cerrada).
+    var ok = false;
+    try {
+      ok = await (widget.alReautenticar?.call(_c.text) ?? Future.value(false));
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    if (ok) {
+      ref.read(sesionProvider.notifier).reautenticada();
+    } else {
+      setState(() => _rechazada = true);
+    }
   }
 
   @override
@@ -161,6 +173,7 @@ class _EstadoDialogo extends ConsumerState<_DialogoReautenticacion> {
                     obscureText: !_ver,
                     decoration: InputDecoration(
                       labelText: t.contrasena,
+                      errorText: _rechazada ? 'Contraseña incorrecta. Inténtalo de nuevo.' : null,
                       suffixIcon: IconButton(icon: Icon(_ver ? Icons.visibility_off : Icons.visibility), tooltip: _ver ? 'Ocultar contraseña' : 'Mostrar contraseña', onPressed: () => setState(() => _ver = !_ver)),
                     ),
                   ),

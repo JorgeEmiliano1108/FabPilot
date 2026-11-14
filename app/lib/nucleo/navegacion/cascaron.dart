@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../l10n/textos.dart';
 import '../estados/estados.dart';
+import '../sesion/autenticacion.dart';
 import '../sesion/rol.dart';
 import '../sesion/sesion.dart';
 import '../tema/tokens.dart';
@@ -161,7 +162,7 @@ class _ContenidoDelCajon extends ConsumerWidget {
           elemento(Icons.help_outline, t.acercaDe, () {}),
           const Spacer(),
           const Divider(height: 1),
-          elemento(Icons.logout, t.cerrarSesion, () => ref.read(sesionProvider.notifier).cerrar()),
+          elemento(Icons.logout, t.cerrarSesion, () => ref.read(servicioDeAutenticacionProvider).cerrar()),
         ]),
       ),
     );
