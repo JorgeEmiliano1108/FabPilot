@@ -39,10 +39,10 @@ Pruebas: última ejecución real del cuerpo de esta tabla el 2026-11-04 (`prueba
 | CQ-03 | No cumple | Modelo placeholder |
 | CQ-04 | No verificable | Sin P-E01 ni prueba con usuarios |
 | CQ-05 | Parcial | Estados completo, incompleto y sin evidencia probados con modelo de memoria |
-| CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 corregido en el repositorio; faltan alertas, órdenes y tablero |
-| CQ-07 | Parcial | **Desde el 2026-11-10:** P-S07 probado (R-01, R-04 y R-05 reciben 403; un token de servicio recibe 401; sin efectos). Matriz y P-S06 parcial hechas (S5); faltan las filas de CQ (S6) |
-| CQ-08 | No cumple | Mismo escaneo: gitleaks 0 secretos, pero hay hallazgos altos y un crítico abiertos; sin `pip-audit` ni ZAP. En v0.1.0 se declara parcial, sin escaneo dinámico (D-21, propuesta) |
-| CQ-09 | Cumple | 0 importaciones prohibidas (2026-11-04) |
+| CQ-06 | Parcial | **2026-11-14:** probado en máquinas, paros y borradores y sobre la pila viva (`aislamiento_bd.sh`); alertas y tablero no existen (v0.2) |
+| CQ-07 | Cumple (lo que existe) | **2026-11-14:** P-S07, P-S10 (11 rutas) y `falsificacion_jwt.sh` en la pila viva; P-S06 parcial (límite de monto en v0.2) |
+| CQ-08 | Parcial | **2026-11-14:** Semgrep 0 de error, gitleaks limpio, Trivy 0 altos o críticos en 6 imágenes, pip-audit 0; sin ZAP (D-21). Ver `seguridad/escaneo-2026-11-14.md` |
+| CQ-09 | Cumple | 2026-11-14: import-linter y P-U06 en verde en los 3 servicios |
 | CQ-10 | No verificable | Instalación no medida |
 
 ## 3. Capacidad
