@@ -47,8 +47,8 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | 6 | Puerta de datos reales: lista y `pruebas/datos_reales/puerta.sh` | PL-80 | 3 | PL-25 | El script lista cada condición como cumple/falta y sale distinto de 0 si falta alguna **Hecha el 2026-11-14: `pruebas/datos_reales/puerta.sh` (hoy cerrada: 6 de 8 condiciones faltan)** |
 | 6 | Spike: GPU desde Podman sin root | PL-35 | 4 | D-32 | Contenedor sin root lista la GPU; comando y salida en el ADR 0019 **Parcial: GPU RTX 4050 de 6 GiB visible, falta `nvidia-container-toolkit` y CDI (ver ADR 0019); espera D-32** |
 | 6 | Candidatos de modelo y licencia (citada de su fuente) | PL-36 | 2 | PL-35 | Tabla; «no verificado» si no se lee la licencia |
-| 6 | Roles: ADR 0021, Matriz §6.1 y generador (D-33) | PL-79a | 3 | — | `generar_matriz_de_acceso.py --comprobar` en 0 con dos roles |
-| 6 | Roles: enum, migración de datos y matriz de denegación | PL-79b | 4 | PL-79a | `nucleo/tests/test_matriz_de_denegacion.py` en verde; migración reversible; mutación: dar a Técnico una acción de Administrador falla la prueba |
+| 6 | Roles: ADR 0021, Matriz §6.1 y generador (D-33) | PL-79a | 3 | — | `generar_matriz_de_acceso.py --comprobar` en 0 con dos roles **Hecha el 2026-11-14: ADR 0021 por aprobar, Matriz §6.1 con tres roles y generador en 0** |
+| 6 | Roles: enum, migración de datos y matriz de denegación | PL-79b | 4 | PL-79a | `nucleo/tests/test_matriz_de_denegacion.py` en verde; migración reversible; mutación: dar a Técnico una acción de Administrador falla la prueba **Hecha el 2026-11-14: enum, migración `cuentas.0003`, matriz de denegación; núcleo 191 passed y 9 xfailed; `roles_y_migraciones.sh` en 0; dos mutaciones fallan las pruebas. **Sin aplicar a la pila**** |
 | 6 | ADR 0020: importación CSV y columnas | PL-30 | 2 | PL-21 | ADR en «propuesta»; esquema en `docs/contratos/` **Borrador del ADR 0020 escrito el 2026-11-14; por aprobar (D-31)** |
 
 ### Sprint 7: app de captura (32 h; sin holgura sobre el plan)
