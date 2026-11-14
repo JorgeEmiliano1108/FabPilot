@@ -85,7 +85,7 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 | Paro (en línea) | App | `/api` → Django | Serializador; `CHECK` de BD | 400 |
 | Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | UUID, rol R-04, filtro PYME. **El servidor aún responde 501** (HU-13) | pendiente |
 | Credenciales | App | `/api/v1/auth/token/` | simplejwt (ADR 0008) | 401; bloqueo tras 5 intentos |
-| Catálogo, umbrales, máquinas | R-01/R-02 | Admin de Django (ADR 0010, deshabilitado por defecto) | Validadores del modelo | — |
+| Catálogo, umbrales, máquinas | R-01 | Admin de Django (ADR 0010, deshabilitado por defecto) | Validadores del modelo | — |
 | Texto libre (causa del paro, nombre de repuesto) | Personas | — | Tratado como dato no confiable para el LLM | P-S05 |
 
 **Simulador (C-09).** `simulador/src/simulador/generador.py` produce lecturas con semilla fija (`vibracion_mm_s` y `temperatura_c`, media/desviación supuestas) y una rampa lineal de degradación hasta `FALLA` para forzar alertas; `leer_csv` carga un CSV con columna `marca_de_tiempo` (ISO 8601 con zona horaria) y una columna numérica por variable. Envía con el token de su dispositivo; `--inseguro-dev` acepta el certificado autofirmado y solo debe usarse en desarrollo. Los datos son sintéticos y no estiman el efecto en una planta.

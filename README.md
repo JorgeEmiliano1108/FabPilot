@@ -33,9 +33,7 @@ Una PYME manufacturera (20–200 empleados, 5–50 máquinas) tiene poca redunda
 
 | Rol | Quién | Puede |
 |---|---|---|
-| R-01 | Administrador de la PYME | Usuarios, máquinas, catálogo, límites |
-| R-02 | Jefe de mantenimiento | Corregir paros; aprobar, editar o rechazar borradores |
-| R-03 | Compras | Aprobar, editar o rechazar borradores; registrar recepción |
+| R-01 | Administrador de la PYME | Usuarios, máquinas, catálogo, límites; corregir paros; aprobar, editar o rechazar borradores; tablero y bitácora (D-33: reúne los antiguos R-01, R-02 y R-03) |
 | R-04 | Técnico | Registrar paros (también sin conexión en Android) |
 | R-05 | Operador de plataforma | Operación de la plataforma, sin acceso a datos de negocio |
 
@@ -146,7 +144,7 @@ sequenceDiagram
   participant P as ms-predicción
   participant C as Core (Django)
   participant A as ms-agentes
-  participant H as Persona (R-02 / R-03)
+  participant H as Persona (Administrador, R-01)
 
   S->>PX: POST /ingesta (lectura + token de dispositivo)
   PX->>T: reenvía (límite de peticiones)
@@ -169,7 +167,7 @@ Reglas del flujo:
 - Una lectura inválida se rechaza (422) y una con token ajeno también (403); ambos rechazos se registran.
 - El diagnóstico **cita los IDs** de las lecturas y paros usados. Sin datos suficientes responde «sin evidencia suficiente»; nunca inventa causas.
 - El borrador solo usa repuestos del catálogo de la PYME y respeta su límite de monto. Si lo excede, no se crea y se avisa.
-- Una orden solo pasa a «aprobada» por un usuario humano autenticado con rol R-02 o R-03.
+- Una orden solo pasa a «aprobada» por un usuario humano autenticado con rol R-01 (Administrador).
 - Cada ejecución del grafo termina con estado `completo` o `incompleto` (máx. 10 pasos y 60 s; tope de tokens).
 
 ### 5.2 Flujo de paros (fuente del indicador principal)
@@ -193,10 +191,10 @@ sequenceDiagram
 Reglas de sincronización:
 
 1. Cada paro nace en el dispositivo con un **UUID**; reenviar no crea duplicados.
-2. El servidor es la fuente de verdad; la corrección de R-02 prevalece.
+2. El servidor es la fuente de verdad; la corrección del Administrador (R-01) prevalece.
 3. Se guardan `captured_at` (dispositivo) y `received_at` (servidor); el downtime se calcula con `captured_at`.
 4. Si un paro se cierra dos veces, se acepta el primer cierre válido y se registra la discrepancia.
-5. Si el reloj del dispositivo difiere del servidor más de 5 minutos [propuesta] en la última sincronización, el registro se marca para revisión de R-02 antes de entrar a los indicadores.
+5. Si el reloj del dispositivo difiere del servidor más de 5 minutos [propuesta] en la última sincronización, el registro se marca para revisión del Administrador (R-01) antes de entrar a los indicadores.
 6. Sin conexión solo se **escribe** el registro de paros y se **lee** una caché de máquinas y catálogo. No se aprueba ni se edita nada más.
 7. En web no se persisten datos operativos; solo hay sesión en memoria.
 
@@ -310,7 +308,7 @@ Un **slice** es un recorrido vertical mínimo que atraviesa las capas necesarias
 | S3 · Paros e indicadores | Un técnico registra un paro; el tablero muestra downtime, MTBF, MTTR y disponibilidad iguales a un cálculo manual | RF-05, RF-10 | C-01, C-03 |
 | S4 · Riesgo y alertas | Una lectura que supera el umbral crea una alerta dentro del tiempo objetivo [meta propuesta] | RF-06 | C-05 |
 | S5 · Diagnóstico por agentes | La alerta dispara un diagnóstico que cita IDs o responde «sin evidencia suficiente»; traza visible sin datos personales | RF-07, RNF-06, RNF-07 | C-04 (AG-01 a AG-03), E-01, E-02 |
-| S6 · Borrador y aprobación humana | AG-04 crea un borrador del catálogo y dentro del límite; solo R-02 o R-03 lo aprueban; todo queda en bitácora | RF-08, RF-09, RF-11 | C-04, C-03, C-01 |
+| S6 · Borrador y aprobación humana | AG-04 crea un borrador del catálogo y dentro del límite; solo el Administrador (R-01) lo aprueba; todo queda en bitácora | RF-08, RF-09, RF-11 | C-04, C-03, C-01 |
 | S7 · Registro de paros sin conexión (Android) | Paros registrados en modo avión se sincronizan sin duplicados; la BD local no se abre sin la clave; la migración n→n+1 conserva datos | RF-13 [propuesto] | C-01, C-03 |
 | S8 · Notificaciones y endurecimiento | Aviso de borrador pendiente; análisis de seguridad, carga y flujo E2E completos | RF-12, RNF-04 | transversal |
 
