@@ -387,6 +387,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Registrar un paro | Sí | Sí | No |
 | Registrar un paro sin conexión (solo Android) [propuesto] | No | Sí | No |
 | Corregir un paro ya cerrado | Sí | No | No |
+| Importar el historial de paros desde un archivo CSV [propuesto] | Sí | No | No |
 | Ver alertas y diagnósticos | Sí | Sí | No |
 | Aprobar, editar o rechazar un borrador | Sí | No | No |
 | Ver el tablero de indicadores | Sí | No | No |
