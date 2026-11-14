@@ -1,4 +1,7 @@
-"""RNF-07 (P-A05 en su parte de dominio), Matriz §6.3, LLM06: topes, herramientas acotadas y sin poder de aprobar."""
+"""RNF-07 (P-A05 en su parte de dominio), Matriz §6.3, LLM06: topes, herramientas acotadas y sin poder de aprobar.
+
+P-S06 (parcial): ninguna herramienta aprueba, envía, paga ni borra. Falta el límite de monto (T-05 sin endpoint, DT-17).
+"""
 import inspect
 from datetime import datetime, timedelta, timezone
 
