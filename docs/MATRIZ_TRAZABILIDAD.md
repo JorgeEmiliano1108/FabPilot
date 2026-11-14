@@ -61,7 +61,7 @@ La compra autónoma de punta a punta y el escrow del documento del proyecto qued
 | RF / RNF | Requisito funcional / no funcional | RF-07, RNF-02 |
 | C | Componente o servicio desplegable | C-04 ms-agentes |
 | AG / T | Agente / herramienta (tool) de un agente | AG-03, T-05 |
-| R / SA | Rol humano / cuenta de servicio | R-02, SA-04 |
+| R / SA | Rol humano / cuenta de servicio | R-04, SA-04 |
 | P | Prueba (U unitaria, I integración, E extremo a extremo, S seguridad, A evaluación de agente) | P-S03 |
 | D | Decisión | D-01 |
 | HU | Historia de usuario del Product Backlog (Plan de desarrollo) | HU-04 |
@@ -80,7 +80,7 @@ Los controles de seguridad usan los códigos oficiales de OWASP (A01:2025, API1:
 | Paro no planificado | Tiempo en que una máquina programada para producir está detenida por una falla que no estaba en el programa del día anterior; tiene inicio y fin registrados |
 | Alerta | Registro creado por ms-predicción cuando el puntaje de riesgo de una máquina supera su umbral configurado |
 | Borrador de orden | Orden de compra creada por el agente de abastecimiento en estado «borrador»; no tiene efecto fuera del sistema |
-| Orden aprobada | Borrador que un usuario con rol R-02 o R-03 aprobó; su envío al proveedor es manual en el MVP |
+| Orden aprobada | Borrador que un Administrador (R-01) aprobó; su envío al proveedor es manual en el MVP |
 | Intervención humana | Que una persona edite, rechace o cree a mano una orden; aprobar sin cambios no cuenta como intervención para el indicador de O-04 |
 | captured_at / received_at [propuesto] | Hora del dispositivo al registrar el paro / hora del servidor al recibirlo. El downtime se calcula con captured_at |
 | Marco de calidad declarado [propuesto] | Uso de ISO/IEC 25010 para ordenar y medir criterios, sin afirmar conformidad ni certificación (D-11) |
@@ -93,7 +93,7 @@ La arquitectura es híbrida: Django es el núcleo y el BFF de la app, y tres mic
 
 ```mermaid
 flowchart TB
-  U["Usuarios R-01 a R-04"] --> C01["L1 · C-01 App Flutter<br/>Android (BD local cifrada) y web"]
+  U["Usuarios R-01 y R-04"] --> C01["L1 · C-01 App Flutter<br/>Android (BD local cifrada) y web"]
   C09["C-09 Simulador IoT"] -->|/ingesta| C02
   C01 -->|/api| C02["L2 · C-02 Proxy inverso"]
   C02 --> C03["L3 · C-03 Django + DRF (núcleo y BFF)"]
@@ -170,7 +170,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13 y RF-18 a RF-20) y 
 | RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta] |
 | RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
 | RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
-| RF-09 | Permitir aprobar, editar o rechazar borradores solo a los roles R-02 y R-03 | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
+| RF-09 | Permitir aprobar, editar o rechazar borradores solo al Administrador (R-01, D-33) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
 | RF-10 | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
 | RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su traza en LangSmith |
 | RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
@@ -200,10 +200,10 @@ Solo en Android. Sin conexión se escribe únicamente el registro de paros; la l
 | Regla | Definición | Verificación |
 |---|---|---|
 | Identificador único | Cada paro nace en el dispositivo con un UUID; reenviarlo no crea duplicados | P-I05 |
-| Fuente de verdad | El servidor prevalece: la corrección de un paro hecha por R-02 sustituye la versión del dispositivo | P-U07 |
+| Fuente de verdad | El servidor prevalece: la corrección de un paro hecha por el Administrador (R-01) sustituye la versión del dispositivo | P-U07 |
 | Dos tiempos | Se guardan captured_at y received_at; el downtime se calcula con captured_at | P-I05 |
 | Cierre doble | Si un mismo paro se cierra dos veces, se acepta el primer cierre válido y la discrepancia se registra en la bitácora | P-U07 |
-| Reloj desfasado | Si en la última sincronización el reloj del dispositivo difiere del servidor más de 5 minutos [meta propuesta], el registro se marca y R-02 lo revisa antes de que entre al análisis | P-U07 |
+| Reloj desfasado | Si en la última sincronización el reloj del dispositivo difiere del servidor más de 5 minutos [meta propuesta], el registro se marca y el Administrador (R-01) lo revisa antes de que entre al análisis | P-U07 |
 
 Fuera de alcance sin conexión: aprobar órdenes, editar borradores, consultar alertas y editar paros ya sincronizados, porque aprobar exige un usuario autenticado y bitácora (RF-09, RF-11).
 
@@ -223,15 +223,15 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-02 | O-05 | L3 · C-03 filtra por PYME en cada consulta | — | A01:2025, API1:2023 | Seguridad | Todos los roles | P-S02 |
 | RF-03 | O-01 | L3 · C-03; L5 · C-07 | — | A01:2025, API3:2023 | Adecuación funcional | R-01 | P-U02, P-S03 |
 | RF-04 | O-01, O-02 | L2 · C-02 → L4 · C-06; L5 · C-08 | — | API2:2023, API4:2023, A05:2025 | Adecuación funcional; seguridad | SA-05 (dispositivo) | P-I01, P-S04 |
-| RF-05 | O-02 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Capacidad de interacción | R-04 crea; R-02 corrige | P-U03, P-E01 |
+| RF-05 | O-02 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Capacidad de interacción | R-04 crea; R-01 corrige | P-U03, P-E01 |
 | RF-06 | O-01 | L4 · C-05 lee de C-06 | — | API4:2023, A10:2025 | Eficiencia de desempeño; adecuación funcional | SA-03 | P-U04, P-I02 |
 | RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
 | RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
-| RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-02, R-03 | P-S07, P-E02 |
-| RF-10 | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01, R-02, R-03 (lectura) | P-U05 |
+| RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-01 | P-S07, P-E02 |
+| RF-10 | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
 | RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
-| **RF-13** [propuesto] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-02 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
+| **RF-13** [propuesto] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
 | RNF-01 | O-05 | L2 · C-02; L0 · redes Podman | — | A02:2025, API9:2023 | Seguridad | — | P-S09 |
 | RNF-02 | O-05 | L4 · C-04, C-05, C-06 | — | A06:2025 | Mantenibilidad | — | P-U06 |
 | RNF-03 | O-05 | Todas las capas | T-01 a T-05 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
@@ -264,7 +264,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-I04 | Carga | Locust | p95 del BFF menor de 500 ms [meta propuesta] |
 | **P-I05** [propuesto] | Integración | pytest | Reenviar dos veces el mismo lote de paros no crea duplicados (UUID); se conservan captured_at y received_at; un usuario no puede sincronizar paros de otra PYME |
 | P-E01 | Extremo a extremo | Flutter integration_test | Un técnico registra y cierra un paro desde la app |
-| P-E02 | Extremo a extremo | Flutter integration_test | Alerta → diagnóstico → borrador → aprobación por R-02 |
+| P-E02 | Extremo a extremo | Flutter integration_test | Alerta → diagnóstico → borrador → aprobación por R-01 |
 | **P-E03** [propuesto] | Extremo a extremo | Flutter integration_test (Android) | Un técnico registra un paro sin conexión, reconecta y el paro aparece sincronizado una sola vez |
 | P-S01 | Seguridad | pytest | Token vencido, alterado o de otra PYME es rechazado |
 | P-S02 | Seguridad | pytest | Acceso cruzado entre PYMES devuelve 404 (BOLA) |
@@ -379,19 +379,19 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 
 ### 6.1. Roles humanos
 
-| Acción | R-01 Admin. de la PYME | R-02 Jefe de mantenimiento | R-03 Compras | R-04 Técnico | R-05 Operador de plataforma |
-|---|---|---|---|---|---|
-| Crear una PYME (empresa) | No | No | No | No | Sí |
-| Gestionar usuarios de su PYME | Sí | No | No | No | No |
-| Registrar máquinas, umbrales y catálogo | Sí | Sí | No | No | No |
-| Registrar un paro | No | Sí | No | Sí | No |
-| Registrar un paro sin conexión (solo Android) [propuesto] | No | No | No | Sí | No |
-| Corregir un paro ya cerrado | No | Sí | No | No | No |
-| Ver alertas y diagnósticos | Sí | Sí | Sí | Sí | No |
-| Aprobar, editar o rechazar un borrador | No | Sí | Sí | No | No |
-| Ver el tablero de indicadores | Sí | Sí | Sí | No | No |
-| Leer la bitácora de auditoría | Sí | No | No | No | No |
-| Ver datos de negocio de cualquier PYME | No | No | No | No | No |
+| Acción | R-01 Administrador de la PYME | R-04 Técnico | R-05 Operador de plataforma |
+|---|---|---|---|
+| Crear una PYME (empresa) | No | No | Sí |
+| Gestionar usuarios de su PYME | Sí | No | No |
+| Registrar máquinas, umbrales y catálogo | Sí | No | No |
+| Registrar un paro | Sí | Sí | No |
+| Registrar un paro sin conexión (solo Android) [propuesto] | No | Sí | No |
+| Corregir un paro ya cerrado | Sí | No | No |
+| Ver alertas y diagnósticos | Sí | Sí | No |
+| Aprobar, editar o rechazar un borrador | Sí | No | No |
+| Ver el tablero de indicadores | Sí | No | No |
+| Leer la bitácora de auditoría | Sí | No | No |
+| Ver datos de negocio de cualquier PYME | No | No | No |
 
 ### 6.2. Cuentas de servicio
 
@@ -477,7 +477,7 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-30 [propuesto] | RPO, RTO y retención de copias | Por fijar en el Sprint 6 antes de recibir datos reales (DT-39) | Sin ellos no hay criterio para el simulacro de restauración |
 | D-31 [propuesto] | Formato de importación de RF-18 | Solo CSV en v0.2 | Evita macros y analizadores de hojas de cálculo |
 | D-32 [propuesto] | Servidor con GPU disponible | Confirmar hardware y acceso antes del spike (2026-11-18); sin GPU, reabrir D-05 | Bloquea PL-35 y la ruta del modelo local |
-| D-33 [propuesto] | Consolidar roles en Administrador (R-01 + R-02 + R-03) y Técnico (R-04) | Consolidar con el riesgo registrado (ADR 0021 por aprobar); R-05 queda fuera de la PYME | Un Administrador único reúne gestión de usuarios y aprobación de compras; la bitácora cubre cada decisión |
+| D-33 [decidida] | Consolidar roles en Administrador (R-01 + R-02 + R-03) y Técnico (R-04) | **Decidida el 2026-11-14** al responder «procede» a la recomendación (reversible mientras no se aplique a la pila): Administrador (R-01 = antes R-01 + R-02 + R-03) y Técnico (R-04); R-05 queda fuera de la PYME; ADR 0021 por aprobar | Un Administrador único reúne gestión de usuarios y aprobación de compras; la bitácora cubre cada decisión |
 | D-34 [propuesto] | Qué se edita de un borrador (revisa D-27) | Solo la cantidad, mientras esté pendiente; el monto se recalcula con el precio del repuesto; se marca `editado` para O-04 | RF-09 dice «editar» y la historia de aprobación lo necesita |
 | D-35 [propuesto] | HTTP interno hasta el Sprint 12 | Aceptarlo por escrito si hay un solo servidor, o adelantar TLS interno (DT-08) | Condición 8 de la puerta de datos reales |
 
