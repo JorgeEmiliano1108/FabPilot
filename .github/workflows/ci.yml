@@ -32,6 +32,8 @@ jobs:
           for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
       - name: Montaje de claves por contenedor (ADR 0006 v2)
         run: pruebas/seguridad/montajes_de_claves.sh
+      - name: Las copias del código de seguridad entre servicios no divergen (S7a)
+        run: pruebas/seguridad/copias_identicas.sh
       - name: Ninguna unidad de producción activa la memoria (DT-29)
         run: pruebas/seguridad/modo_de_produccion.sh
       - name: El CI equivale a ci-local.sh
