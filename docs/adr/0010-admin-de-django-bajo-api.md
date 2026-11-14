@@ -4,7 +4,7 @@ Estado: propuesta
 
 **Contexto.** El Plan configura máquinas, umbrales y catálogo en el admin de Django, pero el proxy solo publica `/api` e `/ingesta` (RNF-01). DESIGN.md excluye esa configuración de la app.
 
-**Decisión.** El admin se monta en `/api/admin/`, desactivado por defecto (`ADMIN_HABILITADO=false`) y con permisos solo para R-01 y R-02; el filtro por PYME aplica también ahí. Se habilita en desarrollo.
+**Decisión.** El admin se monta en `/api/admin/`, desactivado por defecto (`ADMIN_HABILITADO=false`) y con permisos solo para R-01 (D-33: R-02 se consolidó en R-01); el filtro por PYME aplica también ahí. Se habilita en desarrollo.
 
 **Consecuencias.** Publica una superficie de ataque mayor si se activa en producción (A02:2025). Se registra como riesgo.
 

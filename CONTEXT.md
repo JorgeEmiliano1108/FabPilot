@@ -83,7 +83,7 @@ _Avoid_: historial, log, auditoría (en pantalla)
 - Una **Alerta** pertenece a una **Máquina** y tiene exactamente un **Diagnóstico**
 - Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**
 - Una **Alerta** origina como máximo un **Borrador**; ninguno si el monto supera el **Límite de monto**
-- Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (R-02 o R-03)
+- Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Administrador, R-01)
 - Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
 
 ## Example dialogue
