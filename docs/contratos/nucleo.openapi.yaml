@@ -208,6 +208,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+  /api/v1/paros/importar/:
+    post:
+      operationId: paros_importar_create
+      description: 'Importar el historial de paros desde un CSV (RF-18, ADR 0020).
+        Sin `huella`: vista previa, no escribe nada. Con la `huella` de la vista previa:
+        confirma.'
+      tags:
+      - paros
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportacionSerializador'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenSerializador'
+          description: ''
+        '400':
+          description: Falta el archivo o la huella no tiene forma de SHA-256.
+        '403':
+          description: El rol no puede importar.
+        '409':
+          description: El archivo cambió desde la vista previa, o otra importación
+            ganó.
+        '422':
+          description: El archivo se rechaza entero.
   /api/v1/paros/sincronizar/:
     post:
       operationId: paros_sincronizar_create
@@ -281,6 +313,22 @@ components:
         * `pendiente` - pendiente
         * `aprobado` - aprobado
         * `rechazado` - rechazado
+    ImportacionSerializador:
+      type: object
+      description: 'Solo describe la petición en el contrato: el cuerpo se lee a mano
+        para limitar el tamaño antes de procesarlo.'
+      properties:
+        archivo:
+          type: string
+          format: binary
+          description: CSV en UTF-8 con las columnas maquina, tipo, causa, inicio
+            y fin.
+        huella:
+          type: string
+          description: 'SHA-256 de la vista previa: con ella la petición CONFIRMA;
+            sin ella solo previsualiza.'
+      required:
+      - archivo
     LoteParosSerializador:
       type: object
       properties:
@@ -330,6 +378,34 @@ components:
       - nombre
       - pyme
       - rol
+    ResumenSerializador:
+      type: object
+      properties:
+        huella:
+          type: string
+        confirmada:
+          type: boolean
+        nuevas:
+          type: integer
+        ya_existentes:
+          type: integer
+        importadas:
+          type: integer
+        errores_total:
+          type: integer
+        errores:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - confirmada
+      - errores
+      - errores_total
+      - huella
+      - importadas
+      - nuevas
+      - ya_existentes
     TokenBlacklist:
       type: object
       properties:

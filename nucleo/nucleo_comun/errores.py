@@ -39,6 +39,8 @@ def manejador(exc, contexto):
         detalle = respuesta.data.get("detail") if isinstance(respuesta.data, dict) else None
         if detalle is not None:
             respuesta.data = {"detalle": str(detalle)}
+            if hasattr(exc, "errores"):                       # lista de errores por fila que la excepción quiera entregar (importación, RF-18)
+                respuesta.data["errores"] = exc.errores
         return respuesta
     registro.exception("Error no controlado", exc_info=exc)
     return Response({"detalle": "Ocurrió un error. Inténtalo de nuevo."}, status=500)
