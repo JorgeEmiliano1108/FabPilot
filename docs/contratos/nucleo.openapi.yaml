@@ -93,6 +93,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenConRol'
           description: ''
+  /api/v1/auth/yo/:
+    get:
+      operationId: auth_yo_retrieve
+      description: |-
+        `GET /api/v1/auth/yo/` (DU-3): quién es la persona que llama. Describe solo a quien presenta el token, así que no existe un objeto
+        ajeno que pedir (RF-02). Un token de servicio no es una persona: la autenticación JWT de usuario lo rechaza con 401 (D-23).
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilSerializador'
+          description: ''
   /api/v1/borradores/{id}/aprobar/:
     post:
       operationId: borradores_aprobar_create
@@ -294,6 +311,25 @@ components:
       - id
       - nombre
       - umbral
+    PerfilSerializador:
+      type: object
+      description: 'Solo lo que la app muestra de la sesión (DESIGN.md P1/P2): sin
+        correo, sin identificadores, sin claves (API3:2023).'
+      properties:
+        nombre:
+          type: string
+          readOnly: true
+        rol:
+          type: string
+          readOnly: true
+        pyme:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - nombre
+      - pyme
+      - rol
     TokenBlacklist:
       type: object
       properties:
