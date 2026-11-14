@@ -1,6 +1,6 @@
 # OWASP: vista de estado
 
-La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aquí). Este documento solo indica **qué evidencia existe hoy**. Listas usadas: Top 10:2025 (web/backend), API Security Top 10:2023, Top 10 for LLM Applications 2025 y MASVS. Actualizado el 2026-11-08 (hallazgo A-8, DT-52: la versión anterior declaraba como cubiertos y probados controles que no lo estaban).
+La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aquí). Este documento solo indica **qué evidencia existe hoy**. Listas usadas: Top 10:2025 (web/backend), API Security Top 10:2023, Top 10 for LLM Applications 2025 y MASVS. Actualizado el 2026-11-14 (P-S06 parcial, S7a); antes, el 2026-11-08 (hallazgo A-8, DT-52: la versión anterior declaraba como cubiertos y probados controles que no lo estaban).
 
 ## 1. Pruebas de seguridad y evidencia
 
@@ -12,7 +12,7 @@ La fuente de los controles es `../MATRIZ_TRAZABILIDAD.md` §5 (no se duplica aqu
 | P-S07 | R-04 y las cuentas de servicio no aprueban | `nucleo/tests/test_decidir_borradores.py`: R-01, R-04 y R-05 reciben 403 y un token de servicio 401, sin cambiar el estado ni escribir decisión ni bitácora |
 | P-S10 | Roles por acción | `nucleo/tests/test_matriz_de_denegacion.py`: los 8 endpoints existentes clasificados y probados por rol, con los roles permitidos generados de la Matriz §6.1; una ruta nueva sin clasificar hace fallar la suite. `test_roles_y_permisos.py` añade más casos. Faltan las acciones sin endpoint (DT-36) |
 | P-S08 | Bitácora solo inserción | `nucleo/tests/test_bitacora_solo_insercion.py`. **Nadie escribe entradas** (DT-49) |
-| P-S06 | El agente no aprueba; límite de monto | Que ninguna herramienta puede aprobar se prueba en `servicios/ms-agentes/tests/` (`test_limites_y_herramientas.py`, sin la etiqueta P-S06). El límite de monto no tiene evidencia: T-05 aún no tiene endpoint (DT-17) |
+| P-S06 | El agente no aprueba; límite de monto | **Parcial (S5, 2026-11-14).** Que ninguna herramienta ni puerto de salida puede aprobar, enviar, pagar, borrar ni editar se prueba en `servicios/ms-agentes/tests/contrato/test_ninguna_herramienta_decide.py` y `tests/unidad/test_limites_y_herramientas.py`, ya con la etiqueta P-S06. El límite de monto no tiene evidencia: T-05 aún no tiene endpoint (DT-17, PL-51 del plan de v0.2) |
 | P-S09 | Solo el proxy expuesto | `pruebas/seguridad/p_s09_puertos.sh` (manual) solo escanea puertos. Que `/api/interno/` dé 404 en el proxy, también con rutas disfrazadas, lo prueba `pruebas/seguridad/cabeceras_del_proxy.sh` |
 | P-S11 | SAST, dependencias, imágenes, ZAP | Ejecutado **en local** el 2026-11-07 (Semgrep, Trivy, gitleaks; ver `escaneo-2026-11-07.md`). `pip-audit` ejecutado el 2026-11-08 sobre los 4 `uv.lock` (0 vulnerabilidades); ZAP y la auditoría de Dart sin ejecutar (DT-41). El CI de GitHub nunca se ha ejecutado (DT-01) |
 | P-S12 | Contenedores sin root | `pruebas/seguridad/p_s12_contenedores.sh` (manual) |
@@ -32,6 +32,7 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `pruebas/seguridad/base_de_imagenes.sh` | Las cinco imágenes Python usan la misma base y llevan `apt` y `zlib1g` corregidos (PL-19b); en `ci-local.sh --seguridad` y en el CI |
 | `nucleo/tests/test_eventos_de_seguridad.py` y `servicios/*/tests/integracion/test_eventos_de_seguridad.py` | Cada 401, 403 y 429 se registra una vez como JSON; sin correo, contraseña ni token en el registro; un 404 no es un evento (S2) |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
+| `pruebas/seguridad/copias_identicas.sh` | El código de seguridad duplicado entre servicios (`seguridad.py`, `tests/claves.py`, `token_servicio.py`) es idéntico por hash; una corrección en una sola copia falla (S7a); estática, en `ci-local.sh` y en el CI |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
 ## 2. Cobertura por lista

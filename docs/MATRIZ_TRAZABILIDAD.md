@@ -156,7 +156,7 @@ En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herr
 
 ## 3. Requisitos del MVP
 
-Son 12 requisitos funcionales aprobados, 1 propuesto (RF-13) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
+Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13 y RF-18 a RF-20) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
 
 ### 3.1. Requisitos funcionales
 
@@ -175,6 +175,9 @@ Son 12 requisitos funcionales aprobados, 1 propuesto (RF-13) y 9 no funcionales;
 | RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su traza en LangSmith |
 | RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
 | RF-13 [propuesto] | Permitir a R-04, solo en Android, registrar paros sin conexión, guardarlos en la base local cifrada y enviarlos al reconectar | Un paro registrado sin conexión se guarda en el teléfono, se envía al reconectar y el servidor no crea duplicados aunque el mismo lote se reenvíe dos veces; se conservan captured_at y received_at (CV9) |
+| RF-18 [propuesto] | Permitir al Administrador importar el historial de paros desde un archivo CSV (línea base C0 del Protocolo) | Vista previa antes de confirmar; filas inválidas rechazadas con su motivo; reimportar el mismo archivo no duplica; la PYME sale del token, nunca del archivo; una entrada de bitácora por carga |
+| RF-19 [propuesto] | Recordar el mantenimiento preventivo por intervalo de días u horas, distinto de la alerta predictiva | El recordatorio vence al cumplirse el intervalo desde el último mantenimiento registrado y no crea alertas predictivas ni borradores |
+| RF-20 [propuesto] | Mostrar el costo estimado de cada paro = horas de paro × costo por hora capturado por la PYME (D-18) | Igual al cálculo manual sobre datos de prueba; se muestra con su fórmula y como estimación |
 
 ### 3.2. Requisitos no funcionales
 
@@ -300,6 +303,9 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-10 | HU-10 | Must | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
 | RF-12 | HU-12 | Should | Brecha: sin CQ asignado | — |
 | RF-13 [propuesto] | HU-13 | Should | Brecha: sin CQ; se verifica con CV9 y CV10 del Protocolo | — |
+| RF-18 [propuesto] | HU-20 [propuesto] | Should | Brecha: sin CQ; se verifica con P-S18, P-U11 y P-I06 | — |
+| RF-19 [propuesto] | HU-21 [propuesto] | Could | Brecha: sin CQ | — |
+| RF-20 [propuesto] | HU-22 [propuesto] | Could | Brecha: sin CQ | — |
 | RNF-01, RNF-04, RNF-05, RNF-09 | HU-11 | Must | CQ-08, CQ-10 | 0 hallazgos críticos o altos y 0 secretos; instalación en 30 min o menos [meta propuesta] |
 | RNF-02 | Todas | Must | CQ-09 | 0 importaciones prohibidas en el dominio |
 | RNF-03 | Sin historia propia | — | Brecha: se verifica con P-S10 | — |
@@ -466,6 +472,14 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-25 [decidida] | Estados del borrador | **Decidida el 2026-11-09:** `pendiente`, `aprobado` y `rechazado`, como en `CONTEXT.md` | El glosario manda en el lenguaje del dominio |
 | D-26 [decidida] | Objeto afectado en la bitácora | **Decidida el 2026-11-09:** columna nullable `referencia` en la bitácora (por ejemplo `borrador:12`) | Evita codificar el identificador en el texto de `accion` |
 | D-27 [decidida] | Editar un borrador | **Decidida el 2026-11-09:** fuera de v0.1.0; la decisión (aprobar o rechazar) es final y hay una por borrador | RF-09 no define qué campos se editan |
+| D-28 [propuesto] | Modelo de lenguaje y trazas autoalojados (cierra D-05) | Modelo abierto en GPU local y Langfuse autoalojado, en la red interna (ADR 0019 por aprobar); alternativa: proveedor externo con enmascarado | Los datos de la planta no salen del servidor propio; sustituye a LangSmith (E-02) |
+| D-29 [propuesto] | Alcance de RF-14 en v0.2 | Detalle de máquina con historial de paros y alertas; el número de serie con historial encadenado por hash (ADR 0017) queda para después | Cabe en el plan; el encadenado no |
+| D-30 [propuesto] | RPO, RTO y retención de copias | Por fijar en el Sprint 6 antes de recibir datos reales (DT-39) | Sin ellos no hay criterio para el simulacro de restauración |
+| D-31 [propuesto] | Formato de importación de RF-18 | Solo CSV en v0.2 | Evita macros y analizadores de hojas de cálculo |
+| D-32 [propuesto] | Servidor con GPU disponible | Confirmar hardware y acceso antes del spike (2026-11-18); sin GPU, reabrir D-05 | Bloquea PL-35 y la ruta del modelo local |
+| D-33 [propuesto] | Consolidar roles en Administrador (R-01 + R-02 + R-03) y Técnico (R-04) | Consolidar con el riesgo registrado (ADR 0021 por aprobar); R-05 queda fuera de la PYME | Un Administrador único reúne gestión de usuarios y aprobación de compras; la bitácora cubre cada decisión |
+| D-34 [propuesto] | Qué se edita de un borrador (revisa D-27) | Solo la cantidad, mientras esté pendiente; el monto se recalcula con el precio del repuesto; se marca `editado` para O-04 | RF-09 dice «editar» y la historia de aprobación lo necesita |
+| D-35 [propuesto] | HTTP interno hasta el Sprint 12 | Aceptarlo por escrito si hay un solo servidor, o adelantar TLS interno (DT-08) | Condición 8 de la puerta de datos reales |
 
 **Supuestos.**
 
