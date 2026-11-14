@@ -47,6 +47,17 @@ http {
 
     # La API interna (llamadas entre servicios, D-07) solo existe en la red `app`; desde fuera no se publica.
     location ^~ /api/interno/ { return 404; }
+    # La importación del historial de paros (RF-18) recibe un CSV de hasta 1 MiB más el envoltorio multipart: solo esa ruta exacta admite 2 MB. El resto de
+    # la API sigue con 1 MB y una ruta disfrazada cae en `location /api/`, no aquí. Django vuelve a limitar el archivo (importacion.LIMITE_BYTES).
+    location = /api/v1/paros/importar/ {
+      client_max_body_size 2m;
+      limit_req zone=api burst=40 nodelay;
+      set $django http://django:8000;
+      proxy_pass $django;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header X-Forwarded-For $remote_addr;
+    }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
       set $django http://django:8000;
