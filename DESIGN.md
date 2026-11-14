@@ -32,9 +32,7 @@ Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sis
 | Rol | Contexto de uso | Tarea principal (pasos) | Meta |
 |---|---|---|---|
 | R-04 Técnico | En planta: ruido, prisa, guantes, una mano | Registrar paro: máquina → tipo → causa → guardar. Cerrar paro: abrir diálogo → confirmar | Registro sin ayuda la primera vez (CQ-04) |
-| R-02 Jefe de mantenimiento | Sentado, decide con calma | Atender alerta: alerta → causa y evidencia → borrador → decidir | Botón de decisión a 3 toques desde su inicio |
-| R-03 Compras | Escritorio o móvil | Revisar borrador: notificación → verificar repuesto y monto → decidir | Decisión a 2 toques desde la notificación |
-| R-01 Administrador | Consulta | Ver máquinas y tablero | — |
+| R-01 Administrador (decide) | Sentado, decide con calma | Atender alerta: alerta → causa y evidencia → borrador → decidir | Botón de decisión a 3 toques desde su inicio |
 
 Datos aislados por empresa: el nombre de la PYME aparece siempre en el menú y nunca se muestran datos de otra (RF-02).
 
@@ -65,12 +63,10 @@ Reglas:
 | Rol | Pantalla inicial | Barra inferior | Barra superior | Cajón (hamburguesa) |
 |---|---|---|---|---|
 | R-04 | P3 Paros | Ninguna (un solo destino) | ☰ · «Paros» · PYME | Sí |
-| R-02 | P2 Máquinas | Máquinas (P2) · Paros (P3) · Borradores (P5) · Tablero (P6) | ☰ · título · 🔔 campana (P7) | Sí |
-| R-03 | P5 Borradores | Borradores (P5) · Tablero (P6) | ☰ · título · 🔔 campana (P7) | Sí |
-| R-01 | P2 Máquinas | Máquinas (P2) · Tablero (P6) | ☰ · título | Sí |
+| R-01 | P2 Máquinas | Máquinas (P2) · Paros (P3) · Borradores (P5) · Tablero (P6) | ☰ · título · 🔔 campana (P7) | Sí |
 
 - **R-04 sin barra inferior [Supuesto].** La Matriz le permite ver alertas, pero ninguna historia lo pide; con un solo destino, una barra inferior sería ruido.
-- **Notificaciones (P7)** se abren con la campana, con una insignia numérica de no leídas; solo R-02 y R-03 la ven (RF-12).
+- **Notificaciones (P7)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
 - P4 (alerta y diagnóstico) se abre desde P2 o desde una notificación, no desde la barra.
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
 
@@ -254,12 +250,12 @@ Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
 | Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
 | Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
 
-Salida: R-04 a P3; R-02 y R-01 a P2; R-03 a P5.
+Salida: R-04 a P3; R-01 a P2.
 
 ### P2 · Máquinas y nivel de riesgo
-Roles: R-02, R-01 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
+Roles: R-01 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
 
-1. Barra superior: ☰ · «Máquinas» · PYME · campana (solo R-02).
+1. Barra superior: ☰ · «Máquinas» · PYME · campana (R-01).
 2. Línea «Actualizado hace 4 min».
 3. Búsqueda y chips de filtro: Todos · Alto · Medio · Bajo.
 4. Lista de **tarjetas de máquina** ordenada por riesgo descendente.
@@ -268,7 +264,7 @@ Acciones: tarjeta con alerta abre P4; sin alerta, detalle simple (puntaje y últ
 Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrador que las agregue.»
 
 ### P3 · Paros (registrar y cerrar)
-Roles: R-04 (crea), R-02 (corrige) · RF-05, RF-11, RF-13 [propuesto], CQ-04 · Pantalla inicial de R-04.
+Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13 [propuesto], CQ-04 · Pantalla inicial de R-04.
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (56 dp o más). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón flotante **Registrar paro**.
 
@@ -294,10 +290,10 @@ Botones: **Guardar paro** (principal) y **Cancelar**. Validación junto al campo
 | Al reconectar | Progreso «Enviando 2 de 3»; luego «Sincronizado» |
 | Error de envío | Chip «Error de envío» con «Reintentar» |
 
-R-02: puede editar un paro; el detalle muestra «Registrado por Marco Díaz el 25 oct, 14:10» en solo lectura (RF-11).
+R-01: puede editar un paro; el detalle muestra «Registrado por Marco Díaz el 25 oct, 14:10» en solo lectura (RF-11).
 
 ### P4 · Alerta y diagnóstico
-Rol: R-02 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
+Rol: R-01 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
 
 1. Encabezado: máquina, chip de riesgo, puntaje contra umbral, fecha y hora de la alerta.
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
@@ -313,7 +309,7 @@ Rol: R-02 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
 Sin botones de aprobación en esta pantalla.
 
 ### P5 · Borradores de orden
-Roles: R-02, R-03 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borradores».
+Roles: R-01 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borradores».
 
 **Lista.** Filtros: Pendientes · Aprobados · Rechazados. Tarjetas con repuesto, monto, máquina, antigüedad y chip «Borrador».
 
@@ -339,7 +335,7 @@ Roles: R-02, R-03 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior 
 R-04 nunca ve acciones de decisión. Aprobar y Rechazar tienen el mismo tamaño y fácil acceso.
 
 ### P6 · Tablero de indicadores
-Roles: R-01, R-02, R-03 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero».
+Roles: R-01 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero».
 
 1. Filtros: máquina (incluye «Todas») y mes.
 2. Tarjeta destacada: **Horas de paro no planificado** (métrica primaria del estudio).
@@ -349,9 +345,9 @@ Roles: R-01, R-02, R-03 (solo lectura) · RF-10, RNF-08 · Destino de la barra i
 Estado propio: «Sin datos suficientes para este mes» (sin ceros engañosos). No hay metas ni semáforos de cumplimiento.
 
 ### P7 · Notificaciones
-Roles: R-02, R-03 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atrás). Prioridad media (HU-12, «Should»).
+Roles: R-01 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atrás). Prioridad media (HU-12, «Should»).
 
-Lista cronológica: «Nueva alerta en Torno CNC 03» (R-02) y «Borrador pendiente de aprobación» (R-02 y R-03). No leídas resaltadas con indicador, no solo color. Tocar lleva a P4 o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
+Lista cronológica: «Nueva alerta en Torno CNC 03» (R-01) y «Borrador pendiente de aprobación» (R-01). No leídas resaltadas con indicador, no solo color. Tocar lleva a P4 o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
 Estado propio: vacío «No tienes notificaciones».
 
 ---
@@ -436,7 +432,7 @@ Estado propio: vacío «No tienes notificaciones».
 | S-3 | Cantidad del borrador editable | P5 |
 | S-4 | «Apariencia» (claro, oscuro, sistema) en el cajón | 3.3, 11 |
 | S-5 | «Ver borrador de orden» abre directo el detalle del borrador | P4, P5 |
-| S-6 | R-03 inicia en P5 y R-01 en P2 | 3.2 |
+| S-6 | (retirado por D-33) R-01 inicia en P2 | 3.2 |
 | S-7 | Transiciones de 200 a 300 ms | 9 |
 
 Los pendientes de la Matriz (RF-13 propuesto, P7 = HU-12 de prioridad «Should») también aplican a este diseño.
