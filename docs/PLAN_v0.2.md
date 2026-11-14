@@ -5,7 +5,7 @@ Aprobado por el responsable el 2026-11-14. Complementa `PLAN_v0.1.0.md` (cierre 
 ## Calendario (1 sprint = 5 días hábiles = 40 h; plan ≤ 32 h = 80 %)
 | Sprint | Fechas (review al cierre) | Tema | Plan h |
 |---|---|---|---|
-| 5 | lun 16 – mar 17 nov (16 h; plan ≤12,8) | Cierre v0.1.0, login real, ADR 0019 | 12,0 |
+| 5 | lun 16 – mar 17 nov (16 h; plan 14,0 = 87,5 %, por decisión del responsable el 2026-11-14: PL-28 adelantada usa la reserva) | Cierre v0.1.0, login real, ADR 0019 | 14,0 |
 | 6 | mié 18 – mar 24 nov | Respaldo, privacidad, roles, spike GPU, ADR CSV | 30 |
 | 7 | mié 25 nov – mar 1 dic | App de captura: acceso, máquinas, paros en línea y sin conexión | 32 |
 | 8 | mié 2 – mar 8 dic | Modelo de lenguaje y trazas locales (holgura 6 h) | 26 |
@@ -31,8 +31,9 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | 5 | Resto de S5: filas de `owasp.md` y del plan (la etiqueta P-S06 ya está) | S5 | 0,5 | — | `pruebas/ci-local.sh --solo permisos,nucleo` en 0 |
 | 5 | Guarda por hash de copias de seguridad | S7a | 1 | S5 | `pruebas/seguridad/copias_identicas.sh` en 0 y falla si se altera una copia |
 | 5 | Verificación y aplicación a la pila (con tu go-ahead) | S6 | 2 | S7a | `ci-local.sh` y `--seguridad` en 0; `claves_de_servicio.sh`, `falsificacion_jwt.sh`, `aislamiento_bd.sh`, `p_s09_puertos.sh`, `p_s12_contenedores.sh` en 0 |
+| 5 | `GET /api/v1/auth/yo/` (nombre, rol y PYME; DU-3), adelantada del Sprint 7 | PL-28 | 2 | — | `pruebas/ejecutar_nucleo.sh` en verde (210 passed, 9 xfailed); matriz de denegación y contrato actualizados. **Hecha el 2026-11-14** |
 | 5 | ADR 0019 (LLM y trazas locales) y IDs nuevos en la Matriz | PL-21 | 1,5 | — | ADR en «propuesta» enlazado desde Matriz §7 |
-| 5 | Login real contra `/api/v1/auth/token/` con tokens en almacén seguro | PL-22 | 3 | S6 | `flutter test test/nucleo/sesion` (usuario) en verde |
+| 5 | Servicio de acceso real contra `/api/v1/auth/token/` y `/auth/yo/`, tokens en almacén seguro (sin pantalla: P1 es PL-54) | PL-22 | 3 | PL-28 | `flutter test test/nucleo/sesion` (usuario) en verde |
 | 5 | DT-50: reautenticación verificada | PL-23 | 2 | PL-22 | Contraseña mala falla; la mutación `Future.value(true)` la hace fallar |
 | 5 | DT-51: el cierre llama al servidor y borra tokens | PL-24 | 2 | PL-22 | Prueba de widget (usuario) |
 
@@ -53,7 +54,6 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 ### Sprint 7: app de captura (32 h; sin holgura sobre el plan)
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
 |---|---|---|---|---|---|
-| 7 | `GET /api/v1/auth/yo/` (rol y PYME; DU-3) | PL-28 | 2 | PL-79b | Contrato y matriz de denegación en verde |
 | 7 | `GET /api/v1/borradores/` filtrado por PYME y rol | PL-29 | 2 | PL-79b | P-S02: otra PYME no ve borradores |
 | 7 | P1: pantalla de acceso, bloqueo con `Retry-After` (DU-2) | PL-54 | 3 | PL-22, PL-28 | Prueba de widget (usuario) |
 | 7 | P2: lista de máquinas | PL-55 | 3 | PL-28 | Prueba de widget (usuario) |
