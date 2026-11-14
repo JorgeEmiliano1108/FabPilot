@@ -18,3 +18,5 @@ Estado: propuesta (por aprobar; decisión D-28 [propuesto]). Cierra D-05 si se a
 **Alternativas.** Proveedor externo con enmascarado (la opción de la Matriz actual); LangSmith en la nube con solo identificadores.
 
 **Evidencia pendiente.** Comando y salida del spike de GPU, licencia del modelo citada de su fuente, dependencias de Langfuse y medición de carga: todo `Supuesto` hasta que PL-35, PL-36, PL-39 y PL-41 lo registren.
+
+**Evidencia parcial del spike (2026-11-14, solo lectura, sin instalar nada).** En la estación de trabajo del responsable: GPU NVIDIA GeForce RTX 4050 Laptop con 6141 MiB de memoria, controlador 620.70.06 cargado, dispositivos `/dev/nvidia*` presentes, Podman 5.8.9, SELinux en modo Enforcing, 15 GiB de RAM. **No** está instalado `nvidia-container-toolkit` y no hay especificaciones CDI en `/etc/cdi` ni en `/var/run/cdi`, así que un contenedor sin root todavía no ve la GPU. Instalarlo y generar la especificación CDI requiere privilegios de administrador del equipo: queda a decisión del responsable (D-32). Que esta estación sea el servidor del piloto, y que 6 GiB basten para un modelo útil, son **Supuesto** hasta PL-35 y PL-36.
