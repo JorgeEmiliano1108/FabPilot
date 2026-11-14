@@ -1,4 +1,6 @@
-"""LLM06: ningún puerto de salida tiene una operación con poder de decisión (aprobar, enviar, pagar, borrar, editar).
+"""P-S06 (parcial), LLM06: ningún puerto de salida tiene una operación con poder de decisión (aprobar, enviar, pagar, borrar, editar).
+
+P-S06 queda parcial: falta el límite de monto, que llega con el endpoint de T-05 (DT-17).
 
 Amplía a TODOS los puertos la inspección de tests/unidad/test_limites_y_herramientas.py, que solo mira dos. El comportamiento
 (todo borrador nace «borrador») lo cubre test_t05_creador_de_borradores.py.
