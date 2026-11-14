@@ -35,12 +35,12 @@ def test_todo_modelo_con_pyme_usa_el_gestor_obligatorio(db):
 
 
 def test_lista_solo_maquinas_de_mi_pyme(crear_usuario, cliente_de, pyme_a, maquina_a, maquina_b):
-    cliente = cliente_de(crear_usuario(Rol.JEFE_MANTENIMIENTO, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
     r = cliente.get("/api/v1/maquinas/")
     assert r.status_code == 200
     assert [m["nombre"] for m in r.json()] == ["Torno CNC 03"]
 
 
 def test_maquina_de_otra_pyme_devuelve_404(crear_usuario, cliente_de, pyme_a, maquina_b):
-    cliente = cliente_de(crear_usuario(Rol.JEFE_MANTENIMIENTO, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
     assert cliente.get(f"/api/v1/maquinas/{maquina_b.pk}/").status_code == 404
