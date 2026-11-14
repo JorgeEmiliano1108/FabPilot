@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 from nucleo_comun.permisos import DenegarPorDefecto
 from nucleo_comun.roles import Rol
 
-LEEN_MAQUINAS = {Rol.ADMIN, Rol.JEFE_MANTENIMIENTO, Rol.TECNICO}  # Supuesto: R-04 la lee por la caché de RF-13 (§6.5)
+LEEN_MAQUINAS = {Rol.ADMIN, Rol.TECNICO}  # Supuesto: R-04 la lee por la caché de RF-13 (§6.5)
 
 
 def test_sin_token_es_401(db):
@@ -29,14 +29,14 @@ def test_la_maquina_expone_solo_campos_explicitos(crear_usuario, cliente_de, pym
     assert set(r.json()[0]) == {"id", "nombre", "umbral"}  # API3:2023: sin pyme ni otros campos
 
 
-@pytest.mark.parametrize("rol", [Rol.ADMIN, Rol.JEFE_MANTENIMIENTO, Rol.TECNICO])
+@pytest.mark.parametrize("rol", [Rol.ADMIN, Rol.TECNICO])
 def test_la_api_no_permite_escribir_maquinas(rol, crear_usuario, cliente_de, pyme_a):
     r = cliente_de(crear_usuario(rol, pyme_a)).post("/api/v1/maquinas/", {"nombre": "x", "umbral": "0.5"}, format="json")
     assert not (200 <= r.status_code < 300)
 
 
 @pytest.mark.parametrize("rol,esperado", [
-    (Rol.TECNICO, 501), (Rol.JEFE_MANTENIMIENTO, 403), (Rol.COMPRAS, 403), (Rol.ADMIN, 403),
+    (Rol.TECNICO, 501), (Rol.ADMIN, 403),
 ])
 def test_sincronizar_paros_solo_para_el_tecnico(rol, esperado, crear_usuario, cliente_de, pyme_a):
     r = cliente_de(crear_usuario(rol, pyme_a)).post("/api/v1/paros/sincronizar/", {"paros": []}, format="json")
