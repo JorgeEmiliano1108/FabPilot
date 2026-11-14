@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as h;
 import 'package:http/testing.dart';
+import 'package:mantenimiento_predictivo/nucleo/estados/estados.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
@@ -92,6 +93,43 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsNothing);
       expect(c.read(sesionProvider).estado, EstadoSesion.activa);
+    });
+
+    testWidgets('DT-50: una contraseña incorrecta NO reautentica: el diálogo sigue y la sesión sigue vencida', (t) async {
+      final c = await montar(t, Rol.r02);
+      c.read(sesionProvider.notifier).marcarVencida();
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'incorrecta');
+      await t.tap(find.text('Continuar'));
+      await t.pumpAndSettle();
+      expect(find.text('Tu sesión venció'), findsOneWidget);
+      expect(find.text('Contraseña incorrecta. Inténtalo de nuevo.'), findsOneWidget);
+      expect(c.read(sesionProvider).estado, EstadoSesion.vencida);
+    });
+
+    testWidgets('DT-50: sin verificador la reautenticación falla cerrada, nunca acepta', (t) async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y');
+      c.read(sesionProvider.notifier).marcarVencida();
+      await t.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: const MaterialApp(home: CapaDeSesionVencida(child: SizedBox())),
+      ));
+      await t.enterText(find.byType(TextField), 'cualquiera');
+      await t.tap(find.text('Continuar'));
+      await t.pumpAndSettle();
+      expect(c.read(sesionProvider).estado, EstadoSesion.vencida);
+    });
+
+    testWidgets('DT-51: «Cerrar sesión» llama al servicio de cierre (servidor y almacén), no solo reinicia el estado', (t) async {
+      final servicio = ServicioFalso();
+      await montar(t, Rol.r02, servicio: servicio);
+      await t.tap(find.byIcon(Icons.menu));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Cerrar sesión'));
+      await t.pumpAndSettle();
+      expect(servicio.cierres, 1);
     });
 
     testWidgets('el campo de contraseña de la reautenticación está oculto y tiene botón para mostrar (MASVS)', (t) async {
