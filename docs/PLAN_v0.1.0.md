@@ -40,7 +40,7 @@ Pruebas: última ejecución real del cuerpo de esta tabla el 2026-11-04 (`prueba
 | CQ-04 | No verificable | Sin P-E01 ni prueba con usuarios |
 | CQ-05 | Parcial | Estados completo, incompleto y sin evidencia probados con modelo de memoria |
 | CQ-06 | Parcial | P-S02 en máquinas y paros; A-1 corregido en el repositorio; faltan alertas, órdenes y tablero |
-| CQ-07 | Parcial | **Desde el 2026-11-10:** P-S07 probado (R-01, R-04 y R-05 reciben 403; un token de servicio recibe 401; sin efectos). Falta la matriz completa y las filas de CQ (S5, S6) |
+| CQ-07 | Parcial | **Desde el 2026-11-10:** P-S07 probado (R-01, R-04 y R-05 reciben 403; un token de servicio recibe 401; sin efectos). Matriz y P-S06 parcial hechas (S5); faltan las filas de CQ (S6) |
 | CQ-08 | No cumple | Mismo escaneo: gitleaks 0 secretos, pero hay hallazgos altos y un crítico abiertos; sin `pip-audit` ni ZAP. En v0.1.0 se declara parcial, sin escaneo dinámico (D-21, propuesta) |
 | CQ-09 | Cumple | 0 importaciones prohibidas (2026-11-04) |
 | CQ-10 | No verificable | Instalación no medida |
@@ -115,11 +115,11 @@ Siguen el orden de ejecución; cada una incluye código, prueba, documentación 
 | S2 | AU-2: registro de eventos de seguridad (DT-54) | 2 | **hecha el 2026-11-09**: 12 pruebas nuevas en el núcleo (130 passed) y 4 por servicio; 17 mutaciones las hacen fallar; falsificación de tokens con 60 casos, Semgrep 0 hallazgos ERROR; límite: DT-82 |
 | S3 | PL-12: `Borrador` y `Aprobacion` | 4 | **hecha el 2026-11-09**: 23 pruebas nuevas (núcleo 153 passed y 9 xfailed); 10 mutaciones las hacen fallar; migraciones que se revierten y se reaplican con los roles reales; `svc_django` crea y actualiza pero no borra. El 404 de la API (P-S02 completo) llega con S4 |
 | S4 | PL-13: aprobar y rechazar con transacción, bloqueo y bitácora | 4 | **hecha el 2026-11-10**: 37 pruebas nuevas (núcleo 190 passed y 9 xfailed); concurrencia real con dos conexiones; nueve mutaciones las hacen fallar; funciona con `svc_django`; DT-38 hecha |
-| S5 | PL-14b: matriz de denegación con las rutas nuevas | 1 | parcial: las dos rutas ya entraron en la matriz (el control de rutas lo exigió en S4); faltan etiquetar P-S06 como parcial y las filas de la Matriz y de `owasp.md` |
-| S7a | Guarda por hash contra la divergencia de las copias de seguridad | 1 | pendiente |
+| S5 | PL-14b: matriz de denegación con las rutas nuevas | 1 | **hecha el 2026-11-14**: las dos rutas entraron en la matriz en S4; P-S06 etiquetada como parcial en las pruebas de ms-agentes (135 passed, 15 xfailed) y en `owasp.md` |
+| S7a | Guarda por hash contra la divergencia de las copias de seguridad | 1 | **hecha el 2026-11-14**: `pruebas/seguridad/copias_identicas.sh` en `ci-local.sh` y en el CI; tres mutaciones (una copia alterada en cada grupo) la hacen fallar; la paridad del CI falla si se quita el paso. Alineación del verificador del núcleo (`pyme` a `pyme_id`, `set` a `frozenset`): sigue en DT-75 a DT-81 |
 | S6 | PL-17: verificación de la entrega | 2 | pendiente |
 
-**Pendiente: 4 h** (S5 1, S7a 1, S6 2) frente a 16 h de los días 11 y 12; el corte pactado del miércoles 11 ya no aplica a S4, que está en verde. S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
+**Pendiente: 2 h** (S6; S5 y S7a hechas el 2026-11-14) frente a 16 h de los días 11 y 12; el corte pactado del miércoles 11 ya no aplica a S4, que está en verde. S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
 
 ## 5. Funcionalidad nueva
 | Capacidad | Alcance en v0.1.0 | Alcance posterior | Componentes afectados | Riesgos y mitigación |
