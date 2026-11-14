@@ -19,7 +19,7 @@ q postgres-nucleo migraciones_nucleo pg_mig nucleo "drop table _prueba"
 # --- Bitácora de solo inserción en C-07 (P-S08), si ya se migró C-03
 if podman exec postgres-nucleo psql -U postgres -d nucleo -Atc "select to_regclass('nucleo.bitacora_entrada')" | grep -q bitacora; then
   q postgres-nucleo migraciones_nucleo pg_mig nucleo "insert into pymes_pyme(nombre,limite_monto) values('_p_s08',1) on conflict do nothing"
-  espera_ok    "svc_django INSERT en la bitácora" q postgres-nucleo svc_django pg_svc nucleo "insert into bitacora_entrada(pyme_id,actor_tipo,cuenta_servicio,accion,traza_id,creado) select id,'agente','SA-02','_p_s08','t',now() from pymes_pyme where nombre='_p_s08'"
+  espera_ok    "svc_django INSERT en la bitácora" q postgres-nucleo svc_django pg_svc nucleo "insert into bitacora_entrada(pyme_id,actor_tipo,cuenta_servicio,accion,traza_id,creado,referencia) select id,'agente','SA-02','_p_s08','t',now(),'' from pymes_pyme where nombre='_p_s08'"
   espera_error "svc_django UPDATE en la bitácora"   q postgres-nucleo svc_django pg_svc nucleo "update bitacora_entrada set accion='x'"
   espera_error "svc_django DELETE en la bitácora"   q postgres-nucleo svc_django pg_svc nucleo "delete from bitacora_entrada"
   espera_error "svc_django TRUNCATE en la bitácora" q postgres-nucleo svc_django pg_svc nucleo "truncate bitacora_entrada"
