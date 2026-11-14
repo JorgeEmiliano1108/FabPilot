@@ -100,7 +100,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | 10 | PL-46b: partición temporal y evaluación | PL-46b | 4 | PL-46a | Prueba sin fugas entre entrenamiento y validación |
 | 10 | PL-46c: modelo robusto de anomalías | PL-46c | 4 | PL-46b | Pico aislado no cruza el umbral; rampa sostenida sí |
 | 10 | PL-46d: integración como `ModeloDeRiesgo` | PL-46d | 3 | PL-46c | `tests/contrato/test_modelo_de_riesgo.py` en verde |
-| 10 | RF-18 dominio de validación del CSV (puro) | PL-31 | 4 | PL-30 | P-U11 [propuesto]; mutaciones por regla |
+| 10 | RF-18 dominio de validación del CSV (puro) | PL-31 | 4 | PL-30 | P-U11 [propuesto]; mutaciones por regla **Hecha el 2026-11-14 (adelantada del Sprint 10): `nucleo/aplicaciones/paros/importacion.py`, 62 pruebas (`test_validacion_del_csv.py`), 16 mutaciones las hacen fallar; núcleo sin regresiones. Límites provisionales: 1 MiB y 5 000 filas [meta propuesta]** |
 
 ### Sprint 11: importación, tablero, avisos y detalle (29 h)
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
