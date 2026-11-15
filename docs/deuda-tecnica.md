@@ -133,4 +133,4 @@ El plan completo está en la sesión del 2026-11-04; se registran aquí las olas
 | 3 · Integridad y autorización (CQ-06, CQ-07) | Datos íntegros, aislamiento y permisos probados | DT-37, DT-38, DT-39, DT-18 mínimo, DT-16, DT-36, P-S06, rebanada 11 | 2–3 |
 | 4 · Después de la fecha | Backlog y calidad | DT-17, DT-22…DT-28, DT-30, DT-32, DT-19, DT-13, DT-20, DT-34, DT-35, DT-08, DT-15, DT-21, DT-33 | — |
 
-DT-34 y DT-35 necesitan Flutter y personas; no se pueden verificar en el entorno de revisión actual, así que quedan marcadas como trabajo del usuario hasta que haya un entorno con Flutter.
+DT-34 y DT-35 necesitan Flutter y personas. Desde el 2026-11-14 Flutter se ejecuta en la estación (estaba instalado fuera del `PATH`): las pruebas de la app corren; las pruebas con personas siguen pendientes.
