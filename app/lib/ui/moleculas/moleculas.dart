@@ -1,0 +1,7 @@
+// Moléculas de DESIGN.md §5 (ADR 0022). Componen átomos; puras: sin providers, red ni base local.
+export 'banner_de_estado.dart';
+export 'barra_de_riesgo.dart';
+export 'dialogo_de_confirmacion.dart';
+export 'estado_vacio.dart';
+export 'fila_de_evidencia.dart';
+export 'selector_de_maquina.dart';
