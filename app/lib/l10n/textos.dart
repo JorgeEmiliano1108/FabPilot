@@ -425,6 +425,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'{accion}, en curso'**
   String enProgreso(String accion);
+
+  /// No description provided for @sinDatosGuardados.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay datos guardados en este teléfono.'**
+  String get sinDatosGuardados;
+
+  /// No description provided for @cancelar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get cancelar;
+
+  /// No description provided for @maquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Máquina'**
+  String get maquina;
+
+  /// No description provided for @buscarMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar máquina'**
+  String get buscarMaquina;
+
+  /// No description provided for @ningunaMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguna máquina coincide con la búsqueda.'**
+  String get ningunaMaquina;
+
+  /// No description provided for @ultimaUsada.
+  ///
+  /// In es, this message translates to:
+  /// **'Última usada'**
+  String get ultimaUsada;
+
+  /// No description provided for @elegirMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una máquina'**
+  String get elegirMaquina;
+
+  /// No description provided for @puntajeContraUmbral.
+  ///
+  /// In es, this message translates to:
+  /// **'{puntaje} / umbral {umbral}'**
+  String puntajeContraUmbral(String puntaje, String umbral);
+
+  /// No description provided for @puntajeSemantica.
+  ///
+  /// In es, this message translates to:
+  /// **'Puntaje {puntaje}, umbral {umbral}'**
+  String puntajeSemantica(String puntaje, String umbral);
+
+  /// No description provided for @verDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver detalle de {elemento}'**
+  String verDetalle(String elemento);
+
+  /// No description provided for @ocultarDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar detalle de {elemento}'**
+  String ocultarDetalle(String elemento);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {
