@@ -11,6 +11,10 @@ import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
 
+/// Respuesta JSON en UTF-8, como la envía Django (el constructor de `http` codifica en latin-1 si no se indica el juego de caracteres).
+h.Response respuesta(String cuerpo, int estado) =>
+    h.Response.bytes(utf8.encode(cuerpo), estado, headers: {'content-type': 'application/json; charset=utf-8'});
+
 /// PL-22, PL-23, PL-24, DT-50, DT-51, RF-01, MASVS-AUTH: acceso, reautenticación y cierre de sesión contra el servidor (simulado).
 class Servidor {
   Servidor({this.contrasena = 'correcta', this.rol = 'R-02', this.bloqueado = false, this.sinRed = false});
@@ -28,15 +32,15 @@ class Servidor {
     cuerpos.add(cuerpo);
     switch (p.url.path) {
       case '/api/v1/auth/token/':
-        if (bloqueado) return h.Response('{"detalle":"Demasiados intentos"}', 429);
-        if (cuerpo['password'] != contrasena) return h.Response('{"detalle":"Credenciales"}', 401);
-        return h.Response('{"access":"acceso-${peticiones.length}","refresh":"refresco-${peticiones.length}"}', 200);
+        if (bloqueado) return respuesta('{"detalle":"Demasiados intentos"}', 429);
+        if (cuerpo['password'] != contrasena) return respuesta('{"detalle":"Credenciales"}', 401);
+        return respuesta('{"access":"acceso-${peticiones.length}","refresh":"refresco-${peticiones.length}"}', 200);
       case '/api/v1/auth/yo/':
-        return h.Response(jsonEncode({'nombre': 'Laura Ríos', 'rol': rol, 'pyme': 'Metalmecánica del Bajío S.A. de C.V.'}), 200);
+        return respuesta(jsonEncode({'nombre': 'Laura Ríos', 'rol': rol, 'pyme': 'Metalmecánica del Bajío S.A. de C.V.'}), 200);
       case '/api/v1/auth/logout/':
-        return h.Response('{}', 200);
+        return respuesta('{}', 200);
     }
-    return h.Response('{}', 404);
+    return respuesta('{}', 404);
   }
 }
 
@@ -175,7 +179,7 @@ void main() {
         tokens: casiTodo.almacen,
         alVencerSesion: () => casiTodo.c.read(sesionProvider.notifier).marcarVencida(),
         alCambiarConexion: (_) {},
-        cliente: MockClient((_) async => h.Response('{"detalle":"Token inválido"}', 401)),
+        cliente: MockClient((_) async => respuesta('{"detalle":"Token inválido"}', 401)),
       );
       await expectLater(c.post('/api/v1/auth/logout/', {'refresh': 'r'}), throwsA(isA<ErrorDelServidor>()));
       expect(casiTodo.c.read(sesionProvider).estado, EstadoSesion.activa);
