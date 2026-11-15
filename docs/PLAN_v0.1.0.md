@@ -21,9 +21,9 @@ Pruebas: última ejecución real del cuerpo de esta tabla el 2026-11-04 (`prueba
 | RF-07 | Parcial | Grafo y citas probados con modelo de memoria (`test_grafo.py`, `tests/contrato/`); desplegado = `ModeloNoConfigurado` (D-05) |
 | RF-08 | No cumple | T-04/T-05 `NotImplementedError` (`ms-agentes/.../clientes_http.py`) |
 | RF-09 | Parcial | **Desde el 2026-11-10:** modelos `Borrador` y `Aprobacion` y endpoints para aprobar y rechazar, solo R-02 y R-03, con transacción y 409 (S3, S4). Falta crearlos (T-05, v0.2) y editarlos (D-27) |
-| RF-10 | No cumple | `aplicaciones/tablero/` vacía |
+| RF-10 | No cumple | Sin app de tablero (la app vacía se retiró el 2026-11-14; se crea con PL-63) |
 | RF-11 | Parcial | Solo inserción a nivel de base (P-S08, `0003_solo_insercion.py`); **desde el 2026-11-10** cada decisión de un borrador escribe su entrada con `referencia`. No escriben las acciones de los agentes (A-5, DT-49) |
-| RF-12 | No cumple | `aplicaciones/notificaciones/` vacía |
+| RF-12 | No cumple | Sin app de notificaciones (la app vacía se retiró el 2026-11-14; se crea con PL-65) |
 | RF-13 | No cumple | Servidor 501 (`paros/vistas.py`); lógica de la app sin cablear y sin ejecutar |
 | RNF-01 | Parcial | El proxy publica 8443, no 443 (`proxy.container:9`); `/api/interno` bloqueado en `nginx.conf.tpl` sin prueba |
 | RNF-02 | Cumple | import-linter 4/4 contratos en los 3 servicios y P-U06 (2026-11-04) |
