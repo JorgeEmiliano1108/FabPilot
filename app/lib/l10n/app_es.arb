@@ -2,7 +2,13 @@
   "@@locale": "es",
   "nombreApp": "Mantenimiento predictivo",
   "pantallaEnConstruccion": "Esta pantalla se construye en el Sprint {sprint}.",
-  "@pantallaEnConstruccion": {"placeholders": {"sprint": {"type": "int"}}},
+  "@pantallaEnConstruccion": {
+    "placeholders": {
+      "sprint": {
+        "type": "int"
+      }
+    }
+  },
   "tituloInicioSesion": "Inicio de sesión",
   "tituloMaquinas": "Máquinas",
   "tituloParos": "Paros",
@@ -12,10 +18,22 @@
   "tituloNotificaciones": "Notificaciones",
   "abrirMenu": "Abrir menú",
   "notificacionesConConteo": "Notificaciones, {n} sin leer",
-  "@notificacionesConConteo": {"placeholders": {"n": {"type": "int"}}},
+  "@notificacionesConConteo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "volver": "Volver",
   "pendientesDeEnviar": "Pendientes de enviar ({n})",
-  "@pendientesDeEnviar": {"placeholders": {"n": {"type": "int"}}},
+  "@pendientesDeEnviar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "ayuda": "Ayuda",
   "apariencia": "Apariencia",
   "acercaDe": "Acerca de",
@@ -37,11 +55,42 @@
   "contrasena": "Contraseña",
   "continuar": "Continuar",
   "enviandoParos": "Enviando {actual} de {total}",
-  "@enviandoParos": {"placeholders": {"actual": {"type": "int"}, "total": {"type": "int"}}},
-  "estadoPendienteDeEnviar": "Pendiente de enviar",
+  "@enviandoParos": {
+    "placeholders": {
+      "actual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "estadoPendienteDeEnviar": "Pendiente de envío",
   "estadoSincronizado": "Sincronizado",
   "estadoErrorDeEnvio": "Error de envío",
   "riesgoBajo": "Bajo",
   "riesgoMedio": "Medio",
-  "riesgoAlto": "Alto"
+  "riesgoAlto": "Alto",
+  "riesgoBajoSemantica": "Riesgo bajo",
+  "riesgoMedioSemantica": "Riesgo medio",
+  "riesgoAltoSemantica": "Riesgo alto",
+  "estadoAbierto": "Abierto",
+  "estadoCerrado": "Cerrado",
+  "estadoEnProceso": "En proceso",
+  "estadoCompleto": "Completo",
+  "estadoIncompleto": "Incompleto",
+  "estadoSinEvidencia": "Sin evidencia suficiente",
+  "estadoBorrador": "Borrador",
+  "estadoAprobado": "Aprobado",
+  "estadoRechazado": "Rechazado",
+  "mostrarContrasena": "Mostrar contraseña",
+  "ocultarContrasena": "Ocultar contraseña",
+  "enProgreso": "{accion}, en curso",
+  "@enProgreso": {
+    "placeholders": {
+      "accion": {
+        "type": "String"
+      }
+    }
+  }
 }

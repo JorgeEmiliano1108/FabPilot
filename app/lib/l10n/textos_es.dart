@@ -124,7 +124,7 @@ class TextosEs extends Textos {
   }
 
   @override
-  String get estadoPendienteDeEnviar => 'Pendiente de enviar';
+  String get estadoPendienteDeEnviar => 'Pendiente de envío';
 
   @override
   String get estadoSincronizado => 'Sincronizado';
@@ -140,6 +140,53 @@ class TextosEs extends Textos {
 
   @override
   String get riesgoAlto => 'Alto';
+
+  @override
+  String get riesgoBajoSemantica => 'Riesgo bajo';
+
+  @override
+  String get riesgoMedioSemantica => 'Riesgo medio';
+
+  @override
+  String get riesgoAltoSemantica => 'Riesgo alto';
+
+  @override
+  String get estadoAbierto => 'Abierto';
+
+  @override
+  String get estadoCerrado => 'Cerrado';
+
+  @override
+  String get estadoEnProceso => 'En proceso';
+
+  @override
+  String get estadoCompleto => 'Completo';
+
+  @override
+  String get estadoIncompleto => 'Incompleto';
+
+  @override
+  String get estadoSinEvidencia => 'Sin evidencia suficiente';
+
+  @override
+  String get estadoBorrador => 'Borrador';
+
+  @override
+  String get estadoAprobado => 'Aprobado';
+
+  @override
+  String get estadoRechazado => 'Rechazado';
+
+  @override
+  String get mostrarContrasena => 'Mostrar contraseña';
+
+  @override
+  String get ocultarContrasena => 'Ocultar contraseña';
+
+  @override
+  String enProgreso(String accion) {
+    return '$accion, en curso';
+  }
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
