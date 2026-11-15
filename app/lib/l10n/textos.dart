@@ -303,7 +303,7 @@ abstract class Textos {
   /// No description provided for @estadoPendienteDeEnviar.
   ///
   /// In es, this message translates to:
-  /// **'Pendiente de enviar'**
+  /// **'Pendiente de envío'**
   String get estadoPendienteDeEnviar;
 
   /// No description provided for @estadoSincronizado.
@@ -335,6 +335,96 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Alto'**
   String get riesgoAlto;
+
+  /// No description provided for @riesgoBajoSemantica.
+  ///
+  /// In es, this message translates to:
+  /// **'Riesgo bajo'**
+  String get riesgoBajoSemantica;
+
+  /// No description provided for @riesgoMedioSemantica.
+  ///
+  /// In es, this message translates to:
+  /// **'Riesgo medio'**
+  String get riesgoMedioSemantica;
+
+  /// No description provided for @riesgoAltoSemantica.
+  ///
+  /// In es, this message translates to:
+  /// **'Riesgo alto'**
+  String get riesgoAltoSemantica;
+
+  /// No description provided for @estadoAbierto.
+  ///
+  /// In es, this message translates to:
+  /// **'Abierto'**
+  String get estadoAbierto;
+
+  /// No description provided for @estadoCerrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrado'**
+  String get estadoCerrado;
+
+  /// No description provided for @estadoEnProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'En proceso'**
+  String get estadoEnProceso;
+
+  /// No description provided for @estadoCompleto.
+  ///
+  /// In es, this message translates to:
+  /// **'Completo'**
+  String get estadoCompleto;
+
+  /// No description provided for @estadoIncompleto.
+  ///
+  /// In es, this message translates to:
+  /// **'Incompleto'**
+  String get estadoIncompleto;
+
+  /// No description provided for @estadoSinEvidencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin evidencia suficiente'**
+  String get estadoSinEvidencia;
+
+  /// No description provided for @estadoBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrador'**
+  String get estadoBorrador;
+
+  /// No description provided for @estadoAprobado.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobado'**
+  String get estadoAprobado;
+
+  /// No description provided for @estadoRechazado.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazado'**
+  String get estadoRechazado;
+
+  /// No description provided for @mostrarContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar contraseña'**
+  String get mostrarContrasena;
+
+  /// No description provided for @ocultarContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar contraseña'**
+  String get ocultarContrasena;
+
+  /// No description provided for @enProgreso.
+  ///
+  /// In es, this message translates to:
+  /// **'{accion}, en curso'**
+  String enProgreso(String accion);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {
