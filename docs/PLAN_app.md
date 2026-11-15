@@ -21,7 +21,7 @@ Las del ADR 0022, comprobadas por `app/test/arquitectura/capas_test.dart`.
 ## 4. Rebanadas (cada una: rojo, verde, mutación; servidor con contrato y matriz de denegación)
 | # | Rebanada | Depende de | Terminado cuando |
 |---|---|---|---|
-| 1 | `capas_test.dart`, `EstadoDePantalla`, pantallas en `funciones/<f>/presentacion/` | — | `flutter test test/arquitectura` en verde; una violación inyectada lo pone en rojo |
+| 1 | `capas_test.dart`, `EstadoDePantalla`, pantallas en `funciones/<f>/presentacion/` | — | **Hecha el 2026-11-14:** `capas_test.dart` (6 reglas sobre el código real y 5 controles negativos), `EstadoDePantalla`, 6 páginas movidas a `presentacion/`, `Colors.black54` sustituido por `scrim`; app 72 pruebas en verde y `flutter analyze` sin hallazgos |
 | 2 | Átomos e `IconoDeRiesgo` | 1 | Widget, `meetsGuideline` y golden por átomo |
 | 3 | Moléculas y plantillas | 2 | Las plantillas pintan los 5 estados |
 | 4 | P1 con el servicio de autenticación | 3 | Widget de acceso, bloqueo y reautenticación |
