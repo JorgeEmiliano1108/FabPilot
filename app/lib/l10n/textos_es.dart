@@ -187,6 +187,47 @@ class TextosEs extends Textos {
   String enProgreso(String accion) {
     return '$accion, en curso';
   }
+
+  @override
+  String get sinDatosGuardados => 'No hay datos guardados en este teléfono.';
+
+  @override
+  String get cancelar => 'Cancelar';
+
+  @override
+  String get maquina => 'Máquina';
+
+  @override
+  String get buscarMaquina => 'Buscar máquina';
+
+  @override
+  String get ningunaMaquina => 'Ninguna máquina coincide con la búsqueda.';
+
+  @override
+  String get ultimaUsada => 'Última usada';
+
+  @override
+  String get elegirMaquina => 'Elige una máquina';
+
+  @override
+  String puntajeContraUmbral(String puntaje, String umbral) {
+    return '$puntaje / umbral $umbral';
+  }
+
+  @override
+  String puntajeSemantica(String puntaje, String umbral) {
+    return 'Puntaje $puntaje, umbral $umbral';
+  }
+
+  @override
+  String verDetalle(String elemento) {
+    return 'Ver detalle de $elemento';
+  }
+
+  @override
+  String ocultarDetalle(String elemento) {
+    return 'Ocultar detalle de $elemento';
+  }
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
