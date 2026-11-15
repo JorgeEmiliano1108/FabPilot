@@ -150,7 +150,7 @@ class _EstadoDialogo extends ConsumerState<_DialogoReautenticacion> {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     return Stack(children: [
-      const ModalBarrier(color: Colors.black54, dismissible: false),
+      ModalBarrier(color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54), dismissible: false),
       Center(
         child: Semantics(
           scopesRoute: true,
