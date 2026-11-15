@@ -92,5 +92,50 @@
         "type": "String"
       }
     }
+  },
+  "sinDatosGuardados": "No hay datos guardados en este teléfono.",
+  "cancelar": "Cancelar",
+  "maquina": "Máquina",
+  "buscarMaquina": "Buscar máquina",
+  "ningunaMaquina": "Ninguna máquina coincide con la búsqueda.",
+  "ultimaUsada": "Última usada",
+  "elegirMaquina": "Elige una máquina",
+  "puntajeContraUmbral": "{puntaje} / umbral {umbral}",
+  "puntajeSemantica": "Puntaje {puntaje}, umbral {umbral}",
+  "verDetalle": "Ver detalle de {elemento}",
+  "ocultarDetalle": "Ocultar detalle de {elemento}",
+  "@puntajeContraUmbral": {
+    "placeholders": {
+      "puntaje": {
+        "type": "String"
+      },
+      "umbral": {
+        "type": "String"
+      }
+    }
+  },
+  "@puntajeSemantica": {
+    "placeholders": {
+      "puntaje": {
+        "type": "String"
+      },
+      "umbral": {
+        "type": "String"
+      }
+    }
+  },
+  "@verDetalle": {
+    "placeholders": {
+      "elemento": {
+        "type": "String"
+      }
+    }
+  },
+  "@ocultarDetalle": {
+    "placeholders": {
+      "elemento": {
+        "type": "String"
+      }
+    }
   }
 }
