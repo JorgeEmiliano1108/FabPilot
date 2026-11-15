@@ -18,6 +18,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | DevOps | [arquitectura/devops.md](arquitectura/devops.md), `../.github/workflows/ci.yml` | — |
 | Deuda técnica | [deuda-tecnica.md](deuda-tecnica.md) | ISO/IEC 25010, OWASP |
 | Auditoría del 2026-11-10: qué se desarrolló, qué falta para el MVP y qué necesita la UI (RF, RNF, roles, pantallas, API real) | [10_11_2026_auditoría.md](10_11_2026_auditoría.md) | ISO/IEC 25010, WCAG 2.2, OWASP |
+| Plan de la app (Atomic Design, rebanadas, seguridad y riesgos) | [PLAN_app.md](PLAN_app.md) | ADR 0022, `DESIGN.md` §5 |
 | Plan de implementación del Sprint 5 a v0.2 (calendario, tareas, puerta de datos reales) | [PLAN_v0.2.md](PLAN_v0.2.md) | Matriz §4.3; `PLAN_v0.1.0.md` |
 | Plan de entrega v0.1.0 (alcance reducido, entrega 2026-11-12) | [PLAN_v0.1.0.md](PLAN_v0.1.0.md) | Matriz §4.3 (regla de liberación) |
 | Escaneo de seguridad del 2026-11-07 (Semgrep, gitleaks, Trivy) | [seguridad/escaneo-2026-11-07.md](seguridad/escaneo-2026-11-07.md) | OWASP A03, A06, A08 |
