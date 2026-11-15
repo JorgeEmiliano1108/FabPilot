@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as h;
 import 'package:http/testing.dart';
+import 'package:mantenimiento_predictivo/l10n/textos.dart';
 import 'package:mantenimiento_predictivo/nucleo/estados/estados.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
@@ -114,7 +116,12 @@ void main() {
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpWidget(UncontrolledProviderScope(
         container: c,
-        child: const MaterialApp(home: CapaDeSesionVencida(child: SizedBox())),
+        child: const MaterialApp(
+          locale: Locale('es', 'MX'),
+          localizationsDelegates: Textos.localizationsDelegates,
+          supportedLocales: Textos.supportedLocales,
+          home: CapaDeSesionVencida(child: SizedBox()),
+        ),
       ));
       await t.enterText(find.byType(TextField), 'cualquiera');
       await t.tap(find.text('Continuar'));
