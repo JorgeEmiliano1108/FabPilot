@@ -13,7 +13,7 @@ Las del ADR 0022, comprobadas por `app/test/arquitectura/capas_test.dart`.
 | Nivel | Componentes |
 |---|---|
 | Átomos | `CampoDeTexto` cubre el «Campo de formulario» completo (etiqueta siempre visible, ayuda y error con icono), así que no hay molécula `CampoDeFormulario`. `BotonPrincipal`, `BotonSecundario`, `BotonDestructivo`, `ChipDeEstado`, `IconoDeRiesgo` (Bajo círculo, Medio triángulo, Alto octágono: DT-53, DU-1), `CampoDeTexto`, `ControlSegmentado`, `Insignia`, `BloqueEsqueleto`, `IndicadorDeProgreso` |
-| Moléculas | `BarraDeRiesgo`, `FilaDeEvidencia`, `BannerDeEstado`, `EstadoVacio`, `DialogoDeConfirmacion`, `SelectorDeMaquina` |
+| Moléculas | `BarraDeRiesgo` (el nivel lo decide quien llama: DU-4 sigue abierta), `FilaDeEvidencia`, `BannerDeEstado`, `EstadoVacio`, `DialogoDeConfirmacion`, `SelectorDeMaquina` |
 | Organismos | `TarjetaDeMaquina`, `TarjetaDeBorrador`, `TarjetaDeIndicador`, `TarjetaDeDiagnostico`, `FormularioDeParo`, `ResumenDeImportacion`, `BarraSuperior`, `BarraInferior`, `Cajon` |
 | Plantillas | `PlantillaDeLista`, `PlantillaDeDetalle`, `PlantillaDeFormulario` |
 | Páginas | P1 acceso, P2 máquinas, P3 paros, P4 alerta, P5 borradores, P6 tablero, P7 notificaciones, P8 importar [propuesto] |
@@ -23,7 +23,7 @@ Las del ADR 0022, comprobadas por `app/test/arquitectura/capas_test.dart`.
 |---|---|---|---|
 | 1 | `capas_test.dart`, `EstadoDePantalla`, pantallas en `funciones/<f>/presentacion/` | — | **Hecha el 2026-11-14:** `capas_test.dart` (6 reglas sobre el código real y 5 controles negativos), `EstadoDePantalla`, 6 páginas movidas a `presentacion/`, `Colors.black54` sustituido por `scrim`; app 72 pruebas en verde y `flutter analyze` sin hallazgos |
 | 2 | Átomos e `IconoDeRiesgo` | 1 | **Hecha el 2026-11-14:** 10 átomos en `app/lib/ui/atomos/`; 23 pruebas (estados, `meetsGuideline` con las 3 pautas, 6 goldens en claro, oscuro y texto al 200 % con Roboto y Material Icons reales); 6 mutaciones detectadas; app 95 pruebas en verde y `flutter analyze` sin hallazgos |
-| 3 | Moléculas y plantillas | 2 | Las plantillas pintan los 5 estados |
+| 3 | Moléculas y plantillas | 2 | **Hecha el 2026-11-14:** 6 moléculas (`EstadoVacio`, `BannerDeEstado`, `BarraDeRiesgo` (el nivel lo decide quien llama: DU-4 sigue abierta), `FilaDeEvidencia`, `DialogoDeConfirmacion`, `SelectorDeMaquina`) y 3 plantillas (`PlantillaDeLista`, `PlantillaDeDetalle`, `PlantillaDeFormulario`) sobre `CuerpoSegunEstado`, que pinta los 5 casos; `nucleo/estados/estados.dart` queda solo como conector (banner y reautenticación usan `ui/`); 29 pruebas y 11 goldens nuevos; 7 mutaciones detectadas; app 124 pruebas en verde y `flutter analyze` sin hallazgos |
 | 4 | P1 con el servicio de autenticación | 3 | Widget de acceso, bloqueo y reautenticación |
 | 5 | Servidor: lista de borradores y paros (crear, cerrar, listar); P2 y P3 en línea | 3 | P-S02 y contrato; widget y golden |
 | 6 | Lote sin conexión idempotente y RF-13 | 5 | P-I05 y P-E03 en dispositivo |
