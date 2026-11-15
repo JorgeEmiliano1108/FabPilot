@@ -46,7 +46,8 @@ class Tokens {
   static const double rRadioTarjeta = 12, rRadioChip = 8, rRadioCampo = 4, rRadioDialogo = 28;
 }
 
-/// Estados de riesgo: color + icono + texto, siempre los tres (DESIGN §4.2). Los iconos difieren en forma.
+/// Estados de riesgo: color + icono + texto, siempre los tres (DESIGN §4.2). Los iconos difieren en FORMA (DT-53, DU-1): Bajo círculo con
+/// marca, Medio triángulo, Alto octágono (`report_outlined`). Antes Alto era `error_outline`, un círculo igual que Bajo.
 @immutable
 class ColoresDeRiesgo extends ThemeExtension<ColoresDeRiesgo> {
   const ColoresDeRiesgo({required this.bajo, required this.medio, required this.alto});
@@ -55,12 +56,12 @@ class ColoresDeRiesgo extends ThemeExtension<ColoresDeRiesgo> {
   static const claro = ColoresDeRiesgo(
     bajo: EstiloDeRiesgo(fondo: Color(0xFFE3F4E8), texto: Color(0xFF17692F), borde: Color(0xFF2E8B4A), icono: Icons.check_circle_outline),
     medio: EstiloDeRiesgo(fondo: Color(0xFFFFEFCF), texto: Color(0xFF7A4A00), borde: Color(0xFFB26A00), icono: Icons.warning_amber_rounded),
-    alto: EstiloDeRiesgo(fondo: Color(0xFFFDE9E7), texto: Color(0xFFA8201A), borde: Color(0xFFC62828), icono: Icons.error_outline),
+    alto: EstiloDeRiesgo(fondo: Color(0xFFFDE9E7), texto: Color(0xFFA8201A), borde: Color(0xFFC62828), icono: Icons.report_outlined),
   );
   static const oscuro = ColoresDeRiesgo(
     bajo: EstiloDeRiesgo(fondo: Color(0xFF143222), texto: Color(0xFF9BE2B0), borde: Color(0xFF9BE2B0), icono: Icons.check_circle_outline),
     medio: EstiloDeRiesgo(fondo: Color(0xFF3A2A08), texto: Color(0xFFFFD28A), borde: Color(0xFFFFD28A), icono: Icons.warning_amber_rounded),
-    alto: EstiloDeRiesgo(fondo: Color(0xFF42130F), texto: Color(0xFFFFB4AB), borde: Color(0xFFFFB4AB), icono: Icons.error_outline),
+    alto: EstiloDeRiesgo(fondo: Color(0xFF42130F), texto: Color(0xFFFFB4AB), borde: Color(0xFFFFB4AB), icono: Icons.report_outlined),
   );
 
   @override
