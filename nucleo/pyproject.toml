@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "pytest-django==4.14.0"]
+dev = ["pytest==9.2.0", "pytest-django==4.14.0", "import-linter==2.15"]
 
 [tool.uv]
 package = false
@@ -24,3 +24,30 @@ package = false
 DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
 addopts = "-ra"
+
+# RNF-02 / P-U06 / Matriz §2.3: el núcleo compartido no depende de las aplicaciones, las aplicaciones no leen la configuración del
+# proyecto y los modelos y casos de uso no dependen de las vistas. Lo ejecuta pruebas/ejecutar_arquitectura.sh.
+[tool.importlinter]
+root_packages = ["nucleo_comun", "aplicaciones", "config"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "El núcleo compartido no depende de las aplicaciones"
+type = "forbidden"
+source_modules = ["nucleo_comun"]
+forbidden_modules = ["aplicaciones"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Las aplicaciones no importan la configuración del proyecto"
+type = "forbidden"
+source_modules = ["aplicaciones"]
+forbidden_modules = ["config"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Los modelos y los casos de uso no dependen de las vistas"
+type = "forbidden"
+source_modules = ["aplicaciones.*.models", "aplicaciones.*.casos_de_uso"]
+forbidden_modules = ["aplicaciones.*.vistas"]
+allow_indirect_imports = true
