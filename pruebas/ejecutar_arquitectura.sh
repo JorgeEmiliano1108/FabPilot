@@ -4,6 +4,9 @@
 # Uso: pruebas/ejecutar_arquitectura.sh [ms-telemetria ms-prediccion ms-agentes]   (sin argumentos, los tres)
 set -euo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
+echo "== nucleo (import-linter)"
+podman build -q --target pruebas -t localhost/fabpilot-nucleo-pruebas:dev "$raiz/nucleo" >/dev/null
+podman run --rm localhost/fabpilot-nucleo-pruebas:dev lint-imports
 servicios=("$@"); [ ${#servicios[@]} -gt 0 ] || servicios=(ms-telemetria ms-prediccion ms-agentes)
 for srv in "${servicios[@]}"; do
   echo "== $srv"
