@@ -27,6 +27,8 @@ jobs:
         run: pipx install uv==0.13.6
       - name: Imports sin usar y errores de sintaxis (ruff, S1)
         run: pruebas/lint.sh
+      - name: El código de seguridad generado coincide con su fuente (S2)
+        run: infra/scripts/generar-seguridad.py --comprobar
       - name: Pruebas del núcleo
         run: pruebas/ejecutar_nucleo.sh
       - name: Arquitectura de los microservicios (import-linter y P-U06)
@@ -36,8 +38,8 @@ jobs:
           for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
       - name: Montaje de claves por contenedor (ADR 0006 v2)
         run: pruebas/seguridad/montajes_de_claves.sh
-      - name: Las copias del código de seguridad entre servicios no divergen (S7a)
-        run: pruebas/seguridad/copias_identicas.sh
+      - name: Las librerías compartidas (S2)
+        run: pruebas/ejecutar_libs.sh
       - name: Ninguna unidad de producción activa la memoria (DT-29)
         run: pruebas/seguridad/modo_de_produccion.sh
       - name: El CI equivale a ci-local.sh
