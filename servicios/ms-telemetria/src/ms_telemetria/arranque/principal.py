@@ -9,7 +9,8 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.repositorios import RegistroDeRechazosSQL, RepositorioDispositivosSQL, RepositorioLecturasSQL
 from ..dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema
-from .config import claves_publicas, exigir_modo_desarrollo, leer, url_base_de_datos
+from .base_de_datos import url_base_de_datos
+from .config import claves_publicas, exigir_modo_desarrollo, leer
 
 
 def _sobre_postgres(motor=None):

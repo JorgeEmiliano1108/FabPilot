@@ -1,0 +1,90 @@
+"""Verificador de tokens de servicio (ADR 0006 v2): qué acepta y qué rechaza, y qué queda en el registro."""
+import json
+import logging
+from types import SimpleNamespace
+
+import jwt
+import pytest
+from fastapi import HTTPException
+
+from seguridad_servicio.pruebas.claves import PARES, publicas, token
+from seguridad_servicio.verificador import CuentaDeServicio, registrar_denegacion, verificador_de_servicio
+
+
+def peticion(autorizacion: str | None = None, *, metodo: str = "POST", ruta: str = "/v1/evaluar"):
+    cabeceras = {} if autorizacion is None else {"authorization": autorizacion}
+    return SimpleNamespace(headers=cabeceras, method=metodo,
+                           url=SimpleNamespace(path=ruta), client=SimpleNamespace(host="10.0.0.1"))
+
+
+def rechaza(publicas_, autorizacion):
+    with pytest.raises(HTTPException) as exc:
+        verificador_de_servicio(publicas_)(peticion(autorizacion))
+    assert exc.value.status_code == 401
+    assert exc.value.headers == {"WWW-Authenticate": "Bearer"}
+    return exc.value
+
+
+def test_token_valido_devuelve_la_cuenta_el_alcance_y_la_pyme():
+    verificar = verificador_de_servicio(publicas("SA-03"))
+    cuenta = verificar(peticion(f"Bearer {token('SA-03', scope='alertas:crear lecturas:leer', pyme=7)}"))
+    assert cuenta == CuentaDeServicio("SA-03", frozenset({"alertas:crear", "lecturas:leer"}), 7)
+    assert isinstance(cuenta.alcances, frozenset)
+
+
+def test_sin_cabecera_autorizacion_rechaza():
+    rechaza(publicas("SA-03"), None)
+
+
+def test_esquema_distinto_de_bearer_rechaza():
+    rechaza(publicas("SA-03"), f"Basic {token('SA-03')}")
+
+
+def test_kid_desconocido_rechaza_y_lo_registra_recortado():
+    exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid='SA-99', clave=PARES['SA-03'])}")
+    assert exc.evento == "token_de_servicio_rechazado"
+    largo = "x" * 60
+    exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid=largo)}")
+    assert exc.kid == largo[:40]
+
+
+def test_sub_distinto_del_kid_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', sub='SA-02')}")
+
+
+@pytest.mark.parametrize("pyme", [True, False, "7", 7.0, None])
+def test_pyme_que_no_es_entero_rechaza(pyme):
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', pyme=pyme)}")
+
+
+@pytest.mark.parametrize("claim", ["exp", "sub", "scope", "pyme"])
+def test_falta_un_claim_obligatorio_rechaza(claim):
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', sin=(claim,))}")
+
+
+def test_token_vencido_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', exp=1)}")
+
+
+def test_alg_distinto_de_eddsa_rechaza():
+    falso = jwt.encode({"sub": "SA-03", "scope": "x", "pyme": 1, "exp": 9999999999}, "secreto-de-prueba-suficientemente-largo", algorithm="HS256",
+                       headers={"kid": "SA-03"})
+    rechaza(publicas("SA-03"), f"Bearer {falso}")
+
+
+def test_registrar_denegacion_escribe_una_linea_json_sin_el_token(caplog):
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid='SA-99')}")
+    registrar_denegacion(peticion(f"Bearer {token('SA-03', kid='SA-99')}"), exc)
+    assert len(caplog.records) == 1
+    datos = json.loads(caplog.records[0].message)
+    assert datos == {"evento": "token_de_servicio_rechazado", "estado": 401, "metodo": "POST", "ruta": "/v1/evaluar",
+                     "ip": "10.0.0.1", "kid": "SA-99"}
+    assert "Bearer" not in caplog.text
+
+
+@pytest.mark.parametrize("estado", [400, 404, 422, 500])
+def test_registrar_denegacion_ignora_los_estados_que_no_son_401_ni_403(caplog, estado):
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    registrar_denegacion(peticion(), HTTPException(estado, "x"))
+    assert not caplog.records

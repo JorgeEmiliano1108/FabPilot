@@ -1,4 +1,5 @@
-"""Emite el token de servicio de SA-02 para llamar a C-06 y a C-05 (D-07, ADR 0006 v2): EdDSA con `kid` = cuenta."""
+# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
+"""Emite el token de servicio de la cuenta indicada (D-07, ADR 0006 v2): EdDSA con `kid` = cuenta."""
 import time
 
 import jwt

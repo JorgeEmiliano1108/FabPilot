@@ -1,9 +1,14 @@
+# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
+"""Configuración por variables de entorno. Los secretos llegan como archivo (VAR_FILE, Podman secret)."""
 import logging
 import os
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+# Perfil del servicio: lo escribe el generador. `cuentas_entrantes` son las cuentas cuyo token acepta el verificador (ADR 0006 v2).
+PERFIL = {"cuentas_entrantes": ("SA-01",)}
 
 
 def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) -> str | None:
@@ -12,6 +17,7 @@ def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) 
     if obligatorio and valor is None:
         raise RuntimeError(f"Falta la variable de entorno {nombre} (o {nombre}_FILE).")
     return valor
+
 
 def exigir_modo_desarrollo(variable: str, clave: str) -> None:
     """DT-29 (A02:2025, A10:2025): los adaptadores de memoria pierden los datos al reiniciar y, en producción, fallarían en silencio
@@ -46,6 +52,6 @@ def clave_privada(cuenta: str) -> Ed25519PrivateKey:
 
 
 def claves_publicas() -> dict[str, Ed25519PublicKey]:
-    """Cuentas que pueden llamar a C-04: SA-01 (Django, inicia diagnósticos), en JWT_SA_0X_PUBLICA(_FILE)."""
-    return {c: v for c in ("SA-01",)
+    """Pública de cada cuenta que puede llamar a este servicio (ADR 0006 v2), en JWT_SA_0X_PUBLICA(_FILE)."""
+    return {c: v for c in PERFIL["cuentas_entrantes"]
             if (v := _cargar(f"JWT_{c.replace('-', '_')}_PUBLICA", serialization.load_pem_public_key, Ed25519PublicKey, "pública"))}
