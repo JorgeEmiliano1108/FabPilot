@@ -1,6 +1,7 @@
 # CI de FabPilot. Etapas de docs/arquitectura/devops.md §5. NO se ha ejecutado: validar en la primera corrida.
 # Debe equivaler a pruebas/ci-local.sh: lo comprueba pruebas/seguridad/paridad_ci.sh (AU-1, DT-55).
-# Las acciones y herramientas están fijadas por versión; las imágenes de Podman se construyen con los scripts del repositorio.
+# Las acciones de GitHub van fijadas por SHA completo (lo comprueba pruebas/seguridad/acciones_por_sha.sh, DT-09); las herramientas por
+# versión y las imágenes de Podman se construyen con los scripts del repositorio. El escaneo por calendario vive en seguridad-programada.yml.
 name: ci
 on:
   push:
@@ -15,10 +16,13 @@ concurrency:
 jobs:
   python:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
       - name: Instalar uv (la misma versión que los Containerfile)
         run: pipx install uv==0.13.6
       - name: Imports sin usar y errores de sintaxis (ruff, S1)
@@ -43,19 +47,24 @@ jobs:
 
   app:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@v2.23.0
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
+          cache: true
       - run: cd app && flutter pub get && flutter analyze && flutter test
 
   seguridad:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -85,6 +94,8 @@ jobs:
         run: pipx install uv==0.13.6
       - name: Vulnerabilidades en las dependencias de Python (pip-audit, PL-20)
         run: pruebas/seguridad/auditoria_dependencias.sh
+      - name: Vulnerabilidades en las dependencias de la app (DT-41)
+        run: pruebas/seguridad/auditoria_dart.sh
       - name: Base de las imágenes Python al día y única (PL-19b)
         run: pruebas/seguridad/base_de_imagenes.sh
       - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
