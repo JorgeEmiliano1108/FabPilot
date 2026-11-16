@@ -17,7 +17,7 @@ AHORA = datetime.now(timezone.utc)
 
 @pytest.fixture(scope="module")
 def motor():
-    from ms_telemetria.arranque.config import url_base_de_datos
+    from ms_telemetria.arranque.base_de_datos import url_base_de_datos
     raiz = __import__("pathlib").Path(__file__).resolve().parents[2]
     cfg = Config(str(raiz / "alembic.ini"))
     cfg.set_main_option("script_location", str(raiz / "migraciones"))

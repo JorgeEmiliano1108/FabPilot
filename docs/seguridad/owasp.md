@@ -33,7 +33,8 @@ Pruebas de seguridad sin identificador en el catálogo de la Matriz:
 | `nucleo/tests/test_eventos_de_seguridad.py` y `servicios/*/tests/integracion/test_eventos_de_seguridad.py` | Cada 401, 403 y 429 se registra una vez como JSON; sin correo, contraseña ni token en el registro; un 404 no es un evento (S2) |
 | `pruebas/seguridad/auditoria_dependencias.sh` | `pip-audit` sobre los cuatro `uv.lock`; necesita red; en `ci-local.sh --seguridad` y en el CI |
 | `nucleo/tests/test_importacion_csv_seguridad.py` | P-S18 [propuesto]: la importación del CSV trata el archivo como no confiable: fórmulas y SQL se guardan como texto, una instrucción en la causa no dispara nada, la PYME y las columnas ajenas se rechazan o se ignoran, límites de tamaño y de filas, lo que no es CSV UTF-8 se rechaza, sin 500 (PL-33) |
-| `pruebas/seguridad/copias_identicas.sh` | El código de seguridad duplicado entre servicios (`seguridad.py`, `tests/claves.py`, `token_servicio.py`) es idéntico por hash; una corrección en una sola copia falla (S7a); estática, en `ci-local.sh` y en el CI |
+| `pruebas/seguridad/acciones_por_sha.sh` | Toda acción de GitHub va fijada por SHA completo con su etiqueta (DT-09); estática, en `ci-local.sh` y en el CI |
+| `infra/scripts/generar-seguridad.py --comprobar` | El código de seguridad de los servicios sale de `libs/seguridad_servicio/`: una copia editada, ausente o sobrante falla (S2, ADR 0023); estática, en `ci-local.sh` y en el CI |
 | `pruebas/seguridad/roles_y_migraciones.sh` | Las tablas nuevas funcionan con el privilegio mínimo real de `svc_django` (PL-08, PL-09); en `ci-local.sh --seguridad` |
 
 ## 2. Cobertura por lista
@@ -44,7 +45,7 @@ Un control cuenta como «probado» solo si hay una prueba que falla cuando el co
 |---|---|---|
 | A01 Control de acceso, API1 BOLA, API5 BFLA | Parcial | Filtro por PYME probado en máquinas y paros. Permisos por rol probados en los 8 endpoints existentes (DT-36); órdenes y aprobaciones no existen |
 | A02 Configuración incorrecta | Parcial | Contenedores sin root y de solo lectura (P-S12); cabeceras de seguridad del proxy y límite de ritmo probados (DT-06 hecha). Faltan HSTS y cookies de Django (DT-05), límites de recursos (DT-10) y el endurecimiento de TLS (DT-65) |
-| A03, A08 Cadena de suministro | Parcial | Digest en 2 de 8 imágenes (DT-09); Trivy sin altos ni críticos en las 6 imágenes el 2026-11-08 (DT-71 hecha); `pip-audit` de Python sin hallazgos y sin auditar la app (DT-41); CI sin ejecutar (DT-01, DT-55) |
+| A03, A08 Cadena de suministro | Parcial | Acciones del CI fijadas por SHA completo con guarda (`pruebas/seguridad/acciones_por_sha.sh`) y escaneo programado semanal (`.github/workflows/seguridad-programada.yml`: Semgrep, gitleaks, `pip-audit`, Trivy sobre la app y las 6 imágenes); Trivy sin altos ni críticos en las 6 imágenes el 2026-11-08 y en `app/pubspec.lock` el 2026-11-15 (0 hallazgos; con `archive 3.0.0` sintético falla con 2 altas); digest en 2 de 8 imágenes (DT-09); CI sin ejecutar (DT-01) |
 | A04 Fallos criptográficos | Parcial | Tokens de servicio con Ed25519 (ADR 0006 v2). Tráfico interno en HTTP (DT-08); certificado autofirmado y `--inseguro-dev` (DT-11) |
 | A05 Inyección | Por diseño, sin prueba específica | ORM de Django y validación de Pydantic; no hay una prueba de inyección |
 | A07 Fallos de autenticación, API2 | Parcial | Probados: bloqueo tras 5 intentos, límite de ritmo, rotación de refresh, lista negra y cierre de sesión (PL-08, PL-09). Política de contraseñas completa (DT-04 hecha). Falta el bloqueo en el admin (DT-57); la app: DT-50 y DT-51 con código y pruebas escritos el 2026-11-14 (`ServicioDeAutenticacionHttp`), sin ejecutar por falta de Flutter |

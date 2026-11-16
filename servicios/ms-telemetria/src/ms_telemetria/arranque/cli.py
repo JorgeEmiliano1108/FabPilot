@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, insert
 
 from ..adaptadores.salida.tablas import dispositivo
 from ..dominio.casos_de_uso import hash_de_token
-from .config import url_base_de_datos
+from .base_de_datos import url_base_de_datos
 
 
 def main() -> None:

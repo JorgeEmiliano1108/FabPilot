@@ -9,6 +9,9 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 FROM construccion AS pruebas
 RUN uv sync --frozen --no-install-project
+# S2.5: WhiteNoise avisa «No directory at: /app/estaticos/» si STATIC_ROOT no existe. En la imagen final lo crea `collectstatic`;
+# aquí se crea vacío para que el aviso no tape otros warnings de las pruebas.
+RUN mkdir -p /app/estaticos
 COPY . .
 CMD ["pytest"]
 

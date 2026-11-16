@@ -19,8 +19,8 @@ class CuentaDeServicio:
     is_authenticated = True
     is_active = True
 
-    def __init__(self, cuenta: str, alcances: set[str], pyme: int | None):
-        self.cuenta, self.alcances, self.pyme = cuenta, alcances, pyme
+    def __init__(self, cuenta: str, alcances: frozenset[str], pyme_id: int):
+        self.cuenta, self.alcances, self.pyme_id = cuenta, alcances, pyme_id
 
 
 class TokenDeServicio(BaseAuthentication):
@@ -46,7 +46,7 @@ class TokenDeServicio(BaseAuthentication):
         pyme = datos.get("pyme")
         if not isinstance(pyme, int) or isinstance(pyme, bool):
             raise _rechazo(cuenta)
-        return CuentaDeServicio(cuenta, set(str(datos.get("scope", "")).split()), pyme), None
+        return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), pyme), None
 
 
 class PermisoDeServicio(BasePermission):

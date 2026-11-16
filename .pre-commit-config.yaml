@@ -1,0 +1,25 @@
+# Hooks locales: no se usa ningún repositorio de terceros, así que no hay una etiqueta móvil en la cadena de suministro (DT-09).
+# Instalación opcional: `uvx pre-commit install` y `uvx pre-commit install --hook-type pre-push`. El CI ejecuta lo mismo sin depender de
+# que cada persona tenga los hooks instalados (pruebas/ci-local.sh y .github/workflows/ci.yml).
+repos:
+  - repo: local
+    hooks:
+      - id: lint
+        name: ruff (F, E9) en libs, núcleo, servicios y pruebas
+        entry: pruebas/lint.sh
+        language: system
+        pass_filenames: false
+
+      - id: generado
+        name: el código de seguridad de los servicios coincide con libs/seguridad_servicio/
+        entry: infra/scripts/generar-seguridad.py --comprobar
+        language: script
+        pass_filenames: false
+
+      # Los contratos de importación necesitan construir imágenes de pruebas (Podman); se dejan para el pre-push.
+      - id: imports
+        name: import-linter del núcleo y de los servicios
+        entry: pruebas/ejecutar_arquitectura.sh
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

@@ -8,5 +8,5 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 command -v uvx >/dev/null || { echo "FALLA  hace falta uv (uvx en el PATH)"; exit 1; }
 cd "$raiz" || exit 1
-if uvx ruff@0.17.2 check --isolated --no-cache --select F,E9 --output-format concise nucleo servicios simulador pruebas
+if uvx ruff@0.17.2 check --isolated --no-cache --select F,E9 --output-format concise libs nucleo servicios simulador pruebas
 then echo "lint: todo en orden"; else echo "lint: ruff informó hallazgos"; exit 1; fi

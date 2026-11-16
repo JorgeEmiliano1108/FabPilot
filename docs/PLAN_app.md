@@ -39,7 +39,7 @@ Las del ADR 0022, comprobadas por `app/test/arquitectura/capas_test.dart`.
 | Privacidad | Sin `print`; notificaciones del sistema sin datos sensibles | `capas_test.dart` |
 | Red | Un solo cliente y solo `/api/` (RNF-01); fijar certificado: D-37 [propuesto], diferido hasta D-35 | `red_y_estados_test.dart` |
 | Servidor | Denegar por defecto, PYME del token, bitácora de solo inserción, transacciones | Matriz de denegación, P-S02, P-S07, P-S08, P-S18 |
-| Dependencias | `pubspec.lock` versionado; auditoría de Dart pendiente (DT-41) | Etapa nueva por decidir |
+| Dependencias | `pubspec.lock` versionado; auditoría de Dart en `ci.yml`, `ci-local.sh --seguridad` y el escaneo semanal (DT-41) | `pruebas/seguridad/auditoria_dart.sh` |
 
 ## 6. Riesgos
 | Riesgo | Prob. | Impacto | Cómo se evita |
