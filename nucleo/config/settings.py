@@ -1,8 +1,8 @@
-"""Configuración de C-03. Todo valor que cambia entre entornos viene del entorno (ver config/entorno.py)."""
+"""Configuración de C-03. Todo valor que cambia entre entornos viene del entorno (ver nucleo_comun/entorno.py)."""
 from datetime import timedelta
 from pathlib import Path
 
-from .entorno import leer, leer_bool, leer_int
+from nucleo_comun.entorno import leer, leer_bool, leer_int
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
