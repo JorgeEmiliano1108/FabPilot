@@ -5,6 +5,8 @@
 #  2. Todo `actions/checkout` lleva `persist-credentials: false` (contenedores de terceros montan el espacio de trabajo).
 #  3. El bucle de Trivy acumula el código de salida y falla al final: abortar en la primera imagen ocultaría los hallazgos de las demás.
 #  4. Ningún resto de las claves HMAC antiguas (CLAVE_SA_0X) en ci.yml ni en los ejecutores de pruebas.
+#  5. Todo script del repositorio que ci.yml o ci-local.sh citan como comando existe: un paso que llama a un archivo borrado se ve
+#     verde en esta paridad y rojo solo al ejecutarse (pasó en S2 con `copias_identicas.sh`).
 # CI_YML y CI_LOCAL existen solo para probar que esta prueba detecta errores. Uso: pruebas/seguridad/paridad_ci.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -33,5 +35,15 @@ else mal "el bucle de Trivy no acumula el código de salida (se detendría en la
 # 4. Restos de HS256.
 restos=$(grep -ln 'CLAVE_SA_0' "$ci" "$raiz"/pruebas/ejecutar_*.sh 2>/dev/null | sed "s|$raiz/||" | tr '\n' ' ')
 if [ -z "$restos" ]; then ok "ningún resto de CLAVE_SA_0X en ci.yml ni en los ejecutores de pruebas"; else mal "quedan CLAVE_SA_0X en: $restos"; fi
+
+# 5. Los scripts citados como comando existen.
+citados=$( { sed -n 's/^[[:space:]]*etapa[[:space:]]\+[a-z]\+[[:space:]]\+\(\(pruebas\|infra\)\/[A-Za-z0-9_\/.-]*\.\(sh\|py\)\).*/\1/p' "$local_sh"
+            grep -vE '^[[:space:]]*#' "$ci" | grep -oE '(pruebas|infra)/[A-Za-z0-9_/.-]+\.(sh|py)' ; } | sort -u)
+if [ -z "$citados" ]; then mal "no se encontraron scripts citados en ci.yml ni en $local_sh (¿cambió su formato?)"; else
+  faltan=""
+  for s in $citados; do [ -e "$raiz/$s" ] || faltan="$faltan $s"; done
+  if [ -z "$faltan" ]; then ok "los $(echo "$citados" | wc -l) scripts citados por ci.yml y ci-local.sh existen"
+  else mal "se citan scripts que no existen:$faltan"; fi
+fi
 
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi
