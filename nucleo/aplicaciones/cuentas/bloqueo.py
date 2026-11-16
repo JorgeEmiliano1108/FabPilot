@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from config.entorno import leer_int
+from nucleo_comun.entorno import leer_int
 from nucleo_comun import registro
 from nucleo_comun.correo import clave as clave_de_correo, huella
 

@@ -29,7 +29,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
 |---|---|---|---|---|---|
 | 5 | Resto de S5: filas de `owasp.md` y del plan (la etiqueta P-S06 ya está) | S5 | 0,5 | — | `pruebas/ci-local.sh --solo permisos,nucleo` en 0 |
-| 5 | Guarda por hash de copias de seguridad | S7a | 1 | S5 | `pruebas/seguridad/copias_identicas.sh` en 0 y falla si se altera una copia |
+| 5 | Una sola fuente del código de seguridad de los servicios; sustituye la guarda por hash | S2 | 1 | S5 | `infra/scripts/generar-seguridad.py --comprobar` en 0 y falla si una copia se edita, falta o sobra; núcleo 307 passed y 0 warnings. **Hecha el 2026-11-15 en local** (ADR 0023); el CI la ejecuta en su primera corrida |
 | 5 | Verificación y aplicación a la pila (con tu go-ahead) | S6 | 2 | S7a | `ci-local.sh` y `--seguridad` en 0; `claves_de_servicio.sh`, `falsificacion_jwt.sh`, `aislamiento_bd.sh`, `p_s09_puertos.sh`, `p_s12_contenedores.sh` en 0 |
 | 5 | `GET /api/v1/auth/yo/` (nombre, rol y PYME; DU-3), adelantada del Sprint 7 | PL-28 | 2 | — | `pruebas/ejecutar_nucleo.sh` en verde (210 passed, 9 xfailed); matriz de denegación y contrato actualizados. **Hecha el 2026-11-14** |
 | 5 | ADR 0019 (LLM y trazas locales) y IDs nuevos en la Matriz | PL-21 | 1,5 | — | ADR en «propuesta» enlazado desde Matriz §7 |
