@@ -1,3 +1,4 @@
+# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
 """Pares Ed25519 de prueba, generados en memoria en cada ejecución (ADR 0006 v2). Nunca se escribe un PEM en el repositorio."""
 import time
 

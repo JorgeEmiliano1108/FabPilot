@@ -81,7 +81,7 @@ class FabricaPostgres:
 def motor_postgres():
     if not HAY_BASE:
         pytest.skip("requiere PostgreSQL (pruebas/ejecutar_servicio.sh)")
-    from ms_telemetria.arranque.config import url_base_de_datos
+    from ms_telemetria.arranque.base_de_datos import url_base_de_datos
     cfg = Config(str(RAIZ / "alembic.ini"))
     cfg.set_main_option("script_location", str(RAIZ / "migraciones"))
     cfg.set_main_option("version_locations", str(RAIZ / "migraciones" / "versiones"))
