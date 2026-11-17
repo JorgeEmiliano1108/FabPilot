@@ -1,3 +1,4 @@
+from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
@@ -9,3 +10,14 @@ class TokenConRol(TokenObtainPairSerializer):
         token = super().get_token(usuario)
         token["rol"] = usuario.rol
         return token
+
+
+class ParDeTokens(serializers.Serializer):
+    """Lo que devuelve `POST /api/v1/auth/token/`: el par de tokens que la app guarda en el almacén seguro (DT-51).
+
+    Existe para el contrato: sin él, drf-spectacular publicaría solo los campos de la petición (correo y contraseña) y
+    la app no tendría contra qué comprobar el `access`/`refresh` que lee (S8a).
+    """
+
+    access = serializers.CharField(read_only=True)
+    refresh = serializers.CharField(read_only=True)

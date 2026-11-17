@@ -69,9 +69,8 @@ paths:
   /api/v1/auth/token/:
     post:
       operationId: auth_token_create
-      description: |-
-        Takes a set of user credentials and returns an access and refresh JSON web
-        token pair to prove the authentication of those credentials.
+      description: Acceso con bloqueo. El contrato declara el par de tokens de la
+        respuesta, no solo la petición (S8a).
       tags:
       - auth
       requestBody:
@@ -91,7 +90,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenConRol'
+                $ref: '#/components/schemas/ParDeTokens'
           description: ''
   /api/v1/auth/yo/:
     get:
@@ -359,6 +358,23 @@ components:
       - id
       - nombre
       - umbral
+    ParDeTokens:
+      type: object
+      description: |-
+        Lo que devuelve `POST /api/v1/auth/token/`: el par de tokens que la app guarda en el almacén seguro (DT-51).
+
+        Existe para el contrato: sin él, drf-spectacular publicaría solo los campos de la petición (correo y contraseña) y
+        la app no tendría contra qué comprobar el `access`/`refresh` que lee (S8a).
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
     PerfilSerializador:
       type: object
       description: 'Solo lo que la app muestra de la sesión (DESIGN.md P1/P2): sin
