@@ -58,7 +58,8 @@ jobs:
         run: pruebas/seguridad/acciones_por_sha.sh
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          channel: stable
+          # Fijado a la versión con la que se generaron los goldens (ADR 0022): `stable` los rompería sin cambiar código (S8a).
+          flutter-version: 3.47.4
           cache: true
       - run: cd app && flutter pub get && flutter analyze && flutter test
 

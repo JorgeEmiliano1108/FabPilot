@@ -45,6 +45,9 @@ htmlcov/
 *.orig
 *.rej
 
+# Fallos de goldens de Flutter: se regeneran con --update-goldens y no se versionan (ADR 0022)
+app/test/**/failures/
+
 # Editores y sistema operativo
 .idea/
 .vscode/
