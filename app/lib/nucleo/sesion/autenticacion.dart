@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../red/cliente_api.dart';
+import '../red/rutas_de_auth.dart';
 import 'almacen_de_tokens.dart';
 import 'rol.dart';
 import 'sesion.dart';
@@ -8,8 +9,11 @@ import 'sesion.dart';
 /// Correo o contraseña incorrectos. El servidor responde igual para una cuenta que no existe (A07:2025): no se distingue.
 class CredencialesIncorrectas implements Exception {}
 
-/// Demasiados intentos fallidos (429). El servidor solo manda `Retry-After`; la hora exacta no se muestra (DU-2).
-class CuentaBloqueada implements Exception {}
+/// Demasiados intentos fallidos (429). `espera` sale de `Retry-After` si el servidor lo manda (DU-2); el servidor no dice cuántos intentos quedan.
+class CuentaBloqueada implements Exception {
+  CuentaBloqueada([this.espera]);
+  final Duration? espera;
+}
 
 /// El servidor respondió algo que la app no entiende (sin tokens o con un rol desconocido): la sesión no se inicia.
 class RespuestaInesperada implements Exception {}
@@ -35,10 +39,10 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
   Future<void> _pedirYGuardarTokens(String correo, String contrasena) async {
     final Object? r;
     try {
-      r = await api.post('/api/v1/auth/token/', {'email': correo, 'password': contrasena});
+      r = await api.post(RutasDeAuth.token, {'email': correo, 'password': contrasena});
     } on ErrorDelServidor catch (e) {
       if (e.estado == 401) throw CredencialesIncorrectas();
-      if (e.estado == 429) throw CuentaBloqueada();
+      if (e.estado == 429) throw CuentaBloqueada(e.reintentarEn);
       rethrow;
     }
     final acceso = r is Map ? r['access'] : null;
@@ -51,7 +55,7 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
   Future<void> iniciar(String correo, String contrasena) async {
     await _pedirYGuardarTokens(correo, contrasena);
     try {
-      final yo = await api.get('/api/v1/auth/yo/');
+      final yo = await api.get(RutasDeAuth.perfil);
       final rol = yo is Map ? Rol.desdeCodigo(yo['rol'] as String?) : null;
       if (yo is! Map || rol == null) throw RespuestaInesperada();
       sesion.iniciar(rol: rol, nombre: (yo['nombre'] ?? '').toString(), nombrePyme: (yo['pyme'] ?? '').toString(), correo: correo);
@@ -81,7 +85,7 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
   Future<void> cerrar() async {
     try {
       final refresco = await tokens.leerRefresco();
-      if (refresco != null) await api.post('/api/v1/auth/logout/', {'refresh': refresco});
+      if (refresco != null) await api.post(RutasDeAuth.cierre, {'refresh': refresco});
     } catch (_) {
       // Sin red o con el refresh ya inválido: igual se borra lo local. El refresh vence solo (8 h) si el servidor no se enteró.
     } finally {

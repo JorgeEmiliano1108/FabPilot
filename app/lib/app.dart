@@ -17,6 +17,7 @@ class AplicacionMantenimiento extends ConsumerWidget {
     // Abre la base local al arrancar (solo existe en Android; en web el proveedor devuelve null, D-09).
     ref.watch(repositorioLocalProvider);
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       onGenerateTitle: (c) => Textos.of(c).nombreApp,
       theme: construirTema(Brightness.light),
       darkTheme: construirTema(Brightness.dark),

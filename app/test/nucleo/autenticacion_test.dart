@@ -12,8 +12,8 @@ import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
 
 /// Respuesta JSON en UTF-8, como la envía Django (el constructor de `http` codifica en latin-1 si no se indica el juego de caracteres).
-h.Response respuesta(String cuerpo, int estado) =>
-    h.Response.bytes(utf8.encode(cuerpo), estado, headers: {'content-type': 'application/json; charset=utf-8'});
+h.Response respuesta(String cuerpo, int estado, {Map<String, String> cabeceras = const {}}) =>
+    h.Response.bytes(utf8.encode(cuerpo), estado, headers: {'content-type': 'application/json; charset=utf-8', ...cabeceras});
 
 /// PL-22, PL-23, PL-24, DT-50, DT-51, RF-01, MASVS-AUTH: acceso, reautenticación y cierre de sesión contra el servidor (simulado).
 class Servidor {
@@ -32,7 +32,7 @@ class Servidor {
     cuerpos.add(cuerpo);
     switch (p.url.path) {
       case '/api/v1/auth/token/':
-        if (bloqueado) return respuesta('{"detalle":"Demasiados intentos"}', 429);
+        if (bloqueado) return respuesta('{"detalle":"Demasiados intentos"}', 429, cabeceras: {'retry-after': '900'});
         if (cuerpo['password'] != contrasena) return respuesta('{"detalle":"Credenciales"}', 401);
         return respuesta('{"access":"acceso-${peticiones.length}","refresh":"refresco-${peticiones.length}"}', 200);
       case '/api/v1/auth/yo/':
@@ -96,7 +96,8 @@ void main() {
 
     test('cuenta bloqueada (429): CuentaBloqueada, sin tokens y sin sesión', () async {
       nuevo(Servidor(bloqueado: true));
-      await expectLater(b.servicio.iniciar('laura@pyme.mx', 'correcta'), throwsA(isA<CuentaBloqueada>()));
+      await expectLater(b.servicio.iniciar('laura@pyme.mx', 'correcta'),
+          throwsA(isA<CuentaBloqueada>().having((e) => e.espera, 'espera de Retry-After', const Duration(seconds: 900))));
       expect(b.sesion.estado, EstadoSesion.sinIniciar);
       expect(await b.almacen.leerAcceso(), isNull);
     });
