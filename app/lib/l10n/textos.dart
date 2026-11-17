@@ -491,6 +491,66 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Ocultar detalle de {elemento}'**
   String ocultarDetalle(String elemento);
+
+  /// No description provided for @correoElectronico.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo electrónico'**
+  String get correoElectronico;
+
+  /// No description provided for @iniciarSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar sesión'**
+  String get iniciarSesion;
+
+  /// No description provided for @problemasParaEntrar.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Problemas para entrar? Contacta a tu administrador.'**
+  String get problemasParaEntrar;
+
+  /// No description provided for @correoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un correo válido, como nombre@empresa.com'**
+  String get correoInvalido;
+
+  /// No description provided for @contrasenaVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu contraseña.'**
+  String get contrasenaVacia;
+
+  /// No description provided for @credencialesIncorrectas.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o contraseña incorrectos.'**
+  String get credencialesIncorrectas;
+
+  /// No description provided for @cuentaBloqueadaHasta.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las {hora}.'**
+  String cuentaBloqueadaHasta(String hora);
+
+  /// No description provided for @cuentaBloqueada.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.'**
+  String get cuentaBloqueada;
+
+  /// No description provided for @accesoSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay conexión. Revisa tu red e inténtalo de nuevo.'**
+  String get accesoSinConexion;
+
+  /// No description provided for @accesoFallido.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos iniciar sesión. Inténtalo de nuevo.'**
+  String get accesoFallido;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -137,5 +137,22 @@
         "type": "String"
       }
     }
+  },
+  "correoElectronico": "Correo electrónico",
+  "iniciarSesion": "Iniciar sesión",
+  "problemasParaEntrar": "¿Problemas para entrar? Contacta a tu administrador.",
+  "correoInvalido": "Escribe un correo válido, como nombre@empresa.com",
+  "contrasenaVacia": "Escribe tu contraseña.",
+  "credencialesIncorrectas": "Correo o contraseña incorrectos.",
+  "cuentaBloqueadaHasta": "Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las {hora}.",
+  "cuentaBloqueada": "Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.",
+  "accesoSinConexion": "No hay conexión. Revisa tu red e inténtalo de nuevo.",
+  "accesoFallido": "No pudimos iniciar sesión. Inténtalo de nuevo.",
+  "@cuentaBloqueadaHasta": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
   }
 }

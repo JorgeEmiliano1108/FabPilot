@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,10 +21,10 @@ class Registro {
   final conexion = <bool>[];
 }
 
-ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1'}) {
-  final almacen = AlmacenEnMemoria();
-  if (token != null) almacen.guardar(acceso: token, refresco: 'r');
-  return ClienteApi(base: 'https://proxy:8443', tokens: almacen, alVencerSesion: () => r.vencidas++, alCambiarConexion: r.conexion.add, cliente: http);
+ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1', AlmacenDeTokens? almacen}) {
+  final t = almacen ?? AlmacenEnMemoria();
+  if (token != null) t.guardar(acceso: token, refresco: 'r');
+  return ClienteApi(base: 'https://proxy:8443', tokens: t, alVencerSesion: () => r.vencidas++, alCambiarConexion: r.conexion.add, cliente: http);
 }
 
 void main() {
@@ -48,6 +49,22 @@ void main() {
       final c = cliente(MockClient((_) async => h.Response('{"detalle":"x"}', 401)), r);
       await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SesionVencida>()));
       expect(r.vencidas, 1);
+    });
+
+    test('un 429 trae la espera de Retry-After en segundos; sin cabecera o con otra cosa, null (DU-2)', () async {
+      Future<ErrorDelServidor> error(Map<String, String> cabeceras) async {
+        final c = cliente(MockClient((_) async => h.Response('{"detalle":"Demasiados intentos"}', 429, headers: cabeceras)), Registro(), token: null);
+        try {
+          await c.post('/api/v1/auth/token/', {'email': 'a', 'password': 'b'});
+        } on ErrorDelServidor catch (e) {
+          return e;
+        }
+        throw StateError('debía lanzar');
+      }
+      expect((await error({'retry-after': '900'})).reintentarEn, const Duration(seconds: 900));
+      expect((await error({})).reintentarEn, isNull);
+      expect((await error({'retry-after': 'Wed, 21 Oct 2026 07:28:00 GMT'})).reintentarEn, isNull);
+      expect((await error({'retry-after': '-5'})).reintentarEn, isNull);
     });
 
     test('un 401 al iniciar sesión es «credenciales incorrectas», no sesión vencida', () async {
@@ -76,6 +93,74 @@ void main() {
         expect(e.detalle, 'No tienes permiso para esto.');
         expect(e.detalle, isNot(contains('403')));
       }
+    });
+  });
+
+  group('Refresh serializado (S8a): un solo refresh a la vez', () {
+    h.Response json(String cuerpo, [int estado = 200]) => h.Response(cuerpo, estado, headers: {'content-type': 'application/json'});
+
+    test('un 401 se recupera con el refresh y reintenta una vez con el acceso nuevo', () async {
+      final almacen = AlmacenEnMemoria();
+      var protegidas = 0, refrescos = 0;
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') {
+          refrescos++;
+          return json('{"access":"acceso-2","refresh":"refresco-2"}');
+        }
+        protegidas++;
+        return p.headers['Authorization'] == 'Bearer acceso-2' ? json('{"estado":"ok"}') : json('{"detalle":"vencido"}', 401);
+      }), Registro(), almacen: almacen);
+      expect(await c.get('/api/v1/maquinas/'), {'estado': 'ok'});
+      expect((refrescos, protegidas), (1, 2));
+      expect(await almacen.leerAcceso(), 'acceso-2');
+      expect(await almacen.leerRefresco(), 'refresco-2');
+    });
+
+    test('dos 401 a la vez comparten un solo refresh: el servidor lo rota y el segundo lo quemaría', () async {
+      final terminar = Completer<void>();
+      var refrescos = 0;
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') {
+          refrescos++;
+          await terminar.future;
+          return json('{"access":"acceso-2","refresh":"refresco-2"}');
+        }
+        return p.headers['Authorization'] == 'Bearer acceso-2' ? json('{}') : json('{"detalle":"vencido"}', 401);
+      }), Registro());
+      final pendientes = Future.wait([c.get('/api/v1/maquinas/'), c.get('/api/v1/paros/')]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      terminar.complete();
+      await pendientes;
+      expect(refrescos, 1);
+    });
+
+    test('si el servidor ya no acepta el refresh: borra los tokens, marca la sesión vencida y no reintenta', () async {
+      final almacen = AlmacenEnMemoria();
+      final r = Registro();
+      var protegidas = 0, refrescos = 0;
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') {
+          refrescos++;
+          return json('{"detalle":"inválido"}', 401);
+        }
+        protegidas++;
+        return json('{"detalle":"vencido"}', 401);
+      }), r, almacen: almacen);
+      await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SesionVencida>()));
+      expect((refrescos, protegidas, r.vencidas), (1, 1, 1));
+      expect(await almacen.leerAcceso(), isNull);
+      expect(await almacen.leerRefresco(), isNull);
+    });
+
+    test('sin red al refrescar: SinConexion y los tokens se conservan para reintentar', () async {
+      final almacen = AlmacenEnMemoria();
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') throw const SocketException('sin red');
+        return json('{"detalle":"vencido"}', 401);
+      }), Registro(), almacen: almacen);
+      await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SinConexion>()));
+      expect(await almacen.leerAcceso(), 'acceso-1');
+      expect(await almacen.leerRefresco(), 'r');
     });
   });
 

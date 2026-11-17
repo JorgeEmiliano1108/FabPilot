@@ -228,6 +228,42 @@ class TextosEs extends Textos {
   String ocultarDetalle(String elemento) {
     return 'Ocultar detalle de $elemento';
   }
+
+  @override
+  String get correoElectronico => 'Correo electrónico';
+
+  @override
+  String get iniciarSesion => 'Iniciar sesión';
+
+  @override
+  String get problemasParaEntrar =>
+      '¿Problemas para entrar? Contacta a tu administrador.';
+
+  @override
+  String get correoInvalido =>
+      'Escribe un correo válido, como nombre@empresa.com';
+
+  @override
+  String get contrasenaVacia => 'Escribe tu contraseña.';
+
+  @override
+  String get credencialesIncorrectas => 'Correo o contraseña incorrectos.';
+
+  @override
+  String cuentaBloqueadaHasta(String hora) {
+    return 'Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las $hora.';
+  }
+
+  @override
+  String get cuentaBloqueada =>
+      'Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.';
+
+  @override
+  String get accesoSinConexion =>
+      'No hay conexión. Revisa tu red e inténtalo de nuevo.';
+
+  @override
+  String get accesoFallido => 'No pudimos iniciar sesión. Inténtalo de nuevo.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
