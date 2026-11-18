@@ -7,7 +7,15 @@ error_log /dev/stderr warn;
 events { worker_connections 1024; }
 
 http {
-  access_log /dev/stdout;
+  # S3 / DT-07: una línea JSON por petición, con el ID que genera nginx. `escape=json` impide falsificar la línea con un
+  # dato del cliente. Nunca se registra `$request_uri`: la query puede llevar un correo; `$uri` es la ruta normalizada.
+  map $status $nivel_log { default INFO; ~^4 WARNING; ~^5 ERROR; }
+  log_format json escape=json
+    '{"ts":"$time_iso8601","nivel":"$nivel_log","logger":"proxy","evento":"acceso",'
+    '"request_id":"$request_id","metodo":"$request_method","ruta":"$uri",'
+    '"estado":$status,"bytes":$body_bytes_sent,"duracion_s":$request_time,'
+    '"upstream_s":"$upstream_response_time"}';
+  access_log /dev/stdout json;
   client_body_temp_path /tmp/cb; proxy_temp_path /tmp/pr; fastcgi_temp_path /tmp/fc;
   uwsgi_temp_path /tmp/uw; scgi_temp_path /tmp/sc;
   server_tokens off;
@@ -36,6 +44,9 @@ http {
     add_header X-Frame-Options DENY always;
     add_header Referrer-Policy no-referrer always;
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    # S3: el proxy es la única fuente del ID; se pone también en 404, 413, 429 y 502. La cabecera del destino se descarta.
+    add_header X-Request-ID $request_id always;
+    proxy_hide_header X-Request-ID;
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header Strict-Transport-Security;
     proxy_hide_header Cache-Control;
@@ -57,6 +68,7 @@ http {
       proxy_set_header Host $host;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
@@ -65,6 +77,7 @@ http {
       proxy_set_header Host $host;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     location /ingesta/ {
       limit_req zone=ingesta burst=100 nodelay;
@@ -73,6 +86,7 @@ http {
       proxy_pass $telemetria;
       proxy_set_header Host $host;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     # Comprobación de salud del propio proxy (no expone ningún servicio interno).
     location = /salud { default_type text/plain; return 200 "ok\n"; }
