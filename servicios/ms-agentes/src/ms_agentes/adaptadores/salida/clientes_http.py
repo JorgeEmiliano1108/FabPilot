@@ -6,6 +6,7 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
+from ..observabilidad import cabecera_saliente
 from .token_servicio import emitir
 
 
@@ -15,7 +16,7 @@ class _Base:
         self._clave = privada_sa02
 
     def _cab(self, scope: str, pyme_id: int) -> dict:
-        return {"Authorization": f"Bearer {emitir('SA-02', self._clave, scope, pyme_id)}"}
+        return {"Authorization": f"Bearer {emitir('SA-02', self._clave, scope, pyme_id)}", **cabecera_saliente()}
 
 
 class ClienteTelemetria(_Base):

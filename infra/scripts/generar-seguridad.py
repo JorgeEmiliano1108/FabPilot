@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Genera el código de seguridad de cada servicio desde `libs/seguridad_servicio/` (S2, ADR 0006 v2).
+"""Genera el código compartido de los servicios desde `libs/` (S2/S3, ADR 0006 v2, ADR 0023, ADR 0024).
 
-Una sola fuente, tres copias. Los servicios no importan el paquete en ejecución: cada imagen es independiente (decisión D-g del
-ADR 0006), así que se copia el código con la cabecera «GENERADO». `--comprobar` falla si una copia se editó a mano, si falta o si
-quedó una copia vieja; el CI y `pruebas/ci-local.sh` lo ejecutan en ese modo.
+Una sola fuente, varias copias. Los servicios no importan los paquetes en ejecución: cada imagen es independiente (decisión D-g
+del ADR 0006), así que se copia el código con la cabecera «GENERADO». `--comprobar` falla si una copia se editó a mano, si falta
+o si quedó una copia vieja; el CI y `pruebas/ci-local.sh` lo ejecutan en ese modo.
+
+- `libs/seguridad_servicio/` → `seguridad.py`, `config.py`, `token_servicio.py`, `base_de_datos.py` y `tests/claves.py`.
+- `libs/observabilidad/` → `observabilidad.py` (núcleo y servicios) y `middleware.py` (servicios).
 
 Uso: infra/scripts/generar-seguridad.py [--comprobar]
 """
@@ -13,7 +16,10 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 FUENTE = RAIZ / "libs" / "seguridad_servicio" / "seguridad_servicio"
+FUENTE_OBSERVABILIDAD = RAIZ / "libs" / "observabilidad" / "observabilidad"
 CABECERA = "# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.\n"
+CABECERA_OBSERVABILIDAD = "# GENERADO por infra/scripts/generar-seguridad.py desde libs/observabilidad/. No editar a mano.\n"
+CABECERAS = (CABECERA, CABECERA_OBSERVABILIDAD)
 
 # Perfil de cada servicio: qué cuentas acepta (ADR 0006 v2), si emite tokens y, si usa base, sus valores por defecto.
 SERVICIOS = {
@@ -28,6 +34,10 @@ def fuente(nombre: str) -> str:
     return (FUENTE / nombre).read_text()
 
 
+def fuente_observabilidad(nombre: str) -> str:
+    return (FUENTE_OBSERVABILIDAD / nombre).read_text()
+
+
 def perfil(entrantes: tuple[str, ...]) -> str:
     cuentas = ", ".join(f'"{c}"' for c in entrantes) + ("," if len(entrantes) == 1 else "")
     return f'PERFIL = {{"cuentas_entrantes": ({cuentas})}}\n'
@@ -38,7 +48,8 @@ def destinos() -> dict[Path, str]:
     generados: dict[Path, str] = {}
     for servicio, cfg in SERVICIOS.items():
         src = RAIZ / "servicios" / servicio / "src" / cfg["paquete"]
-        generados[src / "adaptadores" / "entrada" / "seguridad.py"] = CABECERA + fuente("verificador.py")
+        seguridad = fuente("verificador.py").replace("from .observabilidad import", "from ..observabilidad import")
+        generados[src / "adaptadores" / "entrada" / "seguridad.py"] = CABECERA + seguridad
 
         config = fuente("config.py")
         if "PERFIL = {}\n" not in config:
@@ -54,22 +65,32 @@ def destinos() -> dict[Path, str]:
             generados[src / "arranque" / "base_de_datos.py"] = CABECERA + bd
 
         generados[RAIZ / "servicios" / servicio / "tests" / "claves.py"] = CABECERA + fuente("pruebas/claves.py")
+        generados[src / "adaptadores" / "observabilidad.py"] = CABECERA_OBSERVABILIDAD + fuente_observabilidad("registro.py")
+        middleware = fuente_observabilidad("asgi.py").replace("from .registro import", "from ..observabilidad import")
+        generados[src / "adaptadores" / "entrada" / "middleware.py"] = CABECERA_OBSERVABILIDAD + middleware
+
+    generados[RAIZ / "nucleo" / "nucleo_comun" / "observabilidad.py"] = CABECERA_OBSERVABILIDAD + fuente_observabilidad("registro.py")
     return generados
 
 
 def sobrantes(esperados: dict[Path, str]) -> list[Path]:
     """Copias con la cabecera «GENERADO» que ya no corresponden a ningún servicio o archivo de la tabla."""
     extra = []
-    for ruta in (RAIZ / "servicios").rglob("*.py"):
-        if ruta in esperados:
-            continue
-        if ruta.read_text().startswith(CABECERA):
-            extra.append(ruta)
+    for raiz in (RAIZ / "servicios", RAIZ / "nucleo"):
+        for ruta in raiz.rglob("*.py"):
+            if ruta in esperados:
+                continue
+            try:
+                contenido = ruta.read_text()
+            except UnicodeDecodeError:
+                continue
+            if contenido.startswith(CABECERAS):
+                extra.append(ruta)
     return extra
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Genera el código de seguridad de los servicios desde libs/seguridad_servicio/.")
+    parser = argparse.ArgumentParser(description="Genera el código compartido de los servicios desde libs/ (seguridad y observabilidad).")
     parser.add_argument("--comprobar", action="store_true", help="no escribe: falla si alguna copia no coincide con la fuente")
     args = parser.parse_args()
 
@@ -78,7 +99,7 @@ def main() -> int:
         for ruta, contenido in generados.items():
             ruta.parent.mkdir(parents=True, exist_ok=True)
             ruta.write_text(contenido)
-        print(f"generado: {len(generados)} archivo(s) desde libs/seguridad_servicio/")
+        print(f"generado: {len(generados)} archivo(s) desde libs/")
         return 0
 
     fallos = 0
@@ -97,7 +118,7 @@ def main() -> int:
     if fallos:
         print(f"generado: {fallos} fallo(s)")
         return 1
-    print(f"generado: todo en orden ({len(generados)} archivo(s) coinciden con libs/seguridad_servicio/)")
+    print(f"generado: todo en orden ({len(generados)} archivo(s) coinciden con libs/)")
     return 0
 
 

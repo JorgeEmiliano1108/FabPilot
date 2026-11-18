@@ -32,6 +32,7 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "cuentas.Usuario"
 
 MIDDLEWARE = [
+    "nucleo_comun.middleware.CorrelacionMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -79,14 +80,15 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
 # DT-04: política completa. Longitud mínima 12 [Supuesto: no se verificó contra NIST SP 800-63B]; no se exigen mezclas de clases de caracteres.
-# DT-54 / A09:2025: registro en JSON hacia la salida estándar (lo recoge systemd/Podman). `seguridad` lo escribe nucleo_comun/registro.py.
+# DT-54 / A09:2025: registro en JSON hacia la salida estándar (lo recoge systemd/Podman). `seguridad` y `acceso` escriben el envelope
+# con `request_id` desde nucleo_comun/observabilidad.py (generado desde libs/observabilidad/, S3).
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"json": {"()": "nucleo_comun.registro.FormatoJson"}},
     "handlers": {"consola": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"}},
     "root": {"handlers": ["consola"], "level": "WARNING"},
-    "loggers": {"seguridad": {"level": "INFO"}, "django.request": {"level": "WARNING"}},
+    "loggers": {"seguridad": {"level": "INFO"}, "acceso": {"level": "INFO"}, "django.request": {"level": "WARNING"}},
 }
 
 AUTH_PASSWORD_VALIDATORS = [

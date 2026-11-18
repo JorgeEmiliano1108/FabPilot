@@ -2,6 +2,8 @@
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ..adaptadores.entrada.middleware import Correlacion
+from ..adaptadores.observabilidad import configurar_registro
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
@@ -42,6 +44,7 @@ def construir_casos_de_uso():
 
 
 def crear_app() -> FastAPI:
+    configurar_registro()
     _evaluar, consultar = construir_casos_de_uso()  # `_evaluar` lo usará el planificador (brecha HU-05)
     return montar(consultar, claves_publicas())
 
@@ -51,4 +54,5 @@ def montar(consultar_riesgo, claves: dict) -> FastAPI:
     app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves)))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
+    app.add_middleware(Correlacion)
     return app

@@ -45,3 +45,17 @@ def test_alerta_se_crea_en_el_endpoint_interno_con_alcance_de_alertas():
     ClienteAlertasNucleo("http://x", CLAVE, cliente_http(m)).crear(PuntajeDeRiesgo(pyme_id=1, maquina_id=7, valor=0.82, umbral=0.7, calculado_en=datetime.now(timezone.utc)))
     datos = verificado(vistas[0])
     assert vistas[0].url.path == "/api/interno/v1/alertas/" and datos["scope"] == "alertas:crear"
+
+
+def test_las_llamadas_internas_propagan_el_request_id():
+    from ms_prediccion.adaptadores.observabilidad import contexto
+    vistas = []
+
+    def m(req):
+        vistas.append(req)
+        return httpx.Response(200, json=[])
+
+    with contexto("peticion123"):
+        ClienteTelemetria("http://x", CLAVE, cliente_http(m)).recientes(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
+        ClienteAlertasNucleo("http://x", CLAVE, cliente_http(m)).crear(PuntajeDeRiesgo(pyme_id=1, maquina_id=7, valor=0.82, umbral=0.7, calculado_en=datetime.now(timezone.utc)))
+    assert [v.headers["x-request-id"] for v in vistas] == ["peticion123", "peticion123"]

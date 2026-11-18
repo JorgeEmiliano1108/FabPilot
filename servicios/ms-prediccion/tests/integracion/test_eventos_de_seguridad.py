@@ -1,6 +1,5 @@
 """S2 / AU-2 / DT-54 (A09:2025): los 401 y 403 de las rutas de servicio se registran una vez, como una línea JSON en el logger `seguridad`,
 sin el token ni las cabeceras. Un token rechazado lleva su `kid` recortado a 40 caracteres (lo manda el cliente). Los 200 y los 404 no se registran."""
-import json
 import logging
 
 import pytest
@@ -11,7 +10,7 @@ from tests.integracion.test_api import P, servicio
 @pytest.fixture
 def eventos(caplog):
     caplog.set_level(logging.INFO, logger="seguridad")
-    return lambda: [json.loads(r.getMessage()) for r in caplog.records if r.name == "seguridad"]   # cada registro es una línea JSON válida
+    return lambda: [r.campos for r in caplog.records if r.name == "seguridad"]   # el envelope lo aplica FormatoJson; aquí se miran los campos
 
 
 def test_una_peticion_sin_token_se_registra_una_vez(eventos, cliente):
@@ -38,3 +37,21 @@ def test_un_200_y_un_404_no_son_eventos_de_seguridad(eventos, cliente):
     assert cliente.get("/v1/riesgo", params=P, headers=servicio()).status_code == 200
     assert cliente.get("/v1/no-existe", headers=servicio()).status_code == 404
     assert eventos() == []
+
+
+def test_un_kid_con_arroba_se_sanea_y_no_llega_al_log(eventos, caplog, cliente):
+    rechazado = cliente.get("/v1/riesgo", params=P, headers=servicio(kid="a@b"))
+    assert rechazado.status_code == 401
+    [e] = eventos()
+    assert e["kid"] == "a_b" and "@" not in caplog.text
+
+
+def test_un_429_se_registra_como_limite_de_ritmo(eventos, caplog):
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from ms_prediccion.adaptadores.entrada.seguridad import registrar_denegacion
+    peticion = Request({"type": "http", "method": "GET", "path": "/v1/x", "headers": [], "client": ("127.0.0.1", 1)})
+    registrar_denegacion(peticion, HTTPException(429))
+    [e] = eventos()
+    assert e["evento"] == "limite_de_ritmo" and e["estado"] == 429
+    assert [r for r in caplog.records if r.name == "seguridad"][-1].levelname == "WARNING"
