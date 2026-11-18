@@ -120,6 +120,8 @@ Siguen el orden de ejecución; cada una incluye código, prueba, documentación 
 | S6 | PL-17: verificación de la entrega | 2 | **hecha el 2026-11-14** (con tu confirmación): imágenes reconstruidas, migraciones aplicadas con `migrar-nucleo.sh`, `instalar.sh` y reinicio de django, los tres servicios y el proxy; pruebas sobre la pila viva en verde (`claves_de_servicio`, `falsificacion_jwt`, `aislamiento_bd`, `p_s09`, `p_s12`, `montajes`, `modo`); `ci-local.sh --seguridad` completo, con dos hallazgos nuevos corregidos (libxslt, `opentelemetry-api`); filas CQ-06 a CQ-09 en `iso25012-25040.md` §3 |
 | S1 (plan de arquitectura) | Cierre real en la pila viva: respaldo, imágenes, migraciones, secretos y reinicio | 2 | **hecha el 2026-11-16** (con confirmación escrita del responsable, sin detalles de host ni ventana en el registro): respaldo cifrado y simulacro de restauración con las mismas filas (19 y 4 tablas); imágenes construidas desde el árbol y etiquetadas `:previo`; `secretos.sh` sin rotar nada; migración `cuentas.0003` aplicada; `instalar.sh` y reinicio de django, los tres servicios y el proxy; aceptación en verde (`claves_de_servicio`, `falsificacion_jwt`, `aislamiento_bd`, `p_s09`, `p_s12`, `roles_y_migraciones`) y `GET /api/v1/salud` → `{"estado": "ok"}` (proxy en `8443`) |
 
+| S3 (observabilidad) | Correlación `X-Request-ID` y registro JSON único en proxy, núcleo y servicios (DT-07, DT-82) | 3 | **hecha el 2026-11-18 en `area/observabilidad`**: librerías 34 + 35 passed; núcleo y los tres servicios en verde; `p_s21_correlacion.sh` en un proxy desechable (ID autoritativo, línea JSON sin query, 404 e inyección escapada); mutaciones en cada pieza; ADR 0024 |
+
 **Pendiente: 0 h** (S5, S7a y S6 hechas el 2026-11-14) frente a 16 h de los días 11 y 12; el corte pactado del miércoles 11 ya no aplica a S4, que está en verde. S7b, la limpieza estructural, va a v0.1.1 (DT-75 a DT-81).
 
 ## 5. Funcionalidad nueva
@@ -140,7 +142,7 @@ Siguen el orden de ejecución; cada una incluye código, prueba, documentación 
 | Puerto 443 o documentación a 8443 (A-4) | v0.1.1 | Necesita decisión (D-19) |
 | Autenticación de la app: login, reautenticación y logout (A-6, A-7) | v0.1.1, antes de cualquier funcionalidad de la app | La app no se entrega en v0.1.0 (D-14); no se puede verificar sin Flutter |
 | Accesibilidad y Atomic Design de la app (A-9, DT-34, DT-35, DT-43) | v0.1.1 | Requiere Flutter y personas |
-| `X-Request-ID`, imágenes por digest, límites de recursos (DT-07, DT-09, DT-10) | v0.1.1 | No cabe |
+| Imágenes por digest, límites de recursos (DT-09, DT-10) | v0.1.1 | No cabe |
 | Respaldo y restauración (DT-39) | v0.1.1 | No cabe; no afecta a los CQ de v0.1.0 |
 | Escaneo programado, auditoría programada de dependencias y `SECURITY.md` (DT-40, DT-41, DT-42) | v0.1.1 | PL-03 y PL-20 ejecutan los escaneos una vez; programarlos en el CI no cabe |
 | Escaneo dinámico OWASP ZAP (parte de P-S11, CQ-08) | v0.1.1 | Necesita la pila completa levantada con TLS y autenticación; estimado 3 a 4 h [Supuesto] que no caben (D-21, propuesta) |

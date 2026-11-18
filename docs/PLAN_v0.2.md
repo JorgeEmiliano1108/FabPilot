@@ -121,7 +121,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | 12 | Precisión de alertas frente al historial (O-01) | PL-71 | 3 | PL-46d, PL-32 | Informe con su límite (solo simulador) |
 | 12 | TLS interno (DT-08) y certificado real (DT-11) | PL-72 | 4 | PL-39 | `cabeceras_del_proxy.sh` y prueba de TLS en 0 |
 | 12 | OWASP ZAP (D-21) | PL-73 | 4 | PL-72 | Informe sin altos |
-| 12 | `check --deploy`, `X-Request-ID`, límites de recursos (DT-05, DT-07, DT-10) | PL-74 | 4 | — | `manage.py check --deploy` limpio |
+| 12 | `check --deploy`, límites de recursos (DT-05, DT-10) | PL-74 | 4 | — | `manage.py check --deploy` limpio. **`X-Request-ID` (DT-07) adelantado y hecho el 2026-11-18 en `area/observabilidad` (ADR 0024)** |
 | 12 | Puerto 443/8443 (D-19) e instalación desde cero (CQ-10) | PL-75 | 3 | — | `infra/scripts/instalar.sh` en entorno limpio |
 | 12 | Prueba de usabilidad (CQ-04, P-E01) | PL-76 | 4 | PL-85, PL-57d | Informe con usuarios del segmento (Supuesto) |
 | 12 | Runbook del piloto y simulacro con datos importados | PL-77 | 3 | PL-26, PL-32 | Restauración probada |
