@@ -64,3 +64,17 @@ def test_trazador_langsmith_envia_solo_lo_que_recibe():
     TrazadorLangSmith(Cliente()).registrar({"traza_id": t, "pyme_id": 1, "maquina_id": 7, "alerta_id": 42, "estado": "completo", "pasos": 7})
     assert enviado["inputs"] == {"pyme_id": 1, "maquina_id": 7, "alerta_id": 42} and enviado["outputs"]["estado"] == "completo"
     assert str(enviado["id"]) == str(uuid.UUID(t))
+
+
+def test_las_llamadas_internas_propagan_el_request_id():
+    from ms_agentes.adaptadores.observabilidad import contexto
+    vistas = []
+
+    def m(req):
+        vistas.append(req)
+        return httpx.Response(200, json={"valor": 0.82, "umbral": 0.7} if req.url.path == "/v1/riesgo" else [])
+
+    with contexto("peticion123"):
+        ClienteTelemetria("http://x", CLAVE, http(m)).leer(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
+        ClientePrediccion("http://x", CLAVE, http(m)).consultar(1, 7)
+    assert [v.headers["x-request-id"] for v in vistas] == ["peticion123", "peticion123"]

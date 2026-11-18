@@ -5,14 +5,14 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
 
-from nucleo_comun.registro import marcar
+from nucleo_comun.registro import marcar, sanear_identificador
 
 MENSAJE = "Credenciales de servicio no válidas."
 
 
 def _rechazo(kid):
-    """401 con el evento `token_de_servicio_rechazado`. El `kid` lo manda el cliente: se recorta a 40 caracteres."""
-    return marcar(AuthenticationFailed(MENSAJE), "token_de_servicio_rechazado", kid=None if kid is None else str(kid)[:40])
+    """401 con el evento `token_de_servicio_rechazado`. El `kid` lo manda el cliente: se sanea y se recorta a 40 caracteres."""
+    return marcar(AuthenticationFailed(MENSAJE), "token_de_servicio_rechazado", kid=sanear_identificador(kid))
 
 
 class CuentaDeServicio:

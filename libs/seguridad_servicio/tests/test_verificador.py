@@ -1,5 +1,4 @@
 """Verificador de tokens de servicio (ADR 0006 v2): qué acepta y qué rechaza, y qué queda en el registro."""
-import json
 import logging
 from types import SimpleNamespace
 
@@ -40,12 +39,14 @@ def test_esquema_distinto_de_bearer_rechaza():
     rechaza(publicas("SA-03"), f"Basic {token('SA-03')}")
 
 
-def test_kid_desconocido_rechaza_y_lo_registra_recortado():
+def test_kid_desconocido_rechaza_y_lo_registra_recortado(caplog):
+    caplog.set_level(logging.WARNING, logger="seguridad")
     exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid='SA-99', clave=PARES['SA-03'])}")
     assert exc.evento == "token_de_servicio_rechazado"
     largo = "x" * 60
     exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid=largo)}")
-    assert exc.kid == largo[:40]
+    registrar_denegacion(peticion(f"Bearer {token('SA-03', kid=largo)}"), exc)
+    assert caplog.records[0].campos["kid"] == largo[:40]
 
 
 def test_sub_distinto_del_kid_rechaza():
@@ -72,15 +73,29 @@ def test_alg_distinto_de_eddsa_rechaza():
     rechaza(publicas("SA-03"), f"Bearer {falso}")
 
 
-def test_registrar_denegacion_escribe_una_linea_json_sin_el_token(caplog):
+def test_registrar_denegacion_escribe_una_linea_sin_el_token(caplog):
     caplog.set_level(logging.WARNING, logger="seguridad")
     exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid='SA-99')}")
     registrar_denegacion(peticion(f"Bearer {token('SA-03', kid='SA-99')}"), exc)
     assert len(caplog.records) == 1
-    datos = json.loads(caplog.records[0].message)
+    datos = caplog.records[0].campos
     assert datos == {"evento": "token_de_servicio_rechazado", "estado": 401, "metodo": "POST", "ruta": "/v1/evaluar",
                      "ip": "10.0.0.1", "kid": "SA-99"}
     assert "Bearer" not in caplog.text
+
+
+def test_un_kid_con_caracteres_raros_se_sanea(caplog):
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid='a@b')}")
+    registrar_denegacion(peticion(f"Bearer {token('SA-03', kid='a@b')}"), exc)
+    assert caplog.records[0].campos["kid"] == "a_b" and "@" not in caplog.text
+
+
+def test_un_429_se_registra_como_limite_de_ritmo(caplog):
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    registrar_denegacion(peticion(""), HTTPException(429))
+    [registro] = caplog.records
+    assert registro.campos["evento"] == "limite_de_ritmo" and registro.campos["estado"] == 429 and registro.levelname == "WARNING"
 
 
 @pytest.mark.parametrize("estado", [400, 404, 422, 500])

@@ -1,15 +1,15 @@
 """Autenticación de las llamadas: token de dispositivo (SA-05) y token de servicio (D-07, ADR 0006)."""
-import json
-import logging
 from dataclasses import dataclass
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, Request
 
-registro = logging.getLogger("seguridad")
+from .observabilidad import evento, sanear_identificador
+
 AUTENTICACION = {"WWW-Authenticate": "Bearer"}
 MENSAJE_DE_SERVICIO = "Credenciales de servicio no válidas."
+NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
 
 
 @dataclass(frozen=True)
@@ -33,21 +33,24 @@ def exigir_token(request: Request) -> str:
 
 
 def _rechazo(kid) -> HTTPException:
-    """401 de un token de servicio. `registrar_denegacion` lee `evento` y `kid`; el `kid` lo manda el cliente y se recorta a 40 caracteres."""
+    """401 de un token de servicio. `registrar_denegacion` lee `evento` y `kid`; el `kid` se sanea y se recorta al registrar."""
     rechazo = HTTPException(401, MENSAJE_DE_SERVICIO, headers=AUTENTICACION)
-    rechazo.evento, rechazo.kid = "token_de_servicio_rechazado", None if kid is None else str(kid)[:40]
+    rechazo.evento, rechazo.kid = "token_de_servicio_rechazado", kid
     return rechazo
 
 
 def registrar_denegacion(request: Request, exc: HTTPException) -> None:
-    """Una línea JSON en el logger `seguridad` por cada 401 y 403 (A09:2025). Nunca el token, las cabeceras ni el cuerpo; los demás estados no se registran."""
-    if exc.status_code not in (401, 403):
+    """Una línea del envelope en el logger `seguridad` por cada 401, 403 y 429 (A09:2025).
+
+    Nunca el token, las cabeceras ni el cuerpo; los demás estados no se registran.
+    """
+    if exc.status_code not in (401, 403, 429):
         return
-    datos = {"evento": getattr(exc, "evento", "solicitud_denegada"), "estado": exc.status_code, "metodo": request.method,
-             "ruta": request.url.path, "ip": request.client.host if request.client else None}
+    datos = {"estado": exc.status_code, "metodo": request.method, "ruta": request.url.path,
+             "ip": request.client.host if request.client else None}
     if hasattr(exc, "kid"):
-        datos["kid"] = exc.kid
-    registro.warning(json.dumps(datos, ensure_ascii=False))
+        datos["kid"] = sanear_identificador(exc.kid)
+    evento(getattr(exc, "evento", NOMBRE_POR_ESTADO[exc.status_code]), **datos)
 
 
 def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey]):

@@ -1,10 +1,11 @@
 """Inyección de dependencias de C-04."""
-import logging
 from typing import NamedTuple
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ..adaptadores.entrada.middleware import Correlacion
+from ..adaptadores.observabilidad import configurar_registro
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
@@ -67,7 +68,7 @@ def construir_ejecutor() -> EjecutarDiagnostico:
 
 
 def crear_app() -> FastAPI:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")  # las trazas enmascaradas van a stdout (RNF-06)
+    configurar_registro()  # las trazas enmascaradas van a stdout (RNF-06), con request_id y envelope único
     return montar(construir_ejecutor(), claves_publicas())
 
 
@@ -76,4 +77,5 @@ def montar(ejecutar, claves: dict) -> FastAPI:
     app.include_router(crear_router(ejecutar, verificador_de_servicio(claves)))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
+    app.add_middleware(Correlacion)
     return app

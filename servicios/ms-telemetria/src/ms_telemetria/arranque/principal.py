@@ -4,6 +4,8 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import create_engine
 
+from ..adaptadores.entrada.middleware import Correlacion
+from ..adaptadores.observabilidad import configurar_registro
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_de_validacion, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
@@ -37,6 +39,7 @@ def crear_persistencia(clave: str, motor=None):
 
 
 def crear_app(motor=None, claves: dict | None = None) -> FastAPI:
+    configurar_registro()
     clave = leer("PERSISTENCIA", "postgres")  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
     dispositivos, lecturas, rechazos = crear_persistencia(clave, motor)
     return montar(
@@ -52,4 +55,5 @@ def montar(recibir, consultar, registrar_rechazo, claves: dict) -> FastAPI:
     app.add_exception_handler(RequestValidationError, manejador_de_validacion(registrar_rechazo))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
+    app.add_middleware(Correlacion)
     return app
