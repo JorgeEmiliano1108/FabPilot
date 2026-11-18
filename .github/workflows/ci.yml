@@ -103,6 +103,8 @@ jobs:
         run: pruebas/seguridad/base_de_imagenes.sh
       - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
         run: pruebas/seguridad/cabeceras_del_proxy.sh
+      - name: X-Request-ID autoritativo y acceso JSON del proxy (S3, DT-07)
+        run: pruebas/seguridad/p_s21_correlacion.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh
