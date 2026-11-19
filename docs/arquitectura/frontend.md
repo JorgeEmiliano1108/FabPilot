@@ -46,11 +46,24 @@ Estado: el cliente existe y está probado; **el endpoint del servidor responde 5
 
 | Área | Control en el código | Estado |
 |---|---|---|
-| STORAGE | Tokens en almacén seguro; BD cifrada; clave generada y guardada aparte | P-S14 sin ejecutar en dispositivo |
-| NETWORK | Solo HTTPS al proxy; ningún microservicio directo | Cert. de desarrollo autofirmado |
+| STORAGE | Tokens en almacén seguro; BD cifrada; clave generada y guardada aparte; copias de seguridad desactivadas (`allowBackup=false`) | P-S14 sin ejecutar en dispositivo |
+| NETWORK | Solo HTTPS al proxy, con tráfico en claro desactivado en el manifiesto; ningún microservicio directo | Cert. de desarrollo autofirmado |
 | AUTH | Guarda de rutas solo oculta; Django decide en cada petición | Implementado |
 | PLATFORM/CODE | Sin lógica de negocio sensible en el cliente | Pantallas aún esqueleto |
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. Las plantillas y los organismos tienen pruebas de widget propias; `PlantillaDeEsqueleto` pinta el título con encabezado semántico. Las siete pantallas siguen sin prueba de comportamiento hasta que dejen de ser esqueleto (P1–P7).
+`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. Las plantillas y los organismos tienen pruebas de widget propias; `PlantillaDeEsqueleto` pinta el título con encabezado semántico. Las siete pantallas siguen sin prueba de comportamiento hasta que dejen de ser esqueleto (P1–P7). `test/arquitectura/compilacion_android_test.dart` vigila el manifiesto y la firma de release.
+
+## 6. Compilación
+
+La base del proxy no tiene valor por defecto. Toda compilación que use la red debe pasar una URL HTTPS absoluta:
+
+```bash
+flutter build apk --release --dart-define=API_URL=https://10.0.2.2:8443
+```
+
+Sin `API_URL`, o con HTTP, esquema ausente, consulta o fragmento, `validarUrlDelProxy` lanza `StateError` al crear `clienteApiProvider` (fallo cerrado, RNF-01). Las barras finales se normalizan.
+
+El APK release se firma solo con `app/android/key.properties`, que no se versiona (RNF-09). Copia `app/android/key.properties.example` y completa `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. Si el archivo falta, está incompleto o el almacén no existe, cualquier tarea `*Release*` falla con un mensaje accionable; el release nunca hereda la clave de depuración. El almacén (`*.jks`, `*.keystore`) tampoco se versiona.
+
