@@ -72,6 +72,22 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 | Actualización | `construir.sh` + `systemctl --user restart` | Versionado de imágenes por digest, no `:dev` |
 | Incidentes | — | Runbook mínimo: cuenta de servicio comprometida, fuga de token de dispositivo, proveedor LLM caído (se devuelve `incompleto`) |
 
+### 4.1 Actualización de la pila viva
+
+Toda actualización que cambie código o esquema sigue este orden. Sin confirmación escrita del responsable, ventana acordada y etiqueta de retroceso, no se aplica.
+
+1. **Congelar.** Registrar `git rev-parse HEAD`, `git status` limpio y los digests de las imágenes vivas: `podman image inspect --format '{{.Digest}}' localhost/fabpilot-<componente>:dev`.
+2. **Respaldar.** Ejecutar `infra/scripts/respaldar.sh` y guardar ruta, tamaño y conteos de tablas.
+3. **Etiquetar el retroceso.** Para cada imagen que se va a reemplazar: `podman tag localhost/fabpilot-<componente>:dev localhost/fabpilot-<componente>:<etiqueta>`. La etiqueta nombra la rebanada que se despliega (por ejemplo `:previo-s3`).
+4. **Construir.** `infra/scripts/construir.sh <componentes>`.
+5. **Migrar antes de reiniciar.** `infra/scripts/migrar-nucleo.sh` y, si toca, `migrar-telemetria.sh`. Las migraciones se escriben hacia adelante y compatibles: el código anterior debe tolerar el esquema nuevo mientras dura el reinicio.
+6. **Instalar Quadlet y reiniciar.** `infra/scripts/instalar.sh` y `systemctl --user restart <unidades>`.
+7. **Aceptar.** Salud de cada servicio, pruebas de la rebanada, `p_s09_puertos.sh`, cabeceras del proxy y correlación de `X-Request-ID` si el cambio la toca.
+8. **Retroceder si falla.** Volver a etiquetar `:<etiqueta>` como `:dev` y reiniciar. Las migraciones no se revierten automáticamente; si el esquema nuevo no es compatible con el código anterior, el retroceso es un arreglo hacia adelante.
+
+El registro de lo aplicado (fecha, ventana, HEAD, digests, resultado) va en el plan de la rebanada o en `docs/calidad/`.
+
+
 ## 5. Pipeline de CI propuesto
 
 **Reproducción local.** `pruebas/ci-local.sh` ejecuta con Podman las etapas del CI que se pueden correr sin GitHub: `nucleo`, `arquitectura`, `servicios` y `contratos` (por defecto), `app` si Flutter está instalado y, con `--seguridad`, Semgrep, gitleaks, Trivy con las versiones de `ci.yml` sobre las seis imágenes y sobre `app/pubspec.lock`, y `pip-audit` de los `uv.lock` (descargan imágenes y reglas de la red; Semgrep con `--config auto` envía métricas, igual que el CI). `--solo etapa[,etapa]` ejecuta solo las indicadas. Termina en 0 únicamente si **todas las etapas ejecutadas** pasan; las omitidas se listan aparte y no cuentan como paso. Comprobado el 2026-11-04: pasa sobre `main` (núcleo 40 passed y 9 xfailed; servicios 75, 51, 105 con 15 xfailed y simulador 5; contratos sin diferencias) y falla (`BROKEN`, código 1) con un `import fastapi` plantado en un dominio. Usa `--security-opt label=disable` en los montajes para no reetiquetar el repo con SELinux.
