@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- RNF-01: la app solo habla con el proxy C-02. Sin este permiso el APK release no tiene red;
+         el manifiesto de debug lo declaraba por su cuenta y ocultaba el fallo. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="mantenimiento_predictivo"
         android:name="${applicationName}"
