@@ -1,0 +1,7 @@
+# Firma del APK release (F-02, RNF-09).
+# Copia este archivo como app/android/key.properties y complétalo. Ninguno de los dos se versiona.
+# storeFile puede ser una ruta absoluta o relativa a app/android/.
+storeFile=/ruta/a/fabpilot-release.jks
+storePassword=CAMBIA_ESTA_CLAVE
+keyAlias=fabpilot
+keyPassword=CAMBIA_ESTA_CLAVE

@@ -28,6 +28,33 @@ ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1', Alm
 }
 
 void main() {
+  group('Base del proxy (F-02, RNF-01)', () {
+    test('sin API_URL falla cerrado con un mensaje accionable', () {
+      expect(
+        () => validarUrlDelProxy(''),
+        throwsA(isA<StateError>().having((e) => e.message, 'mensaje', contains('--dart-define=API_URL'))),
+      );
+    });
+
+    test('solo acepta una URL HTTPS absoluta, sin consulta ni fragmento', () {
+      for (final malo in ['http://proxy:8443', 'proxy:8443', '/api', 'https://', 'https://proxy:8443?x=1', 'https://proxy:8443#x']) {
+        expect(() => validarUrlDelProxy(malo), throwsStateError, reason: malo);
+      }
+    });
+
+    test('normaliza las barras finales para que las rutas no lleven //', () {
+      expect(validarUrlDelProxy('https://10.0.2.2:8443/'), 'https://10.0.2.2:8443');
+      expect(validarUrlDelProxy('https://10.0.2.2:8443///'), 'https://10.0.2.2:8443');
+      expect(validarUrlDelProxy('https://10.0.2.2:8443'), 'https://10.0.2.2:8443');
+    });
+
+    test('el provider no arranca sin API_URL', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      expect(() => c.read(clienteApiProvider), throwsA(predicate((e) => '$e'.contains('--dart-define=API_URL'))));
+    });
+  });
+
   group('Cliente HTTP único (RNF-01, MASVS-AUTH)', () {
     test('solo llama a rutas bajo /api: cualquier otra es un error de programación', () async {
       final c = cliente(MockClient((_) async => h.Response('{}', 200)), Registro());
