@@ -9,6 +9,7 @@ import '../moleculas/moleculas.dart';
 import 'cuerpo_segun_estado.dart';
 
 export 'cuerpo_segun_estado.dart';
+export 'esqueleto.dart';
 
 /// Lista (P2, P3, P5, P7): desplazable, con margen lateral y los cinco estados.
 class PlantillaDeLista<T> extends StatelessWidget {
