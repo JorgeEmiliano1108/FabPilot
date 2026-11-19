@@ -2,7 +2,7 @@
 correlación de la petición; sin texto libre que pueda llevar datos personales. La entrada se escribe dentro de la
 transacción del cambio: si la operación falla, no queda nada (lo prueban también las decisiones y la importación)."""
 import pytest
-from django.db import transaction
+from django.db import connection, transaction
 
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.bitacora.registrar import registrar_evento
@@ -82,3 +82,16 @@ def test_la_entrada_no_sobrevive_si_la_operacion_falla(pyme_a, persona):
             registrar_evento(pyme=pyme_a, usuario=persona, accion="aprobar borrador")
             raise RuntimeError("fallo después de escribir")
     assert Entrada.objects.de(pyme_a).count() == 0
+
+
+def test_una_insercion_del_codigo_anterior_sin_request_id_sigue_funcionando(pyme_a):
+    """Compatibilidad del despliegue: el proceso anterior a S-04 no conoce la columna y la omite al insertar."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO bitacora_entrada "
+            "(pyme_id, actor_tipo, usuario_id, cuenta_servicio, accion, traza_id, referencia, creado) "
+            "VALUES (%s, %s, NULL, '', %s, '', '', now())",
+            [pyme_a.pk, "persona", "aprobar borrador"],
+        )
+        cursor.execute("SELECT request_id FROM bitacora_entrada ORDER BY id DESC LIMIT 1")
+        assert cursor.fetchone() == ("",)

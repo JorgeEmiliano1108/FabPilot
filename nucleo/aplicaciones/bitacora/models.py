@@ -18,7 +18,7 @@ class Entrada(models.Model):
     cuenta_servicio = models.CharField(max_length=5, blank=True)  # p. ej. SA-02
     accion = models.CharField(max_length=120)
     traza_id = models.CharField(max_length=64, blank=True)  # ID de traza en LangSmith (RF-11)
-    request_id = models.CharField(max_length=64, blank=True)  # `X-Request-ID` de la petición que originó la acción (S3, S-04)
+    request_id = models.CharField(max_length=64, blank=True, db_default="")  # `X-Request-ID` de la petición que originó la acción (S3, S-04)
     referencia = models.CharField(max_length=64, blank=True)  # objeto afectado, por ejemplo `borrador:12` (D-26)
     creado = models.DateTimeField(auto_now_add=True)
 

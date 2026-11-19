@@ -70,7 +70,7 @@ erDiagram
 | | causa | varchar(200) | obligatoria; texto no confiable para agentes | RF-05, LLM01 |
 | | uuid_cliente | uuid | único: idempotencia de la sincronización | RF-13 |
 | | captured_at / received_at | timestamptz | el downtime usa `captured_at` | RF-13 |
-| `bitacora_entrada` | actor_tipo, usuario, cuenta_servicio, accion, traza_id, request_id, creado | | solo inserción (`save` y `delete` lanzan `InmutableError`; P-S08 lo verifica en BD); `request_id` correlaciona con el `X-Request-ID` de la petición | RF-11 |
+| `bitacora_entrada` | actor_tipo, usuario, cuenta_servicio, accion, traza_id, request_id, creado | | solo inserción (`save` y `delete` lanzan `InmutableError`; P-S08 lo verifica en BD); `request_id` correlaciona con el `X-Request-ID` de la petición y tiene valor por defecto en la base para que el código anterior pueda insertar durante el despliegue | RF-11 |
 | `dispositivo` | token_hash | varchar(64) | solo el hash del token; único | RF-04 |
 | `lectura` | valores | jsonb | de 1 a 32 pares `nombre→número finito`; nombre `^[a-z][a-z0-9_]{0,39}$` | RF-04 |
 | `rechazo` | motivo | text | todo 422/403 se registra | RF-04 |
