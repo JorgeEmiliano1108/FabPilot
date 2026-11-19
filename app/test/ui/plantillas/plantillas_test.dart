@@ -1,6 +1,5 @@
 // ADR 0022, regla 4: las plantillas pintan los cinco casos de EstadoDePantalla igual en toda la app (DESIGN.md §7).
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/estados/estado_de_pantalla.dart';
 import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
@@ -93,7 +92,7 @@ void main() {
       final manejo = t.ensureSemantics();
       await montarComponente(t, const PlantillaDeEsqueleto(titulo: 'Máquinas'));
       expect(find.text('Máquinas'), findsOneWidget);
-      expect(t.getSemantics(find.text('Máquinas')).getSemanticsData().hasFlag(SemanticsFlag.isHeader), isTrue);
+      expect(t.getSemantics(find.text('Máquinas')).getSemanticsData().flagsCollection.isHeader, isTrue);
       manejo.dispose();
       await cumpleAccesibilidad(t);
     });
