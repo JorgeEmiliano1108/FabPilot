@@ -16,6 +16,8 @@ Decisiones: ADR 0002 (Riverpod), ADR 0003 (cifrado local). UI/UX en `DESIGN.md`.
 
 Regla de dependencia: `presentacion` → `dominio` ← `datos`. El dominio de paros usa los puertos `RepositorioLocalDeParos` y `EnviadorDeParos` (`puertos.dart`); Drift y HTTP los implementan.
 
+Regla de composición (regla 8 de `app/test/arquitectura/capas_test.dart`): `funciones/` no importa `package:flutter/material.dart`. Las páginas componen `ui/plantillas` y `ui/organismos`; Material, los colores y los tamaños de letra viven en `ui/` y `nucleo/tema/`. Una página que construye primitivas propias rompe el sistema atómico (ADR 0022).
+
 ```mermaid
 flowchart LR
   UI[presentacion] --> DOM[dominio: registrar_paro, sincronizador]
@@ -51,4 +53,4 @@ Estado: el cliente existe y está probado; **el endpoint del servidor responde 5
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. Faltan pruebas de widget de las siete pantallas (P1–P7) hasta que existan.
+`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. Las plantillas y los organismos tienen pruebas de widget propias; `PlantillaDeEsqueleto` pinta el título con encabezado semántico. Las siete pantallas siguen sin prueba de comportamiento hasta que dejen de ser esqueleto (P1–P7).
