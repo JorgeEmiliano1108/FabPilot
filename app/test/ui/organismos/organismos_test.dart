@@ -1,4 +1,4 @@
-// ADR 0022: el organismo de acceso (P1) es puro — recibe los controladores y los mensajes, y no lee providers ni red.
+// ADR 0022: los organismos son puros — reciben datos y callbacks, y no leen providers ni red.
 // Definición de terminado: una prueba por estado, las tres pautas de accesibilidad y golden en claro, oscuro y texto al 200 %.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,4 +67,29 @@ void main() {
       await coincideConGolden(t, nombre);
     });
   }
+
+  group('BarraSuperior', () {
+    testWidgets('muestra título y PYME, abre el menú y la campana con su conteo', (t) async {
+      var menu = 0, campana = 0;
+      await montarComponente(
+        t,
+        BarraSuperior(titulo: 'Máquinas', nombrePyme: 'Talleres del Norte', alAbrirMenu: () => menu++, sinLeer: 3, alAbrirNotificaciones: () => campana++),
+        tam: const Size(412, 200),
+      );
+      expect(find.text('Máquinas'), findsOneWidget);
+      expect(find.text('Talleres del Norte'), findsOneWidget);
+      await t.tap(find.byTooltip('Abrir menú'));
+      expect(menu, 1);
+      expect(find.text('3'), findsOneWidget);
+      await t.tap(find.byTooltip('Notificaciones, 3 sin leer'));
+      expect(campana, 1);
+      await cumpleAccesibilidad(t);
+    });
+
+    testWidgets('sin menú y sin campana cuando la sesión no los ofrece', (t) async {
+      await montarComponente(t, const BarraSuperior(titulo: 'Paros', nombrePyme: 'Talleres del Norte'), tam: const Size(412, 200));
+      expect(find.byTooltip('Abrir menú'), findsNothing);
+      expect(find.byType(IconButton), findsNothing);
+    });
+  });
 }
