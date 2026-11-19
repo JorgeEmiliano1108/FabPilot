@@ -81,6 +81,15 @@ def test_reimportar_el_mismo_archivo_no_duplica_ni_escribe_otra_entrada(cliente,
     assert Paro.objects.de(pyme_a).count() == 2 and Entrada.objects.de(pyme_a).count() == 1
 
 
+def test_la_entrada_de_la_importacion_queda_correlacionada_con_la_peticion(cliente, pyme_a, maquina_a):
+    r = cliente.post(URL, {"archivo": archivo(F1, F2), "huella": huella_de(F1, F2)}, format="multipart",
+                     HTTP_X_REQUEST_ID="importacion-123")
+    assert r.status_code == 200
+    [e] = Entrada.objects.de(pyme_a)
+    assert (e.accion, e.referencia, e.request_id) == (
+        "importar historial de paros (2)", "importacion:" + huella_de(F1, F2)[:16], "importacion-123")
+
+
 def test_un_paro_registrado_desde_la_app_no_se_pisa_ni_se_duplica(cliente, admin, pyme_a, maquina_a):
     f = validar(archivo(F1).read(), frozenset({"Torno CNC 03"})).validas[0]
     Paro.objects.create(pyme=pyme_a, maquina=maquina_a, inicio=f.inicio, fin=None, tipo=f.tipo, causa="Registrado en planta", captured_at=f.inicio, registrado_por=admin)
