@@ -67,3 +67,5 @@ Sin `API_URL`, o con HTTP, esquema ausente, consulta o fragmento, `validarUrlDel
 
 El APK release se firma solo con `app/android/key.properties`, que no se versiona (RNF-09). Copia `app/android/key.properties.example` y completa `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. Si el archivo falta, está incompleto o el almacén no existe, cualquier tarea `*Release*` falla con un mensaje accionable; el release nunca hereda la clave de depuración. El almacén (`*.jks`, `*.keystore`) tampoco se versiona.
 
+La distribución es por sideload, sin Google Play, y el almacén real se custodia fuera del repositorio con conocimiento partido entre dos personas (ADR 0025). Generación, cifrado, firma, verificación, ensayo de restauración y rotación están en `docs/operacion/firma-release.md`.
+
