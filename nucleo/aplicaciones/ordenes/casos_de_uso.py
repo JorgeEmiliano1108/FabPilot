@@ -5,7 +5,7 @@ Todo ocurre en una sola transacción y con la fila bloqueada: el estado, la deci
 la restricción única de `Aprobacion` queda como último respaldo en la base."""
 from django.db import transaction
 
-from aplicaciones.bitacora.models import Entrada
+from aplicaciones.bitacora.registrar import registrar_evento
 
 from .estados import Estado, decidir
 from .models import Aprobacion, Borrador
@@ -26,6 +26,6 @@ def decidir_borrador(*, pyme, borrador_id, decision, usuario) -> Borrador:
         borrador.estado = nuevo.value
         borrador.save(update_fields=["estado"])
         Aprobacion.objects.create(borrador=borrador, pyme=borrador.pyme, resultado=nuevo.value, creado_por_tipo="persona", creado_por=str(usuario.pk))
-        Entrada.objects.create(pyme=borrador.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=usuario,
-                               accion=f"{decision.value} borrador", referencia=f"borrador:{borrador.pk}")
+        registrar_evento(pyme=borrador.pyme, usuario=usuario, accion=f"{decision.value} borrador",
+                         referencia=f"borrador:{borrador.pk}")
     return borrador

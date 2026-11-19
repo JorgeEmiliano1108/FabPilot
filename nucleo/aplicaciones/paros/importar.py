@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from django.db import IntegrityError, transaction
 
 from aplicaciones.activos.models import Maquina
-from aplicaciones.bitacora.models import Entrada
+from aplicaciones.bitacora.registrar import registrar_evento
 
 from . import importacion
 from .models import Paro
@@ -91,8 +91,8 @@ def confirmar(*, pyme, usuario, contenido: bytes, huella: str) -> Resumen:
                      uuid_cliente=f.uuid_de(pyme.pk), captured_at=f.inicio, registrado_por=usuario)
                 for f in nuevas
             ])
-            Entrada.objects.create(pyme=pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=usuario,
-                                   accion=f"importar historial de paros ({len(nuevas)})", referencia="importacion:" + real[:16])
+            registrar_evento(pyme=pyme, usuario=usuario, accion=f"importar historial de paros ({len(nuevas)})",
+                             referencia="importacion:" + real[:16])
     except IntegrityError:
         raise ImportacionEnConflicto() from None
     return _resumen(resultado, nuevas, existentes, real, len(nuevas), True)

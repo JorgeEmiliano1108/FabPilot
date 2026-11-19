@@ -112,6 +112,14 @@ def test_la_respuesta_expone_solo_campos_explicitos(admin, cliente_de, crear_bor
     assert set(r.json()) == {"id", "maquina", "descripcion", "cantidad", "monto", "estado"}      # API3:2023: sin pyme ni metadatos internos
 
 
+def test_la_entrada_de_la_decision_queda_correlacionada_con_la_peticion(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
+    b = crear_borrador(pyme_a, maquina_a)
+    r = cliente_de(admin).post(url(b.pk, "aprobar"), {}, format="json", HTTP_X_REQUEST_ID="decision-123")
+    assert r.status_code == 200
+    [e] = Entrada.objects.de(pyme_a)
+    assert (e.accion, e.referencia, e.request_id) == ("aprobar borrador", f"borrador:{b.pk}", "decision-123")
+
+
 # --- Concurrencia (DT-38): conexiones reales, así que la prueba no puede ir dentro de la transacción de pytest ---------------------------------
 
 @pytest.fixture
