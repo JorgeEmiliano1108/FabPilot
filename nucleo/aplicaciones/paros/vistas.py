@@ -3,7 +3,7 @@ from dataclasses import asdict
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_field
-from rest_framework import serializers, status
+from rest_framework import mixins, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ParseError
 from rest_framework.parsers import MultiPartParser
@@ -15,7 +15,7 @@ from nucleo_comun.vistas import VistaDePyme
 
 from . import importar, importacion
 from .models import Paro
-from .serializadores import LoteParosSerializador
+from .serializadores import ParoSerializador
 
 
 class ArchivoNoProcesable(APIException):
@@ -51,11 +51,19 @@ class ResumenSerializador(serializers.Serializer):
 HUELLA = re.compile(r"^[0-9a-f]{64}$")
 
 
-class ParoVista(VistaDePyme):
+class ParoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
     modelo = Paro
-    serializer_class = LoteParosSerializador
+    serializer_class = ParoSerializador
     # Matriz §6.1: registrar un paro sin conexión lo hace solo R-04 [propuesto, RF-13].
-    roles_por_accion = {"sincronizar": {Rol.TECNICO}, "importar": {Rol.ADMIN}}   # Matriz §6.1: importar el historial es del Administrador
+    roles_por_accion = {
+        "list": {Rol.ADMIN, Rol.TECNICO},
+        "retrieve": {Rol.ADMIN, Rol.TECNICO},
+        "sincronizar": {Rol.TECNICO},
+        "importar": {Rol.ADMIN},   # Matriz §6.1: importar el historial es del Administrador
+    }
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("maquina").order_by("-inicio")
 
     @action(detail=False, methods=["post"], url_path="sincronizar")
     def sincronizar(self, request):

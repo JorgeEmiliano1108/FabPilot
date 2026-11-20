@@ -25,6 +25,9 @@ LECTURA_DE_MAQUINAS = roles_que("Registrar máquinas, umbrales y catálogo", "Re
 SINCRONIZAR_PAROS = ACCIONES["Registrar un paro sin conexión (solo Android) [propuesto]"]
 IMPORTAR_PAROS = ACCIONES["Importar el historial de paros desde un archivo CSV [propuesto]"]
 DECIDIR_BORRADORES = ACCIONES["Aprobar, editar o rechazar un borrador"]      # «editar» queda fuera de v0.1.0 (D-27): solo hay aprobar y rechazar
+VER_ALERTAS = ACCIONES["Ver alertas y diagnósticos"]
+LEER_PAROS = roles_que("Registrar un paro", "Corregir un paro ya cerrado")
+VER_TABLERO = ACCIONES["Ver el tablero de indicadores"]
 
 RUTAS: dict[str, dict] = {
     "api/v1/salud": {"tipo": PUBLICA, "metodo": "GET", "url": "/api/v1/salud"},
@@ -36,6 +39,13 @@ RUTAS: dict[str, dict] = {
     "api/v1/auth/yo/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/auth/yo/", "roles": frozenset(r.value for r in Rol)},
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
+    "api/v1/^paros/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/", "roles": LEER_PAROS},
+    "api/v1/^paros/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/{maquina}/", "roles": LEER_PAROS},
+    "api/v1/^alertas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/", "roles": VER_ALERTAS},
+    "api/v1/^alertas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/{maquina}/", "roles": VER_ALERTAS},
+    "api/v1/^borradores/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/", "roles": DECIDIR_BORRADORES},
+    "api/v1/^borradores/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/{maquina}/", "roles": DECIDIR_BORRADORES},
+    "api/v1/^tablero/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/tablero/", "roles": VER_TABLERO},
     "api/v1/^paros/sincronizar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/sincronizar/", "cuerpo": {"paros": []},
                                     "roles": SINCRONIZAR_PAROS},
     # La importación es multipart: la matriz prueba la puerta del rol (403 antes de leer el cuerpo); el comportamiento está en test_importar_paros.py.
