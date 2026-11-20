@@ -188,6 +188,22 @@ Condiciones mínimas antes de importar el historial de una planta (RF-18 con dat
 ## Documentación a actualizar
 `docs/PLAN_v0.2.md` (nuevo, este plan); `docs/MATRIZ_TRAZABILIDAD.md` §4, §6.1, §7 y §8 (RF-18…RF-20, HU-20…HU-22, D-28…D-35, roles); `docs/adr/` 0019, 0020 y 0021 en «propuesta»; `DESIGN.md` §8 (P8 propuesto, roles y navegación); `docs/deuda-tecnica.md` (DT-39, 47, 50, 51, 53); `docs/seguridad/owasp.md` (P-S18…P-S20, P-S06) y nuevo `docs/seguridad/privacidad.md`; `docs/arquitectura/c4.md`, `seguridad-por-diseno.md`, `devops.md`; `docs/PLAN_v0.1.0.md` §4; `docs/10_11_2026_auditoría.md` §3 y §11.
 
+## Demo del piloto con datos falsos (2026-11-20)
+
+Demo consultable de P1 a P6 con el servidor real y datos sembrados; **no es una PYME real**. El runbook, las cuentas y el guion están en `docs/operacion/demo.md`.
+
+| Pieza | Estado |
+|---|---|
+| Modelos y endpoints de consulta (máquinas, paros, alertas, borradores, tablero) | Hechos en `demo/piloto`; 373 pruebas del núcleo y 172 de la app en verde |
+| Semilla idempotente `sembrar_demo` con `--reset` | Hecha; dos ejecuciones no cambian los conteos |
+| Pantallas P2, P3, P4, P5 (lista, detalle y **Aprobar**) y P6 | Hechas; pruebas de widget en verde |
+| Contrato OpenAPI | Regenerado con los endpoints nuevos |
+| Aplicación a la pila viva | **Pendiente de confirmación escrita**; no se ha migrado ni sembrado la pila |
+| P7, P8, sin conexión, registro/cierre de paros, IA real y notificaciones | Fuera del alcance de la demo |
+| Nivel de riesgo (DU-4) | Provisional: alto desde el umbral, medio desde el 72 % del umbral, bajo el resto |
+
+Dos desviaciones conscientes, ambas marcadas en el código: «ver máquinas/paros/borradores» se deriva de las acciones de la Matriz §6.1 que ya las necesitan [Supuesto], y P5 usa la aprobación real existente (sin edición de cantidad, D-34).
+
 ## Supuestos
 - El sprint review del 2026-11-17 cierra el Sprint 5; sin trabajo en fin de semana; 1 persona × 8 h; sin velocidad histórica.
 - Festivos no descontados (ver calendario).
