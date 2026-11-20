@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "aplicaciones.pymes",
     "aplicaciones.cuentas",
     "aplicaciones.activos",
+    "aplicaciones.alertas",
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",

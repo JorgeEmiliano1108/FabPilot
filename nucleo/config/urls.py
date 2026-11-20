@@ -5,7 +5,8 @@ from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.activos.vistas import MaquinaVista, TableroVista
+from aplicaciones.alertas.vistas import AlertaVista
 from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
 from aplicaciones.paros.vistas import ParoVista
@@ -25,6 +26,8 @@ router = SimpleRouter()
 router.register("maquinas", MaquinaVista, basename="maquina")
 router.register("paros", ParoVista, basename="paro")
 router.register("borradores", BorradorVista, basename="borrador")
+router.register("alertas", AlertaVista, basename="alerta")
+router.register("tablero", TableroVista, basename="tablero")
 
 urlpatterns = [
     path("api/v1/salud", salud),

@@ -109,7 +109,7 @@ def test_dt_37_un_fallo_al_escribir_la_bitacora_no_deja_nada_escrito(admin, clie
 
 def test_la_respuesta_expone_solo_campos_explicitos(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
     r = cliente_de(admin).post(url(crear_borrador(pyme_a, maquina_a).pk, "aprobar"), {}, format="json")
-    assert set(r.json()) == {"id", "maquina", "descripcion", "cantidad", "monto", "estado"}      # API3:2023: sin pyme ni metadatos internos
+    assert set(r.json()) == {"id", "maquina", "maquina_nombre", "alerta", "descripcion", "repuesto", "repuesto_nombre", "cantidad", "monto", "estado", "editado", "creado_en"}      # API3:2023: sin pyme ni metadatos internos
 
 
 def test_la_entrada_de_la_decision_queda_correlacionada_con_la_peticion(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
