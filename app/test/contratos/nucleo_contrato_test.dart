@@ -23,7 +23,9 @@ Map<String, dynamic> _resolver(Map<String, dynamic> spec, Map<String, dynamic> n
 }
 
 Set<String> _propiedades(Map<String, dynamic> spec, dynamic nodo) {
-  final props = _resolver(spec, _mapa(nodo))['properties'];
+  var n = _mapa(nodo);
+  if (n['type'] == 'array') n = _mapa(n['items']);   // lista: los campos son los del elemento
+  final props = _resolver(spec, n)['properties'];
   return props == null ? {} : _mapa(props).keys.toSet();
 }
 
@@ -85,6 +87,54 @@ List<String> verificarContrato(Map<String, dynamic> spec) {
   return fallos;
 }
 
+/// Rutas y campos de la demo (P2 a P6): la app los lee del mismo contrato que el servidor publica.
+List<String> verificarContratoDemo(Map<String, dynamic> spec) {
+  final fallos = <String>[];
+  final rutas = _mapa(spec['paths']);
+
+  Map<String, dynamic>? operacion(String ruta, String metodo) {
+    final r = rutas[ruta];
+    if (r == null) {
+      fallos.add('falta la ruta $ruta');
+      return null;
+    }
+    final op = _mapa(r)[metodo];
+    if (op == null) {
+      fallos.add('falta $metodo $ruta');
+      return null;
+    }
+    return _mapa(op);
+  }
+
+  void exigeCampos(Map<String, dynamic> op, String donde, Set<String> esperados) {
+    final tienen = _propiedades(spec, _esquemaDe(op, donde));
+    if (!esperados.every(tienen.contains)) fallos.add('$donde: faltan ${esperados.difference(tienen)}');
+  }
+
+  final maquinas = operacion('/api/v1/maquinas/', 'get');
+  if (maquinas != null) exigeCampos(maquinas, 'respuesta', {'id', 'nombre', 'umbral', 'puntaje_riesgo', 'alerta_activa'});
+
+  final paros = operacion('/api/v1/paros/', 'get');
+  if (paros != null) {
+    exigeCampos(paros, 'respuesta', {'id', 'maquina', 'maquina_nombre', 'inicio', 'fin', 'tipo', 'causa', 'duracion_horas', 'abierto'});
+  }
+
+  final alerta = operacion('/api/v1/alertas/{id}/', 'get');
+  if (alerta != null) {
+    exigeCampos(alerta, 'respuesta', {'id', 'codigo', 'maquina', 'maquina_nombre', 'puntaje', 'umbral', 'fecha', 'estado',
+      'diagnostico', 'evidencias', 'repuesto', 'cantidad_sugerida', 'borrador_id', 'dentro_del_limite'});
+  }
+
+  final borradores = operacion('/api/v1/borradores/', 'get');
+  if (borradores != null) {
+    exigeCampos(borradores, 'respuesta', {'id', 'maquina', 'maquina_nombre', 'alerta', 'descripcion', 'repuesto',
+      'repuesto_nombre', 'cantidad', 'monto', 'estado', 'editado', 'creado_en'});
+  }
+
+  operacion('/api/v1/tablero/', 'get');
+  return fallos;
+}
+
 void main() {
   final archivo = File('../docs/contratos/nucleo.openapi.yaml');
   late Map<String, dynamic> spec;
@@ -110,6 +160,17 @@ void main() {
     final refresco = _mapa(schemas['TokenRefresh']);
     _mapa(refresco['properties']).remove('refresh');
     expect(verificarContrato(roto).join('\n'), contains('respuesta: faltan {refresh}'));
+  });
+
+  test('las rutas y campos de la demo que usa la app están en el contrato', () {
+    expect(verificarContratoDemo(spec), isEmpty);
+  });
+
+  test('el control negativo detecta un campo de la demo que desaparece', () {
+    final roto = _mapa(_copia(spec));
+    final schemas = _mapa(_mapa(roto['components'])['schemas']);
+    _mapa(_mapa(schemas['MaquinaSerializador'])['properties']).remove('puntaje_riesgo');
+    expect(verificarContratoDemo(roto).join('\n'), contains('puntaje_riesgo'));
   });
 
   test('el control negativo detecta un perfil que expone el correo', () {

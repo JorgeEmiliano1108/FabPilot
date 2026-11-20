@@ -13,6 +13,7 @@ import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
 
 import '../ayudas.dart';
 
@@ -202,7 +203,7 @@ void main() {
       expect(find.text(pyme), findsOneWidget, reason: 'la pantalla en curso sigue debajo');
       expect(c.read(sesionProvider).rol, Rol.r02);
 
-      await t.enterText(find.byType(TextField), 'contrasena');
+      await t.enterText(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField)), 'contrasena');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsNothing);
@@ -213,7 +214,7 @@ void main() {
       final c = await montar(t, Rol.r02);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'incorrecta');
+      await t.enterText(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField)), 'incorrecta');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsOneWidget);
@@ -235,7 +236,7 @@ void main() {
           home: CapaDeSesionVencida(child: SizedBox()),
         ),
       ));
-      await t.enterText(find.byType(TextField), 'cualquiera');
+      await t.enterText(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField)), 'cualquiera');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(c.read(sesionProvider).estado, EstadoSesion.vencida);
@@ -255,10 +256,10 @@ void main() {
       final c = await montar(t, Rol.r02);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
-      expect(t.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      expect(t.widget<TextField>(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField))).obscureText, isTrue);
       await t.tap(find.byTooltip('Mostrar contraseña'));
       await t.pump();
-      expect(t.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+      expect(t.widget<TextField>(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField))).obscureText, isFalse);
     });
 
     testWidgets('sin conexión: aparece el banner y desaparece al reconectar', (t) async {
