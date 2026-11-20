@@ -27,4 +27,18 @@ for u in $unidades; do
     fi
   fi
 done
+
+# Los scripts que lanzan un contenedor de un solo uso con `--read-only` y secretos tienen la misma restricción.
+scripts="${SCRIPTS_DIR:-$raiz/infra/scripts}"
+for f in "$scripts"/*.sh; do
+  [ -f "$f" ] || continue
+  activo=$(grep -vE '^[[:space:]]*#' "$f")
+  if echo "$activo" | grep -q -- '--secret' && echo "$activo" | grep -q -- '--read-only'; then
+    if echo "$activo" | grep -q -- '--tmpfs /run/secrets'; then
+      ok "$(basename "$f"): secretos sobre --tmpfs /run/secrets"
+    else
+      mal "$(basename "$f"): secretos sin --tmpfs /run/secrets (raíz de solo lectura)"
+    fi
+  fi
+done
 if [ "$fallos" -eq 0 ]; then echo "modo de producción: todo en orden"; else echo "modo de producción: $fallos fallo(s)"; exit 1; fi
