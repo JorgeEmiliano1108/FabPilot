@@ -9,10 +9,10 @@ from tests.claves import token as firmar
 
 URL = "/api/interno/v1/alertas/"
 
-# DT-02: la app `alertas` aún no existe (RF-06). El import vive en el cuerpo de cada prueba que lo
-# necesita, para que el fallo aparezca como XFAIL y no como error de recolección. strict=True: al
-# implementarla, la prueba pasa a XPASS, que cuenta como fallo, y hay que quitar la marca.
-XFAIL_DT02 = pytest.mark.xfail(strict=True, reason="DT-02: aplicaciones.alertas no existe (RF-06, SA-03)")
+# DT-16: el endpoint interno que crea alertas todavía no existe (RF-06, SA-03); los modelos de la app
+# `alertas` sí, para la demo. strict=True: al implementar el endpoint, la prueba pasa a XPASS, que
+# cuenta como fallo, y hay que quitar la marca.
+XFAIL_DT02 = pytest.mark.xfail(strict=True, reason="DT-16: el endpoint interno de alertas no está implementado (RF-06, SA-03)")
 
 
 def token(pyme_id, scope="alertas:crear", sub="SA-03", clave=None, exp=300):

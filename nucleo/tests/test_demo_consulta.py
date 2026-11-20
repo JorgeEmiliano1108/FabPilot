@@ -143,3 +143,23 @@ def test_tablero_sin_datos_no_inventa_ceros(crear_usuario, cliente_de, pyme_a):
 
 def test_el_tablero_es_solo_del_administrador(crear_usuario, cliente_de, pyme_a):
     assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get("/api/v1/tablero/").status_code == 403
+
+
+def test_las_cuentas_de_la_demo_entran_y_ven_lo_suyo(db):
+    """El guion de la demo empieza en P1: las credenciales sembradas tienen que servir contra el servidor real."""
+    from rest_framework.test import APIClient
+
+    call_command("sembrar_demo", verbosity=0)
+
+    def entrar(correo):
+        c = APIClient()
+        r = c.post("/api/v1/auth/token/", {"email": correo, "password": "DemoFabPilot2026!"}, format="json")
+        assert r.status_code == 200, r.content
+        c.credentials(HTTP_AUTHORIZATION=f"Bearer {r.json()['access']}")
+        return c
+
+    administrador, tecnico = entrar("laura.rios@demo.mx"), entrar("marco.diaz@demo.mx")
+    assert len(administrador.get("/api/v1/maquinas/").json()) == 3
+    assert administrador.get("/api/v1/tablero/").status_code == 200
+    assert tecnico.get("/api/v1/alertas/").status_code == 200
+    assert tecnico.get("/api/v1/tablero/").status_code == 403      # P6 es solo del Administrador
