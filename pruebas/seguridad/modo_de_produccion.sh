@@ -2,6 +2,8 @@
 # Las unidades de producción no activan los adaptadores de memoria ni la bandera de desarrollo (DT-29; A02:2025, A10:2025).
 # Los servicios solo arrancan con PERSISTENCIA=memoria o ADAPTADORES=memoria si además llevan MODO=desarrollo (PL-10). Esta prueba
 # lee los Quadlet y falla si alguno pone cualquiera de las dos cosas: una unidad de producción nunca debe poder arrancar en memoria.
+# También exige `Tmpfs=/run/secrets` en toda unidad que monte un secreto: con la raíz de solo lectura, podman 6.2 y crun 1.31 no
+# crean el punto de montaje del secreto y el contenedor no arranca (fallo del 2026-11-19).
 # Las líneas de comentario no cuentan. No necesita Podman. QUADLET_DIR existe solo para probar que la prueba detecta errores.
 # Uso: pruebas/seguridad/modo_de_produccion.sh
 set -uo pipefail
@@ -16,5 +18,13 @@ for u in $unidades; do
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
   # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
+  # Un secreto montado como archivo necesita un tmpfs escribible en su directorio cuando la raíz es de solo lectura.
+  if echo "$activo" | grep -q '^Secret='; then
+    if echo "$activo" | grep -qE '^Tmpfs=/run/secrets(,|$)'; then
+      ok "$u: secretos sobre Tmpfs=/run/secrets"
+    else
+      mal "$u: monta secretos sin Tmpfs=/run/secrets (raíz de solo lectura)"
+    fi
+  fi
 done
 if [ "$fallos" -eq 0 ]; then echo "modo de producción: todo en orden"; else echo "modo de producción: $fallos fallo(s)"; exit 1; fi

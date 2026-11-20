@@ -13,6 +13,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Secret=django_secret_key,type=mount,target=/run/secrets/django_secret_key
 Secret=pg_nucleo_svc,type=mount,target=/run/secrets/db_password
 # ADR 0006 v2: solo verifica (SA-02 y SA-03). La privada de SA-01 se monta cuando exista el cliente HTTP del núcleo hacia C-04 y C-06.
