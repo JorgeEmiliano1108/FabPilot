@@ -46,7 +46,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | `datos-telemetria` | ms-telemetría, postgres-telemetría |
 | `salida` | solo ms-agentes (internet hacia E-01 y E-02, ADR 0009) |
 
-Cada `.container` en `infra/quadlet/` declara `User` (10001; 70 en PostgreSQL y 101 en el proxy), `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` (salvo el simulador, que es de un solo uso) y los secretos que monta (RNF-05, RNF-09). El proxy escucha en 8443 sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). **Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado).
+Cada `.container` en `infra/quadlet/` declara `User` (10001; 70 en PostgreSQL y 101 en el proxy), `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` (salvo el simulador, que es de un solo uso) y los secretos que monta (RNF-05, RNF-09). Las unidades que montan secretos declaran además `Tmpfs=/run/secrets`: con la raíz de solo lectura, Podman 6.2 y crun 1.31 no crean el punto de montaje y el contenedor falla con `start-limit-hit` (incidente del 2026-11-19). El proxy escucha en 8443 sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). **Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado).
 
 ## 3. Secuencia de arranque desde cero
 
