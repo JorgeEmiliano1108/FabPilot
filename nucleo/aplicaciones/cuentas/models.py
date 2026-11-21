@@ -51,10 +51,14 @@ class IntentoDeAcceso(models.Model):
     """Intentos fallidos de acceso por correo (RF-01, DT-04). La clave es el SHA-256 del correo normalizado: sirve igual para un correo
     que no existe, así la respuesta no revela qué cuentas existen (A07:2025), y la tabla no guarda correos de desconocidos."""
 
-    clave = models.CharField(max_length=64, unique=True)
+    clave = models.CharField(max_length=64)                 # SHA-256 del correo normalizado (A07:2025, sin correo en claro)
+    ip = models.CharField(max_length=64, default="")         # SHA-256 de la IP: DT-56, bloqueo por cuenta+IP sin guardar la IP
     fallidos = models.PositiveSmallIntegerField(default=0)
     ultimo_fallo = models.DateTimeField(null=True)
     bloqueado_hasta = models.DateTimeField(null=True)
 
     class Meta:
         db_table = "cuentas_intento_acceso"
+        constraints = [
+            models.UniqueConstraint(fields=["clave", "ip"], name="intento_cuenta_ip_unico"),
+        ]
