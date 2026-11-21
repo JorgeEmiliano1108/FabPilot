@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from aplicaciones.activos.models import Maquina
 from aplicaciones.alertas.models import Repuesto
-from aplicaciones.bitacora.registrar import registrar_evento
+from aplicaciones.bitacora.registrar import registrar_llamada_de_agente
 from aplicaciones.ordenes.casos_de_uso import (
     FueraDeLimite,
     ReferenciaNoEncontrada,
@@ -51,7 +51,9 @@ class ParosInternosVista(_VistaDeAgente):
             return Response({"detalle": "maquina_id y desde son obligatorios."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
         if not Maquina.objects.de(request.user.pyme_id).filter(pk=maquina_id).exists():
             return Response({"detalle": "Esa máquina no existe en la PYME."}, status=status.HTTP_404_NOT_FOUND)
-        paros = Paro.objects.de(request.user.pyme_id).filter(maquina_id=maquina_id, inicio__gte=desde).order_by("inicio")
+        paros = list(Paro.objects.de(request.user.pyme_id).filter(maquina_id=maquina_id, inicio__gte=desde).order_by("inicio"))
+        registrar_llamada_de_agente(pyme_id=request.user.pyme_id, cuenta_servicio="SA-02", accion="leer historial de paros",
+                         referencia=f"maquina:{maquina_id}")
         return Response([{"id": f"P-{p.pk}", "inicio": p.inicio, "fin": p.fin, "tipo": p.tipo, "causa": p.causa} for p in paros])
 
 
@@ -66,6 +68,7 @@ class RepuestosInternosVista(_VistaDeAgente):
         palabras = {p for p in re.findall(r"\w+", (request.query_params.get("texto") or "").lower()) if len(p) >= 4}
         catalogo = Repuesto.objects.de(request.user.pyme_id).order_by("id")
         encontrados = [r for r in catalogo if any(p in r.nombre.lower() for p in palabras)]
+        registrar_llamada_de_agente(pyme_id=request.user.pyme_id, cuenta_servicio="SA-02", accion="buscar repuestos")
         return Response([{"id": r.pk, "nombre": r.nombre, "precio": str(r.precio)} for r in encontrados])
 
 
@@ -88,7 +91,8 @@ class BorradoresInternosVista(_VistaDeAgente):
         d = forma.validated_data
         try:
             borrador = crear_borrador_desde_agente(
-                pyme_id=request.user.pyme_id, alerta_id=d["alerta_id"], repuesto_id=d["repuesto_id"], cantidad=d["cantidad"]
+                pyme_id=request.user.pyme_id, alerta_id=d["alerta_id"], repuesto_id=d["repuesto_id"], cantidad=d["cantidad"],
+                traza_id=request.data.get("traza_id", ""),
             )
         except ReferenciaNoEncontrada:
             return Response({"detalle": "La alerta o el repuesto no existen en la PYME."}, status=status.HTTP_404_NOT_FOUND)
@@ -96,8 +100,4 @@ class BorradoresInternosVista(_VistaDeAgente):
             return Response({"detalle": "El monto supera el límite de la PYME."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
         except Conflicto as e:
             return Response({"detalle": str(e)}, status=status.HTTP_409_CONFLICT)
-        registrar_evento(
-            pyme=borrador.pyme, cuenta_servicio="SA-02", accion="crear borrador por agente",
-            referencia=f"borrador:{borrador.pk}", traza_id=(request.data.get("traza_id") or "agente"),
-        )
         return Response({"id": f"B-{borrador.pk}"}, status=status.HTTP_201_CREATED)
