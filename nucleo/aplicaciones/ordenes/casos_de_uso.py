@@ -67,4 +67,6 @@ def crear_borrador_desde_agente(*, pyme_id, alerta_id, repuesto_id, cantidad, tr
             pyme=alerta.pyme, cuenta_servicio="SA-02", accion="crear borrador por agente",
             referencia=f"borrador:{borrador.pk}", traza_id=traza_id,
         )
+        from aplicaciones.notificaciones.casos_de_uso import notificar_a_administradores
+        notificar_a_administradores(pyme=alerta.pyme, tipo="borrador", titulo="Borrador pendiente de aprobacion", borrador=borrador)
     return borrador
