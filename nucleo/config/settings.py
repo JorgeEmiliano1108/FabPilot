@@ -74,9 +74,19 @@ USE_TZ = True
 STATIC_URL = "/api/estaticos/"
 STATIC_ROOT = BASE_DIR / "estaticos"
 
-# Detrás del proxy C-02 (TLS termina allí).
+# Detrás del proxy C-02 (TLS termina allí). DT-05 / A02:2025: `check --deploy` sin avisos.
+# El proxy fija `X-Forwarded-Proto`; con `SECURE_SSL_REDIRECT=True` Django ve el esquema real y no redirige en bucle.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# `SECURE_SSL_REDIRECT` se activa en produccion (C-02 termina TLS); en pruebas se desactiva para no redirigir el cliente de test.
+SECURE_SSL_REDIRECT = leer_bool("SEGURIDAD_SSL_REDIRECT", False)
+SECURE_HSTS_SECONDS = leer_int("HSTS_SECONDS", 31536000)          # 1 año [Supuesto: política del proxy]
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+CSRF_TRUSTED_ORIGINS = [o for o in leer("CSRF_TRUSTED_ORIGINS", "https://localhost:8443").split(",") if o]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
