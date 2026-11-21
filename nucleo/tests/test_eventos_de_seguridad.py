@@ -24,8 +24,9 @@ def eventos(caplog):
     return leer
 
 
-def entrar(email, password=MALA):
-    return APIClient().post(ACCESO, {"email": email, "password": password}, format="json")
+def entrar(email, password=MALA, ip=None):
+    cabeceras = {"HTTP_X_FORWARDED_FOR": ip} if ip else {}
+    return APIClient().post(ACCESO, {"email": email, "password": password}, format="json", **cabeceras)
 
 
 def test_un_acceso_fallido_se_registra_una_vez_con_la_huella_y_sin_datos_personales(crear_usuario, pyme_a, eventos, caplog):
@@ -126,3 +127,15 @@ def test_el_registro_esta_configurado_en_json_hacia_la_salida_estandar():
     from django.conf import settings
     assert settings.LOGGING["formatters"]["json"]["()"] == "nucleo_comun.registro.FormatoJson"
     assert settings.LOGGING["root"]["handlers"] == ["consola"] and settings.LOGGING["loggers"]["seguridad"]["level"] == "INFO"
+
+
+def test_bloqueos_desde_varias_ips_avisan_al_operador(crear_usuario, pyme_a, eventos):
+    """DT-56: un bloqueo repetido desde IPs distintas avisa, sin revelar correos ni IPs en el evento."""
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    for ip in ("203.0.113.7", "198.51.100.9"):
+        for _ in range(5):
+            entrar(u.email, ip=ip)
+    assert [e["evento"] for e in eventos()].count("bloqueo_repetido") >= 1
+    repetido = [e for e in eventos() if e["evento"] == "bloqueo_repetido"][0]
+    assert set(repetido) <= {"evento", "huella"}       # solo la huella; ni correo ni IP en claro
+    assert u.email not in str(repetido)
