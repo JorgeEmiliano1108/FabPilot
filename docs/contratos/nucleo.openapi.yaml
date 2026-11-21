@@ -10,9 +10,25 @@ paths:
         No se publica en el proxy.
       tags:
       - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearAlertaSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearAlertaSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearAlertaSerializador'
+        required: true
       responses:
-        '501':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertaSerializador'
+          description: ''
   /api/v1/alertas/:
     get:
       operationId: alertas_list
@@ -557,6 +573,35 @@ components:
         * `pendiente` - pendiente
         * `aprobado` - aprobado
         * `rechazado` - rechazado
+    CrearAlertaSerializador:
+      type: object
+      properties:
+        maquina_id:
+          type: integer
+        puntaje:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+        modelo_version:
+          type: string
+          default: ''
+          maxLength: 64
+        huella_datos:
+          type: string
+          default: ''
+          maxLength: 64
+        lecturas_ids:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        traza_id:
+          type: string
+          default: ''
+          maxLength: 64
+      required:
+      - maquina_id
+      - puntaje
     ImportacionSerializador:
       type: object
       description: 'Solo describe la petición en el contrato: el cuerpo se lee a mano

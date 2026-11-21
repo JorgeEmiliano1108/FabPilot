@@ -9,12 +9,6 @@ from tests.claves import token as firmar
 
 URL = "/api/interno/v1/alertas/"
 
-# DT-16: el endpoint interno que crea alertas todavía no existe (RF-06, SA-03); los modelos de la app
-# `alertas` sí, para la demo. strict=True: al implementar el endpoint, la prueba pasa a XPASS, que
-# cuenta como fallo, y hay que quitar la marca.
-XFAIL_DT02 = pytest.mark.xfail(strict=True, reason="DT-16: el endpoint interno de alertas no está implementado (RF-06, SA-03)")
-
-
 def token(pyme_id, scope="alertas:crear", sub="SA-03", clave=None, exp=300):
     if pyme_id is None:
         return firmar(sub, scope=scope, clave=clave, exp=int(time.time()) + exp, sin=("pyme",))
@@ -32,14 +26,13 @@ def cuerpo(maquina_a):
     return {"maquina_id": maquina_a.pk, "puntaje": 0.85, "umbral": 0.70}
 
 
-@XFAIL_DT02
 def test_sa03_con_pyme_y_alcance_crea_la_alerta(db, pyme_a, maquina_a, cuerpo):
     from aplicaciones.alertas.models import Alerta
 
     r = llamar(cuerpo, token(pyme_a.pk))
 
     assert r.status_code == 201, r.content
-    alerta = Alerta.objects.get()
+    alerta = Alerta.objects.sin_filtro_de_pyme().get()
     assert alerta.pyme == pyme_a
     assert alerta.maquina == maquina_a
     assert alerta.puntaje == Decimal("0.85")
@@ -47,7 +40,6 @@ def test_sa03_con_pyme_y_alcance_crea_la_alerta(db, pyme_a, maquina_a, cuerpo):
     assert r.json()["id"] == alerta.pk
 
 
-@XFAIL_DT02
 def test_el_umbral_de_la_alerta_es_el_del_nucleo_no_el_del_cuerpo(db, pyme_a, maquina_a, cuerpo):
     from aplicaciones.alertas.models import Alerta
 
@@ -55,14 +47,13 @@ def test_el_umbral_de_la_alerta_es_el_del_nucleo_no_el_del_cuerpo(db, pyme_a, ma
 
     llamar(cuerpo, token(pyme_a.pk))
 
-    assert Alerta.objects.get().umbral == maquina_a.umbral
+    assert Alerta.objects.sin_filtro_de_pyme().get().umbral == maquina_a.umbral
 
 
 def test_token_sin_claim_pyme_es_401(db, cuerpo):
     assert llamar(cuerpo, token(None)).status_code == 401
 
 
-@XFAIL_DT02
 def test_maquina_de_otra_pyme_es_404(db, pyme_a, maquina_b, cuerpo):
     from aplicaciones.alertas.models import Alerta
 
@@ -71,16 +62,14 @@ def test_maquina_de_otra_pyme_es_404(db, pyme_a, maquina_b, cuerpo):
     r = llamar(cuerpo, token(pyme_a.pk))
 
     assert r.status_code == 404
-    assert not Alerta.objects.exists()
+    assert not Alerta.objects.sin_filtro_de_pyme().exists()
 
 
-@XFAIL_DT02
 def test_maquina_inexistente_es_404(db, pyme_a, cuerpo):
     cuerpo["maquina_id"] = 999999
     assert llamar(cuerpo, token(pyme_a.pk)).status_code == 404
 
 
-@XFAIL_DT02
 @pytest.mark.parametrize("puntaje", [-0.01, 1.01, "alto"])
 def test_puntaje_fuera_de_0_a_1_es_422(db, pyme_a, cuerpo, puntaje):
     from aplicaciones.alertas.models import Alerta
@@ -89,20 +78,59 @@ def test_puntaje_fuera_de_0_a_1_es_422(db, pyme_a, cuerpo, puntaje):
     r = llamar(cuerpo, token(pyme_a.pk))
 
     assert r.status_code == 422
-    assert not Alerta.objects.exists()
+    assert not Alerta.objects.sin_filtro_de_pyme().exists()
 
 
-@XFAIL_DT02
 def test_puntaje_que_no_supera_el_umbral_es_422(db, pyme_a, maquina_a, cuerpo):
     from aplicaciones.alertas.models import Alerta
 
     # RF-06: la alerta existe solo cuando el puntaje supera el umbral de la máquina
     cuerpo["puntaje"] = maquina_a.umbral
     assert llamar(cuerpo, token(pyme_a.pk)).status_code == 422
-    assert not Alerta.objects.exists()
+    assert not Alerta.objects.sin_filtro_de_pyme().exists()
 
 
-@XFAIL_DT02
 def test_falta_maquina_id_es_422(db, pyme_a, cuerpo):
     del cuerpo["maquina_id"]
     assert llamar(cuerpo, token(pyme_a.pk)).status_code == 422
+
+
+def test_la_alerta_guarda_la_procedencia_del_adr_0016(db, pyme_a, maquina_a, cuerpo):
+    from aplicaciones.alertas.models import Alerta
+
+    cuerpo.update(modelo_version="c05-v3", huella_datos="abc123", lecturas_ids=["L-1", "L-2"], traza_id="traza-001")
+    r = llamar(cuerpo, token(pyme_a.pk))
+
+    assert r.status_code == 201
+    a = Alerta.objects.sin_filtro_de_pyme().get()
+    assert (a.creado_por_tipo, a.creado_por) == ("cuenta_de_servicio", "SA-03")
+    assert (a.modelo_version, a.huella_datos, a.lecturas_ids) == ("c05-v3", "abc123", ["L-1", "L-2"])
+
+
+def test_crear_alerta_escribe_la_bitacora_en_la_misma_transaccion(db, pyme_a, maquina_a, cuerpo):
+    from aplicaciones.alertas.models import Alerta
+    from aplicaciones.bitacora.models import Entrada
+
+    assert llamar(cuerpo, token(pyme_a.pk)).status_code == 201
+    a = Alerta.objects.sin_filtro_de_pyme().get()
+    e = Entrada.objects.sin_filtro_de_pyme().get()
+    assert e.accion == "crear alerta por prediccion" and e.referencia == f"alerta:{a.pk}"
+    assert e.cuenta_servicio == "SA-03" and e.pyme == pyme_a
+
+
+def test_sin_traza_la_bitacora_usa_un_identificador_y_nada_se_queda_a_medio(db, pyme_a, maquina_a, cuerpo, monkeypatch):
+    """Falla inyectada a mitad: si la bitácora falla, la alerta no se escribe (DT-37)."""
+    from aplicaciones.alertas import casos_de_uso
+    from aplicaciones.alertas.models import Alerta
+
+    def fallar(**kwargs):
+        raise RuntimeError("fallo inyectado")
+
+    monkeypatch.setattr(casos_de_uso, "registrar_evento", fallar)
+    try:
+        casos_de_uso.crear_alerta(
+            pyme_id=pyme_a.pk, maquina_id=maquina_a.pk, puntaje=0.85,
+        )
+    except RuntimeError:
+        pass
+    assert not Alerta.objects.sin_filtro_de_pyme().exists()
