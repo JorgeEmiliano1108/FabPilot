@@ -9,6 +9,7 @@ xfail(strict=True): al implementarlos, la prueba pasa a XPASS, que cuenta como f
 """
 import json
 import logging
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -16,14 +17,13 @@ import httpx
 import jwt
 import pytest
 
-from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
+from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 from tests.claves import PARES
 
 CLAVE = PARES["SA-02"]
-XFAIL_DT17 = pytest.mark.xfail(strict=True, reason="DT-17: faltan los endpoints de C-03 (HU-06/HU-07); NucleoPendiente lanza NotImplementedError")
 XFAIL_D05 = pytest.mark.xfail(strict=True, reason="D-05: sin proveedor LLM; ModeloNoConfigurado falla a propósito")
 
 
@@ -135,18 +135,62 @@ class FabricaHttp:
         return ClientePrediccion("http://falso", CLAVE, _http(falso))
 
 
-class FabricaNucleoPendiente:
-    """Los endpoints de C-03 no existen (DT-17): el adaptador real es `NucleoPendiente` y no admite siembra."""
-    nombre = "nucleo-pendiente"
+class FalsoC03:
+    """API interna de C-03 para T-03/04/05 (F-5): SA-02 con su PYME y el alcance de cada herramienta (Matriz §6.2)."""
+
+    def __init__(self):
+        self.paros: list[tuple[int, int, ParoResumen]] = []
+        self.repuestos: list[tuple[int, Repuesto]] = []
+        self.borradores: list[tuple[int, int, int, int]] = []
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        c = _credenciales(req)
+        if c["sub"] != "SA-02" or not isinstance(c.get("pyme"), int):
+            return httpx.Response(403)
+        ruta = req.url.path
+        if ruta == "/api/interno/v1/paros/":
+            if "paros:leer" not in c["scope"].split():
+                return httpx.Response(403)
+            q = req.url.params
+            maquina, desde = int(q["maquina_id"]), datetime.fromisoformat(q["desde"])
+            items = [x for p, m, x in self.paros if (p, m) == (c["pyme"], maquina) and x.inicio >= desde]
+            return httpx.Response(200, json=[{"id": x.id, "inicio": x.inicio.isoformat(),
+                "fin": x.fin.isoformat() if x.fin else None, "tipo": x.tipo, "causa": x.causa} for x in items])
+        if ruta == "/api/interno/v1/repuestos/":
+            if "repuestos:buscar" not in c["scope"].split():
+                return httpx.Response(403)
+            palabras = {w for w in re.findall(r"\w+", req.url.params["texto"].lower()) if len(w) >= 4}
+            items = [r for p, r in self.repuestos if p == c["pyme"] and any(w in r.nombre.lower() for w in palabras)]
+            return httpx.Response(200, json=[{"id": r.id, "nombre": r.nombre, "precio": str(r.precio)} for r in items])
+        if ruta == "/api/interno/v1/borradores/":
+            if "borradores:crear" not in c["scope"].split():
+                return httpx.Response(403)
+            b = json.loads(req.content)
+            self.borradores.append((c["pyme"], b["alerta_id"], b["repuesto_id"], b["cantidad"]))
+            return httpx.Response(201, json={"id": f"B-{len(self.borradores)}"})
+        return httpx.Response(404)
+
+
+class FabricaNucleo:
+    """Cliente HTTP real contra un C-03 falso que reproduce la API publicada (F-5)."""
+    nombre = "nucleo"
+
+    def __init__(self):
+        self._falso = FalsoC03()
 
     def paros(self, *sembrados):
-        return NucleoPendiente()
+        self._falso.paros.extend(sembrados)
+        return ClienteNucleo("http://falso", CLAVE, _http(self._falso))
 
     def repuestos(self, *sembrados):
-        return NucleoPendiente()
+        self._falso.repuestos.extend(sembrados)
+        return ClienteNucleo("http://falso", CLAVE, _http(self._falso))
 
     def borradores(self):
-        return NucleoPendiente()
+        return ClienteNucleo("http://falso", CLAVE, _http(self._falso))
+
+    def borradores_creados(self):
+        return [(bid, p, a, r, c, "borrador") for i, (p, a, r, c) in enumerate(self._falso.borradores, 1) for bid in (f"B-{i}",)]
 
 
 class FabricaModeloNoConfigurado:
@@ -192,9 +236,9 @@ def fabrica_servicios(request):
     return {"memoria": FabricaMemoria, "http": FabricaHttp}[request.param]()
 
 
-@pytest.fixture(params=["memoria", pytest.param("nucleo", marks=XFAIL_DT17)])
+@pytest.fixture(params=["memoria", "http"])
 def fabrica_nucleo(request):
-    return {"memoria": FabricaMemoria, "nucleo": FabricaNucleoPendiente}[request.param]()
+    return {"memoria": FabricaMemoria, "http": FabricaNucleo}[request.param]()
 
 
 @pytest.fixture(params=["memoria", pytest.param("no_configurado", marks=XFAIL_D05)])
