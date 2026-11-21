@@ -129,3 +129,43 @@ def test_la_api_interna_solo_admite_tokens_de_servicio(ruta, db, maquina_a, crea
 @pytest.mark.parametrize("ruta", [k for k, v in RUTAS.items() if v["tipo"] == PUBLICA])
 def test_las_rutas_publicas_no_piden_credenciales(ruta, db, maquina_a):
     assert llamar(APIClient(), ruta, maquina_a).status_code not in (401, 403)
+
+
+# DT-36 / P-S10: toda acción de la Matriz §6.1 tiene una prueba. Si ya hay ruta, la de denegación de arriba la cubre;
+# si no la hay, se declara explícitamente como pendiente de endpoint para que la brecha sea visible y no silenciosa.
+ACCIONES_SIN_ENDPOINT = {
+    "Crear una PYME (empresa)",
+    "Gestionar usuarios de su PYME",
+    "Corregir un paro ya cerrado",
+    "Leer la bitácora de auditoría",
+    "Ver datos de negocio de cualquier PYME",   # prohibida a todos: se verifica con P-S02 (aislamiento), no con una ruta
+}
+
+
+def test_toda_accion_de_la_matriz_tiene_endpoint_o_esta_declarada():
+    acciones_con_endpoint = {
+        "Registrar máquinas, umbrales y catálogo",
+        "Registrar un paro",
+        "Registrar un paro sin conexión (solo Android) [propuesto]",
+        "Importar el historial de paros desde un archivo CSV [propuesto]",
+        "Ver alertas y diagnósticos",
+        "Aprobar, editar o rechazar un borrador",
+        "Ver el tablero de indicadores",
+    }
+    assert set(ACCIONES) == acciones_con_endpoint | ACCIONES_SIN_ENDPOINT
+
+
+@pytest.mark.parametrize("accion", sorted(ACCIONES_SIN_ENDPOINT))
+def test_las_acciones_sin_endpoint_no_estan_expuestas_por_una_ruta(accion):
+    """Las acciones declaradas como pendientes no tienen ruta pública que las exponga: no se puede actuar sin endpoint."""
+    from django.urls import get_resolver
+    rutas_actuales = " ".join(rutas(get_resolver().url_patterns)).lower()
+    fragmentos = {
+        "Crear una PYME (empresa)": ("pymes",),
+        "Gestionar usuarios de su PYME": ("usuarios", "cuentas/"),
+        "Corregir un paro ya cerrado": ("corregir",),
+        "Leer la bitácora de auditoría": ("bitacora",),
+        "Ver datos de negocio de cualquier PYME": ("datos-de-negocio", "otras-pymes"),
+    }
+    for fragmento in fragmentos[accion]:
+        assert fragmento not in rutas_actuales, f"{accion} pareciera tener una ruta ({fragmento}) sin prueba de denegación"
