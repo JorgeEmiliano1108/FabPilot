@@ -3,7 +3,11 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from aplicaciones.alertas.casos_de_uso import AlertaInvalida, MaquinaNoEncontrada, crear_alerta
+from aplicaciones.alertas.serializadores import AlertaSerializador
+
 from .autenticacion import PermisoDeServicio, TokenDeServicio
+from .serializadores import CrearAlertaSerializador
 
 
 class AlertaInternaVista(APIView):
@@ -14,6 +18,25 @@ class AlertaInternaVista(APIView):
     cuentas_permitidas = {"SA-03"}
     alcance = "alertas:crear"
 
-    @extend_schema(request=None, responses={501: None})
+    @extend_schema(request=CrearAlertaSerializador, responses={201: AlertaSerializador})
     def post(self, request):
-        return Response({"detalle": "La creación de alertas aún no está implementada (HU-05)."}, status=status.HTTP_501_NOT_IMPLEMENTED)
+        forma = CrearAlertaSerializador(data=request.data)
+        if not forma.is_valid():
+            return Response({"detalle": "La alerta no es válida.", "campos": forma.errors}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        datos = forma.validated_data
+        try:
+            alerta = crear_alerta(
+                pyme_id=request.user.pyme_id,
+                maquina_id=datos["maquina_id"],
+                puntaje=datos["puntaje"],
+                modelo_version=datos.get("modelo_version", ""),
+                huella_datos=datos.get("huella_datos", ""),
+                lecturas_ids=datos.get("lecturas_ids", []),
+                traza_id=datos.get("traza_id", ""),
+            )
+        except MaquinaNoEncontrada:
+            return Response({"detalle": "La máquina no existe en la PYME."}, status=status.HTTP_404_NOT_FOUND)
+        except AlertaInvalida:
+            return Response({"detalle": "El puntaje debe estar entre 0 y 1 y superar el umbral de la máquina."},
+                            status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        return Response(AlertaSerializador(alerta).data, status=status.HTTP_201_CREATED)

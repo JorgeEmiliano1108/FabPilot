@@ -44,6 +44,10 @@ class Alerta(MetadatosDeOperacion):
     estado = models.CharField(max_length=13, choices=Estado.choices, default=Estado.EN_PROCESO)
     repuesto_sugerido = models.ForeignKey(Repuesto, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     cantidad_sugerida = models.PositiveIntegerField(default=1)
+    # ADR 0016 §6 / TL-5: procedencia de la predicción. Vacío en alertas sembradas; C-05 lo envía al crear (F-2).
+    modelo_version = models.CharField(max_length=64, blank=True, default="")
+    huella_datos = models.CharField(max_length=64, blank=True, default="")
+    lecturas_ids = models.JSONField(default=list, blank=True)
 
     objects = PymeManager()
 
