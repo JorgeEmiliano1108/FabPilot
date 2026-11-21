@@ -69,4 +69,6 @@ def crear_alerta(
             referencia=f"alerta:{alerta.pk}",
             traza_id=traza_id or uuid.uuid4().hex,
         )
+        from aplicaciones.notificaciones.casos_de_uso import notificar_a_administradores
+        notificar_a_administradores(pyme=pyme, tipo="alerta", titulo="Nueva alerta en su maquina", alerta=alerta)
     return alerta

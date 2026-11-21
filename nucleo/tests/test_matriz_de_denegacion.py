@@ -28,6 +28,7 @@ DECIDIR_BORRADORES = ACCIONES["Aprobar, editar o rechazar un borrador"]      # �
 VER_ALERTAS = ACCIONES["Ver alertas y diagnósticos"]
 LEER_PAROS = roles_que("Registrar un paro", "Corregir un paro ya cerrado")
 VER_TABLERO = ACCIONES["Ver el tablero de indicadores"]
+VER_NOTIFICACIONES = frozenset(["R-01"])   # DESIGN P7: solo Administrador (RF-12)
 
 RUTAS: dict[str, dict] = {
     "api/v1/salud": {"tipo": PUBLICA, "metodo": "GET", "url": "/api/v1/salud"},
@@ -46,6 +47,9 @@ RUTAS: dict[str, dict] = {
     "api/v1/^borradores/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/", "roles": DECIDIR_BORRADORES},
     "api/v1/^borradores/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/{maquina}/", "roles": DECIDIR_BORRADORES},
     "api/v1/^tablero/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/tablero/", "roles": VER_TABLERO},
+    "api/v1/^notificaciones/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/notificaciones/", "roles": VER_NOTIFICACIONES},
+    "api/v1/^notificaciones/(?P<pk>[^/.]+)/leer/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/notificaciones/999999/leer/", "cuerpo": {}, "roles": VER_NOTIFICACIONES},
+    "api/v1/^notificaciones/leer-todas/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/notificaciones/leer-todas/", "cuerpo": {}, "roles": VER_NOTIFICACIONES},
     "api/v1/^paros/sincronizar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/sincronizar/", "cuerpo": {"paros": []},
                                     "roles": SINCRONIZAR_PAROS},
     # La importación es multipart: la matriz prueba la puerta del rol (403 antes de leer el cuerpo); el comportamiento está en test_importar_paros.py.
