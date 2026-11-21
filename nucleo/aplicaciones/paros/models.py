@@ -20,6 +20,7 @@ class Paro(models.Model):
     uuid_cliente = models.UUIDField(default=uuid.uuid4, unique=True)
     captured_at = models.DateTimeField()
     received_at = models.DateTimeField(auto_now_add=True)
+    reloj_desfasado = models.BooleanField(default=False)   # Matriz §3.3: captured_at lejos de received_at; R-01 lo revisa (P-U07)
     registrado_por = models.ForeignKey("cuentas.Usuario", on_delete=models.PROTECT, related_name="+")
 
     objects = PymeManager()

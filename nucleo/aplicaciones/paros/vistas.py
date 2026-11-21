@@ -15,7 +15,8 @@ from nucleo_comun.vistas import VistaDePyme
 
 from . import importar, importacion
 from .models import Paro
-from .serializadores import ParoSerializador
+from .sincronizacion import sincronizar_paros
+from .serializadores import LoteParosSerializador, ParoSerializador, ResumenSincronizacionSerializador
 
 
 class ArchivoNoProcesable(APIException):
@@ -65,10 +66,24 @@ class ParoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
     def get_queryset(self):
         return super().get_queryset().select_related("maquina").order_by("-inicio")
 
+    @extend_schema(
+        request=LoteParosSerializador,
+        responses={201: ResumenSincronizacionSerializador,
+                   422: OpenApiResponse(description="El lote no cumple el esquema (UUID, fechas o tipo inválidos).")},
+    )
     @action(detail=False, methods=["post"], url_path="sincronizar")
     def sincronizar(self, request):
-        """Esqueleto: la sincronización (UUID idempotente, captured_at/received_at, reglas §3.3) es HU-13."""
-        return Response({"detalle": "La sincronización de paros aún no está implementada."}, status=status.HTTP_501_NOT_IMPLEMENTED)
+        """Lote idempotente de paros del dispositivo (RF-13, Matriz §3.3). Solo R-04 (Matriz §6.1)."""
+        forma = LoteParosSerializador(data=request.data)
+        if not forma.is_valid():
+            return Response({"detalle": "El lote de paros no es válido.", "campos": forma.errors},
+                            status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        resumen = sincronizar_paros(
+            pyme=request.user.pyme,
+            usuario=request.user,
+            items=[{**d, "uuid_cliente": d["uuid_cliente"]} for d in forma.validated_data["paros"]],
+        )
+        return Response(resumen, status=status.HTTP_201_CREATED)
 
     @extend_schema(
         request={"multipart/form-data": ImportacionSerializador},

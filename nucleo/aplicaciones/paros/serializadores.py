@@ -1,10 +1,7 @@
+"""P3 (consulta) y F-3 (sincronización): serializadores explícitos, campos permitidos solamente."""
 from rest_framework import serializers
 
 from .models import Paro
-
-
-class LoteParosSerializador(serializers.Serializer):
-    paros = serializers.ListField(child=serializers.DictField())
 
 
 class ParoSerializador(serializers.ModelSerializer):
@@ -27,3 +24,23 @@ class ParoSerializador(serializers.ModelSerializer):
 
     def get_abierto(self, paro):
         return paro.fin is None
+
+
+class ParoDelDispositivoSerializador(serializers.Serializer):
+    uuid_cliente = serializers.UUIDField()
+    maquina_id = serializers.IntegerField()
+    inicio = serializers.DateTimeField()
+    fin = serializers.DateTimeField(required=False, allow_null=True)
+    tipo = serializers.ChoiceField(choices=["planificado", "no_planificado"])
+    causa = serializers.CharField(max_length=200)
+    captured_at = serializers.DateTimeField()
+
+
+class LoteParosSerializador(serializers.Serializer):
+    paros = ParoDelDispositivoSerializador(many=True)
+
+
+class ResumenSincronizacionSerializador(serializers.Serializer):
+    creados = serializers.IntegerField()
+    ya_existentes = serializers.IntegerField()
+    rechazados = serializers.ListField(child=serializers.CharField())

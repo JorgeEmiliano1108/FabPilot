@@ -36,11 +36,11 @@ def test_la_api_no_permite_escribir_maquinas(rol, crear_usuario, cliente_de, pym
 
 
 @pytest.mark.parametrize("rol,esperado", [
-    (Rol.TECNICO, 501), (Rol.ADMIN, 403),
+    (Rol.TECNICO, 201), (Rol.ADMIN, 403),
 ])
 def test_sincronizar_paros_solo_para_el_tecnico(rol, esperado, crear_usuario, cliente_de, pyme_a):
     r = cliente_de(crear_usuario(rol, pyme_a)).post("/api/v1/paros/sincronizar/", {"paros": []}, format="json")
-    assert r.status_code == esperado  # 501: el esqueleto aún no implementa la sincronización (HU-13)
+    assert r.status_code == esperado  # 201 con lote vacío: implementado (F-3); 403 para Admin (Matriz §6.1)
 
 
 def test_ninguna_vista_queda_con_el_permiso_por_defecto():
