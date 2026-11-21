@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "aplicaciones.bitacora",
     "aplicaciones.internos",
     "aplicaciones.ordenes",
+    "aplicaciones.notificaciones",
 ]
 AUTH_USER_MODEL = "cuentas.Usuario"
 
