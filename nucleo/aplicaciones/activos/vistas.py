@@ -36,7 +36,7 @@ class TableroVista(VistaDePyme):
             OpenApiParameter("maquina", OpenApiTypes.INT, required=False, description="Id de máquina; si falta, todas."),
             OpenApiParameter("mes", OpenApiTypes.STR, required=False, description="Mes en formato AAAA-MM; si falta, el actual."),
         ],
-        responses={200: OpenApiTypes.OBJECT},
+        responses={200: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
         summary="Indicadores del tablero",
     )
     def list(self, request):
@@ -45,4 +45,8 @@ class TableroVista(VistaDePyme):
             maquina = int(maquina) if maquina else None
         except ValueError:
             maquina = None
+        # P-S02 (BOLA): una máquina ajena no existe para quien consulta; sin esto el filtro devolvería `sin_datos`.
+        if maquina is not None and not Maquina.objects.de(request.user.pyme).filter(pk=maquina).exists():
+            from rest_framework.exceptions import NotFound
+            raise NotFound("Esa máquina no existe en su PYME.")
         return Response(calcular_tablero(pyme=request.user.pyme, maquina=maquina, mes=request.query_params.get("mes")))
