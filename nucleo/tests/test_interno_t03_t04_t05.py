@@ -26,10 +26,12 @@ def tk(scope, pyme_id=1, cuenta="SA-02"):
     return firmar(cuenta, scope=scope, pyme=pyme_id, exp=int(time.time()) + 300)
 
 
-def llamar(cliente, metodo, ruta, scope, pyme_id=1, cuerpo=None, params=None, cuenta="SA-02"):
+def llamar(cliente, metodo, ruta, scope, pyme_id=1, cuerpo=None, params=None, cuenta="SA-02", traza=None):
     c = cliente
     c.credentials(HTTP_AUTHORIZATION=f"Bearer {tk(scope, pyme_id, cuenta)}")
-    return c.get(ruta, params or {}, format="json") if metodo == "get" else c.post(ruta, cuerpo or {}, format="json")
+    cab = {"HTTP_X_REQUEST_ID": traza} if traza else {}
+    return (c.get(ruta, params or {}, format="json", **cab) if metodo == "get"
+            else c.post(ruta, cuerpo or {}, format="json", **cab))
 
 
 def test_t03_historial_solo_de_la_maquina_y_pyme_del_token(crear_usuario, cliente_api, pyme_a, pyme_b, maquina_a, maquina_b):
@@ -99,3 +101,48 @@ def test_t05_un_borrador_por_alerta_y_limite_de_monto(cliente_api, pyme_a, maqui
     assert llamar(cliente_api, "post", BASE + "borradores/", "borradores:crear", pyme_a.pk, cuerpo=cuerpo).status_code == 201
     assert llamar(cliente_api, "post", BASE + "borradores/", "borradores:crear", pyme_a.pk, cuerpo=cuerpo).status_code == 409
     assert Borrador.objects.sin_filtro_de_pyme().count() == 1
+
+
+def test_cada_herramienta_de_agente_escribe_una_entrada_con_su_traza(cliente_api, crear_usuario, pyme_a, maquina_a, crear_borrador):
+    """DT-49 / RF-11 / P-S08: T-03, T-04 y T-05 dejan entrada de agente con la traza de la petición, en la misma transacción."""
+    from aplicaciones.alertas.models import Alerta, Repuesto
+    from aplicaciones.bitacora.models import Entrada
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    repuesto = Repuesto.objects.sin_filtro_de_pyme().create(
+        pyme=pyme_a, codigo="R-1", nombre="Rodamiento", precio=1250, creado_por_tipo="persona", creado_por=str(u.pk))
+    alerta = Alerta.objects.sin_filtro_de_pyme().create(
+        pyme=pyme_a, maquina=maquina_a, codigo="A-1", puntaje=0.85, umbral=maquina_a.umbral,
+        fecha=timezone.now(), estado=Alerta.Estado.COMPLETA, creado_por_tipo="persona", creado_por=str(u.pk))
+    traza = "traza-de-la-peticion"
+    assert llamar(cliente_api, "get", BASE + "paros/", "paros:leer", pyme_a.pk, traza=traza,
+                  params={"maquina_id": maquina_a.pk, "desde": (timezone.now() - timedelta(days=1)).isoformat()}).status_code == 200
+    assert llamar(cliente_api, "get", BASE + "repuestos/", "repuestos:buscar", pyme_a.pk, traza=traza,
+                  params={"texto": "rodamiento"}).status_code == 200
+    assert llamar(cliente_api, "post", BASE + "borradores/", "borradores:crear", pyme_a.pk, traza=traza,
+                  cuerpo={"alerta_id": alerta.pk, "repuesto_id": repuesto.pk, "cantidad": 1}).status_code == 201
+    entradas = Entrada.objects.de(pyme_a).order_by("id")
+    assert [e.accion for e in entradas] == [
+        "leer historial de paros", "buscar repuestos", "crear borrador por agente"
+    ]
+    assert all(e.actor_tipo == "agente" and e.cuenta_servicio == "SA-02" and e.traza_id == "traza-de-la-peticion" for e in entradas)
+
+
+def test_si_la_bitacora_falla_el_borrador_no_se_crea(cliente_api, crear_usuario, pyme_a, maquina_a, monkeypatch):
+    """DT-49 / DT-37: la entrada y el borrador se escriben en la misma transacción."""
+    from aplicaciones.alertas.models import Alerta, Repuesto
+    from aplicaciones.ordenes.models import Borrador
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    repuesto = Repuesto.objects.sin_filtro_de_pyme().create(
+        pyme=pyme_a, codigo="R-1", nombre="Rodamiento", precio=1250, creado_por_tipo="persona", creado_por=str(u.pk))
+    alerta = Alerta.objects.sin_filtro_de_pyme().create(
+        pyme=pyme_a, maquina=maquina_a, codigo="A-1", puntaje=0.85, umbral=maquina_a.umbral,
+        fecha=timezone.now(), estado=Alerta.Estado.COMPLETA, creado_por_tipo="persona", creado_por=str(u.pk))
+
+    def fallar(**kwargs):
+        raise RuntimeError("fallo inyectado en la bitácora")
+
+    monkeypatch.setattr("aplicaciones.ordenes.casos_de_uso.registrar_evento", fallar)
+    r = llamar(cliente_api, "post", BASE + "borradores/", "borradores:crear", pyme_a.pk,
+               cuerpo={"alerta_id": alerta.pk, "repuesto_id": repuesto.pk, "cantidad": 1})
+    assert r.status_code >= 500
+    assert not Borrador.objects.sin_filtro_de_pyme().exists()

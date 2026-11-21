@@ -37,6 +37,9 @@ def registrar_evento(*, pyme, accion, usuario=None, cuenta_servicio="", referenc
     if tiene_cuenta and not PATRON_CUENTA.fullmatch(cuenta_servicio):
         raise ValueError(f"La cuenta de servicio debe tener el formato SA-02: {cuenta_servicio!r}.")
     if tiene_cuenta and not traza_id:
+        # RF-11: la traza de LangSmith viaja como X-Request-ID y el middleware la pone en el contexto (S3).
+        traza_id = actual() or ""
+    if tiene_cuenta and not traza_id:
         raise ValueError("Una acción de agente exige traza_id (RF-11).")
 
     if not isinstance(accion, str) or not PATRON_ACCION.fullmatch(accion):
@@ -58,4 +61,17 @@ def registrar_evento(*, pyme, accion, usuario=None, cuenta_servicio="", referenc
         traza_id=traza_id,
         referencia=referencia,
         request_id=identificador or "",
+    )
+
+
+def registrar_llamada_de_agente(*, pyme_id, cuenta_servicio, accion, referencia="", traza_id="") -> Entrada:
+    """T-01 a T-05 (RF-11): una entrada por llamada de un agente, con la PYME del token y la traza del contexto.
+
+    Delgada sobre `registrar_evento`: resuelve la PYME y deja que el escritor tome `actual()` como traza si no se le pasa.
+    """
+    from aplicaciones.pymes.models import Pyme
+
+    return registrar_evento(
+        pyme=Pyme.objects.get(pk=pyme_id), cuenta_servicio=cuenta_servicio, accion=accion,
+        referencia=referencia, traza_id=traza_id,
     )

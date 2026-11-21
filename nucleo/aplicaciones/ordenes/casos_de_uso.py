@@ -43,7 +43,7 @@ def decidir_borrador(*, pyme, borrador_id, decision, usuario) -> Borrador:
     return borrador
 
 
-def crear_borrador_desde_agente(*, pyme_id, alerta_id, repuesto_id, cantidad) -> Borrador:
+def crear_borrador_desde_agente(*, pyme_id, alerta_id, repuesto_id, cantidad, traza_id="") -> Borrador:
     """T-05: crea un borrador pendiente. SA-02 nunca aprueba ni envía (P-S06)."""
     alerta = Alerta.objects.de(pyme_id).filter(pk=alerta_id).first()
     repuesto = Repuesto.objects.de(pyme_id).filter(pk=repuesto_id).first()
@@ -56,10 +56,15 @@ def crear_borrador_desde_agente(*, pyme_id, alerta_id, repuesto_id, cantidad) ->
         if Borrador.objects.de(pyme_id).filter(alerta=alerta).exists():
             raise Conflicto("Ya existe un borrador para esta alerta.")
         try:
-            return Borrador.objects.create(
+            borrador = Borrador.objects.create(
                 pyme=alerta.pyme, maquina=alerta.maquina, alerta=alerta, repuesto=repuesto,
                 descripcion=repuesto.nombre, cantidad=cantidad, monto=monto, estado="pendiente",
                 creado_por_tipo="cuenta_de_servicio", creado_por="SA-02",
             )
         except IntegrityError:
             raise Conflicto("Ya existe un borrador para esta alerta.") from None
+        registrar_evento(
+            pyme=alerta.pyme, cuenta_servicio="SA-02", accion="crear borrador por agente",
+            referencia=f"borrador:{borrador.pk}", traza_id=traza_id,
+        )
+    return borrador
