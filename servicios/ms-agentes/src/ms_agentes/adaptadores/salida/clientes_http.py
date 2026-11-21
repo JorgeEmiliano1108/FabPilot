@@ -1,4 +1,4 @@
-"""T-01 → C-06, T-02 → C-05 (reales). T-03/T-04/T-05 → C-03: los endpoints aún no existen (HU-06/HU-07), por eso fallan de forma explícita.
+"""T-01 → C-06, T-02 → C-05 (reales). T-03/T-04/T-05 → C-03 (F-5, DT-17): endpoints internos con SA-02 y su PYME del token (Matriz §6.2).
 Siempre con el token de SA-02, tiempo límite corto y sin seguir redirecciones (API7:2023)."""
 from datetime import datetime
 
@@ -37,14 +37,26 @@ class ClientePrediccion(_Base):
         return Riesgo(valor=d["valor"], umbral=d["umbral"])
 
 
-class NucleoPendiente:
-    """Marcador: los endpoints de C-03 para T-03, T-04 y T-05 son del Sprint 1-2. Falla con un mensaje claro, no en silencio."""
+class ClienteNucleo(_Base):
+    """T-03/T-04/T-05 → C-03 (F-5): solo SA-02, alcance por herramienta y la PYME del token. Sin redirecciones (API7:2023)."""
 
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime) -> list[ParoResumen]:
-        raise NotImplementedError("T-03: falta el endpoint de historial de paros en C-03 (HU-06).")
+        r = self._http.get("/api/interno/v1/paros/", params={"maquina_id": maquina_id, "desde": desde.isoformat()},
+                           headers=self._cab("paros:leer", pyme_id))
+        r.raise_for_status()
+        return [ParoResumen(id=x["id"], inicio=datetime.fromisoformat(x["inicio"]),
+                            fin=datetime.fromisoformat(x["fin"]) if x["fin"] else None,
+                            tipo=x["tipo"], causa=x["causa"]) for x in r.json()]
 
     def buscar(self, pyme_id: int, texto: str) -> list[Repuesto]:
-        raise NotImplementedError("T-04: falta el endpoint de catálogo en C-03 (HU-07).")
+        r = self._http.get("/api/interno/v1/repuestos/", params={"texto": texto},
+                           headers=self._cab("repuestos:buscar", pyme_id))
+        r.raise_for_status()
+        return [Repuesto(id=x["id"], nombre=x["nombre"], precio=float(x["precio"])) for x in r.json()]
 
     def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int) -> str:
-        raise NotImplementedError("T-05: falta el endpoint de borradores en C-03 (HU-07).")
+        r = self._http.post("/api/interno/v1/borradores/",
+                            json={"alerta_id": alerta_id, "repuesto_id": repuesto_id, "cantidad": cantidad},
+                            headers=self._cab("borradores:crear", pyme_id))
+        r.raise_for_status()
+        return r.json()["id"]
