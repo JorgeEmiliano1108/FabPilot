@@ -62,6 +62,7 @@ Verificado en el código (`adaptadores/entrada/seguridad.py` de cada FastAPI y `
 - Versión en la ruta (`/v1`); solo v1 publicada (API9:2023).
 - Errores genéricos al cliente, detalle en logs (A10:2025).
 - Entrada validada con Pydantic (`extra="forbid"`) o serializadores DRF.
+- Toda respuesta, también 4xx y 5xx, lleva `X-Request-ID`: 8 a 64 caracteres `[A-Za-z0-9-]` si el cliente manda uno válido y 32 hex si no; el proxy lo genera y pisa el del cliente, y cada servicio valida lo que recibe. El cliente puede enviarlo para su propia traza, pero no se conserva. Los servicios lo propagan en sus llamadas internas y lo incluyen en todas sus líneas JSON (ADR 0024).
 - Un cambio de contrato exige actualizar este catálogo, el OpenAPI y las pruebas de integración del consumidor en el mismo cambio.
 
 ## 8. Exportar contratos

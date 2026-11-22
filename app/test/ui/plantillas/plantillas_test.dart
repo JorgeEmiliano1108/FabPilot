@@ -87,6 +87,17 @@ void main() {
     });
   });
 
+  group('PlantillaDeEsqueleto', () {
+    testWidgets('muestra el título como encabezado accesible', (t) async {
+      final manejo = t.ensureSemantics();
+      await montarComponente(t, const PlantillaDeEsqueleto(titulo: 'Máquinas'));
+      expect(find.text('Máquinas'), findsOneWidget);
+      expect(t.getSemantics(find.text('Máquinas')).getSemanticsData().flagsCollection.isHeader, isTrue);
+      manejo.dispose();
+      await cumpleAccesibilidad(t);
+    });
+  });
+
   group('PlantillaDeFormulario', () {
     testWidgets('campos en columna, acción principal y Cancelar separados 16 dp; enviando deshabilita y anuncia', (t) async {
       var guardado = 0, cancelado = 0;

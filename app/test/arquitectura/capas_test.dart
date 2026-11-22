@@ -88,6 +88,13 @@ List<String> violacionesDePaginas(Map<String, String> archivos) => [
         if (p.posix.basename(ruta).startsWith('pantalla_') && !RegExp(r'^funciones/[^/]+/presentacion/pantalla_[a-z_]+\.dart$').hasMatch(ruta)) ruta
     ];
 
+/// Regla 8: `funciones/` compone `ui/`; Material solo se importa en `ui/`, `nucleo/` y `datos/`.
+/// Una página que construye sus propios widgets visuales rompe el sistema atómico (ADR 0022).
+List<String> violacionesDeMaterial(Map<String, String> archivos) => [
+      for (final e in archivos.entries)
+        if (e.key.startsWith('funciones/') && imports(e.key, e.value).contains('package:flutter/material.dart')) e.key
+    ];
+
 void main() {
   final lib = leerLib();
 
@@ -98,6 +105,7 @@ void main() {
     test('el dominio de cada función es puro', () => expect(violacionesDeDominio(lib), isEmpty));
     test('sin print ni debugPrint', () => expect(violacionesDeRegistro(lib), isEmpty));
     test('las páginas están en funciones/<f>/presentacion/', () => expect(violacionesDePaginas(lib), isEmpty));
+    test('las funciones no importan Material: componen ui/', () => expect(violacionesDeMaterial(lib), isEmpty));
   });
 
   group('Las reglas detectan violaciones (control negativo)', () {
@@ -123,6 +131,17 @@ void main() {
     test('un print o un debugPrint', () => expect(violacionesDeRegistro({'a.dart': "print('x');", 'b.dart': 'debugPrint(t);', 'c.dart': 'imprimir(x);'}), hasLength(2)));
     test('una página fuera de presentacion/', () {
       expect(violacionesDePaginas({'funciones/alerta/pantalla_alerta.dart': '', 'funciones/paros/presentacion/pantalla_paros.dart': ''}), ['funciones/alerta/pantalla_alerta.dart']);
+    });
+    test('una función que importa Material directamente', () {
+      expect(
+        violacionesDeMaterial({
+          'funciones/alerta/presentacion/pantalla_alerta.dart': "import 'package:flutter/material.dart';",
+          'funciones/paros/dominio/paro.dart': "import 'package:flutter/material.dart';",
+          'funciones/paros/presentacion/pantalla_paros.dart': "import 'package:flutter/widgets.dart';",
+          'ui/atomos/boton.dart': "import 'package:flutter/material.dart';",
+        }),
+        ['funciones/alerta/presentacion/pantalla_alerta.dart', 'funciones/paros/dominio/paro.dart'],
+      );
     });
   });
 }

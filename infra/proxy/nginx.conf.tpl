@@ -7,7 +7,15 @@ error_log /dev/stderr warn;
 events { worker_connections 1024; }
 
 http {
-  access_log /dev/stdout;
+  # S3 / DT-07: una línea JSON por petición, con el ID que genera nginx. `escape=json` impide falsificar la línea con un
+  # dato del cliente. Nunca se registra `$request_uri`: la query puede llevar un correo; `$uri` es la ruta normalizada.
+  map $status $nivel_log { default INFO; ~^4 WARNING; ~^5 ERROR; }
+  log_format json escape=json
+    '{"ts":"$time_iso8601","nivel":"$nivel_log","logger":"proxy","evento":"acceso",'
+    '"request_id":"$request_id","metodo":"$request_method","ruta":"$uri",'
+    '"estado":$status,"bytes":$body_bytes_sent,"duracion_s":$request_time,'
+    '"upstream_s":"$upstream_response_time"}';
+  access_log /dev/stdout json;
   client_body_temp_path /tmp/cb; proxy_temp_path /tmp/pr; fastcgi_temp_path /tmp/fc;
   uwsgi_temp_path /tmp/uw; scgi_temp_path /tmp/sc;
   server_tokens off;
@@ -18,6 +26,7 @@ http {
   limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
   limit_req_zone $binary_remote_addr zone=ingesta:10m rate=50r/s;
   limit_req_status 429;
+  limit_conn_zone $binary_remote_addr zone=conn:10m;   # DT-65: defensa contra conexiones excesivas por IP.
 
   server {
     listen 8443 ssl;
@@ -25,6 +34,12 @@ http {
     ssl_certificate     /run/secrets/tls.crt;
     ssl_certificate_key /run/secrets/tls.key;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # DT-65: perfil "intermediate" de Mozilla (cifrados modernos, preferencia del servidor, sin tickets).
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers on;
+    ssl_session_tickets off;
+    client_header_timeout 10s;                         # lentitud deliberada (Slowloris).
+    client_body_timeout 10s;
 
     # Cabeceras de seguridad (AU-4, DT-06; A02:2025). `always` las pone también en 404 y 5xx. El proxy es la única fuente: las que el destino
     # (Django) ya trae se descartan con proxy_hide_header para no duplicarlas ni contradecirlas. La CSP es la más estricta porque la API solo
@@ -35,7 +50,11 @@ http {
     add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
     add_header X-Frame-Options DENY always;
     add_header Referrer-Policy no-referrer always;
+    limit_conn conn 20;
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    # S3: el proxy es la única fuente del ID; se pone también en 404, 413, 429 y 502. La cabecera del destino se descarta.
+    add_header X-Request-ID $request_id always;
+    proxy_hide_header X-Request-ID;
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header Strict-Transport-Security;
     proxy_hide_header Cache-Control;
@@ -57,6 +76,7 @@ http {
       proxy_set_header Host $host;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
@@ -65,6 +85,7 @@ http {
       proxy_set_header Host $host;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     location /ingesta/ {
       limit_req zone=ingesta burst=100 nodelay;
@@ -73,6 +94,7 @@ http {
       proxy_pass $telemetria;
       proxy_set_header Host $host;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     # Comprobación de salud del propio proxy (no expone ningún servicio interno).
     location = /salud { default_type text/plain; return 200 "ok\n"; }

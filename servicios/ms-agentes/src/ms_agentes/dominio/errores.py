@@ -32,3 +32,11 @@ class MontoExcedeLimite(ErrorDeDominio):
 
 class PropuestaInvalida(ErrorDeDominio):
     """El modelo propuso un repuesto que no está entre los candidatos del catálogo (LLM05)."""
+
+
+class ServidorNoDisponible(ErrorDeDominio):
+    """Un servicio vecino respondió error o no respondió (TL-4: HTTP no cruza el puerto)."""
+
+    def __init__(self, servicio: str, estado: int | None = None):
+        self.servicio, self.estado = servicio, estado
+        super().__init__(f"{servicio} no disponible ({estado if estado is not None else 'sin respuesta'})")

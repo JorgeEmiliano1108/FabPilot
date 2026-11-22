@@ -4,7 +4,7 @@ import logging
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from drf_spectacular.utils import extend_schema_serializer
+from drf_spectacular.utils import extend_schema, extend_schema_serializer
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, Throttled
 from rest_framework.permissions import IsAuthenticated
@@ -19,28 +19,34 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView, TokenRefreshView
 
 from nucleo_comun.correo import huella
+from nucleo_comun import registro
 from nucleo_comun.registro import evento, marcar
 
 from . import bloqueo
+from .serializadores import ParDeTokens
 
 MENSAJE_DE_BLOQUEO = "Demasiados intentos fallidos. Inténtalo de nuevo más tarde."
 
 
 class AccesoConBloqueo(TokenObtainPairView):
+    """Acceso con bloqueo. El contrato declara el par de tokens de la respuesta, no solo la petición (S8a)."""
+
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "acceso"
 
+    @extend_schema(responses=ParDeTokens)
     def post(self, request, *args, **kwargs):
         correo = request.data.get("email") if hasattr(request.data, "get") else None
-        espera = bloqueo.segundos_de_bloqueo(correo)
+        ip = registro.ip_de(request)                       # DT-56: la IP la fija C-02, nunca el cliente
+        espera = bloqueo.segundos_de_bloqueo(correo, ip)
         if espera:
             raise marcar(Throttled(wait=espera, detail=MENSAJE_DE_BLOQUEO), "acceso_bloqueado", huella=huella(correo))
         try:
             respuesta = super().post(request, *args, **kwargs)
         except AuthenticationFailed as fallo:
-            bloqueo.registrar_fallo(correo)
+            bloqueo.registrar_fallo(correo, ip)
             raise marcar(fallo, "acceso_fallido", huella=huella(correo))
-        bloqueo.registrar_exito(correo)
+        bloqueo.registrar_exito(correo, ip)
         evento("acceso_correcto", logging.INFO, huella=huella(correo))
         return respuesta
 

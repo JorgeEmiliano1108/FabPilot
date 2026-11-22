@@ -17,18 +17,25 @@ AHORA = datetime.now(timezone.utc)
 
 @pytest.fixture(scope="module")
 def motor():
-    from ms_telemetria.arranque.config import url_base_de_datos
+    from ms_telemetria.arranque.base_de_datos import url_base_de_datos
     raiz = __import__("pathlib").Path(__file__).resolve().parents[2]
     cfg = Config(str(raiz / "alembic.ini"))
     cfg.set_main_option("script_location", str(raiz / "migraciones"))
     cfg.set_main_option("version_locations", str(raiz / "migraciones" / "versiones"))
-    command.upgrade(cfg, "head")
     m = create_engine(url_base_de_datos())
+    with m.connect() as conexion:                     # DT-32: Alembic comparte ESTA conexión
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "head")
     with m.begin() as c:
         c.execute(text("insert into dispositivo(id,pyme_id,maquina_id,token_hash) values ('sim-01',1,7,:h),('sim-02',2,9,:h2)"),
                   {"h": hash_de_token("tok-1"), "h2": hash_de_token("tok-2")})
-    yield m
-    command.downgrade(cfg, "base")
+    try:
+        yield m
+    finally:
+        with m.connect() as conexion:
+            cfg.attributes["connection"] = conexion
+            command.downgrade(cfg, "base")
+        m.dispose()                   # DT-32: sin conexiones huérfanas al cerrar
 
 
 def test_busca_dispositivo_por_hash(motor):
@@ -48,6 +55,9 @@ def test_guarda_y_lista_solo_de_su_pyme_y_maquina(motor):
 
 
 def test_registra_rechazos(motor):
-    RegistroDeRechazosSQL(motor).registrar("sim-01", "prueba")
+    r = RegistroDeRechazosSQL(motor)
+    for _ in range(3):
+        r.registrar("sim-01", "prueba")
     with motor.connect() as c:
-        assert c.execute(text("select count(*) from rechazo where motivo='prueba'")).scalar() == 1
+        assert c.execute(text("select count(*) from rechazo_agregado where motivo='prueba'")).scalar() == 1
+        assert c.execute(text("select conteo from rechazo_agregado where motivo='prueba'")).scalar() == 3

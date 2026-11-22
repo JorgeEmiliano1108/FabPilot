@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/textos.dart';
+import '../../ui/organismos/organismos.dart';
 import '../estados/estados.dart';
 import '../sesion/autenticacion.dart';
 import '../sesion/rol.dart';
@@ -38,12 +39,19 @@ String _titulo(Textos t, String ruta) {
 
 /// Pantallas de nivel superior: barra superior (☰, título, PYME, campana), barra inferior / riel / cajón permanente según el ancho
 /// (DESIGN §3.4: <600 compacto, 600–839 mediano, ≥840 expandido).
-class Cascaron extends ConsumerWidget {
+class Cascaron extends ConsumerStatefulWidget {
   const Cascaron({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Cascaron> createState() => _EstadoCascaron();
+}
+
+class _EstadoCascaron extends ConsumerState<Cascaron> {
+  final _scaffold = GlobalKey<ScaffoldState>();
+
+  @override
+  Widget build(BuildContext context) {
     final sesion = ref.watch(sesionProvider);
     final rol = sesion.rol;
     // Al cerrar sesión el cascarón se reconstruye un instante antes de que el enrutador redirija a P1.
@@ -56,27 +64,15 @@ class Cascaron extends ConsumerWidget {
     final expandido = ancho >= 840, mediano = ancho >= 600 && !expandido;
     final sinLeer = ref.watch(notificacionesSinLeerProvider);
 
-    final barra = AppBar(
-      automaticallyImplyLeading: false,
-      leading: expandido
-          ? null
-          : Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu), tooltip: t.abrirMenu, onPressed: () => Scaffold.of(c).openDrawer())),
-      titleSpacing: expandido ? Tokens.margenLateral : 0,
-      title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(_titulo(t, ruta), style: Theme.of(context).textTheme.titleLarge),
-        Text(sesion.nombrePyme ?? '', style: Theme.of(context).textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ]),
-      actions: [
-        if (tieneCampana(rol))
-          IconButton(
-            tooltip: t.notificacionesConConteo(sinLeer),
-            onPressed: () => context.push('/notificaciones'),
-            icon: Badge(isLabelVisible: sinLeer > 0, label: Text('$sinLeer'), child: const Icon(Icons.notifications_outlined)),
-          ),
-      ],
+    final barra = BarraSuperior(
+      titulo: _titulo(t, ruta),
+      nombrePyme: sesion.nombrePyme ?? '',
+      alAbrirMenu: expandido ? null : () => _scaffold.currentState?.openDrawer(),
+      sinLeer: tieneCampana(rol) ? sinLeer : null,
+      alAbrirNotificaciones: tieneCampana(rol) ? () => context.push('/notificaciones') : null,
     );
 
-    final contenido = Column(children: [const BannerSinConexion(), Expanded(child: child)]);
+    final contenido = Column(children: [const BannerSinConexion(), Expanded(child: widget.child)]);
 
     Widget cuerpo = contenido;
     if (mediano) {
@@ -95,6 +91,7 @@ class Cascaron extends ConsumerWidget {
     }
 
     return Scaffold(
+      key: _scaffold,
       appBar: barra,
       drawer: expandido ? null : Drawer(width: _anchoDeCajon(ancho), child: const _ContenidoDelCajon(destinos: [], indice: -1)),
       body: SafeArea(child: cuerpo),

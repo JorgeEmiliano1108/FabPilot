@@ -1,6 +1,6 @@
 """Casos de uso de C-06. Dependen de puertos (Protocol), nunca de adaptadores."""
 import hashlib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from .errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
@@ -11,6 +11,7 @@ if TYPE_CHECKING:  # Solo para anotar tipos: en ejecución el dominio no importa
 
 VENTANA_MAXIMA = timedelta(days=30)  # [meta propuesta] misma ventana que T-01 (Matriz §6.3)
 LIMITE_MAXIMO_FILAS = 5000  # [Supuesto]
+EDAD_MAXIMA_LECTURA = timedelta(days=1)  # DT-68 [Supuesto]: una lectura con más antigüedad no entra al análisis.
 
 
 def hash_de_token(token: str) -> str:
@@ -30,6 +31,10 @@ class RecibirLectura:
         if dispositivo.id != lectura.dispositivo_id:
             self._rechazos.registrar(dispositivo.id, "token de otro dispositivo")
             raise TokenDeOtroDispositivo()
+        ahora = datetime.now(timezone.utc)
+        if lectura.marca_de_tiempo < ahora - EDAD_MAXIMA_LECTURA or lectura.marca_de_tiempo > ahora + timedelta(minutes=5):
+            self._rechazos.registrar(dispositivo.id, "marca de tiempo fuera de rango")
+            raise ConsultaNoPermitida("La marca de tiempo está fuera del rango permitido.")
         return self._lecturas.guardar(dispositivo, lectura)
 
 

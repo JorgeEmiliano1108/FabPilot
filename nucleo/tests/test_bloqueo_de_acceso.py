@@ -113,3 +113,26 @@ def test_el_refresco_tambien_tiene_limite_de_ritmo(db):
     codigos = [c.post("/api/v1/auth/refresh/", {"refresh": "no-es-un-token"}, format="json", HTTP_X_FORWARDED_FOR="203.0.113.8").status_code
                for _ in range(31)]
     assert codigos[:30] == [401] * 30 and codigos[30] == 429
+
+
+def test_el_bloqueo_no_se_propaga_a_otra_ip_del_mismo_usuario(crear_usuario, pyme_a):
+    """DT-56: el bloqueo es por cuenta+IP; quien fuerza fallos desde su IP no deja fuera al usuario en la suya."""
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    for _ in range(5):
+        entrar(u.email, ip="203.0.113.7")          # el atacante fuerza el bloqueo desde su IP
+    assert entrar(u.email, ip="203.0.113.7").status_code == 429        # en la IP del atacante sí bloquea
+    assert entrar(u.email, CLAVE, ip="198.51.100.9").status_code == 200  # pero el usuario entra desde la suya
+
+
+def test_el_bloqueo_no_lee_el_entorno_al_importar():
+    """DT-78: importar el módulo no debe depender de variables de entorno; la configuración se lee al usarla."""
+    import ast
+    from pathlib import Path
+    from aplicaciones.cuentas import bloqueo
+
+    arbol = ast.parse(Path(bloqueo.__file__).read_text())
+    lecturas_al_importar = [
+        n for n in arbol.body
+        if isinstance(n, (ast.Assign, ast.AnnAssign)) and "leer_int" in ast.unparse(n)
+    ]
+    assert not lecturas_al_importar, f"el módulo lee entorno al importar: {[ast.unparse(n) for n in lecturas_al_importar]}"

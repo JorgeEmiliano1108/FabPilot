@@ -1,17 +1,19 @@
 """Inyección de dependencias de C-04."""
-import logging
 from typing import NamedTuple
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ..adaptadores.entrada.middleware import Correlacion
+from ..adaptadores.observabilidad import configurar_registro
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
-from ..adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
+from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
+from ..dominio.destinos import verificar_destino_de_trazas
 from ..dominio.herramientas import HerramientasDeAlerta
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
@@ -28,9 +30,11 @@ class Adaptadores(NamedTuple):
 
 def _sobre_http() -> Adaptadores:
     clave = clave_privada("SA-02")
-    nucleo = NucleoPendiente()
+    nucleo = ClienteNucleo(leer("URL_NUCLEO", "http://django:8000"), clave)
     if leer("LANGSMITH_API_KEY"):
         from langsmith import Client
+        # DT-47: validar el endpoint ANTES de construir el cliente (API7:2023, SSRF).
+        verificar_destino_de_trazas(leer("LANGSMITH_ENDPOINT", "https://api.langsmith.com"))
         trazador = TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY")))
     else:
         trazador = TrazadorEnLog()
@@ -67,7 +71,7 @@ def construir_ejecutor() -> EjecutarDiagnostico:
 
 
 def crear_app() -> FastAPI:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")  # las trazas enmascaradas van a stdout (RNF-06)
+    configurar_registro()  # las trazas enmascaradas van a stdout (RNF-06), con request_id y envelope único
     return montar(construir_ejecutor(), claves_publicas())
 
 
@@ -76,4 +80,5 @@ def montar(ejecutar, claves: dict) -> FastAPI:
     app.include_router(crear_router(ejecutar, verificador_de_servicio(claves)))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
+    app.add_middleware(Correlacion)
     return app

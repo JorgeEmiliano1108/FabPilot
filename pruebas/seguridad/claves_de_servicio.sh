@@ -6,7 +6,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 d=$(mktemp -d); umask 077; trap 'rm -rf "$d"' EXIT
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 leer(){ podman secret inspect --showsecret --format '{{.SecretData}}' "$1" 2>/dev/null; }   # solo hacia un archivo o una tubería, nunca a la salida
 printf 'mensaje de prueba' > "$d/m"
 cuentas=(${CUENTAS_JWT:-sa01 sa02 sa03})   # CUENTAS_JWT existe solo para probar que esta prueba detecta pares mal formados

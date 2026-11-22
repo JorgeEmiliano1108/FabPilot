@@ -13,7 +13,7 @@ declare -A IMPORTAR=(
   [ms-prediccion]="fastapi, uvicorn, jwt, ms_prediccion.arranque.principal"
   [ms-agentes]="fastapi, uvicorn, jwt, langgraph, ms_agentes.arranque.principal"
   [simulador]="simulador" )
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 restos='
 import os
 for raiz in ("/usr/local", "/app/.venv"):

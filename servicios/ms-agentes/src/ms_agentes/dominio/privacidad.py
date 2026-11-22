@@ -5,11 +5,17 @@ from typing import Any
 _CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Con fronteras alfanuméricas: no debe tocar IDs como «3f87a5fb0123456789e4…» ni «L-2048112345».
 _TELEFONO = re.compile(r"(?<![A-Za-z0-9-])(?:\+?52[\s-]?)?\d{3}[\s-]?\d{3}[\s-]?\d{4}(?![A-Za-z0-9])")
+_CURP = re.compile(r"(?<![A-Z0-9])[A-Z]{4}\d{6}[A-Z0-9]{8}(?![A-Z0-9])")
+_RFC = re.compile(r"(?<![A-Z0-9])[A-Z]{3,4}\d{6}[A-Z0-9]{3}(?![A-Z0-9])")
+_DIRECCION = re.compile(r"(?:Av\.?|Avenida|Calle|Col\.?|Colonia)\s+[A-ZÁÉÍÓÚÑa-záéíóúñ][\w\s.\-]*\d+")
 
 
 def enmascarar_texto(texto: str, nombres: frozenset[str] = frozenset()) -> str:
     """Correos y teléfonos siempre; nombres de personas conocidos (usuarios de la PYME) si se pasan."""
     texto = _CORREO.sub("[correo]", texto)
+    texto = _CURP.sub("[curp]", texto)                 # antes que RFC: una CURP contiene 12 caracteres de RFC
+    texto = _RFC.sub("[rfc]", texto)
+    texto = _DIRECCION.sub("[dirección]", texto)
     texto = _TELEFONO.sub("[teléfono]", texto)
     for nombre in sorted(nombres, key=len, reverse=True):
         if nombre:

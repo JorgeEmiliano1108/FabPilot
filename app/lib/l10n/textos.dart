@@ -491,6 +491,486 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Ocultar detalle de {elemento}'**
   String ocultarDetalle(String elemento);
+
+  /// No description provided for @correoElectronico.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo electrónico'**
+  String get correoElectronico;
+
+  /// No description provided for @iniciarSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar sesión'**
+  String get iniciarSesion;
+
+  /// No description provided for @problemasParaEntrar.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Problemas para entrar? Contacta a tu administrador.'**
+  String get problemasParaEntrar;
+
+  /// No description provided for @correoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un correo válido, como nombre@empresa.com'**
+  String get correoInvalido;
+
+  /// No description provided for @contrasenaVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu contraseña.'**
+  String get contrasenaVacia;
+
+  /// No description provided for @credencialesIncorrectas.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o contraseña incorrectos.'**
+  String get credencialesIncorrectas;
+
+  /// No description provided for @cuentaBloqueadaHasta.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las {hora}.'**
+  String cuentaBloqueadaHasta(String hora);
+
+  /// No description provided for @cuentaBloqueada.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.'**
+  String get cuentaBloqueada;
+
+  /// No description provided for @accesoSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay conexión. Revisa tu red e inténtalo de nuevo.'**
+  String get accesoSinConexion;
+
+  /// No description provided for @accesoFallido.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos iniciar sesión. Inténtalo de nuevo.'**
+  String get accesoFallido;
+
+  /// No description provided for @actualizadoHace.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizado hace unos minutos'**
+  String get actualizadoHace;
+
+  /// No description provided for @filtroTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get filtroTodos;
+
+  /// No description provided for @filtroAlto.
+  ///
+  /// In es, this message translates to:
+  /// **'Alto'**
+  String get filtroAlto;
+
+  /// No description provided for @filtroMedio.
+  ///
+  /// In es, this message translates to:
+  /// **'Medio'**
+  String get filtroMedio;
+
+  /// No description provided for @filtroBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajo'**
+  String get filtroBajo;
+
+  /// No description provided for @maquinasVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay máquinas registradas. Pide a tu administrador que las agregue.'**
+  String get maquinasVacio;
+
+  /// No description provided for @sinAlertaActiva.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin alerta activa'**
+  String get sinAlertaActiva;
+
+  /// No description provided for @ultimosParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos paros'**
+  String get ultimosParos;
+
+  /// No description provided for @parosVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin paros registrados'**
+  String get parosVacio;
+
+  /// No description provided for @paroNoPlanificado.
+  ///
+  /// In es, this message translates to:
+  /// **'No planificado'**
+  String get paroNoPlanificado;
+
+  /// No description provided for @paroPlanificado.
+  ///
+  /// In es, this message translates to:
+  /// **'Planificado'**
+  String get paroPlanificado;
+
+  /// No description provided for @duracionHoras.
+  ///
+  /// In es, this message translates to:
+  /// **'{horas} h'**
+  String duracionHoras(String horas);
+
+  /// No description provided for @causa.
+  ///
+  /// In es, this message translates to:
+  /// **'Causa'**
+  String get causa;
+
+  /// No description provided for @inicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get inicio;
+
+  /// No description provided for @fin.
+  ///
+  /// In es, this message translates to:
+  /// **'Fin'**
+  String get fin;
+
+  /// No description provided for @duracion.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración'**
+  String get duracion;
+
+  /// No description provided for @alertaVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta alerta ya no está disponible.'**
+  String get alertaVacio;
+
+  /// No description provided for @alertaCodigo.
+  ///
+  /// In es, this message translates to:
+  /// **'Alerta {codigo}'**
+  String alertaCodigo(String codigo);
+
+  /// No description provided for @diagnostico.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico'**
+  String get diagnostico;
+
+  /// No description provided for @evidenciaUsada.
+  ///
+  /// In es, this message translates to:
+  /// **'Evidencia usada'**
+  String get evidenciaUsada;
+
+  /// No description provided for @diagnosticoIA.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico generado por un asistente de IA'**
+  String get diagnosticoIA;
+
+  /// No description provided for @repuestoSugerido.
+  ///
+  /// In es, this message translates to:
+  /// **'Repuesto sugerido'**
+  String get repuestoSugerido;
+
+  /// No description provided for @repuestoDeCatalogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Repuesto del catálogo'**
+  String get repuestoDeCatalogo;
+
+  /// No description provided for @monto.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get monto;
+
+  /// No description provided for @cantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Cantidad'**
+  String get cantidad;
+
+  /// No description provided for @verBorradorDeOrden.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver borrador de orden'**
+  String get verBorradorDeOrden;
+
+  /// No description provided for @noHayBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay borrador de orden para esta alerta.'**
+  String get noHayBorrador;
+
+  /// No description provided for @limiteSuperado.
+  ///
+  /// In es, this message translates to:
+  /// **'El monto supera el límite de tu empresa. Gestiona la compra manualmente.'**
+  String get limiteSuperado;
+
+  /// No description provided for @alertaEnProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'Analizando la alerta… puede tardar hasta un minuto'**
+  String get alertaEnProceso;
+
+  /// No description provided for @alertaSinEvidencia.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay datos suficientes para explicar esta alerta'**
+  String get alertaSinEvidencia;
+
+  /// No description provided for @alertaIncompleta.
+  ///
+  /// In es, this message translates to:
+  /// **'El diagnóstico quedó incompleto.'**
+  String get alertaIncompleta;
+
+  /// No description provided for @borradoresVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay borradores pendientes'**
+  String get borradoresVacio;
+
+  /// No description provided for @filtroPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes'**
+  String get filtroPendientes;
+
+  /// No description provided for @filtroAprobados.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobados'**
+  String get filtroAprobados;
+
+  /// No description provided for @filtroRechazados.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazados'**
+  String get filtroRechazados;
+
+  /// No description provided for @propuestoIA.
+  ///
+  /// In es, this message translates to:
+  /// **'Propuesto por el asistente de IA · Aún no se ha comprado nada'**
+  String get propuestoIA;
+
+  /// No description provided for @borradorVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Este borrador ya no está disponible.'**
+  String get borradorVacio;
+
+  /// No description provided for @aprobar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar'**
+  String get aprobar;
+
+  /// No description provided for @rechazar.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazar'**
+  String get rechazar;
+
+  /// No description provided for @editar.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get editar;
+
+  /// No description provided for @confirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar'**
+  String get confirmar;
+
+  /// No description provided for @consecuenciaAprobar.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta acción quedará registrada con tu nombre.'**
+  String get consecuenciaAprobar;
+
+  /// No description provided for @consecuenciaRechazar.
+  ///
+  /// In es, this message translates to:
+  /// **'Puedes dejar un motivo opcional.'**
+  String get consecuenciaRechazar;
+
+  /// No description provided for @motivoRechazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Motivo (opcional)'**
+  String get motivoRechazo;
+
+  /// No description provided for @borradorAprobado.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrador aprobado'**
+  String get borradorAprobado;
+
+  /// No description provided for @borradorRechazado.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrador rechazado'**
+  String get borradorRechazado;
+
+  /// No description provided for @sinConexionDecision.
+  ///
+  /// In es, this message translates to:
+  /// **'Necesitas conexión para aprobar o rechazar.'**
+  String get sinConexionDecision;
+
+  /// No description provided for @tableroVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos suficientes para este mes'**
+  String get tableroVacio;
+
+  /// No description provided for @horasParoNoPlanificado.
+  ///
+  /// In es, this message translates to:
+  /// **'Horas de paro no planificado'**
+  String get horasParoNoPlanificado;
+
+  /// No description provided for @precisionAlertas.
+  ///
+  /// In es, this message translates to:
+  /// **'Precisión de alertas'**
+  String get precisionAlertas;
+
+  /// No description provided for @mtbf.
+  ///
+  /// In es, this message translates to:
+  /// **'MTBF'**
+  String get mtbf;
+
+  /// No description provided for @mttr.
+  ///
+  /// In es, this message translates to:
+  /// **'MTTR'**
+  String get mttr;
+
+  /// No description provided for @disponibilidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponibilidad'**
+  String get disponibilidad;
+
+  /// No description provided for @diasAlertaRepuesto.
+  ///
+  /// In es, this message translates to:
+  /// **'Días entre alerta y repuesto'**
+  String get diasAlertaRepuesto;
+
+  /// No description provided for @aprobadosSinEdicion.
+  ///
+  /// In es, this message translates to:
+  /// **'Borradores aprobados sin edición'**
+  String get aprobadosSinEdicion;
+
+  /// No description provided for @comparacionAnterior.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes anterior: {valor}'**
+  String comparacionAnterior(String valor);
+
+  /// No description provided for @tendenciaMensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Tendencia mensual de horas de paro'**
+  String get tendenciaMensual;
+
+  /// No description provided for @todasLasMaquinas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas'**
+  String get todasLasMaquinas;
+
+  /// No description provided for @mesActual.
+  ///
+  /// In es, this message translates to:
+  /// **'Este mes'**
+  String get mesActual;
+
+  /// No description provided for @mesAnterior.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes anterior'**
+  String get mesAnterior;
+
+  /// No description provided for @horasUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'h'**
+  String get horasUnidad;
+
+  /// No description provided for @porcentajeUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'%'**
+  String get porcentajeUnidad;
+
+  /// No description provided for @diasUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'días'**
+  String get diasUnidad;
+
+  /// No description provided for @informacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Más información'**
+  String get informacion;
+
+  /// No description provided for @sinComparacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin comparación'**
+  String get sinComparacion;
+
+  /// No description provided for @verAlerta.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver alerta'**
+  String get verAlerta;
+
+  /// No description provided for @noSePudoCargar.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar la información.'**
+  String get noSePudoCargar;
+
+  /// No description provided for @motivoOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'Motivo'**
+  String get motivoOpcional;
+
+  /// No description provided for @alertaDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Alerta de {maquina}'**
+  String alertaDe(String maquina);
+
+  /// No description provided for @borradorDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrador de {maquina}'**
+  String borradorDe(String maquina);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

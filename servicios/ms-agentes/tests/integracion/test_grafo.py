@@ -68,7 +68,8 @@ def test_flujo_completo_cita_ids_y_crea_un_borrador_en_estado_borrador():
     mundo = Mundo()
     r, = [armar(mundo)[0](CTX)]
     assert r.diagnostico.estado is EstadoDiagnostico.COMPLETO and r.diagnostico.evidencia == ["L-20481", "P-318"]
-    assert r.borrador_id == "B-1" and mundo.creados == [(1, 42, 5, 1)] and r.pasos == 7  # supervisor×4 + 3 agentes
+    # DT-81: comprobar el comportamiento, no el número exacto de nodos (acoplamiento frágil al grafo).
+    assert r.borrador_id == "B-1" and mundo.creados == [(1, 42, 5, 1)] and r.pasos >= 5
 
 
 def test_sin_datos_responde_sin_evidencia_suficiente_y_no_compra_nada():  # P-A02

@@ -1,6 +1,7 @@
 # CI de FabPilot. Etapas de docs/arquitectura/devops.md §5. NO se ha ejecutado: validar en la primera corrida.
 # Debe equivaler a pruebas/ci-local.sh: lo comprueba pruebas/seguridad/paridad_ci.sh (AU-1, DT-55).
-# Las acciones y herramientas están fijadas por versión; las imágenes de Podman se construyen con los scripts del repositorio.
+# Las acciones de GitHub van fijadas por SHA completo (lo comprueba pruebas/seguridad/acciones_por_sha.sh, DT-09); las herramientas por
+# versión y las imágenes de Podman se construyen con los scripts del repositorio. El escaneo por calendario vive en seguridad-programada.yml.
 name: ci
 on:
   push:
@@ -15,16 +16,25 @@ concurrency:
 jobs:
   python:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
       - name: Instalar uv (la misma versión que los Containerfile)
         run: pipx install uv==0.13.6
       - name: Imports sin usar y errores de sintaxis (ruff, S1)
         run: pruebas/lint.sh
+      - name: El código de seguridad generado coincide con su fuente (S2)
+        run: infra/scripts/generar-seguridad.py --comprobar
       - name: Pruebas del núcleo
         run: pruebas/ejecutar_nucleo.sh
+      - name: Mutación automatizada (C-6)
+        run: pruebas/ejecutar_mutaciones.sh
+      - name: Canal de reporte y guía de respuesta (DT-42)
+        run: pruebas/seguridad/respuesta_a_incidentes.sh
       - name: Arquitectura de los microservicios (import-linter y P-U06)
         run: pruebas/ejecutar_arquitectura.sh
       - name: Pruebas de servicios
@@ -32,8 +42,8 @@ jobs:
           for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
       - name: Montaje de claves por contenedor (ADR 0006 v2)
         run: pruebas/seguridad/montajes_de_claves.sh
-      - name: Las copias del código de seguridad entre servicios no divergen (S7a)
-        run: pruebas/seguridad/copias_identicas.sh
+      - name: Las librerías compartidas (S2)
+        run: pruebas/ejecutar_libs.sh
       - name: Ninguna unidad de producción activa la memoria (DT-29)
         run: pruebas/seguridad/modo_de_produccion.sh
       - name: El CI equivale a ci-local.sh
@@ -43,28 +53,36 @@ jobs:
 
   app:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@v2.23.0
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          channel: stable
+          # Fijado a la versión con la que se generaron los goldens (ADR 0022): `stable` los rompería sin cambiar código (S8a).
+          flutter-version: 3.47.4
+          cache: true
       - run: cd app && flutter pub get && flutter analyze && flutter test
 
   seguridad:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Semgrep (SAST)
-        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+        run: podman run --rm --security-opt label=disable -v "$PWD:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src
       - name: gitleaks (secretos)
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
+        run: podman run --rm --security-opt label=disable -v "$PWD:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes
         run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
+      - name: SBOM CycloneDX de las 6 imágenes (DT-09)
+        run: infra/scripts/sbom.sh
       - name: Trivy sobre las imágenes propias
         # Escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría los hallazgos de las demás.
         # `podman save -o` no sobrescribe un archivo existente, por eso se borra antes.
@@ -74,7 +92,7 @@ jobs:
             rm -f "$c.tar"
             podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
             echo "--- trivy: $c"
-            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
+            podman run --rm --security-opt label=disable -v "$PWD:/w" docker.io/aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
           done
           exit $rc
       - name: Imágenes finales sin pip (PL-18)
@@ -85,10 +103,14 @@ jobs:
         run: pipx install uv==0.13.6
       - name: Vulnerabilidades en las dependencias de Python (pip-audit, PL-20)
         run: pruebas/seguridad/auditoria_dependencias.sh
+      - name: Vulnerabilidades en las dependencias de la app (DT-41)
+        run: pruebas/seguridad/auditoria_dart.sh
       - name: Base de las imágenes Python al día y única (PL-19b)
         run: pruebas/seguridad/base_de_imagenes.sh
       - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
         run: pruebas/seguridad/cabeceras_del_proxy.sh
+      - name: X-Request-ID autoritativo y acceso JSON del proxy (S3, DT-07)
+        run: pruebas/seguridad/p_s21_correlacion.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh

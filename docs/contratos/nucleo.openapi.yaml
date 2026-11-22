@@ -10,9 +10,149 @@ paths:
         No se publica en el proxy.
       tags:
       - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearAlertaSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearAlertaSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearAlertaSerializador'
+        required: true
       responses:
-        '501':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertaSerializador'
+          description: ''
+  /api/interno/v1/borradores/:
+    post:
+      operationId: api_interno_v1_borradores_create
+      description: 'T-05: crea un borrador pendiente; nunca aprueba ni envía (P-S06).'
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearBorradorSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearBorradorSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearBorradorSerializador'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/interno/v1/paros/:
+    get:
+      operationId: api_interno_v1_paros_retrieve
+      description: 'T-03: historial de paros de una máquina de la PYME del token,
+        desde una fecha (Matriz §6.3).'
+      parameters:
+      - in: query
+        name: desde
+        schema:
+          type: string
+          format: date-time
+        required: true
+      - in: query
+        name: maquina_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/interno/v1/repuestos/:
+    get:
+      operationId: api_interno_v1_repuestos_retrieve
+      description: 'T-04: catálogo de la PYME del token; coincide nombre con palabras
+        de 4+ letras del texto (DT-26 [Supuesto]).'
+      parameters:
+      - in: query
+        name: texto
+        schema:
+          type: string
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/alertas/:
+    get:
+      operationId: alertas_list
+      description: 'P4 (RF-06): ver alertas y diagnósticos es de R-01 y R-04 (Matriz
+        §6.1).'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - alertas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAlertaSerializadorList'
+          description: ''
+  /api/v1/alertas/{id}/:
+    get:
+      operationId: alertas_retrieve
+      description: 'P4 (RF-06): ver alertas y diagnósticos es de R-01 y R-04 (Matriz
+        §6.1).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - alertas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertaSerializador'
+          description: ''
   /api/v1/auth/logout/:
     post:
       operationId: auth_logout_create
@@ -69,9 +209,8 @@ paths:
   /api/v1/auth/token/:
     post:
       operationId: auth_token_create
-      description: |-
-        Takes a set of user credentials and returns an access and refresh JSON web
-        token pair to prove the authentication of those credentials.
+      description: Acceso con bloqueo. El contrato declara el par de tokens de la
+        respuesta, no solo la petición (S8a).
       tags:
       - auth
       requestBody:
@@ -91,7 +230,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenConRol'
+                $ref: '#/components/schemas/ParDeTokens'
           description: ''
   /api/v1/auth/yo/:
     get:
@@ -109,6 +248,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PerfilSerializador'
+          description: ''
+  /api/v1/borradores/:
+    get:
+      operationId: borradores_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - borradores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBorradorSerializadorList'
+          description: ''
+  /api/v1/borradores/{id}/:
+    get:
+      operationId: borradores_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - borradores
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorradorSerializador'
           description: ''
   /api/v1/borradores/{id}/aprobar/:
     post:
@@ -175,6 +361,19 @@ paths:
   /api/v1/maquinas/:
     get:
       operationId: maquinas_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - maquinas
       security:
@@ -184,9 +383,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MaquinaSerializador'
+                $ref: '#/components/schemas/PaginatedMaquinaSerializadorList'
           description: ''
   /api/v1/maquinas/{id}/:
     get:
@@ -207,6 +404,142 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
+          description: ''
+  /api/v1/notificaciones/:
+    get:
+      operationId: notificaciones_list
+      description: 'P7 (RF-12): solo el Administrador (Matriz §6.1) ve y marca sus
+        notificaciones de su PYME.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - notificaciones
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificacionSerializadorList'
+          description: ''
+  /api/v1/notificaciones/{id}/leer/:
+    post:
+      operationId: notificaciones_leer_create
+      description: 'P7 (RF-12): solo el Administrador (Matriz §6.1) ve y marca sus
+        notificaciones de su PYME.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - notificaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificacionSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificacionSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificacionSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificacionSerializador'
+          description: ''
+  /api/v1/notificaciones/leer-todas/:
+    post:
+      operationId: notificaciones_leer_todas_create
+      description: 'P7 (RF-12): solo el Administrador (Matriz §6.1) ve y marca sus
+        notificaciones de su PYME.'
+      tags:
+      - notificaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificacionSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificacionSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificacionSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificacionSerializador'
+          description: ''
+  /api/v1/paros/:
+    get:
+      operationId: paros_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - paros
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedParoSerializadorList'
+          description: ''
+  /api/v1/paros/{id}/:
+    get:
+      operationId: paros_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - paros
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParoSerializador'
           description: ''
   /api/v1/paros/importar/:
     post:
@@ -243,8 +576,8 @@ paths:
   /api/v1/paros/sincronizar/:
     post:
       operationId: paros_sincronizar_create
-      description: 'Esqueleto: la sincronización (UUID idempotente, captured_at/received_at,
-        reglas §3.3) es HU-13.'
+      description: Lote idempotente de paros del dispositivo (RF-13, Matriz §3.3).
+        Solo R-04 (Matriz §6.1).
       tags:
       - paros
       requestBody:
@@ -262,14 +595,130 @@ paths:
       security:
       - jwtAuth: []
       responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenSincronizacionSerializador'
+          description: ''
+        '422':
+          description: El lote no cumple el esquema (UUID, fechas o tipo inválidos).
+  /api/v1/tablero/:
+    get:
+      operationId: tablero_retrieve
+      description: 'P6 (RF-10): indicadores del mes para R-01 (Matriz §6.1). Sin datos
+        no inventa ceros.'
+      summary: Indicadores del tablero
+      parameters:
+      - in: query
+        name: maquina
+        schema:
+          type: integer
+        description: Id de máquina; si falta, todas.
+      - in: query
+        name: mes
+        schema:
+          type: string
+        description: Mes en formato AAAA-MM; si falta, el actual.
+      tags:
+      - tablero
+      security:
+      - jwtAuth: []
+      responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LoteParosSerializador'
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
 components:
   schemas:
+    AlertaSerializador:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        codigo:
+          type: string
+          readOnly: true
+        maquina:
+          type: integer
+          readOnly: true
+        maquina_nombre:
+          type: string
+          readOnly: true
+        puntaje:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+        umbral:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+        fecha:
+          type: string
+          format: date-time
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/AlertaSerializadorEstadoEnum'
+          readOnly: true
+        diagnostico:
+          type: string
+          readOnly: true
+        evidencias:
+          type: string
+          readOnly: true
+        repuesto:
+          type: string
+          readOnly: true
+        cantidad_sugerida:
+          type: integer
+          readOnly: true
+        borrador_id:
+          type: string
+          readOnly: true
+        dentro_del_limite:
+          type: string
+          readOnly: true
+      required:
+      - borrador_id
+      - cantidad_sugerida
+      - codigo
+      - dentro_del_limite
+      - diagnostico
+      - estado
+      - evidencias
+      - fecha
+      - id
+      - maquina
+      - maquina_nombre
+      - puntaje
+      - repuesto
+      - umbral
+    AlertaSerializadorEstadoEnum:
+      enum:
+      - en_proceso
+      - completa
+      - sin_evidencia
+      - incompleta
+      type: string
+      description: |-
+        * `en_proceso` - En proceso
+        * `completa` - Completa
+        * `sin_evidencia` - Sin evidencia suficiente
+        * `incompleta` - Incompleta
     BorradorSerializador:
       type: object
       description: 'Solo campos explícitos (API3:2023): sin la PYME ni los metadatos
@@ -281,7 +730,21 @@ components:
         maquina:
           type: integer
           readOnly: true
+        maquina_nombre:
+          type: string
+          readOnly: true
+        alerta:
+          type: integer
+          readOnly: true
+          nullable: true
         descripcion:
+          type: string
+          readOnly: true
+        repuesto:
+          type: integer
+          readOnly: true
+          nullable: true
+        repuesto_nombre:
           type: string
           readOnly: true
         cantidad:
@@ -294,16 +757,29 @@ components:
           readOnly: true
         estado:
           allOf:
-          - $ref: '#/components/schemas/EstadoEnum'
+          - $ref: '#/components/schemas/BorradorSerializadorEstadoEnum'
+          readOnly: true
+        editado:
+          type: boolean
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
           readOnly: true
       required:
+      - alerta
       - cantidad
+      - creado_en
       - descripcion
+      - editado
       - estado
       - id
       - maquina
+      - maquina_nombre
       - monto
-    EstadoEnum:
+      - repuesto
+      - repuesto_nombre
+    BorradorSerializadorEstadoEnum:
       enum:
       - pendiente
       - aprobado
@@ -313,6 +789,49 @@ components:
         * `pendiente` - pendiente
         * `aprobado` - aprobado
         * `rechazado` - rechazado
+    CrearAlertaSerializador:
+      type: object
+      properties:
+        maquina_id:
+          type: integer
+        puntaje:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+        modelo_version:
+          type: string
+          default: ''
+          maxLength: 64
+        huella_datos:
+          type: string
+          default: ''
+          maxLength: 64
+        lecturas_ids:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        traza_id:
+          type: string
+          default: ''
+          maxLength: 64
+      required:
+      - maquina_id
+      - puntaje
+    CrearBorradorSerializador:
+      type: object
+      properties:
+        alerta_id:
+          type: integer
+        repuesto_id:
+          type: integer
+        cantidad:
+          type: integer
+          minimum: 1
+      required:
+      - alerta_id
+      - cantidad
+      - repuesto_id
     ImportacionSerializador:
       type: object
       description: 'Solo describe la petición en el contrato: el cuerpo se lee a mano
@@ -335,8 +854,7 @@ components:
         paros:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/ParoDelDispositivoSerializador'
       required:
       - paros
     MaquinaSerializador:
@@ -355,10 +873,294 @@ components:
           format: decimal
           pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
           readOnly: true
+        puntaje_riesgo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+        alerta_activa:
+          type: string
+          readOnly: true
       required:
+      - alerta_activa
       - id
       - nombre
+      - puntaje_riesgo
       - umbral
+    NotificacionSerializador:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        tipo:
+          allOf:
+          - $ref: '#/components/schemas/NotificacionSerializadorTipoEnum'
+          readOnly: true
+        titulo:
+          type: string
+          readOnly: true
+        leida:
+          type: boolean
+          readOnly: true
+        leida_en:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        alerta:
+          type: integer
+          readOnly: true
+          nullable: true
+        borrador:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - alerta
+      - borrador
+      - creado_en
+      - id
+      - leida
+      - leida_en
+      - tipo
+      - titulo
+    NotificacionSerializadorTipoEnum:
+      enum:
+      - alerta
+      - borrador
+      type: string
+      description: |-
+        * `alerta` - Alerta nueva
+        * `borrador` - Borrador pendiente
+    PaginatedAlertaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlertaSerializador'
+    PaginatedBorradorSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BorradorSerializador'
+    PaginatedMaquinaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaquinaSerializador'
+    PaginatedNotificacionSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificacionSerializador'
+    PaginatedParoSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParoSerializador'
+    ParDeTokens:
+      type: object
+      description: |-
+        Lo que devuelve `POST /api/v1/auth/token/`: el par de tokens que la app guarda en el almacén seguro (DT-51).
+
+        Existe para el contrato: sin él, drf-spectacular publicaría solo los campos de la petición (correo y contraseña) y
+        la app no tendría contra qué comprobar el `access`/`refresh` que lee (S8a).
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    ParoDelDispositivoSerializador:
+      type: object
+      properties:
+        uuid_cliente:
+          type: string
+          format: uuid
+        maquina_id:
+          type: integer
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+          nullable: true
+        tipo:
+          $ref: '#/components/schemas/ParoDelDispositivoSerializadorTipoEnum'
+        causa:
+          type: string
+          maxLength: 200
+        captured_at:
+          type: string
+          format: date-time
+      required:
+      - captured_at
+      - causa
+      - inicio
+      - maquina_id
+      - tipo
+      - uuid_cliente
+    ParoDelDispositivoSerializadorTipoEnum:
+      enum:
+      - planificado
+      - no_planificado
+      type: string
+      description: |-
+        * `planificado` - planificado
+        * `no_planificado` - no_planificado
+    ParoSerializador:
+      type: object
+      description: 'P3: lista de paros. La duración se calcula aquí para que la app
+        no repita aritmética de fechas.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        maquina:
+          type: integer
+          readOnly: true
+        maquina_nombre:
+          type: string
+          readOnly: true
+        inicio:
+          type: string
+          format: date-time
+          readOnly: true
+        fin:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        tipo:
+          allOf:
+          - $ref: '#/components/schemas/ParoSerializadorTipoEnum'
+          readOnly: true
+        causa:
+          type: string
+          readOnly: true
+        duracion_horas:
+          type: string
+          readOnly: true
+        abierto:
+          type: string
+          readOnly: true
+      required:
+      - abierto
+      - causa
+      - duracion_horas
+      - fin
+      - id
+      - inicio
+      - maquina
+      - maquina_nombre
+      - tipo
+    ParoSerializadorTipoEnum:
+      enum:
+      - planificado
+      - no_planificado
+      type: string
+      description: |-
+        * `planificado` - Planificado
+        * `no_planificado` - No planificado
     PerfilSerializador:
       type: object
       description: 'Solo lo que la app muestra de la sesión (DESIGN.md P1/P2): sin
@@ -405,6 +1207,21 @@ components:
       - huella
       - importadas
       - nuevas
+      - ya_existentes
+    ResumenSincronizacionSerializador:
+      type: object
+      properties:
+        creados:
+          type: integer
+        ya_existentes:
+          type: integer
+        rechazados:
+          type: array
+          items:
+            type: string
+      required:
+      - creados
+      - rechazados
       - ya_existentes
     TokenBlacklist:
       type: object

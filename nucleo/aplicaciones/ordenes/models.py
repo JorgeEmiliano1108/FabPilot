@@ -12,10 +12,14 @@ from .estados import RESULTADOS, Estado
 
 class Borrador(MetadatosDeOperacion):
     maquina = models.ForeignKey("activos.Maquina", on_delete=models.PROTECT, related_name="+")
+    # D-24: en la demo ya existen alertas y repuestos; `null` conserva los borradores creados sin ellos.
+    alerta = models.ForeignKey("alertas.Alerta", null=True, blank=True, on_delete=models.PROTECT, related_name="borradores")
+    repuesto = models.ForeignKey("alertas.Repuesto", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     descripcion = models.CharField(max_length=200)
     cantidad = models.PositiveIntegerField()
     monto = models.DecimalField(max_digits=12, decimal_places=2)      # mismo tamaño que Pyme.limite_monto
     estado = models.CharField(max_length=9, choices=[(e.value, e.value) for e in Estado], default=Estado.PENDIENTE.value)
+    editado = models.BooleanField(default=False)                       # O-04: % de aprobados sin edición
 
     class Meta:
         db_table = "ordenes_borrador"

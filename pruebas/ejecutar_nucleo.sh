@@ -11,6 +11,7 @@ podman run -d --rm --name "$bd" --network "$red" --tmpfs /var/lib/postgresql \
 podman build -q --target pruebas -t localhost/fabpilot-nucleo-pruebas:dev "$raiz/nucleo" >/dev/null
 for _ in $(seq 40); do podman exec "$bd" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done
 sleep 2
-podman run --rm --network "$red" \
-  -e DJANGO_SECRET_KEY=solo-pruebas -e DB_HOST="$bd" -e DB_NAME=nucleo -e DB_USER=postgres -e DB_PASSWORD=solo-pruebas \
+podman run --rm --network "$red" --security-opt label=disable \
+  -v "$raiz/docs/contratos/nucleo.openapi.yaml:/contratos/nucleo.openapi.yaml:ro" \
+  -e DJANGO_SECRET_KEY=clave-de-pruebas-de-al-menos-32-bytes -e DB_HOST="$bd" -e DB_NAME=nucleo -e DB_USER=postgres -e DB_PASSWORD=solo-pruebas \
   localhost/fabpilot-nucleo-pruebas:dev pytest "$@"

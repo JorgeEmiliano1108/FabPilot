@@ -14,9 +14,9 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "LecturaEntrante": {
+      "LecturaEntranteDeRed": {
         "additionalProperties": false,
-        "description": "Lo que envía un dispositivo. Todo lo que no cumpla se rechaza con 422 (RF-04).",
+        "description": "Cuerpo HTTP de /ingesta: el dispositivo DEBE enviar el UUID (DT-68); el dominio lo genera por defecto en tests.",
         "properties": {
           "dispositivo_id": {
             "pattern": "^[A-Za-z0-9_-]{1,64}$",
@@ -26,6 +26,11 @@
           "marca_de_tiempo": {
             "format": "date-time",
             "title": "Marca De Tiempo",
+            "type": "string"
+          },
+          "uuid_cliente": {
+            "format": "uuid",
+            "title": "Uuid Cliente",
             "type": "string"
           },
           "valores": {
@@ -42,10 +47,11 @@
         },
         "required": [
           "dispositivo_id",
+          "uuid_cliente",
           "marca_de_tiempo",
           "valores"
         ],
-        "title": "LecturaEntrante",
+        "title": "LecturaEntranteDeRed",
         "type": "object"
       },
       "LecturaRecibida": {
@@ -143,7 +149,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LecturaEntrante"
+                "$ref": "#/components/schemas/LecturaEntranteDeRed"
               }
             }
           },

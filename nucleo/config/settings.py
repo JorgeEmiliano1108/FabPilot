@@ -1,13 +1,16 @@
-"""Configuración de C-03. Todo valor que cambia entre entornos viene del entorno (ver config/entorno.py)."""
+"""Configuración de C-03. Todo valor que cambia entre entornos viene del entorno (ver nucleo_comun/entorno.py)."""
 from datetime import timedelta
 from pathlib import Path
 
-from .entorno import leer, leer_bool, leer_int
+from nucleo_comun.entorno import leer, leer_bool, leer_int
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = leer_bool("DJANGO_DEBUG", False)  # A02:2025: apagado por defecto
 SECRET_KEY = leer("DJANGO_SECRET_KEY", obligatorio=True)
+# DT-63: clave propia para firmar JWT de usuario. Por defecto reusa SECRET_KEY para no romper despliegues
+# existentes, pero en producción se suministra un Podman secret distinto (infra/quadlet/django.container).
+SIGNING_KEY = leer("DJANGO_SIGNING_KEY", defecto=SECRET_KEY)
 ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",")
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 
@@ -24,14 +27,17 @@ INSTALLED_APPS = [
     "aplicaciones.pymes",
     "aplicaciones.cuentas",
     "aplicaciones.activos",
+    "aplicaciones.alertas",
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",
     "aplicaciones.ordenes",
+    "aplicaciones.notificaciones",
 ]
 AUTH_USER_MODEL = "cuentas.Usuario"
 
 MIDDLEWARE = [
+    "nucleo_comun.middleware.CorrelacionMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -72,21 +78,32 @@ USE_TZ = True
 STATIC_URL = "/api/estaticos/"
 STATIC_ROOT = BASE_DIR / "estaticos"
 
-# Detrás del proxy C-02 (TLS termina allí).
+# Detrás del proxy C-02 (TLS termina allí). DT-05 / A02:2025: `check --deploy` sin avisos.
+# El proxy fija `X-Forwarded-Proto`; con `SECURE_SSL_REDIRECT=True` Django ve el esquema real y no redirige en bucle.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# `SECURE_SSL_REDIRECT` se activa en produccion (C-02 termina TLS); en pruebas se desactiva para no redirigir el cliente de test.
+SECURE_SSL_REDIRECT = leer_bool("SEGURIDAD_SSL_REDIRECT", False)
+SECURE_HSTS_SECONDS = leer_int("HSTS_SECONDS", 31536000)          # 1 año [Supuesto: política del proxy]
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+CSRF_TRUSTED_ORIGINS = [o for o in leer("CSRF_TRUSTED_ORIGINS", "https://localhost:8443").split(",") if o]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
 # DT-04: política completa. Longitud mínima 12 [Supuesto: no se verificó contra NIST SP 800-63B]; no se exigen mezclas de clases de caracteres.
-# DT-54 / A09:2025: registro en JSON hacia la salida estándar (lo recoge systemd/Podman). `seguridad` lo escribe nucleo_comun/registro.py.
+# DT-54 / A09:2025: registro en JSON hacia la salida estándar (lo recoge systemd/Podman). `seguridad` y `acceso` escriben el envelope
+# con `request_id` desde nucleo_comun/observabilidad.py (generado desde libs/observabilidad/, S3).
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"json": {"()": "nucleo_comun.registro.FormatoJson"}},
     "handlers": {"consola": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"}},
     "root": {"handlers": ["consola"], "level": "WARNING"},
-    "loggers": {"seguridad": {"level": "INFO"}, "django.request": {"level": "WARNING"}},
+    "loggers": {"seguridad": {"level": "INFO"}, "acceso": {"level": "INFO"}, "django.request": {"level": "WARNING"}},
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -101,6 +118,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     # Denegar por defecto (Matriz §6): toda vista declara explícitamente sus permisos.
     "DEFAULT_PERMISSION_CLASSES": ["nucleo_comun.permisos.DenegarPorDefecto"],
+    # DT-64 / API4:2025: paginación en todas las listas, con tope de 100 (ni la app ni el navegador descargan tablas enteras).
+    "DEFAULT_PAGINATION_CLASS": "nucleo_comun.paginacion.PaginacionDelNucleo",
+    "PAGE_SIZE": 100,
+    "MAX_PAGE_SIZE": 100,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "nucleo_comun.errores.manejador",
     # DT-04 / API4:2023: límite de ritmo por IP solo en acceso y refresco (las vistas declaran su alcance). [Supuesto] los valores.
@@ -120,6 +141,7 @@ SPECTACULAR_SETTINGS = {
 
 # RF-01 [meta propuesta]: acceso 15 min, refresco 8 h. Configurables (ADR 0008).
 SIMPLE_JWT = {
+    "SIGNING_KEY": SIGNING_KEY,
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_ACCESO_MINUTOS", 15)),
     "REFRESH_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_REFRESCO_MINUTOS", 480)),
     # DT-04 / PL-09: cada refresco entrega un refresh nuevo y deja el anterior en la lista negra; uno usado o cerrado no vuelve a servir.

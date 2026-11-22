@@ -25,9 +25,13 @@ class RepositorioLecturasMemoria:
         self._lecturas: list[Lectura] = []
 
     def guardar(self, disp: Dispositivo, entrante: LecturaEntrante) -> Lectura:
-        # pyme y máquina salen del dispositivo registrado, nunca del cuerpo de la petición.
+        # DT-68: un UUID repetido devuelve la lectura que ya existe (reenvío del dispositivo).
+        for existente in self._lecturas:
+            if getattr(existente, "uuid_cliente", None) == str(entrante.uuid_cliente):
+                return existente
         lectura = Lectura(id=len(self._lecturas) + 1, dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
-                          marca_de_tiempo=entrante.marca_de_tiempo, valores=dict(entrante.valores))
+                          marca_de_tiempo=entrante.marca_de_tiempo, valores=dict(entrante.valores),
+                          uuid_cliente=str(entrante.uuid_cliente))
         self._lecturas.append(lectura)
         return lectura
 
@@ -38,8 +42,15 @@ class RepositorioLecturasMemoria:
 
 
 class RegistroDeRechazosMemoria:
+    """DT-58: agrega por clave/motivo/minuto; el conteo crece en vez de crecer una fila por ataque."""
+
     def __init__(self):
-        self.registros: list[tuple[str | None, str]] = []
+        self.registros: list[tuple[str | None, str, int]] = []
 
     def registrar(self, dispositivo_id: str | None, motivo: str) -> None:
-        self.registros.append((dispositivo_id, motivo))
+        clave = dispositivo_id or "desconocido"
+        for i, (c, m, n) in enumerate(self.registros):
+            if c == clave and m == motivo:
+                self.registros[i] = (c, m, n + 1)
+                return
+        self.registros.append((clave, motivo, 1))
