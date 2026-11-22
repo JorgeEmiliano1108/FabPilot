@@ -1,11 +1,11 @@
 """Adaptadores de salida hacia C-08 (SQLAlchemy). Consultas parametrizadas, sin SQL armado a mano (A05:2025)."""
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import insert, select
 from sqlalchemy.engine import Engine
 
 from ...dominio.modelos import Dispositivo, Lectura, LecturaEntrante
-from .tablas import dispositivo, lectura, rechazo
+from .tablas import dispositivo, lectura, rechazo_agregado
 
 
 class RepositorioDispositivosSQL:
@@ -58,5 +58,18 @@ class RegistroDeRechazosSQL:
         self._motor = motor
 
     def registrar(self, dispositivo_id: str | None, motivo: str) -> None:
+        # DT-58: una sola fila por (clave, motivo, minuto); el conteo crece en vez de insertar una fila por ataque.
+        clave = dispositivo_id or "desconocido"
+        minuto = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         with self._motor.begin() as c:
-            c.execute(insert(rechazo).values(dispositivo_id=dispositivo_id, motivo=motivo))
+            fila = c.execute(
+                select(rechazo_agregado.c.id, rechazo_agregado.c.conteo).where(
+                    rechazo_agregado.c.clave == clave,
+                    rechazo_agregado.c.motivo == motivo,
+                    rechazo_agregado.c.minuto == minuto,
+                )
+            ).first()
+            if fila:
+                c.execute(rechazo_agregado.update().where(rechazo_agregado.c.id == fila.id).values(conteo=fila.conteo + 1))
+            else:
+                c.execute(insert(rechazo_agregado).values(clave=clave, motivo=motivo, minuto=minuto, conteo=1))
