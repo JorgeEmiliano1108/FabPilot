@@ -81,3 +81,8 @@ Regla de riesgo de la demo (DU-4 sigue abierta): `puntaje >= umbral` es **Alto**
 - La aprobación de P5 es funcional contra el servidor, pero la demo no dispara compras ni notificaciones.
 - El rol R-04 no ve acciones de decisión (la guarda de la app solo oculta; Django vuelve a decidir en cada petición).
 - El tablero calcula con los datos sembrados; sin paros en el mes devuelve `sin_datos=true` y `null`, nunca ceros engañosos.
+
+## Registro de aplicación de seguridad (2026-11-22)
+
+- **S-3 / DT-45**: Ed25519 aplicado a la pila viva; 7 contenedores healthy; `falsificacion_jwt.sh` en verde.
+- **S-7 / DT-64…67**: misma ventana, con respaldo cifrado y retroceso etiquetado `:previo-s7` (no usado). Verificado en vivo: `count=3` y `page_size=2` en `/maquinas/` (paginación), TLS 200, `stat` de secretos `400`, `montajes_de_claves.sh`, `modo_de_produccion.sh` y `p_s12_contenedores.sh` en verde.
