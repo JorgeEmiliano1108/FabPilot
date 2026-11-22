@@ -6,7 +6,7 @@ from ..dominio.modelos import LecturaResumen, PuntajeDeRiesgo
 
 class ProveedorDeLecturas(Protocol):
     """Único camino a las lecturas: la API de C-06."""
-    def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]: ...
+    def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime, limite: int = 5000) -> list[LecturaResumen]: ...
 
 
 class ModeloDeRiesgo(Protocol):
