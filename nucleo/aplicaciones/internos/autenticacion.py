@@ -37,14 +37,15 @@ class TokenDeServicio(BaseAuthentication):
             publica = settings.CLAVES_SERVICIO.get(cuenta)
             if publica is None:
                 raise _rechazo(cuenta)
-            datos = jwt.decode(partes[1], publica, algorithms=["EdDSA"], options={"require": ["exp", "sub", "scope", "pyme"]})
+            datos = jwt.decode(partes[1], publica, algorithms=["EdDSA"], audience="fabpilot",
+                               options={"require": ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"]})
         except jwt.PyJWTError:
             raise _rechazo(cuenta)
-        if datos["sub"] != cuenta:
-            raise _rechazo(cuenta)
-        # ADR 0006 / D-07: el token de servicio lleva la PYME sobre la que actúa; sin ella no hay acceso.
+        # DT-62: identidad, emisor, identificador de reproducción y vida acotada (defense in depth).
         pyme = datos.get("pyme")
-        if not isinstance(pyme, int) or isinstance(pyme, bool):
+        if (datos["sub"] != cuenta or datos["iss"] != "fabpilot" or not datos["jti"]
+                or datos["exp"] - datos["iat"] > 300
+                or not isinstance(pyme, int) or isinstance(pyme, bool)):
             raise _rechazo(cuenta)
         return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), pyme), None
 

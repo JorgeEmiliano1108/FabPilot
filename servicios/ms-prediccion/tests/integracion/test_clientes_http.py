@@ -15,7 +15,7 @@ def verificado(req):
     """B9: el token lleva alg=EdDSA y kid=SA-03, y verifica con la pública de SA-03."""
     tk = req.headers["authorization"].split()[1]
     assert {k: jwt.get_unverified_header(tk)[k] for k in ("alg", "kid")} == {"alg": "EdDSA", "kid": "SA-03"}
-    return jwt.decode(tk, PUBLICA, algorithms=["EdDSA"])
+    return jwt.decode(tk, PUBLICA, algorithms=["EdDSA"], audience="fabpilot")
 
 
 def cliente_http(manejador):

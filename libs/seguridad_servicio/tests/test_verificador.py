@@ -103,3 +103,22 @@ def test_registrar_denegacion_ignora_los_estados_que_no_son_401_ni_403(caplog, e
     caplog.set_level(logging.WARNING, logger="seguridad")
     registrar_denegacion(peticion(), HTTPException(estado, "x"))
     assert not caplog.records
+
+
+def test_rechaza_token_de_otra_audiencia_o_sin_claims_de_control():
+    """DT-62: aud, iss, iat y jti son obligatorios; la vida del token no pasa de 300 s."""
+    from seguridad_servicio.pruebas.claves import PARES as P
+
+    verificar = verificador_de_servicio(publicas("SA-03"), audiencia="C-03")
+    ahora = int(__import__("time").time())
+    base = dict(sub="SA-03", scope="alertas:crear", pyme=1, aud="C-03", iss="fabpilot", iat=ahora, jti="jti-1234567890abcdef", exp=ahora + 300)
+    valido = jwt.encode(base, P["SA-03"], algorithm="EdDSA", headers={"kid": "SA-03"})
+    assert verificar(peticion(f"Bearer {valido}")).cuenta == "SA-03"
+
+    for cambio in ({"aud": "otro"}, {"iss": "otro"}, {"iat": ahora - 400, "exp": ahora + 300}, {}, {"jti": ""}):
+        datos = base | cambio
+        if cambio == {}:
+            for k in ("aud", "iss", "iat", "jti"):
+                datos.pop(k, None)
+        t = jwt.encode(datos, P["SA-03"], algorithm="EdDSA", headers={"kid": "SA-03"})
+        rechaza(publicas("SA-03"), f"Bearer {t}")

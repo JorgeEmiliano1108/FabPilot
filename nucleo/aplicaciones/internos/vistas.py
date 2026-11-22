@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from aplicaciones.alertas.casos_de_uso import AlertaInvalida, MaquinaNoEncontrada, crear_alerta
+from rest_framework.exceptions import NotFound
 from aplicaciones.alertas.serializadores import AlertaSerializador
 
 from .autenticacion import PermisoDeServicio, TokenDeServicio
@@ -35,7 +36,7 @@ class AlertaInternaVista(APIView):
                 traza_id=datos.get("traza_id", ""),
             )
         except MaquinaNoEncontrada:
-            return Response({"detalle": "La máquina no existe en la PYME."}, status=status.HTTP_404_NOT_FOUND)
+            raise NotFound("La máquina no existe en la PYME.") from None
         except AlertaInvalida:
             return Response({"detalle": "El puntaje debe estar entre 0 y 1 y superar el umbral de la máquina."},
                             status=status.HTTP_422_UNPROCESSABLE_ENTITY)
