@@ -10,6 +10,10 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; dir="${QUADLET_DIR:-$raiz/infra/quadlet}"
 fallos=0; source "$raiz/pruebas/lib/comun.sh"
 [ -d "$dir" ] || { echo "FALLA  no existe $dir"; exit 1; }
+# S-5 / DT-46: la red `borde` es interna (sin egreso a internet).
+if [ -f "$dir/borde.network" ] && grep -q '^Internal=false' "$dir/borde.network"; then
+  mal "borde: Internal=false permite salida a internet"
+else ok "borde: red interna (sin salida a internet)"; fi
 unidades=$(cd "$dir" && ls ./*.container 2>/dev/null | sed 's|^\./||; s|\.container$||')
 [ -n "$unidades" ] || { echo "FALLA  no hay unidades .container en $dir"; exit 1; }
 for u in $unidades; do
@@ -18,6 +22,7 @@ for u in $unidades; do
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
   # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
+  # S-5 / DT-46: la red `borde` no sale a internet (el simulador y el proxy no necesitan egreso).
   # DT-10: límites de recursos declarados (defensa contra DoS) y arranque acotado.
   faltan=""
   for clave in MemoryMax PidsLimit TimeoutStartSec; do
