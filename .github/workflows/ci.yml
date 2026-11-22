@@ -72,9 +72,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Semgrep (SAST)
-        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+        run: podman run --rm --security-opt label=disable -v "$PWD:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
       - name: gitleaks (secretos)
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
+        run: podman run --rm --security-opt label=disable -v "$PWD:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes
         run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
       - name: Trivy sobre las imágenes propias
@@ -86,7 +86,7 @@ jobs:
             rm -f "$c.tar"
             podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
             echo "--- trivy: $c"
-            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
+            podman run --rm --security-opt label=disable -v "$PWD:/w" docker.io/aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
           done
           exit $rc
       - name: Imágenes finales sin pip (PL-18)

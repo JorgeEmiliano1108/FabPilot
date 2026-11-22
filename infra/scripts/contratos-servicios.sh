@@ -7,8 +7,10 @@ programa='
 import inspect, json, sys
 from importlib import import_module
 montar = import_module(sys.argv[1] + ".arranque.principal").montar
-vacios = [None] * (len(inspect.signature(montar).parameters) - 1)
-print(json.dumps(montar(*vacios, {}).openapi(), ensure_ascii=False, indent=2, sort_keys=True))
+# DT-81: argumentos por nombre; un cambio de firma no debe generar un contrato inválido en silencio.
+firma = inspect.signature(montar)
+kwargs = {nombre: ({} if param.name == "claves" else None) for nombre, param in firma.parameters.items()}
+print(json.dumps(montar(**kwargs).openapi(), ensure_ascii=False, indent=2, sort_keys=True))
 '
 for s in telemetria prediccion agentes; do
   salida="$raiz/docs/contratos/ms-$s.openapi.json"
