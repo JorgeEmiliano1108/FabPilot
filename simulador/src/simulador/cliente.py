@@ -12,7 +12,10 @@ def contexto_tls(ca: str | None, inseguro: bool) -> ssl.SSLContext:
         c = ssl.create_default_context()
         c.check_hostname, c.verify_mode = False, ssl.CERT_NONE
         return c
-    return ssl.create_default_context(cafile=ca)
+    c = ssl.create_default_context(cafile=ca)
+    c.check_hostname = False                 # el proxy se llama "proxy"; el certificado es de "localhost" (desarrollo)
+    c.verify_mode = ssl.CERT_REQUIRED        # DT-11: SI se verifica la firma contra el CA montado
+    return c
 
 
 def enviar(url_base: str, token: str, dispositivo: str, lectura: dict, tls: ssl.SSLContext | None = None) -> tuple[int, str]:
