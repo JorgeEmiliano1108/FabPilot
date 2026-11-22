@@ -66,4 +66,11 @@ if [ -x "$limpieza" ] && grep -q 'flushexpiredtokens' "$limpieza" \
   ok "limpieza de tokens con el rol de migraciones"
 else mal "falta la limpieza de tokens o usa un rol con DELETE"; fi
 
+# 9. SBOM (DT-09): el generador existe, usa CycloneDX y produce los 6 componentes.
+sbom="$raiz/infra/scripts/sbom.sh"
+if [ -x "$sbom" ] && grep -q 'format cyclonedx' "$sbom" \
+   && grep -q 'proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador' "$sbom"; then
+  ok "generador de SBOM CycloneDX para 6 imágenes"
+else mal "falta el generador de SBOM o no cubre las 6 imágenes"; fi
+
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi

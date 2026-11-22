@@ -39,6 +39,7 @@ omitir() { seleccionada "$1" && { echo; echo "=== $1: omitida ($2)"; resultados+
 
 # Job «python»
 servicios() { local s; for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s" || return 1; done; }
+sbom() { infra/scripts/sbom.sh >/dev/null 2>&1 && [ "$(find docs/seguridad/sbom -name '*.cyclonedx.json' | wc -l)" -eq 6 ]; }
 
 # Job «seguridad»: contratos sin cambios sin documentar
 contratos() {
@@ -69,6 +70,7 @@ etapa generado     infra/scripts/generar-seguridad.py --comprobar
 etapa nucleo       pruebas/ejecutar_nucleo.sh
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
+etapa sbom         sbom
 etapa contratos    contratos
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 etapa libs         pruebas/ejecutar_libs.sh
