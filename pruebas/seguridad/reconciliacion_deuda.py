@@ -28,6 +28,14 @@ def estado_de(id_: str) -> str:
 
 def main() -> int:
     fallos = 0
+    # DT-76: una sola prueba de P-U06. El control negativo vive en el shell parametrizado por servicio;
+    # los antiguos test_arquitectura.py ×3 duplicaban la misma comprobación.
+    duplicados = sorted(str(p.relative_to(RAIZ)) for p in RAIZ.glob("servicios/*/tests/unidad/test_arquitectura.py"))
+    if not duplicados:
+        print("OK     P-U06 con una sola fuente")
+    else:
+        print(f"FALLA  P-U06 duplicado en: {', '.join(duplicados)}")
+        fallos += len(duplicados)
     for id_, commit in CERRADAS.items():
         estado = estado_de(id_)
         if "Hecha" in estado:

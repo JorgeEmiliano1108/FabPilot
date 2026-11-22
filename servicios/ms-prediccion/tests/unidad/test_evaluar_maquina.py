@@ -11,6 +11,7 @@ AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 
 
 class Lecturas:
+    """Doble unitario: verifica el puerto ProveedorDeLecturas (contrato en tests/contrato/)."""
     def __init__(self):
         self.pedidas = []
 
@@ -20,6 +21,7 @@ class Lecturas:
 
 
 class Modelo:
+    """Doble unitario: verifica el puerto ModeloDeRiesgo (contrato en tests/contrato/)."""
     def __init__(self, valor):
         self.valor = valor
 
@@ -28,6 +30,7 @@ class Modelo:
 
 
 class Alertas:
+    """Doble unitario: verifica el puerto PublicadorDeAlertas (contrato en tests/contrato/)."""
     def __init__(self):
         self.creadas = []
 

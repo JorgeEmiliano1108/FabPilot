@@ -11,6 +11,7 @@ AHORA = datetime.now(timezone.utc)
 
 
 class Dispositivos:
+    """Doble unitario: verifica el puerto RepositorioDispositivos (contrato en tests/contrato/)."""
     def __init__(self):
         self.por_hash = {hash_de_token("token-sim-01"): Dispositivo(id="sim-01", pyme_id=1, maquina_id=7),
                          hash_de_token("token-sim-02"): Dispositivo(id="sim-02", pyme_id=2, maquina_id=9)}
@@ -20,6 +21,7 @@ class Dispositivos:
 
 
 class Lecturas:
+    """Doble unitario: verifica el puerto RepositorioLecturas (contrato en tests/contrato/)."""
     def __init__(self):
         self.guardadas = []
 
@@ -34,6 +36,7 @@ class Lecturas:
 
 
 class Rechazos:
+    """Doble unitario: verifica el puerto RegistroDeRechazos (contrato en tests/contrato/)."""
     def __init__(self):
         self.registro = []
 

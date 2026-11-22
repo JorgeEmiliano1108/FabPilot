@@ -37,6 +37,8 @@ jobs:
         run: pruebas/seguridad/respuesta_a_incidentes.sh
       - name: Reconciliación del registro de deuda (auditoría 2026-11-22)
         run: python3 pruebas/seguridad/reconciliacion_deuda.py
+      - name: Falsos vs contrato (DT-30/DT-28)
+        run: python3 pruebas/seguridad/verificar_falsos.py
       - name: Arquitectura de los microservicios (import-linter y P-U06)
         run: pruebas/ejecutar_arquitectura.sh
       - name: Pruebas de servicios

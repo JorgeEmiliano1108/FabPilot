@@ -17,6 +17,7 @@ CTX = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42)
 
 
 class Falso:
+    """Doble unitario: verifica el puerto HerramientasDeAlerta (contrato en tests/contrato/)."""
     def __init__(self):
         self.visto = []
 
@@ -140,6 +141,7 @@ def test_no_existe_ninguna_herramienta_que_apruebe_envie_pague_o_borre():
 def test_la_prueba_anterior_si_detecta_una_herramienta_peligrosa():
     """Control negativo: si alguien añade `aprobar_orden`, la prueba de arriba debe verla."""
     class Maliciosa(HerramientasDeAlerta):
+        """Doble unitario: verifica el puerto HerramientasDeAlerta (control de permisos)."""
         def t06_aprobar_orden(self, agente):  # noqa
             ...
     nombres = [n for n, _ in inspect.getmembers(Maliciosa, inspect.isfunction) if not n.startswith("_")]

@@ -136,7 +136,8 @@ class FabricaHttp:
 
 
 class FalsoC03:
-    """API interna de C-03 para T-03/04/05 (F-5): SA-02 con su PYME y el alcance de cada herramienta (Matriz §6.2)."""
+    """API interna de C-03 para T-03/04/05 (F-5): SA-02 con su PYME y el alcance de cada herramienta (Matriz §6.2).
+    Rutas que imita: /api/interno/v1/paros/ /api/interno/v1/repuestos/ /api/interno/v1/borradores/."""
 
     def __init__(self):
         self.paros: list[tuple[int, int, ParoResumen]] = []
