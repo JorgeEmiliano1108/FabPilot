@@ -86,3 +86,7 @@ Regla de riesgo de la demo (DU-4 sigue abierta): `puntaje >= umbral` es **Alto**
 
 - **S-3 / DT-45**: Ed25519 aplicado a la pila viva; 7 contenedores healthy; `falsificacion_jwt.sh` en verde.
 - **S-7 / DT-64…67**: misma ventana, con respaldo cifrado y retroceso etiquetado `:previo-s7` (no usado). Verificado en vivo: `count=3` y `page_size=2` en `/maquinas/` (paginación), TLS 200, `stat` de secretos `400`, `montajes_de_claves.sh`, `modo_de_produccion.sh` y `p_s12_contenedores.sh` en verde.
+
+## Registro de aplicación de S-8 (2026-11-22)
+
+Misma ventana con respaldo cifrado y retroceso `:previo-s8` (no usado). Migración `telemetria.0002` aplicada; ms-telemetria y ms-agentes reiniciados. Verificado en vivo: 5 tokens inválidos → **una** fila en `rechazo_agregado` con `conteo=5` (antes 5 filas), `aislamiento_bd.sh` en verde (sin UPDATE sobre lectura/rechazo), login y 5 endpoints con sesión real (200), 7 contenedores healthy.
