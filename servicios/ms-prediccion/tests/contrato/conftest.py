@@ -28,7 +28,7 @@ class FalsoC06:
         self.sembradas: list[tuple[int, int, LecturaResumen]] = []
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
-        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], audience="fabpilot")
         q = req.url.params
         pyme, maquina = int(q["pyme_id"]), int(q["maquina_id"])
         if credenciales["sub"] != "SA-03" or "lecturas:leer" not in credenciales["scope"].split() or credenciales["pyme"] != pyme:
@@ -46,7 +46,7 @@ class FalsoC03:
         self.creadas: list[tuple[int, int, float, float]] = []
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
-        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], audience="fabpilot")
         if credenciales["sub"] != "SA-03" or "alertas:crear" not in credenciales["scope"].split():
             return httpx.Response(403)
         cuerpo = json.loads(req.content)

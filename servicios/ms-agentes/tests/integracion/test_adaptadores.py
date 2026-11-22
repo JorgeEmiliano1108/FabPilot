@@ -25,7 +25,7 @@ def test_t01_usa_token_de_sa02_con_alcance_de_lectura_y_pyme():
     r = ClienteTelemetria("http://x", CLAVE, http(m)).leer(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
     tk = vistas[0].headers["authorization"].split()[1]
     assert {k: jwt.get_unverified_header(tk)[k] for k in ("alg", "kid")} == {"alg": "EdDSA", "kid": "SA-02"}  # B9
-    d = jwt.decode(tk, CLAVE.public_key(), algorithms=["EdDSA"])
+    d = jwt.decode(tk, CLAVE.public_key(), algorithms=["EdDSA"], audience="fabpilot")
     assert r[0].id == "L-1" and (d["sub"], d["scope"], d["pyme"]) == ("SA-02", "lecturas:leer", 1)
 
 
@@ -37,7 +37,7 @@ def test_t03_t04_t05_cliente_nucleo_usa_los_alcances_y_la_pyme_del_token():
     vistos = []
 
     def responder(req):
-        vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"]))
+        vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], audience="fabpilot"))
         if req.url.path.endswith("/paros/"):
             return httpx.Response(200, json=[])
         if req.url.path.endswith("/repuestos/"):
