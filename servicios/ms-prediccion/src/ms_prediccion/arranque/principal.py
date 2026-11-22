@@ -9,7 +9,7 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteTelemetria
 from ..adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria, ModeloPlaceholder
-from ..dominio.casos_de_uso import ConsultarRiesgo, EvaluarMaquina
+from ..dominio.casos_de_uso import ConsultarRiesgo
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
 
@@ -40,12 +40,13 @@ def crear_adaptadores(clave: str):
 def construir_casos_de_uso():
     clave = leer("ADAPTADORES", "http")  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
     lecturas, modelo, alertas, almacen = crear_adaptadores(clave)
-    return EvaluarMaquina(lecturas, modelo, alertas, almacen), ConsultarRiesgo(almacen)
+    # El caso de uso de evaluación se cablea cuando exista el disparo programado (M-4); aquí solo se sirve la consulta (DT-80).
+    return ConsultarRiesgo(almacen)
 
 
 def crear_app() -> FastAPI:
     configurar_registro()
-    _evaluar, consultar = construir_casos_de_uso()  # `_evaluar` lo usará el planificador (brecha HU-05)
+    consultar = construir_casos_de_uso()
     return montar(consultar, claves_publicas())
 
 

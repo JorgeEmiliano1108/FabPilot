@@ -7,6 +7,7 @@ IP), para que quien conozca un correo no pueda dejarlo fuera desde su IP; el blo
 bloqueadas de una misma cuenta se vigila y avisa al operador (sin revelar correos ni IPs).
 """
 import hashlib
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db import transaction
@@ -18,9 +19,24 @@ from nucleo_comun.correo import clave as clave_de_correo, huella
 
 from .models import IntentoDeAcceso
 
-MAX_FALLIDOS = leer_int("LOGIN_MAX_FALLIDOS", 5)
-VENTANA = timedelta(minutes=leer_int("LOGIN_BLOQUEO_MINUTOS", 15))
-IPS_PARA_ALERTAR = leer_int("LOGIN_BLOQUEO_IPS_ALERTA", 2)
+@dataclass(frozen=True)
+class Config:
+    """Configuración del bloqueo, leída al usarla (DT-78): importar el módulo no depende del entorno."""
+    max_fallidos: int
+    ventana: timedelta
+    ips_para_alertar: int
+
+    @classmethod
+    def desde_entorno(cls) -> "Config":
+        return cls(
+            max_fallidos=leer_int("LOGIN_MAX_FALLIDOS", 5),
+            ventana=timedelta(minutes=leer_int("LOGIN_BLOQUEO_MINUTOS", 15)),
+            ips_para_alertar=leer_int("LOGIN_BLOQUEO_IPS_ALERTA", 2),
+        )
+
+
+def configuracion() -> Config:
+    return Config.desde_entorno()
 
 
 def _ahora():
@@ -49,17 +65,18 @@ def registrar_fallo(correo, ip="") -> None:
             clave=clave_de_correo(correo), ip=clave_de_ip(ip)
         )
         ahora = _ahora()
-        if fila.ultimo_fallo and ahora - fila.ultimo_fallo > VENTANA:
+        cfg = configuracion()
+        if fila.ultimo_fallo and ahora - fila.ultimo_fallo > cfg.ventana:
             fila.fallidos, fila.bloqueado_hasta = 0, None
         fila.fallidos += 1
         fila.ultimo_fallo = ahora
-        bloqueo_nuevo = fila.fallidos >= MAX_FALLIDOS
+        bloqueo_nuevo = fila.fallidos >= cfg.max_fallidos
         if bloqueo_nuevo:
-            fila.bloqueado_hasta = ahora + VENTANA
+            fila.bloqueado_hasta = ahora + cfg.ventana
         fila.save()                                          # guardar antes de contar: la fila actual también cuenta
         if bloqueo_nuevo:
             registro.evento("cuenta_bloqueada", huella=huella(correo))
-            if _ips_bloqueadas(correo, ahora) >= IPS_PARA_ALERTAR:
+            if _ips_bloqueadas(correo, ahora) >= cfg.ips_para_alertar:
                 registro.evento("bloqueo_repetido", huella=huella(correo))
 
 

@@ -7,6 +7,7 @@ from ..dominio.modelos import Dispositivo, Lectura, LecturaEntrante
 
 class RepositorioDispositivos(Protocol):
     def buscar_por_hash_de_token(self, hash_token: str) -> Dispositivo | None: ...
+    def registrar(self, dispositivo_id: str, pyme_id: int, maquina_id: int, token_hash: str) -> None: ...
 
 
 class RepositorioLecturas(Protocol):
