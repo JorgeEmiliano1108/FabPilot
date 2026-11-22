@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import insert, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Engine
 
 from ...dominio.modelos import Dispositivo, Lectura, LecturaEntrante
@@ -31,15 +32,18 @@ class RepositorioLecturasSQL:
 
     def guardar(self, disp: Dispositivo, entrante: LecturaEntrante) -> Lectura:
         # pyme y máquina salen del dispositivo registrado, nunca del cuerpo de la petición.
+        valores = dict(dispositivo_id=disp.id, uuid_cliente=str(entrante.uuid_cliente), pyme_id=disp.pyme_id,
+                       maquina_id=disp.maquina_id, marca_de_tiempo=entrante.marca_de_tiempo, valores=entrante.valores)
         with self._motor.begin() as c:
             id_ = c.execute(
-                insert(lectura).values(
-                    dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
-                    marca_de_tiempo=entrante.marca_de_tiempo, valores=entrante.valores,
-                ).returning(lectura.c.id)
-            ).scalar_one()
-        return Lectura(id=id_, dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
-                       marca_de_tiempo=entrante.marca_de_tiempo, valores=entrante.valores)
+                pg_insert(lectura).values(**valores)
+                .on_conflict_do_nothing(index_elements=["uuid_cliente"])
+                .returning(lectura.c.id)
+            ).scalar()
+            if id_ is None:                                # ya existía: devolver su id (DT-68)
+                id_ = c.execute(select(lectura.c.id).where(lectura.c.uuid_cliente == valores["uuid_cliente"])).scalar_one()
+        return Lectura(id=id_, uuid_cliente=valores["uuid_cliente"], dispositivo_id=disp.id, pyme_id=disp.pyme_id,
+                       maquina_id=disp.maquina_id, marca_de_tiempo=entrante.marca_de_tiempo, valores=entrante.valores)
 
     def listar(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime, limite: int) -> list[Lectura]:
         consulta = (
@@ -49,7 +53,8 @@ class RepositorioLecturasSQL:
             ).order_by(lectura.c.marca_de_tiempo.desc()).limit(limite)
         )
         with self._motor.connect() as c:
-            return [Lectura(id=f.id, dispositivo_id=f.dispositivo_id, pyme_id=f.pyme_id, maquina_id=f.maquina_id,
+            return [Lectura(id=f.id, uuid_cliente=f.uuid_cliente or "", dispositivo_id=f.dispositivo_id,
+                            pyme_id=f.pyme_id, maquina_id=f.maquina_id,
                             marca_de_tiempo=f.marca_de_tiempo, valores=f.valores) for f in c.execute(consulta)]
 
 

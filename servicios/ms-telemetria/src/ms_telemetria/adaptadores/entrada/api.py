@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ...dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
-from ...dominio.modelos import LecturaEntrante
+from ...dominio.modelos import LecturaEntranteDeRed
 from .seguridad import CuentaDeServicio, exigir_token, registrar_denegacion, token_bearer
 
 registro = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ def crear_router(recibir, consultar, verificar_servicio) -> APIRouter:
         return {"estado": "ok"}
 
     @router.post("/ingesta/lecturas", status_code=201, response_model=LecturaRecibida, tags=["ingesta"])
-    def ingerir(lectura: LecturaEntrante, token: Annotated[str, Depends(exigir_token)]):
+    def ingerir(lectura: LecturaEntranteDeRed, token: Annotated[str, Depends(exigir_token)]):
         try:
             guardada = recibir(token, lectura)
         except DispositivoDesconocido:

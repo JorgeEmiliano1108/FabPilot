@@ -25,9 +25,13 @@ class RepositorioLecturasMemoria:
         self._lecturas: list[Lectura] = []
 
     def guardar(self, disp: Dispositivo, entrante: LecturaEntrante) -> Lectura:
-        # pyme y máquina salen del dispositivo registrado, nunca del cuerpo de la petición.
+        # DT-68: un UUID repetido devuelve la lectura que ya existe (reenvío del dispositivo).
+        for existente in self._lecturas:
+            if getattr(existente, "uuid_cliente", None) == str(entrante.uuid_cliente):
+                return existente
         lectura = Lectura(id=len(self._lecturas) + 1, dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
-                          marca_de_tiempo=entrante.marca_de_tiempo, valores=dict(entrante.valores))
+                          marca_de_tiempo=entrante.marca_de_tiempo, valores=dict(entrante.valores),
+                          uuid_cliente=str(entrante.uuid_cliente))
         self._lecturas.append(lectura)
         return lectura
 

@@ -90,3 +90,7 @@ Regla de riesgo de la demo (DU-4 sigue abierta): `puntaje >= umbral` es **Alto**
 ## Registro de aplicación de S-8 (2026-11-22)
 
 Misma ventana con respaldo cifrado y retroceso `:previo-s8` (no usado). Migración `telemetria.0002` aplicada; ms-telemetria y ms-agentes reiniciados. Verificado en vivo: 5 tokens inválidos → **una** fila en `rechazo_agregado` con `conteo=5` (antes 5 filas), `aislamiento_bd.sh` en verde (sin UPDATE sobre lectura/rechazo), login y 5 endpoints con sesión real (200), 7 contenedores healthy.
+
+## Registro de DT-68 (2026-11-22)
+
+Misma ventana con respaldo y retroceso `:previo-s8`. Migración `telemetria.0003` aplicada; el simulador genera `uuid_cliente` por lectura. Verificado en vivo: reenviar la misma lectura no crea fila nueva (`.count()` igual) y un cuerpo sin `uuid_cliente` da 422.

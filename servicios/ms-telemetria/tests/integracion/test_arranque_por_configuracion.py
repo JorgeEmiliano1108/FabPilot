@@ -39,7 +39,8 @@ def test_la_misma_aplicacion_ingiere_con_los_adaptadores_de_memoria(en_desarroll
     dispositivos.registrar(hash_de_token("tok-1"), Dispositivo(id="sim-01", pyme_id=1, maquina_id=7))
     app = montar(RecibirLectura(dispositivos, lecturas, rechazos), ConsultarLecturas(lecturas),
                  RegistrarRechazoDeEsquema(dispositivos, rechazos), {})
-    cuerpo = {"dispositivo_id": "sim-01", "marca_de_tiempo": datetime.now(timezone.utc).isoformat(), "valores": {"vibracion_mm_s": 7.8}}
+    import uuid
+    cuerpo = {"dispositivo_id": "sim-01", "uuid_cliente": str(uuid.uuid4()), "marca_de_tiempo": datetime.now(timezone.utc).isoformat(), "valores": {"vibracion_mm_s": 7.8}}
 
     r = TestClient(app).post("/v1/ingesta/lecturas", json=cuerpo, headers={"Authorization": "Bearer tok-1"})
 

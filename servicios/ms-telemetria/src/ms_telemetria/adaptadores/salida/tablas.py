@@ -16,12 +16,14 @@ lectura = Table(
     "lectura", metadata,
     Column("id", BigInteger, primary_key=True, autoincrement=True),
     Column("dispositivo_id", String(64), ForeignKey("dispositivo.id"), nullable=False),
+    Column("uuid_cliente", String(36), nullable=False),
     Column("pyme_id", Integer, nullable=False),
     Column("maquina_id", Integer, nullable=False),
     Column("marca_de_tiempo", TIMESTAMP(timezone=True), nullable=False),
     Column("valores", JSONB, nullable=False),
     Column("recibido", TIMESTAMP(timezone=True), nullable=False, server_default=func.now()),
     Index("lectura_por_maquina", "pyme_id", "maquina_id", "marca_de_tiempo"),
+    UniqueConstraint("uuid_cliente", name="uq_lectura_uuid_cliente"),
 )
 rechazo_agregado = Table(
     "rechazo_agregado", metadata,

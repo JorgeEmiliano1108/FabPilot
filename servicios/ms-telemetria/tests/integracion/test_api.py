@@ -23,7 +23,8 @@ def entorno():
 
 
 def cuerpo(**extra):
-    return {"dispositivo_id": "sim-01", "marca_de_tiempo": AHORA.isoformat(), "valores": {"vibracion_mm_s": 7.8}, **extra}
+    import uuid
+    return {"dispositivo_id": "sim-01", "uuid_cliente": str(uuid.uuid4()), "marca_de_tiempo": AHORA.isoformat(), "valores": {"vibracion_mm_s": 7.8}, **extra}
 
 
 def con(token):
