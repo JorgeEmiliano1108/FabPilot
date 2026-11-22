@@ -13,6 +13,7 @@ from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion,
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
+from ..dominio.destinos import verificar_destino_de_trazas
 from ..dominio.herramientas import HerramientasDeAlerta
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
@@ -32,6 +33,8 @@ def _sobre_http() -> Adaptadores:
     nucleo = ClienteNucleo(leer("URL_NUCLEO", "http://django:8000"), clave)
     if leer("LANGSMITH_API_KEY"):
         from langsmith import Client
+        # DT-47: validar el endpoint ANTES de construir el cliente (API7:2023, SSRF).
+        verificar_destino_de_trazas(leer("LANGSMITH_ENDPOINT", "https://api.langsmith.com"))
         trazador = TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY")))
     else:
         trazador = TrazadorEnLog()
