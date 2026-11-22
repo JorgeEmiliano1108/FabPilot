@@ -36,7 +36,11 @@ def b64(d):
 
 
 def firmar(clave, sub, kid, scope, alg="EdDSA", exp=300):
-    return jwt.encode({"sub": sub, "scope": scope, "pyme": 1, "exp": int(time.time()) + exp}, PRIV[clave], algorithm=alg, headers={"kid": kid})
+    # DT-62: los tokens legítimos llevan aud/iss/iat/jti y vida <= 300 s.
+    ahora = int(time.time())
+    datos = {"sub": sub, "scope": scope, "pyme": 1, "iat": ahora, "exp": ahora + exp,
+             "aud": "fabpilot", "iss": "fabpilot", "jti": f"falsif-{clave}-{sub}-{ahora}"}
+    return jwt.encode(datos, PRIV[clave], algorithm=alg, headers={"kid": kid})
 
 
 def hs256_con_publica(cuenta, sub, scope):
