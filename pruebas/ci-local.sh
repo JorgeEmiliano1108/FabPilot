@@ -52,7 +52,7 @@ contratos() {
 app() { (cd app && flutter pub get && flutter analyze && flutter test); }
 
 # Job «seguridad» (opcional): mismas versiones que el CI. --security-opt label=disable evita reetiquetar el repo con SELinux.
-semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src; }
+semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src; }
 gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
 trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría las demás
   infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador || return 1

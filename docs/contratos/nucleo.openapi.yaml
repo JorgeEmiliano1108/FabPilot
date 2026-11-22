@@ -107,6 +107,19 @@ paths:
       operationId: alertas_list
       description: 'P4 (RF-06): ver alertas y diagnósticos es de R-01 y R-04 (Matriz
         §6.1).'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - alertas
       security:
@@ -116,9 +129,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AlertaSerializador'
+                $ref: '#/components/schemas/PaginatedAlertaSerializadorList'
           description: ''
   /api/v1/alertas/{id}/:
     get:
@@ -241,6 +252,19 @@ paths:
   /api/v1/borradores/:
     get:
       operationId: borradores_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - borradores
       security:
@@ -250,9 +274,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/BorradorSerializador'
+                $ref: '#/components/schemas/PaginatedBorradorSerializadorList'
           description: ''
   /api/v1/borradores/{id}/:
     get:
@@ -339,6 +361,19 @@ paths:
   /api/v1/maquinas/:
     get:
       operationId: maquinas_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - maquinas
       security:
@@ -348,9 +383,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MaquinaSerializador'
+                $ref: '#/components/schemas/PaginatedMaquinaSerializadorList'
           description: ''
   /api/v1/maquinas/{id}/:
     get:
@@ -377,6 +410,19 @@ paths:
       operationId: notificaciones_list
       description: 'P7 (RF-12): solo el Administrador (Matriz §6.1) ve y marca sus
         notificaciones de su PYME.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - notificaciones
       security:
@@ -386,9 +432,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/NotificacionSerializador'
+                $ref: '#/components/schemas/PaginatedNotificacionSerializadorList'
           description: ''
   /api/v1/notificaciones/{id}/leer/:
     post:
@@ -453,6 +497,19 @@ paths:
   /api/v1/paros/:
     get:
       operationId: paros_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - paros
       security:
@@ -462,9 +519,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ParoSerializador'
+                $ref: '#/components/schemas/PaginatedParoSerializadorList'
           description: ''
   /api/v1/paros/{id}/:
     get:
@@ -882,6 +937,121 @@ components:
       description: |-
         * `alerta` - Alerta nueva
         * `borrador` - Borrador pendiente
+    PaginatedAlertaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlertaSerializador'
+    PaginatedBorradorSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BorradorSerializador'
+    PaginatedMaquinaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaquinaSerializador'
+    PaginatedNotificacionSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificacionSerializador'
+    PaginatedParoSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParoSerializador'
     ParDeTokens:
       type: object
       description: |-

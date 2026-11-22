@@ -23,10 +23,16 @@ Map<String, dynamic> _resolver(Map<String, dynamic> spec, Map<String, dynamic> n
 }
 
 Set<String> _propiedades(Map<String, dynamic> spec, dynamic nodo) {
-  var n = _mapa(nodo);
-  if (n['type'] == 'array') n = _mapa(n['items']);   // lista: los campos son los del elemento
-  final props = _resolver(spec, n)['properties'];
-  return props == null ? {} : _mapa(props).keys.toSet();
+  var n = _resolver(spec, _mapa(nodo));
+  final props = _mapa(n['properties']);
+  if (props.containsKey('results')) {
+    // DT-64: las listas llegan paginadas ({count, results}); los campos están en results.items.
+    n = _resolver(spec, _mapa(_mapa(props['results'])['items']));
+    return _mapa(n['properties']).keys.toSet();
+  }
+  if (n['type'] == 'array') n = _resolver(spec, _mapa(n['items']));
+  final campos = n['properties'];
+  return campos == null ? {} : _mapa(campos).keys.toSet();
 }
 
 dynamic _esquemaDe(Map<String, dynamic> operacion, String donde) {

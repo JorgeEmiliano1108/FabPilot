@@ -118,6 +118,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     # Denegar por defecto (Matriz §6): toda vista declara explícitamente sus permisos.
     "DEFAULT_PERMISSION_CLASSES": ["nucleo_comun.permisos.DenegarPorDefecto"],
+    # DT-64 / API4:2025: paginación en todas las listas, con tope de 100 (ni la app ni el navegador descargan tablas enteras).
+    "DEFAULT_PAGINATION_CLASS": "nucleo_comun.paginacion.PaginacionDelNucleo",
+    "PAGE_SIZE": 100,
+    "MAX_PAGE_SIZE": 100,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "nucleo_comun.errores.manejador",
     # DT-04 / API4:2023: límite de ritmo por IP solo en acceso y refresco (las vistas declaran su alcance). [Supuesto] los valores.

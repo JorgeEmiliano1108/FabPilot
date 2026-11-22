@@ -14,7 +14,7 @@ NoNewPrivileges=true
 Tmpfs=/tmp
 Tmpfs=/run/secrets
 Secret=tls_cert,type=mount,target=/run/secrets/tls.crt
-Secret=tls_key,type=mount,target=/run/secrets/tls.key
+Secret=tls_key,type=mount,uid=101,mode=0400,target=/run/secrets/tls.key
 HealthCmd=wget -q --no-check-certificate -O- https://127.0.0.1:8443/salud
 HealthInterval=15s
 

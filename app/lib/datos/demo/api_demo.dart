@@ -14,24 +14,30 @@ abstract class ApiDemo {
 
 Map<String, dynamic> _mapa(dynamic v) => Map<String, dynamic>.from(v as Map);
 
+/// Las listas de C-03 pagan paginadas (DT-64): `results` es la página, `count` el total.
+List<dynamic> _lista(dynamic v) {
+  final m = _mapa(v);
+  return (m['results'] as List?) ?? const [];
+}
+
 class ApiDemoReal implements ApiDemo {
   ApiDemoReal(this._api);
   final ClienteApi _api;
 
   @override
   Future<List<MaquinaDemo>> maquinas() async =>
-      [for (final m in await _api.get('/api/v1/maquinas/') as List) MaquinaDemo.desdeJson(_mapa(m))];
+      [for (final m in _lista(await _api.get('/api/v1/maquinas/'))) MaquinaDemo.desdeJson(_mapa(m))];
 
   @override
   Future<List<ParoDemo>> paros() async =>
-      [for (final p in await _api.get('/api/v1/paros/') as List) ParoDemo.desdeJson(_mapa(p))];
+      [for (final p in _lista(await _api.get('/api/v1/paros/'))) ParoDemo.desdeJson(_mapa(p))];
 
   @override
   Future<AlertaDemo> alerta(int id) async => AlertaDemo.desdeJson(_mapa(await _api.get('/api/v1/alertas/$id/')));
 
   @override
   Future<List<BorradorDemo>> borradores() async =>
-      [for (final b in await _api.get('/api/v1/borradores/') as List) BorradorDemo.desdeJson(_mapa(b))];
+      [for (final b in _lista(await _api.get('/api/v1/borradores/'))) BorradorDemo.desdeJson(_mapa(b))];
 
   @override
   Future<BorradorDemo> borrador(int id) async => BorradorDemo.desdeJson(_mapa(await _api.get('/api/v1/borradores/$id/')));

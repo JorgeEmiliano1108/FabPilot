@@ -34,7 +34,7 @@ def test_el_administrador_ve_solo_sus_notificaciones_y_las_de_otra_pyme_no_exist
     c = cliente_de(a)
     r = c.get(URL)
     assert r.status_code == 200
-    assert [n["id"] for n in r.json()] == [propia.pk]
+    assert [n["id"] for n in r.json()["results"]] == [propia.pk]
 
 
 def test_el_tecnico_no_tiene_acceso(crear_usuario, cliente_de, pyme_a):

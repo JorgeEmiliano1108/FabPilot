@@ -30,6 +30,14 @@ for u in $unidades; do
   if [ -z "$faltan" ]; then ok "$u: MemoryMax, PidsLimit y TimeoutStartSec declarados"
   else mal "$u: faltan límites:$faltan"; fi
   # Un secreto montado como archivo necesita un tmpfs escribible en su directorio cuando la raíz es de solo lectura.
+  # DT-66: todo secreto con material sensible (TLS, Django, BD) se monta solo para el usuario del contenedor.
+  uid_unidad=$(echo "$activo" | sed -n 's/^User=//p')
+  for sensible in tls_key django_secret_key django_signing_key pg_nucleo_super pg_nucleo_svc pg_nucleo_mig pg_telemetria_super pg_telemetria_svc pg_telemetria_mig; do
+    linea=$(echo "$activo" | grep "^Secret=$sensible," || true)
+    if [ -n "$linea" ] && ! echo "$linea" | grep -q "uid=${uid_unidad},mode=0400"; then
+      mal "$u: $sensible sin uid=${uid_unidad},mode=0400"
+    fi
+  done
   if echo "$activo" | grep -q '^Secret='; then
     if echo "$activo" | grep -qE '^Tmpfs=/run/secrets(,|$)'; then
       ok "$u: secretos sobre Tmpfs=/run/secrets"
