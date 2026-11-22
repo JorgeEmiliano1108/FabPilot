@@ -6,7 +6,7 @@
 # Uso: pruebas/seguridad/p_s21_correlacion.sh [--pila-viva]
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 valido(){ [[ "$1" =~ ^[A-Za-z0-9-]{8,64}$ ]]; }
 json_campo(){ python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ""))' "$1"; }
 

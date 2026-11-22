@@ -11,7 +11,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 ci="${CI_YML:-$raiz/.github/workflows/ci.yml}"; local_sh="${CI_LOCAL:-$raiz/pruebas/ci-local.sh}"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 [ -f "$ci" ] && [ -f "$local_sh" ] || { echo "FALLA  no se encuentran $ci o $local_sh"; exit 1; }
 
 # 1. Etapas de ci-local.sh que son scripts del repositorio (de pruebas o de infra).
@@ -45,5 +45,13 @@ if [ -z "$citados" ]; then mal "no se encontraron scripts citados en ci.yml ni e
   if [ -z "$faltan" ]; then ok "los $(echo "$citados" | wc -l) scripts citados por ci.yml y ci-local.sh existen"
   else mal "se citan scripts que no existen:$faltan"; fi
 fi
+
+# 6. Ayudantes compartidos (DT-77): ningún script redefine ok()/mal(); salvo comun.sh (la fuente) y los dos
+#    scripts con semántica propia (puerta.sh usa falta/, aislamiento_bd.sh usa espera_error/).
+redefinidos=$(grep -rln '^[[:space:]]*ok(){' "$raiz"/pruebas --include='*.sh' 2>/dev/null \
+  | grep -v '/lib/comun.sh' | grep -v '/puerta.sh' | grep -v '/aislamiento_bd.sh' \
+  | sed "s|$raiz/||" | tr '\n' ' ')
+if [ -z "$redefinidos" ]; then ok "ningún script redefine ok()/mal()"
+else mal "ok()/mal() duplicados en:$redefinidos"; fi
 
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi

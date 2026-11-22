@@ -8,7 +8,7 @@
 # Uso: pruebas/seguridad/modo_de_produccion.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; dir="${QUADLET_DIR:-$raiz/infra/quadlet}"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 [ -d "$dir" ] || { echo "FALLA  no existe $dir"; exit 1; }
 unidades=$(cd "$dir" && ls ./*.container 2>/dev/null | sed 's|^\./||; s|\.container$||')
 [ -n "$unidades" ] || { echo "FALLA  no hay unidades .container en $dir"; exit 1; }

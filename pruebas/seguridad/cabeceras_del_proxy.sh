@@ -13,7 +13,7 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; img=localhost/fabpilot-proxy:cabeceras; red=fabpilot-prueba-proxy; c=proxy-cabeceras
 d=$(mktemp -d); chmod 755 "$d"
 limpiar(){ podman rm -f "$c" fake-upstream >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1; rm -rf "$d"; }; trap limpiar EXIT; limpiar >/dev/null 2>&1; d=$(mktemp -d); chmod 755 "$d"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 podman build -q -t "$img" "$raiz/infra/proxy" >/dev/null 2>&1 || { echo "FALLA  no se pudo construir el proxy"; exit 1; }
 openssl req -x509 -newkey rsa:2048 -nodes -subj "/CN=localhost" -days 1 -keyout "$d/tls.key" -out "$d/tls.crt" >/dev/null 2>&1 && chmod 644 "$d"/tls.*
 podman network create "$red" >/dev/null || exit 1
