@@ -2,7 +2,7 @@
 
 Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servicios/ms-telemetria/src/ms_telemetria/adaptadores/salida/tablas.py` (C-08, migración `migraciones/versiones/0001_inicial.py`). Si este documento y el código difieren, manda el código y se corrige el documento. Vocabulario: `CONTEXT.md`. Requisitos: `docs/MATRIZ_TRAZABILIDAD.md`.
 
-**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora (con la columna `referencia`, D-26), Borrador y Aprobación (`ordenes_borrador`, `ordenes_aprobacion`, S3), Intento de acceso (`cuentas_intento_acceso`, PL-08) y la lista negra de tokens (`token_blacklist_*`, PL-09) (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Notificación (apps `notificaciones` y `tablero` vacías). `Borrador` no tiene claves foráneas a Alerta ni a Repuesto hasta v0.2 (D-24). Se muestran como *planificado* según README §6.
+**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora (con `referencia` y `request_id`, D-26/S-04), Borrador y Aprobación (`ordenes_borrador`, `ordenes_aprobacion`, S3), Intento de acceso (`cuentas_intento_acceso`, PL-08) y la lista negra de tokens (`token_blacklist_*`, PL-09) (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Notificación (apps `notificaciones` y `tablero` vacías). `Borrador` no tiene claves foráneas a Alerta ni a Repuesto hasta v0.2 (D-24). Se muestran como *planificado* según README §6.
 
 ## 1. Bases de datos y propietarios
 
@@ -70,7 +70,7 @@ erDiagram
 | | causa | varchar(200) | obligatoria; texto no confiable para agentes | RF-05, LLM01 |
 | | uuid_cliente | uuid | único: idempotencia de la sincronización | RF-13 |
 | | captured_at / received_at | timestamptz | el downtime usa `captured_at` | RF-13 |
-| `bitacora_entrada` | actor_tipo, usuario, cuenta_servicio, accion, traza_id, creado | | solo inserción (`save` y `delete` lanzan `InmutableError`; P-S08 lo verifica en BD) | RF-11 |
+| `bitacora_entrada` | actor_tipo, usuario, cuenta_servicio, accion, traza_id, request_id, creado | | solo inserción (`save` y `delete` lanzan `InmutableError`; P-S08 lo verifica en BD); `request_id` correlaciona con el `X-Request-ID` de la petición y tiene valor por defecto en la base para que el código anterior pueda insertar durante el despliegue | RF-11 |
 | `dispositivo` | token_hash | varchar(64) | solo el hash del token; único | RF-04 |
 | `lectura` | valores | jsonb | de 1 a 32 pares `nombre→número finito`; nombre `^[a-z][a-z0-9_]{0,39}$` | RF-04 |
 | `rechazo` | motivo | text | todo 422/403 se registra | RF-04 |

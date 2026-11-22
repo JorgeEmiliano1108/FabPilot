@@ -1,3 +1,4 @@
+# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
 """Pares Ed25519 de prueba, generados en memoria en cada ejecución (ADR 0006 v2). Nunca se escribe un PEM en el repositorio."""
 import time
 
@@ -13,7 +14,9 @@ def publicas(*cuentas):
 
 def token(cuenta, *, kid=None, clave=None, alg="EdDSA", sin=(), **claims):
     """Token de servicio de `cuenta`. Por defecto, bien formado; cada argumento permite estropear una parte."""
-    datos = {"sub": cuenta, "scope": "lecturas:leer", "pyme": 1, "exp": int(time.time()) + 300, **claims}
+    ahora = int(time.time())
+    datos = {"sub": cuenta, "scope": "lecturas:leer", "pyme": 1, "exp": ahora + 300,
+             "aud": "fabpilot", "iss": "fabpilot", "iat": ahora, "jti": f"jti-{cuenta}-{ahora}", **claims}
     for c in sin:
         datos.pop(c)
     cabecera = {} if kid is False else {"kid": kid or cuenta}

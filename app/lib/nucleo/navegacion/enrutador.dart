@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../funciones/alerta/presentacion/pantalla_alerta.dart';
+import '../../funciones/borradores/presentacion/pantalla_borrador.dart';
 import '../../funciones/borradores/presentacion/pantalla_borradores.dart';
 import '../../funciones/inicio_sesion/presentacion/pantalla_inicio_sesion.dart';
 import '../../funciones/maquinas/presentacion/pantalla_maquinas.dart';
@@ -49,7 +50,8 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Pantallas de detalle: flecha atrás, sin barra inferior (DESIGN §3.1)
-      GoRoute(path: '/alerta/:maquinaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
+      GoRoute(path: '/alerta/:alertaId', builder: (c, e) => detalle(c, PantallaAlerta(alertaId: int.tryParse(e.pathParameters['alertaId'] ?? '') ?? -1), Textos.of(c).tituloAlerta)),
+      GoRoute(path: '/borradores/:borradorId', builder: (c, e) => detalle(c, PantallaBorrador(borradorId: int.tryParse(e.pathParameters['borradorId'] ?? '') ?? -1), Textos.of(c).tituloBorradores)),
       GoRoute(path: '/notificaciones', builder: (c, _) => detalle(c, const PantallaNotificaciones(), Textos.of(c).tituloNotificaciones)),
     ],
   );

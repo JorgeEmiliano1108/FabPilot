@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
 
 import '../ayudas.dart';
 
@@ -20,13 +22,40 @@ class Registro {
   final conexion = <bool>[];
 }
 
-ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1'}) {
-  final almacen = AlmacenEnMemoria();
-  if (token != null) almacen.guardar(acceso: token, refresco: 'r');
-  return ClienteApi(base: 'https://proxy:8443', tokens: almacen, alVencerSesion: () => r.vencidas++, alCambiarConexion: r.conexion.add, cliente: http);
+ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1', AlmacenDeTokens? almacen}) {
+  final t = almacen ?? AlmacenEnMemoria();
+  if (token != null) t.guardar(acceso: token, refresco: 'r');
+  return ClienteApi(base: 'https://proxy:8443', tokens: t, alVencerSesion: () => r.vencidas++, alCambiarConexion: r.conexion.add, cliente: http);
 }
 
 void main() {
+  group('Base del proxy (F-02, RNF-01)', () {
+    test('sin API_URL falla cerrado con un mensaje accionable', () {
+      expect(
+        () => validarUrlDelProxy(''),
+        throwsA(isA<StateError>().having((e) => e.message, 'mensaje', contains('--dart-define=API_URL'))),
+      );
+    });
+
+    test('solo acepta una URL HTTPS absoluta, sin consulta ni fragmento', () {
+      for (final malo in ['http://proxy:8443', 'proxy:8443', '/api', 'https://', 'https://proxy:8443?x=1', 'https://proxy:8443#x']) {
+        expect(() => validarUrlDelProxy(malo), throwsStateError, reason: malo);
+      }
+    });
+
+    test('normaliza las barras finales para que las rutas no lleven //', () {
+      expect(validarUrlDelProxy('https://10.0.2.2:8443/'), 'https://10.0.2.2:8443');
+      expect(validarUrlDelProxy('https://10.0.2.2:8443///'), 'https://10.0.2.2:8443');
+      expect(validarUrlDelProxy('https://10.0.2.2:8443'), 'https://10.0.2.2:8443');
+    });
+
+    test('el provider no arranca sin API_URL', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      expect(() => c.read(clienteApiProvider), throwsA(predicate((e) => '$e'.contains('--dart-define=API_URL'))));
+    });
+  });
+
   group('Cliente HTTP único (RNF-01, MASVS-AUTH)', () {
     test('solo llama a rutas bajo /api: cualquier otra es un error de programación', () async {
       final c = cliente(MockClient((_) async => h.Response('{}', 200)), Registro());
@@ -48,6 +77,22 @@ void main() {
       final c = cliente(MockClient((_) async => h.Response('{"detalle":"x"}', 401)), r);
       await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SesionVencida>()));
       expect(r.vencidas, 1);
+    });
+
+    test('un 429 trae la espera de Retry-After en segundos; sin cabecera o con otra cosa, null (DU-2)', () async {
+      Future<ErrorDelServidor> error(Map<String, String> cabeceras) async {
+        final c = cliente(MockClient((_) async => h.Response('{"detalle":"Demasiados intentos"}', 429, headers: cabeceras)), Registro(), token: null);
+        try {
+          await c.post('/api/v1/auth/token/', {'email': 'a', 'password': 'b'});
+        } on ErrorDelServidor catch (e) {
+          return e;
+        }
+        throw StateError('debía lanzar');
+      }
+      expect((await error({'retry-after': '900'})).reintentarEn, const Duration(seconds: 900));
+      expect((await error({})).reintentarEn, isNull);
+      expect((await error({'retry-after': 'Wed, 21 Oct 2026 07:28:00 GMT'})).reintentarEn, isNull);
+      expect((await error({'retry-after': '-5'})).reintentarEn, isNull);
     });
 
     test('un 401 al iniciar sesión es «credenciales incorrectas», no sesión vencida', () async {
@@ -79,6 +124,74 @@ void main() {
     });
   });
 
+  group('Refresh serializado (S8a): un solo refresh a la vez', () {
+    h.Response json(String cuerpo, [int estado = 200]) => h.Response(cuerpo, estado, headers: {'content-type': 'application/json'});
+
+    test('un 401 se recupera con el refresh y reintenta una vez con el acceso nuevo', () async {
+      final almacen = AlmacenEnMemoria();
+      var protegidas = 0, refrescos = 0;
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') {
+          refrescos++;
+          return json('{"access":"acceso-2","refresh":"refresco-2"}');
+        }
+        protegidas++;
+        return p.headers['Authorization'] == 'Bearer acceso-2' ? json('{"estado":"ok"}') : json('{"detalle":"vencido"}', 401);
+      }), Registro(), almacen: almacen);
+      expect(await c.get('/api/v1/maquinas/'), {'estado': 'ok'});
+      expect((refrescos, protegidas), (1, 2));
+      expect(await almacen.leerAcceso(), 'acceso-2');
+      expect(await almacen.leerRefresco(), 'refresco-2');
+    });
+
+    test('dos 401 a la vez comparten un solo refresh: el servidor lo rota y el segundo lo quemaría', () async {
+      final terminar = Completer<void>();
+      var refrescos = 0;
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') {
+          refrescos++;
+          await terminar.future;
+          return json('{"access":"acceso-2","refresh":"refresco-2"}');
+        }
+        return p.headers['Authorization'] == 'Bearer acceso-2' ? json('{}') : json('{"detalle":"vencido"}', 401);
+      }), Registro());
+      final pendientes = Future.wait([c.get('/api/v1/maquinas/'), c.get('/api/v1/paros/')]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      terminar.complete();
+      await pendientes;
+      expect(refrescos, 1);
+    });
+
+    test('si el servidor ya no acepta el refresh: borra los tokens, marca la sesión vencida y no reintenta', () async {
+      final almacen = AlmacenEnMemoria();
+      final r = Registro();
+      var protegidas = 0, refrescos = 0;
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') {
+          refrescos++;
+          return json('{"detalle":"inválido"}', 401);
+        }
+        protegidas++;
+        return json('{"detalle":"vencido"}', 401);
+      }), r, almacen: almacen);
+      await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SesionVencida>()));
+      expect((refrescos, protegidas, r.vencidas), (1, 1, 1));
+      expect(await almacen.leerAcceso(), isNull);
+      expect(await almacen.leerRefresco(), isNull);
+    });
+
+    test('sin red al refrescar: SinConexion y los tokens se conservan para reintentar', () async {
+      final almacen = AlmacenEnMemoria();
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') throw const SocketException('sin red');
+        return json('{"detalle":"vencido"}', 401);
+      }), Registro(), almacen: almacen);
+      await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SinConexion>()));
+      expect(await almacen.leerAcceso(), 'acceso-1');
+      expect(await almacen.leerRefresco(), 'r');
+    });
+  });
+
   group('Estados globales (DESIGN §7)', () {
     testWidgets('sesión vencida: diálogo SOBRE la pantalla en curso, sin navegar ni perder nada (RF-01)', (t) async {
       final c = await montar(t, Rol.r02);
@@ -90,7 +203,7 @@ void main() {
       expect(find.text(pyme), findsOneWidget, reason: 'la pantalla en curso sigue debajo');
       expect(c.read(sesionProvider).rol, Rol.r02);
 
-      await t.enterText(find.byType(TextField), 'contrasena');
+      await t.enterText(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField)), 'contrasena');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsNothing);
@@ -101,7 +214,7 @@ void main() {
       final c = await montar(t, Rol.r02);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'incorrecta');
+      await t.enterText(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField)), 'incorrecta');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsOneWidget);
@@ -123,7 +236,7 @@ void main() {
           home: CapaDeSesionVencida(child: SizedBox()),
         ),
       ));
-      await t.enterText(find.byType(TextField), 'cualquiera');
+      await t.enterText(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField)), 'cualquiera');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(c.read(sesionProvider).estado, EstadoSesion.vencida);
@@ -143,10 +256,10 @@ void main() {
       final c = await montar(t, Rol.r02);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
-      expect(t.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      expect(t.widget<TextField>(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField))).obscureText, isTrue);
       await t.tap(find.byTooltip('Mostrar contraseña'));
       await t.pump();
-      expect(t.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+      expect(t.widget<TextField>(find.descendant(of: find.byType(CampoDeTexto), matching: find.byType(TextField))).obscureText, isFalse);
     });
 
     testWidgets('sin conexión: aparece el banner y desaparece al reconectar', (t) async {

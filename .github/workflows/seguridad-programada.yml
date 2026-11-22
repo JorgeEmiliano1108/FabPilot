@@ -1,0 +1,64 @@
+# Escaneo programado (DT-40, DT-41; A03:2025, A06:2025). Un escaneo limpio caduca: una vulnerabilidad publicada después del
+# despliegue, en una dependencia que no cambia, no la vería un CI que solo corre en `push`. Este flujo repite los controles de
+# suministro por calendario, sin cambios de código. No sustituye a ci.yml: lo complementa.
+# Las acciones van fijadas por SHA completo (DT-09, acciones_por_sha.sh). Las herramientas usan las mismas versiones que ci.yml.
+name: seguridad-programada
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # lunes 06:17 UTC; [meta propuesta] ajustar con el equipo
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seguridad-programada
+  cancel-in-progress: false
+
+jobs:
+  estatico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
+      - name: Semgrep (SAST)
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+      - name: gitleaks (secretos)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
+
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar uv (la misma versión que los Containerfile)
+        run: pipx install uv==0.13.6
+      - name: Vulnerabilidades de Python (pip-audit sobre los uv.lock)
+        run: pruebas/seguridad/auditoria_dependencias.sh
+      - name: Vulnerabilidades de Dart (Trivy sobre pubspec.lock)
+        run: pruebas/seguridad/auditoria_dart.sh
+
+  imagenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir imágenes
+        run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
+      - name: Trivy sobre las imágenes propias
+        # Igual que en ci.yml: se escanean TODAS y se falla al final; abortar en la primera ocultaría las demás.
+        run: |
+          rc=0
+          for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
+            rm -f "$c.tar"
+            podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
+            echo "--- trivy: $c"
+            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
+          done
+          exit $rc

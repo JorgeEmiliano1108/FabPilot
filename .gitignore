@@ -45,6 +45,9 @@ htmlcov/
 *.orig
 *.rej
 
+# Fallos de goldens de Flutter: se regeneran con --update-goldens y no se versionan (ADR 0022)
+app/test/**/failures/
+
 # Editores y sistema operativo
 .idea/
 .vscode/
@@ -59,3 +62,6 @@ Thumbs.db
 
 # Copia local de skills de terceros
 skills-main/
+
+# SBOM generado por infra/scripts/sbom.sh (DT-09): artefacto, no fuente.
+docs/seguridad/sbom/

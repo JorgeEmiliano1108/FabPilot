@@ -29,7 +29,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | Sprint | Tarea | ID | h | Depende de | Criterio de terminado |
 |---|---|---|---|---|---|
 | 5 | Resto de S5: filas de `owasp.md` y del plan (la etiqueta P-S06 ya está) | S5 | 0,5 | — | `pruebas/ci-local.sh --solo permisos,nucleo` en 0 |
-| 5 | Guarda por hash de copias de seguridad | S7a | 1 | S5 | `pruebas/seguridad/copias_identicas.sh` en 0 y falla si se altera una copia |
+| 5 | Una sola fuente del código de seguridad de los servicios; sustituye la guarda por hash | S2 | 1 | S5 | `infra/scripts/generar-seguridad.py --comprobar` en 0 y falla si una copia se edita, falta o sobra; núcleo 307 passed y 0 warnings. **Hecha el 2026-11-15 en local** (ADR 0023); el CI la ejecuta en su primera corrida |
 | 5 | Verificación y aplicación a la pila (con tu go-ahead) | S6 | 2 | S7a | `ci-local.sh` y `--seguridad` en 0; `claves_de_servicio.sh`, `falsificacion_jwt.sh`, `aislamiento_bd.sh`, `p_s09_puertos.sh`, `p_s12_contenedores.sh` en 0 |
 | 5 | `GET /api/v1/auth/yo/` (nombre, rol y PYME; DU-3), adelantada del Sprint 7 | PL-28 | 2 | — | `pruebas/ejecutar_nucleo.sh` en verde (210 passed, 9 xfailed); matriz de denegación y contrato actualizados. **Hecha el 2026-11-14** |
 | 5 | ADR 0019 (LLM y trazas locales) y IDs nuevos en la Matriz | PL-21 | 1,5 | — | ADR en «propuesta» enlazado desde Matriz §7 |
@@ -121,7 +121,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | 12 | Precisión de alertas frente al historial (O-01) | PL-71 | 3 | PL-46d, PL-32 | Informe con su límite (solo simulador) |
 | 12 | TLS interno (DT-08) y certificado real (DT-11) | PL-72 | 4 | PL-39 | `cabeceras_del_proxy.sh` y prueba de TLS en 0 |
 | 12 | OWASP ZAP (D-21) | PL-73 | 4 | PL-72 | Informe sin altos |
-| 12 | `check --deploy`, `X-Request-ID`, límites de recursos (DT-05, DT-07, DT-10) | PL-74 | 4 | — | `manage.py check --deploy` limpio |
+| 12 | `check --deploy`, límites de recursos (DT-05, DT-10) | PL-74 | 4 | — | `manage.py check --deploy` limpio. **`X-Request-ID` (DT-07) adelantado y hecho el 2026-11-18 en `area/observabilidad` (ADR 0024)** |
 | 12 | Puerto 443/8443 (D-19) e instalación desde cero (CQ-10) | PL-75 | 3 | — | `infra/scripts/instalar.sh` en entorno limpio |
 | 12 | Prueba de usabilidad (CQ-04, P-E01) | PL-76 | 4 | PL-85, PL-57d | Informe con usuarios del segmento (Supuesto) |
 | 12 | Runbook del piloto y simulacro con datos importados | PL-77 | 3 | PL-26, PL-32 | Restauración probada |
@@ -187,6 +187,22 @@ Condiciones mínimas antes de importar el historial de una planta (RF-18 con dat
 
 ## Documentación a actualizar
 `docs/PLAN_v0.2.md` (nuevo, este plan); `docs/MATRIZ_TRAZABILIDAD.md` §4, §6.1, §7 y §8 (RF-18…RF-20, HU-20…HU-22, D-28…D-35, roles); `docs/adr/` 0019, 0020 y 0021 en «propuesta»; `DESIGN.md` §8 (P8 propuesto, roles y navegación); `docs/deuda-tecnica.md` (DT-39, 47, 50, 51, 53); `docs/seguridad/owasp.md` (P-S18…P-S20, P-S06) y nuevo `docs/seguridad/privacidad.md`; `docs/arquitectura/c4.md`, `seguridad-por-diseno.md`, `devops.md`; `docs/PLAN_v0.1.0.md` §4; `docs/10_11_2026_auditoría.md` §3 y §11.
+
+## Demo del piloto con datos falsos (2026-11-20)
+
+Demo consultable de P1 a P6 con el servidor real y datos sembrados; **no es una PYME real**. El runbook, las cuentas y el guion están en `docs/operacion/demo.md`.
+
+| Pieza | Estado |
+|---|---|
+| Modelos y endpoints de consulta (máquinas, paros, alertas, borradores, tablero) | Hechos en `demo/piloto`; 373 pruebas del núcleo y 172 de la app en verde |
+| Semilla idempotente `sembrar_demo` con `--reset` | Hecha; dos ejecuciones no cambian los conteos |
+| Pantallas P2, P3, P4, P5 (lista, detalle y **Aprobar**) y P6 | Hechas; pruebas de widget en verde |
+| Contrato OpenAPI | Regenerado con los endpoints nuevos |
+| Aplicación a la pila viva | **Pendiente de confirmación escrita**; no se ha migrado ni sembrado la pila |
+| P7, P8, sin conexión, registro/cierre de paros, IA real y notificaciones | Fuera del alcance de la demo |
+| Nivel de riesgo (DU-4) | Provisional: alto desde el umbral, medio desde el 72 % del umbral, bajo el resto |
+
+Dos desviaciones conscientes, ambas marcadas en el código: «ver máquinas/paros/borradores» se deriva de las acciones de la Matriz §6.1 que ya las necesitan [Supuesto], y P5 usa la aprobación real existente (sin edición de cantidad, D-34).
 
 ## Supuestos
 - El sprint review del 2026-11-17 cierra el Sprint 5; sin trabajo en fin de semana; 1 persona × 8 h; sin velocidad histórica.

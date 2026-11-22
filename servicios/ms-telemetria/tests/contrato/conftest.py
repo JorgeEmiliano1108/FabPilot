@@ -42,7 +42,7 @@ class FabricaMemoria:
         self._rechazos = memoria.RegistroDeRechazosMemoria()
         return self._rechazos
 
-    def rechazos_registrados(self) -> list[tuple[str | None, str]]:
+    def rechazos_registrados(self) -> list[tuple[str | None, str, int]]:
         return list(self._rechazos.registros)
 
 
@@ -72,24 +72,30 @@ class FabricaPostgres:
     def rechazos(self):
         return RegistroDeRechazosSQL(self._motor)
 
-    def rechazos_registrados(self) -> list[tuple[str | None, str]]:
+    def rechazos_registrados(self) -> list[tuple[str | None, str, int]]:
         with self._motor.connect() as c:
-            return [(f.dispositivo_id, f.motivo) for f in c.execute(text("select dispositivo_id, motivo from rechazo order by id"))]
+            return [(f.clave, f.motivo, f.conteo) for f in c.execute(text("select clave, motivo, conteo from rechazo_agregado order by id"))]
 
 
 @pytest.fixture(scope="module")
 def motor_postgres():
     if not HAY_BASE:
         pytest.skip("requiere PostgreSQL (pruebas/ejecutar_servicio.sh)")
-    from ms_telemetria.arranque.config import url_base_de_datos
+    from ms_telemetria.arranque.base_de_datos import url_base_de_datos
     cfg = Config(str(RAIZ / "alembic.ini"))
     cfg.set_main_option("script_location", str(RAIZ / "migraciones"))
     cfg.set_main_option("version_locations", str(RAIZ / "migraciones" / "versiones"))
-    command.upgrade(cfg, "head")
     motor = create_engine(url_base_de_datos())
-    yield motor
-    motor.dispose()
-    command.downgrade(cfg, "base")
+    with motor.connect() as conexion:                 # DT-32: Alembic comparte ESTA conexión, no abre una huérfana
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "head")
+    try:
+        yield motor
+    finally:
+        with motor.connect() as conexion:
+            cfg.attributes["connection"] = conexion
+            command.downgrade(cfg, "base")
+        motor.dispose()
 
 
 @pytest.fixture(params=["memoria", "postgres"])

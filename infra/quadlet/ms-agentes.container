@@ -13,6 +13,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 # ADR 0006 v2: firma como SA-02 con su privada y verifica a SA-01 con su pública. Ninguna otra clave de servicio.
 Secret=jwt_sa02_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_privada
 Secret=jwt_sa01_publica,type=mount,target=/run/secrets/jwt_sa01_publica
@@ -26,6 +27,9 @@ HealthInterval=15s
 HealthStartPeriod=20s
 
 [Service]
+MemoryMax=512M
+PidsLimit=256
+TimeoutStartSec=30
 Restart=on-failure
 
 [Install]

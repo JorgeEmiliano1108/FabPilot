@@ -22,6 +22,16 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
 
+# DT-32: cualquier aviso de NUESTRO código rompe la suite. Los dos que se ignoran vienen de dependencias
+# externas (no controlables aquí) y están justificados en docs/deuda-tecnica.md:
+#   - starlette.testclient avisa de httpx→httpx2 (el proyecto fija httpx 0.28.1 en uv.lock);
+#   - langsmith usa asyncio.iscoroutinefunction (deprecado en Python 3.16).
+filterwarnings = [
+    "error",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning",
+]
+
 # RNF-02 / P-U06 / Matriz §2.3. El dominio NO importa frameworks ni clientes; las capas solo apuntan hacia abajo.
 [tool.importlinter]
 root_package = "ms_prediccion"

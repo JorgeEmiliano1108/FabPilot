@@ -1,0 +1,17 @@
+[project]
+name = "observabilidad"
+version = "0.1.0"
+description = "Fuente única de correlación y registro JSON de C-03, C-04, C-05 y C-06 (S3, DT-07/DT-82)"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"

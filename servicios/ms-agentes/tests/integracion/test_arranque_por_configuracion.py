@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from ms_agentes.adaptadores.salida import memoria
-from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
+from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog
 from ms_agentes.arranque.principal import crear_adaptadores
@@ -36,7 +36,7 @@ def test_la_clave_http_entrega_los_adaptadores_actuales_sin_conectar(monkeypatch
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
     a = crear_adaptadores("http")
     assert isinstance(a.lecturas, ClienteTelemetria) and isinstance(a.riesgo, ClientePrediccion)
-    assert isinstance(a.paros, NucleoPendiente) and a.paros is a.repuestos is a.borradores
+    assert isinstance(a.paros, ClienteNucleo) and a.paros is a.repuestos is a.borradores
     assert isinstance(a.modelo, ModeloNoConfigurado) and isinstance(a.trazador, TrazadorEnLog)
 
 

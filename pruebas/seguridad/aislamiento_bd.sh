@@ -7,6 +7,11 @@ espera_ok(){ local desc="$1"; shift; if "$@" >/dev/null 2>&1; then echo "ok     
 q(){ local ct="$1" rol="$2" sec="$3" db="$4" sql="$5"; podman exec -e PGPASSWORD="$(podman exec "$ct" cat /run/secrets/$sec)" "$ct" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$rol" -d "$db" -qc "$sql"; }
 
 q postgres-nucleo migraciones_nucleo pg_mig nucleo "create table if not exists _prueba(id serial primary key, x text)"
+# DT-68: el rol de telemetría no puede UPDATE/DELETE sobre lecturas ni rechazos (solo inserción).
+espera_error "svc_telemetria UPDATE lectura"        q postgres-telemetria svc_telemetria pg_svc telemetria "update lectura set valores='{}' where false"
+espera_error "svc_telemetria DELETE lectura"        q postgres-telemetria svc_telemetria pg_svc telemetria "delete from lectura where false"
+espera_error "svc_telemetria UPDATE rechazo"        q postgres-telemetria svc_telemetria pg_svc telemetria "update rechazo set motivo='x' where false"
+espera_error "svc_telemetria DELETE rechazo"        q postgres-telemetria svc_telemetria pg_svc telemetria "delete from rechazo where false"
 espera_ok    "svc_django INSERT/UPDATE en su esquema"        q postgres-nucleo svc_django pg_svc nucleo "insert into _prueba(x) values('a'); update _prueba set x='b'"
 espera_error "svc_django DELETE"                              q postgres-nucleo svc_django pg_svc nucleo "delete from _prueba"
 espera_error "svc_django CREATE TABLE"                        q postgres-nucleo svc_django pg_svc nucleo "create table z(i int)"

@@ -84,3 +84,25 @@ class IndicadorDeProgreso extends StatelessWidget {
     );
   }
 }
+
+const _mesesCortos = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/// Fecha corta en español para las tarjetas de la demo («20 nov, 14:05»). Evita depender de datos de `intl` sin inicializar.
+String fechaCorta(DateTime f) {
+  final h = f.hour.toString().padLeft(2, '0'), m = f.minute.toString().padLeft(2, '0');
+  return '${f.day} ${_mesesCortos[f.month - 1]}, $h:$m';
+}
+
+/// Duración legible («3.5 h», «45 min»).
+String duracionLegible(double? horas) {
+  if (horas == null) return '—';
+  if (horas < 1) return '${(horas * 60).round()} min';
+  return '${horas.toStringAsFixed(horas == horas.roundToDouble() ? 0 : 1)} h';
+}
+
+// Iconos de estado vacío por pantalla: las páginas no importan Material (ADR 0022).
+const iconoVacioMaquinas = Icons.precision_manufacturing_outlined;
+const iconoVacioParos = Icons.build_circle_outlined;
+const iconoVacioBorradores = Icons.description_outlined;
+const iconoVacioTablero = Icons.bar_chart_outlined;
+const iconoVacioAlerta = Icons.notification_important_outlined;

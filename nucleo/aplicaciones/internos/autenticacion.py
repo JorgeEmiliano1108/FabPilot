@@ -5,22 +5,22 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
 
-from nucleo_comun.registro import marcar
+from nucleo_comun.registro import marcar, sanear_identificador
 
 MENSAJE = "Credenciales de servicio no válidas."
 
 
 def _rechazo(kid):
-    """401 con el evento `token_de_servicio_rechazado`. El `kid` lo manda el cliente: se recorta a 40 caracteres."""
-    return marcar(AuthenticationFailed(MENSAJE), "token_de_servicio_rechazado", kid=None if kid is None else str(kid)[:40])
+    """401 con el evento `token_de_servicio_rechazado`. El `kid` lo manda el cliente: se sanea y se recorta a 40 caracteres."""
+    return marcar(AuthenticationFailed(MENSAJE), "token_de_servicio_rechazado", kid=sanear_identificador(kid))
 
 
 class CuentaDeServicio:
     is_authenticated = True
     is_active = True
 
-    def __init__(self, cuenta: str, alcances: set[str], pyme: int | None):
-        self.cuenta, self.alcances, self.pyme = cuenta, alcances, pyme
+    def __init__(self, cuenta: str, alcances: frozenset[str], pyme_id: int):
+        self.cuenta, self.alcances, self.pyme_id = cuenta, alcances, pyme_id
 
 
 class TokenDeServicio(BaseAuthentication):
@@ -37,16 +37,17 @@ class TokenDeServicio(BaseAuthentication):
             publica = settings.CLAVES_SERVICIO.get(cuenta)
             if publica is None:
                 raise _rechazo(cuenta)
-            datos = jwt.decode(partes[1], publica, algorithms=["EdDSA"], options={"require": ["exp", "sub", "scope", "pyme"]})
+            datos = jwt.decode(partes[1], publica, algorithms=["EdDSA"], audience="fabpilot",
+                               options={"require": ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"]})
         except jwt.PyJWTError:
             raise _rechazo(cuenta)
-        if datos["sub"] != cuenta:
-            raise _rechazo(cuenta)
-        # ADR 0006 / D-07: el token de servicio lleva la PYME sobre la que actúa; sin ella no hay acceso.
+        # DT-62: identidad, emisor, identificador de reproducción y vida acotada (defense in depth).
         pyme = datos.get("pyme")
-        if not isinstance(pyme, int) or isinstance(pyme, bool):
+        if (datos["sub"] != cuenta or datos["iss"] != "fabpilot" or not datos["jti"]
+                or datos["exp"] - datos["iat"] > 300
+                or not isinstance(pyme, int) or isinstance(pyme, bool)):
             raise _rechazo(cuenta)
-        return CuentaDeServicio(cuenta, set(str(datos.get("scope", "")).split()), pyme), None
+        return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), pyme), None
 
 
 class PermisoDeServicio(BasePermission):

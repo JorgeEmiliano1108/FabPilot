@@ -1,6 +1,7 @@
 """Uso: python -m simulador --url https://proxy:8443 --dispositivo sim-01 --token-archivo /run/secrets/token --semilla 42 --muestras 20 --degradar-desde 10"""
 import argparse
 import sys
+from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,6 +26,7 @@ def main(argv=None) -> int:
     lecturas = leer_csv(a.csv) if a.csv else generar(a.semilla, a.muestras, inicio, degradar_desde=a.degradar_desde)
     tls, aceptadas, rechazadas = contexto_tls(a.ca, a.inseguro_dev), 0, 0
     for lectura in lecturas:
+        lectura = {**lectura, "uuid_cliente": str(uuid4())}   # DT-68: id del dispositivo, reenvío idempotente
         codigo, _ = enviar(a.url, token, a.dispositivo, lectura, tls)
         aceptadas, rechazadas = aceptadas + (codigo == 201), rechazadas + (codigo != 201)
     print(f"enviadas={aceptadas + rechazadas} aceptadas={aceptadas} rechazadas={rechazadas}")

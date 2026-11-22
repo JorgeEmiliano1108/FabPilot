@@ -1,0 +1,16 @@
+FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS base
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
+WORKDIR /app
+
+FROM base AS construccion
+RUN pip install --no-cache-dir uv==0.13.6
+# El contexto de construcción es libs/ (ver pruebas/ejecutar_libs.sh), para que esta librería pueda probarse junto a su vecina
+# `observabilidad`, que es la fuente del envelope. En los servicios, el generador copia esa fuente dentro del paquete.
+COPY seguridad_servicio/pyproject.toml seguridad_servicio/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM construccion AS pruebas
+RUN uv sync --frozen --no-install-project
+COPY seguridad_servicio/ .
+COPY observabilidad/ /observabilidad
+CMD ["pytest"]

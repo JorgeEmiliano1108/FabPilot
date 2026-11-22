@@ -137,5 +137,127 @@
         "type": "String"
       }
     }
+  },
+  "correoElectronico": "Correo electrónico",
+  "iniciarSesion": "Iniciar sesión",
+  "problemasParaEntrar": "¿Problemas para entrar? Contacta a tu administrador.",
+  "correoInvalido": "Escribe un correo válido, como nombre@empresa.com",
+  "contrasenaVacia": "Escribe tu contraseña.",
+  "credencialesIncorrectas": "Correo o contraseña incorrectos.",
+  "cuentaBloqueadaHasta": "Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las {hora}.",
+  "cuentaBloqueada": "Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.",
+  "accesoSinConexion": "No hay conexión. Revisa tu red e inténtalo de nuevo.",
+  "accesoFallido": "No pudimos iniciar sesión. Inténtalo de nuevo.",
+  "@cuentaBloqueadaHasta": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "actualizadoHace": "Actualizado hace unos minutos",
+  "filtroTodos": "Todos",
+  "filtroAlto": "Alto",
+  "filtroMedio": "Medio",
+  "filtroBajo": "Bajo",
+  "maquinasVacio": "Aún no hay máquinas registradas. Pide a tu administrador que las agregue.",
+  "sinAlertaActiva": "Sin alerta activa",
+  "ultimosParos": "Últimos paros",
+  "parosVacio": "Sin paros registrados",
+  "paroNoPlanificado": "No planificado",
+  "paroPlanificado": "Planificado",
+  "duracionHoras": "{horas} h",
+  "@duracionHoras": {
+    "placeholders": {
+      "horas": {
+        "type": "String"
+      }
+    }
+  },
+  "causa": "Causa",
+  "inicio": "Inicio",
+  "fin": "Fin",
+  "duracion": "Duración",
+  "alertaVacio": "Esta alerta ya no está disponible.",
+  "alertaCodigo": "Alerta {codigo}",
+  "@alertaCodigo": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnostico": "Diagnóstico",
+  "evidenciaUsada": "Evidencia usada",
+  "diagnosticoIA": "Diagnóstico generado por un asistente de IA",
+  "repuestoSugerido": "Repuesto sugerido",
+  "repuestoDeCatalogo": "Repuesto del catálogo",
+  "monto": "Monto",
+  "cantidad": "Cantidad",
+  "verBorradorDeOrden": "Ver borrador de orden",
+  "noHayBorrador": "No hay borrador de orden para esta alerta.",
+  "limiteSuperado": "El monto supera el límite de tu empresa. Gestiona la compra manualmente.",
+  "alertaEnProceso": "Analizando la alerta… puede tardar hasta un minuto",
+  "alertaSinEvidencia": "No hay datos suficientes para explicar esta alerta",
+  "alertaIncompleta": "El diagnóstico quedó incompleto.",
+  "borradoresVacio": "No hay borradores pendientes",
+  "filtroPendientes": "Pendientes",
+  "filtroAprobados": "Aprobados",
+  "filtroRechazados": "Rechazados",
+  "propuestoIA": "Propuesto por el asistente de IA · Aún no se ha comprado nada",
+  "borradorVacio": "Este borrador ya no está disponible.",
+  "aprobar": "Aprobar",
+  "rechazar": "Rechazar",
+  "editar": "Editar",
+  "confirmar": "Confirmar",
+  "consecuenciaAprobar": "Esta acción quedará registrada con tu nombre.",
+  "consecuenciaRechazar": "Puedes dejar un motivo opcional.",
+  "motivoRechazo": "Motivo (opcional)",
+  "borradorAprobado": "Borrador aprobado",
+  "borradorRechazado": "Borrador rechazado",
+  "sinConexionDecision": "Necesitas conexión para aprobar o rechazar.",
+  "tableroVacio": "Sin datos suficientes para este mes",
+  "horasParoNoPlanificado": "Horas de paro no planificado",
+  "precisionAlertas": "Precisión de alertas",
+  "mtbf": "MTBF",
+  "mttr": "MTTR",
+  "disponibilidad": "Disponibilidad",
+  "diasAlertaRepuesto": "Días entre alerta y repuesto",
+  "aprobadosSinEdicion": "Borradores aprobados sin edición",
+  "comparacionAnterior": "Mes anterior: {valor}",
+  "@comparacionAnterior": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "tendenciaMensual": "Tendencia mensual de horas de paro",
+  "todasLasMaquinas": "Todas",
+  "mesActual": "Este mes",
+  "mesAnterior": "Mes anterior",
+  "horasUnidad": "h",
+  "porcentajeUnidad": "%",
+  "diasUnidad": "días",
+  "informacion": "Más información",
+  "sinComparacion": "Sin comparación",
+  "verAlerta": "Ver alerta",
+  "noSePudoCargar": "No pudimos cargar la información.",
+  "motivoOpcional": "Motivo",
+  "alertaDe": "Alerta de {maquina}",
+  "@alertaDe": {
+    "placeholders": {
+      "maquina": {
+        "type": "String"
+      }
+    }
+  },
+  "borradorDe": "Borrador de {maquina}",
+  "@borradorDe": {
+    "placeholders": {
+      "maquina": {
+        "type": "String"
+      }
+    }
   }
 }

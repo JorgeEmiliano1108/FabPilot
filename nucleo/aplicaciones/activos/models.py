@@ -9,13 +9,18 @@ class Maquina(models.Model):
     nombre = models.CharField(max_length=150)
     # RF-03: umbral entre 0 y 1; solo lectura en la app.
     umbral = models.DecimalField(max_digits=3, decimal_places=2, validators=[MinValueValidator(0), MaxValueValidator(1)])
+    # RF-06: último puntaje de riesgo calculado; la demo lo siembra y P2 lo ordena de mayor a menor.
+    puntaje_riesgo = models.DecimalField(max_digits=3, decimal_places=2, default=0,
+                                         validators=[MinValueValidator(0), MaxValueValidator(1)])
 
     objects = PymeManager()
 
     class Meta:
         db_table = "activos_maquina"
+        ordering = ["id"]
         constraints = [
             models.CheckConstraint(condition=models.Q(umbral__gte=0, umbral__lte=1), name="maquina_umbral_0_1"),
+            models.CheckConstraint(condition=models.Q(puntaje_riesgo__gte=0, puntaje_riesgo__lte=1), name="maquina_puntaje_0_1"),
             models.UniqueConstraint(fields=["pyme", "nombre"], name="maquina_nombre_unico_por_pyme"),
         ]
 

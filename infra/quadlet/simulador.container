@@ -11,11 +11,16 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Secret=token_sim_01,type=mount,target=/run/secrets/token
-# Certificado autofirmado de desarrollo; en un entorno con CA real se usa --ca y se quita --inseguro-dev.
-Exec=--url https://proxy:8443 --dispositivo sim-01 --token-archivo /run/secrets/token --semilla 42 --muestras 20 --degradar-desde 10 --inseguro-dev
+# DT-11: confía SOLO en el certificado del proxy (tls_cert), no en cualquier certificado.
+Secret=tls_cert,type=mount,target=/run/secrets/tls.crt
+Exec=--url https://proxy:8443 --dispositivo sim-01 --token-archivo /run/secrets/token --ca /run/secrets/tls.crt --semilla 42 --muestras 20 --degradar-desde 10
 
 [Service]
+MemoryMax=128M
+PidsLimit=256
+TimeoutStartSec=30
 Type=oneshot
 RemainAfterExit=no
 Restart=no

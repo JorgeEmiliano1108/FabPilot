@@ -1,6 +1,7 @@
 """Entidades y validación de lecturas (RF-04). Solo biblioteca estándar y Pydantic (Matriz §2.3)."""
 import math
 from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -18,6 +19,7 @@ class LecturaEntrante(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     dispositivo_id: IdDispositivo
+    uuid_cliente: UUID = Field(default_factory=uuid4)   # DT-68: generado en el dispositivo; reenviar no duplica (RF-13)
     marca_de_tiempo: datetime
     valores: dict[NombreValor, float] = Field(min_length=1, max_length=MAX_VALORES)
 
@@ -44,8 +46,14 @@ class Dispositivo(BaseModel):
     maquina_id: int
 
 
+class LecturaEntranteDeRed(LecturaEntrante):
+    """Cuerpo HTTP de /ingesta: el dispositivo DEBE enviar el UUID (DT-68); el dominio lo genera por defecto en tests."""
+    uuid_cliente: UUID                          # sin default: ausencia -> 422
+
+
 class Lectura(BaseModel):
     id: int
+    uuid_cliente: str = ""
     dispositivo_id: str
     pyme_id: int
     maquina_id: int

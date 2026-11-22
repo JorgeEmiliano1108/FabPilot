@@ -16,7 +16,7 @@ for s in ms-telemetria ms-prediccion ms-agentes; do
 done
 podman network create "$red" >/dev/null || exit 1
 # Mismos endurecimientos que las unidades Quadlet; cada servicio recibe SOLO las públicas que le corresponden (ADR 0006 v2).
-dur=(--detach --rm --network "$red" --read-only --cap-drop all --security-opt no-new-privileges --user 10001 --tmpfs /tmp)
+dur=(--detach --rm --network "$red" --read-only --cap-drop all --security-opt no-new-privileges --user 10001 --tmpfs /tmp --tmpfs /run/secrets)
 pub(){ echo "--secret=jwt_${1}_publica,type=mount,target=/run/secrets/jwt_${1}_publica"; }
 podman run "${dur[@]}" --name falsif-telemetria -e MODO=desarrollo -e PERSISTENCIA=memoria $(pub sa01) $(pub sa02) $(pub sa03) \
   -e JWT_SA_01_PUBLICA_FILE=/run/secrets/jwt_sa01_publica -e JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica -e JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica \

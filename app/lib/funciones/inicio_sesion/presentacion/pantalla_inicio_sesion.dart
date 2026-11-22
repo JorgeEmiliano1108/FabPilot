@@ -1,14 +1,75 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
+import '../../../nucleo/reloj.dart';
+import '../../../nucleo/sesion/autenticacion.dart';
+import '../../../ui/organismos/organismos.dart';
+import '../../../ui/plantillas/plantillas.dart';
+import 'mensajes_de_acceso.dart';
 
-/// Esqueleto: estructura y navegación. El contenido se construye en el Sprint 1 (ver DESIGN.md §8).
-class PantallaInicioSesion extends StatelessWidget {
+/// P1 · Inicio de sesión (DESIGN.md §8, RF-01). La página valida, llama al servicio y decide el mensaje; los campos son el
+/// organismo `CamposDeAcceso` y la plantilla aporta el banner y la acción (ADR 0022).
+/// Al acceder, la sesión cambia y el enrutador lleva a la pantalla inicial del rol.
+class PantallaInicioSesion extends ConsumerStatefulWidget {
   const PantallaInicioSesion({super.key});
+
+  @override
+  ConsumerState<PantallaInicioSesion> createState() => _EstadoInicioSesion();
+}
+
+class _EstadoInicioSesion extends ConsumerState<PantallaInicioSesion> {
+  final _correo = TextEditingController();
+  final _contrasena = TextEditingController();
+  String? _errorCorreo, _errorContrasena, _error;
+  bool _enviando = false;
+
+  @override
+  void dispose() {
+    _correo.dispose();
+    _contrasena.dispose();
+    super.dispose();
+  }
+
+  Future<void> _acceder() async {
+    if (_enviando) return;
+    final t = Textos.of(context);
+    setState(() {
+      _errorCorreo = errorDeCorreo(t, _correo.text);
+      _errorContrasena = errorDeContrasena(t, _contrasena.text);
+      _error = null;
+    });
+    if (_errorCorreo != null || _errorContrasena != null) return;
+    setState(() => _enviando = true);
+    try {
+      await ref.read(servicioDeAutenticacionProvider).iniciar(_correo.text.trim(), _contrasena.text);
+    } catch (e) {
+      if (!mounted) return;
+      _contrasena.clear(); // la contraseña no se queda en pantalla tras un fallo
+      setState(() => _error = mensajeDeAcceso(t, e, ref.read(relojProvider)()));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    return Center(child: Semantics(header: true, child: Text(t.tituloInicioSesion, style: Theme.of(context).textTheme.headlineSmall)));
+    return AutofillGroup(
+      child: PlantillaDeFormulario(
+        error: _error,
+        enviando: _enviando,
+        accion: t.iniciarSesion,
+        alEnviar: _acceder,
+        campos: [
+          CamposDeAcceso(
+            correo: _correo,
+            contrasena: _contrasena,
+            errorCorreo: _errorCorreo,
+            errorContrasena: _errorContrasena,
+          ),
+        ],
+      ),
+    );
   }
 }

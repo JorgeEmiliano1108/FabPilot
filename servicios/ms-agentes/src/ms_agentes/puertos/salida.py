@@ -7,7 +7,7 @@ from ..dominio.modelos import ContextoDeAlerta, LecturaResumen, ParoResumen, Pro
 
 
 class LectorDeLecturas(Protocol):      # T-01 → C-06
-    def leer(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]: ...
+    def leer(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime, limite: int = 5000) -> list[LecturaResumen]: ...
 
 
 class ConsultorDeRiesgo(Protocol):     # T-02 → C-05

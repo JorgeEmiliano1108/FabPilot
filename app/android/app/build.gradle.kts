@@ -1,7 +1,44 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Firma de release (F-02, RNF-09): `key.properties` y el almacén de claves NO se versionan.
+// Sin ellos la compilación de release falla con un mensaje accionable; nunca se usa la clave de depuración.
+val archivoDeClaves = rootProject.file("key.properties")
+val clavesDeFirma = Properties().apply {
+    if (archivoDeClaves.exists()) archivoDeClaves.inputStream().use { load(it) }
+}
+val clavesRequeridas = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val almacenDeClaves = clavesDeFirma.getProperty("storeFile")?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+val firmaCompleta =
+    archivoDeClaves.exists() &&
+        clavesRequeridas.all { !clavesDeFirma.getProperty(it).isNullOrBlank() } &&
+        almacenDeClaves?.exists() == true
+
+fun exigirFirmaDeRelease() {
+    if (!archivoDeClaves.exists()) {
+        throw GradleException(
+            "Falta ${archivoDeClaves.path}. Copia app/android/key.properties.example y complétalo (RNF-09); " +
+                "el APK release no se firma con la clave de depuración.",
+        )
+    }
+    val faltan = clavesRequeridas.filter { clavesDeFirma.getProperty(it).isNullOrBlank() }
+    if (faltan.isNotEmpty()) throw GradleException("key.properties incompleto: faltan ${faltan.joinToString(", ")} (RNF-09).")
+    if (almacenDeClaves?.exists() != true) {
+        throw GradleException("El almacén de claves ${almacenDeClaves?.path} no existe; revisa storeFile en key.properties (RNF-09).")
+    }
+}
+
+// Solo se exige la firma cuando la compilación pedida es release: depuración y pruebas siguen funcionando.
+if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) } && !firmaCompleta) {
+    exigirFirmaDeRelease()
+}
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name.contains("release", ignoreCase = true) } && !firmaCompleta) exigirFirmaDeRelease()
 }
 
 android {
@@ -29,11 +66,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (firmaCompleta) {
+            create("release") {
+                storeFile = almacenDeClaves
+                storePassword = clavesDeFirma.getProperty("storePassword")
+                keyAlias = clavesDeFirma.getProperty("keyAlias")
+                keyPassword = clavesDeFirma.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // La firma se configura solo si `key.properties` y el almacén existen; si no, la compilación
+            // de release ya falló arriba. No se hereda la clave de depuración.
+            if (firmaCompleta) signingConfig = signingConfigs.getByName("release")
         }
     }
 }

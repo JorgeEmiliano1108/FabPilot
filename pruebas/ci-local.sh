@@ -3,9 +3,9 @@
 # Termina en 0 solo si TODAS las etapas ejecutadas pasan; las omitidas se listan aparte y no cuentan como paso.
 #
 # Uso: pruebas/ci-local.sh [--seguridad] [--solo etapa[,etapa...]]
-#   Etapas por defecto (job «python» y contratos del job «seguridad»): lint (imports sin usar y errores de sintaxis, S1), nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), copias (el código de seguridad duplicado entre servicios no diverge, S7a), modo (sin memoria en producción, PL-10), paridad (el CI de GitHub equivale a este script, AU-1), permisos (la matriz de acceso de las pruebas coincide con la Matriz §6.1, PL-14a)
+#   Etapas por defecto (job «python» y contratos del job «seguridad»): lint (imports sin usar y errores de sintaxis, S1), generado (el código de seguridad de los servicios sale de una sola fuente, S2; va antes de las pruebas para que no prueben copias viejas), nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), libs (las librerías compartidas, S2), modo (sin memoria en producción, PL-10), acciones (las acciones de GitHub van fijadas por SHA, DT-09), paridad (el CI de GitHub equivale a este script, AU-1), permisos (la matriz de acceso de las pruebas coincide con la Matriz §6.1, PL-14a)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
-#   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) pipaudit (vulnerabilidades en los uv.lock, PL-20) base (base de las imágenes Python al día, PL-19b) y proxy (cabeceras, API interna y límite de ritmo, AU-4) (descargan imágenes y reglas de la red; Semgrep con
+#   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) pipaudit (vulnerabilidades en los uv.lock, PL-20) dartapp (vulnerabilidades en el pubspec.lock de la app, DT-41) base (base de las imágenes Python al día, PL-19b) proxy (cabeceras, API interna y límite de ritmo, AU-4) y correlacion (X-Request-ID autoritativo, línea de acceso JSON sin query, S3) (descargan imágenes y reglas de la red; Semgrep con
 #                  `--config auto` envía métricas, igual que el CI)
 #   --solo ...     ejecuta solo las etapas indicadas, por ejemplo: --solo arquitectura,servicios
 set -uo pipefail
@@ -39,6 +39,7 @@ omitir() { seleccionada "$1" && { echo; echo "=== $1: omitida ($2)"; resultados+
 
 # Job «python»
 servicios() { local s; for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s" || return 1; done; }
+sbom() { infra/scripts/sbom.sh >/dev/null 2>&1 && [ "$(find docs/seguridad/sbom -name '*.cyclonedx.json' | wc -l)" -eq 6 ]; }
 
 # Job «seguridad»: contratos sin cambios sin documentar
 contratos() {
@@ -51,7 +52,7 @@ contratos() {
 app() { (cd app && flutter pub get && flutter analyze && flutter test); }
 
 # Job «seguridad» (opcional): mismas versiones que el CI. --security-opt label=disable evita reetiquetar el repo con SELinux.
-semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src; }
+semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src; }
 gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
 trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría las demás
   infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador || return 1
@@ -65,13 +66,18 @@ trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera
 }
 
 etapa lint         pruebas/lint.sh
+etapa generado     infra/scripts/generar-seguridad.py --comprobar
 etapa nucleo       pruebas/ejecutar_nucleo.sh
+etapa mutaciones   pruebas/ejecutar_mutaciones.sh
+etapa incidentes   pruebas/seguridad/respuesta_a_incidentes.sh
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
+etapa sbom         sbom
 etapa contratos    contratos
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
-etapa copias       pruebas/seguridad/copias_identicas.sh
+etapa libs         pruebas/ejecutar_libs.sh
 etapa modo         pruebas/seguridad/modo_de_produccion.sh
+etapa acciones     pruebas/seguridad/acciones_por_sha.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
@@ -80,10 +86,12 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa sinpip pruebas/seguridad/sin_pip.sh
   etapa roles pruebas/seguridad/roles_y_migraciones.sh
   etapa pipaudit pruebas/seguridad/auditoria_dependencias.sh
+  etapa dartapp pruebas/seguridad/auditoria_dart.sh
   etapa base pruebas/seguridad/base_de_imagenes.sh
   etapa proxy pruebas/seguridad/cabeceras_del_proxy.sh
+  etapa correlacion pruebas/seguridad/p_s21_correlacion.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir correlacion "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"
