@@ -38,8 +38,15 @@ class RepositorioLecturasMemoria:
 
 
 class RegistroDeRechazosMemoria:
+    """DT-58: agrega por clave/motivo/minuto; el conteo crece en vez de crecer una fila por ataque."""
+
     def __init__(self):
-        self.registros: list[tuple[str | None, str]] = []
+        self.registros: list[tuple[str | None, str, int]] = []
 
     def registrar(self, dispositivo_id: str | None, motivo: str) -> None:
-        self.registros.append((dispositivo_id, motivo))
+        clave = dispositivo_id or "desconocido"
+        for i, (c, m, n) in enumerate(self.registros):
+            if c == clave and m == motivo:
+                self.registros[i] = (c, m, n + 1)
+                return
+        self.registros.append((clave, motivo, 1))

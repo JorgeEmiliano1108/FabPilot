@@ -91,3 +91,12 @@ def test_consulta_limita_ventana_y_filas():
     with pytest.raises(ConsultaNoPermitida):
         consultar(1, 7, AHORA - timedelta(days=1), AHORA, 5001)
     assert consultar(1, 7, AHORA - timedelta(days=30), AHORA, 10) == []
+
+
+def test_una_lectura_muy_antigua_se_rechaza(mundo):
+    """DT-68: límite inferior de marca de tiempo (no se admiten lecturas con años de antigüedad)."""
+    _, lecturas, rechazos, recibir = mundo
+    vieja = LecturaEntrante(dispositivo_id="sim-01", marca_de_tiempo=AHORA - timedelta(days=2), valores={"v": 1.0})
+    with pytest.raises(ConsultaNoPermitida):
+        recibir("token-sim-01", vieja)
+    assert lecturas.guardadas == []

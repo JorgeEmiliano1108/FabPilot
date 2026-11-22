@@ -55,6 +55,9 @@ def test_guarda_y_lista_solo_de_su_pyme_y_maquina(motor):
 
 
 def test_registra_rechazos(motor):
-    RegistroDeRechazosSQL(motor).registrar("sim-01", "prueba")
+    r = RegistroDeRechazosSQL(motor)
+    for _ in range(3):
+        r.registrar("sim-01", "prueba")
     with motor.connect() as c:
-        assert c.execute(text("select count(*) from rechazo where motivo='prueba'")).scalar() == 1
+        assert c.execute(text("select count(*) from rechazo_agregado where motivo='prueba'")).scalar() == 1
+        assert c.execute(text("select conteo from rechazo_agregado where motivo='prueba'")).scalar() == 3

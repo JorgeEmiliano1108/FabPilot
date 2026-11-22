@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Boolean, Column, ForeignKey, Index, Integer, MetaData, String, Table, Text, true
+from sqlalchemy import BigInteger, Boolean, Column, ForeignKey, Index, Integer, MetaData, String, Table, Text, UniqueConstraint, true
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.sql import func
 
@@ -22,6 +22,15 @@ lectura = Table(
     Column("valores", JSONB, nullable=False),
     Column("recibido", TIMESTAMP(timezone=True), nullable=False, server_default=func.now()),
     Index("lectura_por_maquina", "pyme_id", "maquina_id", "marca_de_tiempo"),
+)
+rechazo_agregado = Table(
+    "rechazo_agregado", metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("clave", String(64), nullable=False),
+    Column("motivo", Text, nullable=False),
+    Column("minuto", TIMESTAMP(timezone=True), nullable=False),
+    Column("conteo", Integer, nullable=False, server_default="1"),
+    UniqueConstraint("clave", "motivo", "minuto", name="uq_rechazo_agregado"),
 )
 rechazo = Table(
     "rechazo", metadata,

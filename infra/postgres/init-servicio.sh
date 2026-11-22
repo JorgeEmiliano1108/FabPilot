@@ -2,6 +2,7 @@
 # Crea la base, el esquema y los roles de UN servicio (Matriz §6.2, último párrafo).
 #  - SVC_ROLE: usuario del servicio. SELECT, INSERT y UPDATE sobre su esquema; nada más.
 #  - MIG_ROLE: usuario de migraciones. Dueño del esquema; no corre en producción.
+#  - DT-68: en telemetria, lectura y rechazo son de solo inserción (sin UPDATE).
 set -euo pipefail
 : "${DB_NAME:?}" "${SVC_ROLE:?}" "${MIG_ROLE:?}"
 
@@ -29,4 +30,12 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"mig" IN SCHEMA :"esq"
   GRANT SELECT, INSERT, UPDATE ON TABLES TO :"svc";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"mig" IN SCHEMA :"esq"
   GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO :"svc";
+-- DT-68: lecturas y rechazos son de SOLO INSERCIÓN. El esquema de telemetría no admite UPDATE sobre ellas;
+-- se ejecuta después de los grants (las tablas ya existen porque las crean las migraciones previas).
+DO $$ BEGIN
+  IF :'esq' = 'telemetria' THEN
+    IF to_regclass('telemetria.lectura') IS NOT NULL THEN REVOKE UPDATE ON telemetria.lectura FROM :"svc"; END IF;
+    IF to_regclass('telemetria.rechazo') IS NOT NULL THEN REVOKE UPDATE ON telemetria.rechazo FROM :"svc"; END IF;
+  END IF;
+END $$;
 SQL
