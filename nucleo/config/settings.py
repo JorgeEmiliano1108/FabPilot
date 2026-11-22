@@ -8,6 +8,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = leer_bool("DJANGO_DEBUG", False)  # A02:2025: apagado por defecto
 SECRET_KEY = leer("DJANGO_SECRET_KEY", obligatorio=True)
+# DT-63: clave propia para firmar JWT de usuario. Por defecto reusa SECRET_KEY para no romper despliegues
+# existentes, pero en producción se suministra un Podman secret distinto (infra/quadlet/django.container).
+SIGNING_KEY = leer("DJANGO_SIGNING_KEY", defecto=SECRET_KEY)
 ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",")
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 
@@ -134,6 +137,7 @@ SPECTACULAR_SETTINGS = {
 
 # RF-01 [meta propuesta]: acceso 15 min, refresco 8 h. Configurables (ADR 0008).
 SIMPLE_JWT = {
+    "SIGNING_KEY": SIGNING_KEY,
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_ACCESO_MINUTOS", 15)),
     "REFRESH_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_REFRESCO_MINUTOS", 480)),
     # DT-04 / PL-09: cada refresco entrega un refresh nuevo y deja el anterior en la lista negra; uno usado o cerrado no vuelve a servir.

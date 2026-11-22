@@ -59,4 +59,11 @@ docker_usos=$(grep -c "docker run" "$ci" || true)
 if [ "$docker_usos" -eq 0 ]; then ok "un solo motor: el CI no usa docker run"
 else mal "el CI usa docker run en $docker_usos paso(s) (ci-local.sh usa podman)"; fi
 
+# 8. Limpieza de la lista negra (DT-73): con el rol de migraciones, nunca svc_django (sin DELETE).
+limpieza="$raiz/infra/scripts/limpiar-tokens.sh"
+if [ -x "$limpieza" ] && grep -q 'flushexpiredtokens' "$limpieza" \
+   && grep -q 'DB_USER=migraciones_nucleo' "$limpieza" && ! grep -q 'svc_django' "$limpieza"; then
+  ok "limpieza de tokens con el rol de migraciones"
+else mal "falta la limpieza de tokens o usa un rol con DELETE"; fi
+
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi
