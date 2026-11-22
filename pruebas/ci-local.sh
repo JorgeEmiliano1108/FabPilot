@@ -68,6 +68,7 @@ trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera
 etapa lint         pruebas/lint.sh
 etapa generado     infra/scripts/generar-seguridad.py --comprobar
 etapa nucleo       pruebas/ejecutar_nucleo.sh
+etapa mutaciones   pruebas/ejecutar_mutaciones.sh
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
 etapa sbom         sbom

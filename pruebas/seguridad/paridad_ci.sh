@@ -79,4 +79,9 @@ if [ "$semgrep_usos" -eq 0 ] && grep -q -- '--metrics=off' "$ci"; then
   ok "semgrep con reglas fijadas y --metrics=off"
 else mal "semgrep usa --config auto o no desactiva métricas (DT-67)"; fi
 
+# 11. Lista de mutaciones (C-6): ninguna mutación es no-op (original == reemplazo).
+noop=$(awk -F'|' '!/^#/ && NF>=4 && $2==$3 {print NR}' "$raiz/pruebas/mutaciones/lista.txt" 2>/dev/null | tr '\n' ' ')
+if [ -z "$noop" ]; then ok "lista de mutaciones sin no-ops"
+else mal "mutaciones no-op en líneas:$noop"; fi
+
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi
