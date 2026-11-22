@@ -12,7 +12,7 @@ from ...dominio.errores import CitaInventada, MontoExcedeLimite, PropuestaInvali
 from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
-from ...dominio.privacidad import enmascarar
+from ...dominio.privacidad import enmascarar, sanear_para_busqueda
 
 MAX_CAUSA = 200  # el texto libre de un paro se recorta antes de llegar al modelo
 
@@ -80,7 +80,7 @@ class EjecutorLangGraph:
 
         def abastecimiento(e: Estado) -> Estado:  # AG-04: T-04, T-05
             control.registrar_paso()
-            candidatos = herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
+            candidatos = herr.t04_buscar_repuesto("AG-04", sanear_para_busqueda(e["diagnostico"].causa_probable or ""))
             if not candidatos:
                 return {"abastecimiento_hecho": True}
             propuesta = modelo.elegir_repuesto(_datos_para_el_modelo(e), candidatos)

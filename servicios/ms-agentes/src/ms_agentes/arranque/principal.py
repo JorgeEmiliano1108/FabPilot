@@ -13,7 +13,10 @@ from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion,
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
+from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.destinos import verificar_destino_de_trazas
+from ..dominio.interruptor import EjecutorDesactivado
+from ..dominio.modelo_con_limites import ModeloConLimites
 from ..dominio.herramientas import HerramientasDeAlerta
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
@@ -63,9 +66,13 @@ def crear_adaptadores(clave: str) -> Adaptadores:
 
 
 def construir_ejecutor() -> EjecutarDiagnostico:
+    if leer("AGENTES_DESACTIVADOS", "0") == "1":
+        return EjecutorDesactivado()               # DT-44: interruptor de emergencia, sin grafo
     a = crear_adaptadores(leer("ADAPTADORES", "http"))  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
+    control = ControlDeEjecucion()
+    modelo = ModeloConLimites(a.modelo, control)      # DT-60: presupuesto comprobado ANTES de la llamada
     return EjecutarDiagnostico(
-        EjecutorLangGraph(a.modelo), a.trazador,
+        EjecutorLangGraph(modelo), a.trazador,
         lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores),
     )
 
