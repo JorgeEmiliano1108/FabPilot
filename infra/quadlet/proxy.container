@@ -19,6 +19,9 @@ HealthCmd=wget -q --no-check-certificate -O- https://127.0.0.1:8443/salud
 HealthInterval=15s
 
 [Service]
+MemoryMax=256M
+PidsLimit=256
+TimeoutStartSec=30
 Restart=on-failure
 
 [Install]

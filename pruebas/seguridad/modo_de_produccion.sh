@@ -18,6 +18,13 @@ for u in $unidades; do
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
   # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
+  # DT-10: límites de recursos declarados (defensa contra DoS) y arranque acotado.
+  faltan=""
+  for clave in MemoryMax PidsLimit TimeoutStartSec; do
+    echo "$activo" | grep -qE "^$clave=" || faltan="$faltan $clave"
+  done
+  if [ -z "$faltan" ]; then ok "$u: MemoryMax, PidsLimit y TimeoutStartSec declarados"
+  else mal "$u: faltan límites:$faltan"; fi
   # Un secreto montado como archivo necesita un tmpfs escribible en su directorio cuando la raíz es de solo lectura.
   if echo "$activo" | grep -q '^Secret='; then
     if echo "$activo" | grep -qE '^Tmpfs=/run/secrets(,|$)'; then

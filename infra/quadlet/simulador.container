@@ -17,6 +17,9 @@ Secret=token_sim_01,type=mount,target=/run/secrets/token
 Exec=--url https://proxy:8443 --dispositivo sim-01 --token-archivo /run/secrets/token --semilla 42 --muestras 20 --degradar-desde 10 --inseguro-dev
 
 [Service]
+MemoryMax=128M
+PidsLimit=256
+TimeoutStartSec=30
 Type=oneshot
 RemainAfterExit=no
 Restart=no

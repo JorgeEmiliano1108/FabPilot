@@ -77,6 +77,8 @@ jobs:
         run: podman run --rm --security-opt label=disable -v "$PWD:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes
         run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
+      - name: SBOM CycloneDX de las 6 imágenes (DT-09)
+        run: infra/scripts/sbom.sh
       - name: Trivy sobre las imágenes propias
         # Escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría los hallazgos de las demás.
         # `podman save -o` no sobrescribe un archivo existente, por eso se borra antes.

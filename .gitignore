@@ -62,3 +62,6 @@ Thumbs.db
 
 # Copia local de skills de terceros
 skills-main/
+
+# SBOM generado por infra/scripts/sbom.sh (DT-09): artefacto, no fuente.
+docs/seguridad/sbom/

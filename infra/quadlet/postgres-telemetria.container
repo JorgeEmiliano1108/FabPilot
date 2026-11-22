@@ -26,6 +26,9 @@ HealthInterval=10s
 HealthStartPeriod=20s
 
 [Service]
+MemoryMax=512M
+PidsLimit=256
+TimeoutStartSec=30
 Restart=on-failure
 TimeoutStartSec=120
 
