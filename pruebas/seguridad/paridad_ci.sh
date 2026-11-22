@@ -73,4 +73,10 @@ if [ -x "$sbom" ] && grep -q 'format cyclonedx' "$sbom" \
   ok "generador de SBOM CycloneDX para 6 imágenes"
 else mal "falta el generador de SBOM o no cubre las 6 imágenes"; fi
 
+# 10. Semgrep con reglas fijadas y sin métricas (DT-67): `--config auto` baja reglas cambiantes y envía telemetría.
+semgrep_usos=$(grep -c -- '--config auto' "$ci" || true)
+if [ "$semgrep_usos" -eq 0 ] && grep -q -- '--metrics=off' "$ci"; then
+  ok "semgrep con reglas fijadas y --metrics=off"
+else mal "semgrep usa --config auto o no desactiva métricas (DT-67)"; fi
+
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi

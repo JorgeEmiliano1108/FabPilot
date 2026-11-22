@@ -26,6 +26,7 @@ http {
   limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
   limit_req_zone $binary_remote_addr zone=ingesta:10m rate=50r/s;
   limit_req_status 429;
+  limit_conn_zone $binary_remote_addr zone=conn:10m;   # DT-65: defensa contra conexiones excesivas por IP.
 
   server {
     listen 8443 ssl;
@@ -33,6 +34,12 @@ http {
     ssl_certificate     /run/secrets/tls.crt;
     ssl_certificate_key /run/secrets/tls.key;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # DT-65: perfil "intermediate" de Mozilla (cifrados modernos, preferencia del servidor, sin tickets).
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers on;
+    ssl_session_tickets off;
+    client_header_timeout 10s;                         # lentitud deliberada (Slowloris).
+    client_body_timeout 10s;
 
     # Cabeceras de seguridad (AU-4, DT-06; A02:2025). `always` las pone también en 404 y 5xx. El proxy es la única fuente: las que el destino
     # (Django) ya trae se descartan con proxy_hide_header para no duplicarlas ni contradecirlas. La CSP es la más estricta porque la API solo
@@ -43,6 +50,7 @@ http {
     add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
     add_header X-Frame-Options DENY always;
     add_header Referrer-Policy no-referrer always;
+    limit_conn conn 20;
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
     # S3: el proxy es la única fuente del ID; se pone también en 404, 413, 429 y 502. La cabecera del destino se descarta.
     add_header X-Request-ID $request_id always;

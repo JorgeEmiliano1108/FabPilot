@@ -57,8 +57,8 @@ def test_get_paros_solo_devuelve_los_de_mi_pyme_y_calcula_la_duracion(crear_usua
     crear_paro(pyme_b, maquina_b, crear_usuario(Rol.ADMIN, pyme_b, email="admin-b@prueba.mx"), horas=5)
     r = cliente_de(u).get("/api/v1/paros/")
     assert r.status_code == 200
-    assert len(r.json()) == 1
-    paro = r.json()[0]
+    assert len(r.json()["results"]) == 1
+    paro = r.json()["results"][0]
     assert paro["maquina_nombre"] == "Torno CNC 03"
     assert paro["abierto"] is False
     assert paro["duracion_horas"] == pytest.approx(2.0)
@@ -94,7 +94,7 @@ def test_get_alertas_lista_y_aislamiento(crear_usuario, cliente_de, pyme_a, pyme
     u_a, u_b = crear_usuario(Rol.ADMIN, pyme_a), crear_usuario(Rol.ADMIN, pyme_b, email="admin-b@prueba.mx")
     propia, ajena = crear_alerta(pyme_a, maquina_a, u_a), crear_alerta(pyme_b, maquina_b, u_b)
     cliente = cliente_de(u_a)
-    assert [a["id"] for a in cliente.get("/api/v1/alertas/").json()] == [propia.pk]
+    assert [a["id"] for a in cliente.get("/api/v1/alertas/").json()["results"]] == [propia.pk]
     assert cliente.get(f"/api/v1/alertas/{ajena.pk}/").status_code == 404
 
 
@@ -105,8 +105,8 @@ def test_get_borradores_lista_y_aislamiento(crear_usuario, cliente_de, pyme_a, p
     cliente = cliente_de(u_a)
     r = cliente.get("/api/v1/borradores/")
     assert r.status_code == 200
-    assert [b["id"] for b in r.json()] == [propio.pk]
-    assert r.json()[0]["maquina_nombre"] == "Torno CNC 03"
+    assert [b["id"] for b in r.json()["results"]] == [propio.pk]
+    assert r.json()["results"][0]["maquina_nombre"] == "Torno CNC 03"
     assert cliente.get(f"/api/v1/borradores/{ajeno.pk}/").status_code == 404
 
 
@@ -159,7 +159,7 @@ def test_las_cuentas_de_la_demo_entran_y_ven_lo_suyo(db):
         return c
 
     administrador, tecnico = entrar("laura.rios@demo.mx"), entrar("marco.diaz@demo.mx")
-    assert len(administrador.get("/api/v1/maquinas/").json()) == 3
+    assert len(administrador.get("/api/v1/maquinas/").json()["results"]) == 3
     assert administrador.get("/api/v1/tablero/").status_code == 200
     assert tecnico.get("/api/v1/alertas/").status_code == 200
     assert tecnico.get("/api/v1/tablero/").status_code == 403      # P6 es solo del Administrador

@@ -72,7 +72,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Semgrep (SAST)
-        run: podman run --rm --security-opt label=disable -v "$PWD:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+        run: podman run --rm --security-opt label=disable -v "$PWD:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src
       - name: gitleaks (secretos)
         run: podman run --rm --security-opt label=disable -v "$PWD:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes

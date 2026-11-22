@@ -14,10 +14,15 @@ raiz="$(cd "$(dirname "$0")/../.." && pwd)"; img=localhost/fabpilot-proxy:cabece
 d=$(mktemp -d); chmod 755 "$d"
 limpiar(){ podman rm -f "$c" fake-upstream >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1; rm -rf "$d"; }; trap limpiar EXIT; limpiar >/dev/null 2>&1; d=$(mktemp -d); chmod 755 "$d"
 fallos=0; source "$raiz/pruebas/lib/comun.sh"
+# DT-65: TLS endurecido (perfil intermediate de Mozilla), sin tickets de sesión y tiempos de cabecera/cuerpo acotados.
+cfg="$raiz/infra/proxy/nginx.conf.tpl"
+for directiva in 'ssl_ciphers' 'ssl_prefer_server_ciphers on' 'ssl_session_tickets off' 'limit_conn' 'client_header_timeout 10s' 'client_body_timeout 10s'; do
+  grep -qF "$directiva" "$cfg" || mal "falta en nginx.conf.tpl: $directiva"
+done
 podman build -q -t "$img" "$raiz/infra/proxy" >/dev/null 2>&1 || { echo "FALLA  no se pudo construir el proxy"; exit 1; }
 openssl req -x509 -newkey rsa:2048 -nodes -subj "/CN=localhost" -days 1 -keyout "$d/tls.key" -out "$d/tls.crt" >/dev/null 2>&1 && chmod 644 "$d"/tls.*
 podman network create "$red" >/dev/null || exit 1
-podman run -d --rm --name "$c" --network "$red" --user 101 --read-only --cap-drop all --security-opt no-new-privileges --security-opt label=disable --tmpfs /tmp \
+podman run -d --rm --name "$c" --network "$red" --user 101 --read-only --cap-drop all --security-opt no-new-privileges --security-opt label=disable --tmpfs /tmp --tmpfs /run/secrets \
   -v "$d/tls.crt:/run/secrets/tls.crt:ro" -v "$d/tls.key:/run/secrets/tls.key:ro" "$img" >/dev/null || { echo "FALLA  no arrancó el proxy"; exit 1; }
 curl_(){ podman exec "$c" curl -sk "$@"; }
 for _ in $(seq 30); do [ "$(curl_ -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/salud 2>/dev/null)" = 200 ] && break; sleep 1; done

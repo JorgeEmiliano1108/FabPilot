@@ -17,6 +17,7 @@ class Maquina(models.Model):
 
     class Meta:
         db_table = "activos_maquina"
+        ordering = ["id"]
         constraints = [
             models.CheckConstraint(condition=models.Q(umbral__gte=0, umbral__lte=1), name="maquina_umbral_0_1"),
             models.CheckConstraint(condition=models.Q(puntaje_riesgo__gte=0, puntaje_riesgo__lte=1), name="maquina_puntaje_0_1"),
