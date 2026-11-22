@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Reconciliación del registro de deuda (auditoría 2026-11-22). Cada deuda cerrada por el código debe estar
+marcada Hecha y su issue del tracker con Status: closed. Ejecutable sin red ni secretos."""
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+DEUDA = RAIZ / "docs" / "deuda-tecnica.md"
+ISSUES = Path("/home/paul/FabPilot/.scratch/backend-v0.2/issues")
+
+CERRADAS = {
+    "DT-05": "1125688", "DT-16": "066963c 50072f9", "DT-17": "f54ffff 4f1741c",
+    "DT-18": "53c5ff5 263046e", "DT-27": "91da3da", "DT-36": "e5ededf", "DT-56": "61bd9b7",
+}
+ISSUES_CERRADAS = {
+    "06-ed25519-en-pila-viva", "07-digests-y-sbom", "08-limites-de-recursos", "09-simulador-y-red-borde",
+    "10-tokens-aud-iat-y-signing-key", "11-paginacion-tls-y-secretos", "12-ingesta-y-enmascarado",
+    "13-security-md-e-incidentes", "27-tl4-y-dobles-por-contrato", "28-deduplicacion-y-cableado-muerto",
+}
+
+
+def estado_de(id_: str) -> str:
+    for linea in DEUDA.read_text().splitlines():
+        if linea.startswith(f"| {id_} |"):
+            return linea.rstrip("| \t").rsplit("|", 1)[-1].strip()
+    return "(sin fila)"
+
+
+def main() -> int:
+    fallos = 0
+    for id_, commit in CERRADAS.items():
+        estado = estado_de(id_)
+        if "Hecha" in estado:
+            print(f"OK     {id_} marcada Hecha")
+        else:
+            print(f"FALLA  {id_} sigue '{estado}' aunque está cerrada por {commit}")
+            fallos += 1
+    for nombre in sorted(ISSUES_CERRADAS):
+        archivo = ISSUES / f"{nombre}.md"
+        if archivo.exists() and "Status: closed" in archivo.read_text():
+            print(f"OK     issue {nombre} cerrado")
+        else:
+            print(f"FALLA  issue {nombre} sin Status: closed")
+            fallos += 1
+    print("reconciliación de deuda: todo en orden" if not fallos else f"reconciliación de deuda: {fallos} fallo(s)")
+    return 1 if fallos else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -70,6 +70,7 @@ etapa generado     infra/scripts/generar-seguridad.py --comprobar
 etapa nucleo       pruebas/ejecutar_nucleo.sh
 etapa mutaciones   pruebas/ejecutar_mutaciones.sh
 etapa incidentes   pruebas/seguridad/respuesta_a_incidentes.sh
+etapa deuda        python3 pruebas/seguridad/reconciliacion_deuda.py
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
 etapa sbom         sbom
