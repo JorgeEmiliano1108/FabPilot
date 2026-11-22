@@ -31,3 +31,12 @@ def enmascarar(valor: Any, nombres: frozenset[str] = frozenset()) -> Any:
     if isinstance(valor, (list, tuple)):
         return [enmascarar(v, nombres) for v in valor]
     return valor
+
+
+def sanear_para_busqueda(texto: str, limite: int = 100) -> str:
+    """DT-61 / LLM05: la salida del modelo es NO confiable. Solo letras, dígitos y espacios; sin SQLni comandos."""
+    import re
+    limpio = re.sub(r"[^A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s]", " ", str(texto or ""))
+    palabras_comando = {"drop", "delete", "insert", "update", "select", "union", "table", "from", "where", "into", "truncate"}
+    palabras = [p for p in limpio.split() if p.lower() not in palabras_comando]
+    return " ".join(palabras)[:limite]

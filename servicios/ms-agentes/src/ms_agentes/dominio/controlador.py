@@ -12,6 +12,10 @@ class ControlDeEjecucion:
         self.pasos = 0
         self.tokens = 0
 
+    def presupuesto_restante(self) -> int:
+        """DT-60: tokens aún disponibles ANTES de una llamada al modelo."""
+        return max(0, self._max_tokens - self.tokens)
+
     def registrar_paso(self) -> None:
         """Se llama al entrar a cada nodo del grafo. Lanza `LimiteExcedido` si se rebasa un tope."""
         self.pasos += 1

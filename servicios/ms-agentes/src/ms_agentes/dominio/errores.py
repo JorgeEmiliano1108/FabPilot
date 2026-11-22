@@ -40,3 +40,7 @@ class ServidorNoDisponible(ErrorDeDominio):
     def __init__(self, servicio: str, estado: int | None = None):
         self.servicio, self.estado = servicio, estado
         super().__init__(f"{servicio} no disponible ({estado if estado is not None else 'sin respuesta'})")
+
+
+class AgentesDesactivados(ErrorDeDominio):
+    """DT-44: el interruptor de emergencia está activo; no se ejecuta ningún grafo."""
