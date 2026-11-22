@@ -11,7 +11,7 @@
 # Necesita Podman, gpg y la pila arriba. Uso: pruebas/seguridad/respaldo.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+fallos=0; source "$raiz/pruebas/lib/comun.sh"
 d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
 export RESPALDO_DIR="$d/r" RESPALDO_CLAVE="$d/clave"
 
