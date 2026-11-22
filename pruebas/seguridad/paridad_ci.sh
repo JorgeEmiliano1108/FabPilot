@@ -54,4 +54,9 @@ redefinidos=$(grep -rln '^[[:space:]]*ok(){' "$raiz"/pruebas --include='*.sh' 2>
 if [ -z "$redefinidos" ]; then ok "ningún script redefine ok()/mal()"
 else mal "ok()/mal() duplicados en:$redefinidos"; fi
 
+# 7. Un solo motor (DT-81): ci.yml y ci-local.sh usan podman; `docker run` en el CI sería un segundo motor.
+docker_usos=$(grep -c "docker run" "$ci" || true)
+if [ "$docker_usos" -eq 0 ]; then ok "un solo motor: el CI no usa docker run"
+else mal "el CI usa docker run en $docker_usos paso(s) (ci-local.sh usa podman)"; fi
+
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi
