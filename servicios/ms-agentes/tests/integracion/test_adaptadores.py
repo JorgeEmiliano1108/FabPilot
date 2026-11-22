@@ -86,3 +86,27 @@ def test_las_llamadas_internas_propagan_el_request_id():
         ClienteTelemetria("http://x", CLAVE, http(m)).leer(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
         ClientePrediccion("http://x", CLAVE, http(m)).consultar(1, 7)
     assert [v.headers["x-request-id"] for v in vistas] == ["peticion123", "peticion123"]
+
+
+def test_un_error_http_de_un_servicio_no_cruza_los_puertos_de_agente():
+    """DT-27 / TL-4: un 503 de C-06 se traduce a error de dominio, nunca `httpx.HTTPStatusError`."""
+    import pytest
+    from ms_agentes.dominio.errores import ServidorNoDisponible
+
+    c = ClienteTelemetria("http://x", CLAVE, http(lambda r: httpx.Response(503)))
+    with pytest.raises(ServidorNoDisponible) as e:
+        c.leer(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
+    assert e.value.servicio == "C-06" and e.value.estado == 503
+
+
+def test_el_limite_de_lecturas_viaja_en_la_peticion_de_agente():
+    """DT-27: T-01 pide su propio límite a C-06 en vez de aceptar el 1000 por defecto."""
+    vistos = []
+
+    def m(req):
+        vistos.append(req)
+        return httpx.Response(200, json=[])
+
+    ClienteTelemetria("http://x", CLAVE, http(m)).leer(
+        1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc), limite=5000)
+    assert vistos[0].url.params["limite"] == "5000"

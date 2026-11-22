@@ -59,3 +59,41 @@ def test_las_llamadas_internas_propagan_el_request_id():
         ClienteTelemetria("http://x", CLAVE, cliente_http(m)).recientes(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
         ClienteAlertasNucleo("http://x", CLAVE, cliente_http(m)).crear(PuntajeDeRiesgo(pyme_id=1, maquina_id=7, valor=0.82, umbral=0.7, calculado_en=datetime.now(timezone.utc)))
     assert [v.headers["x-request-id"] for v in vistas] == ["peticion123", "peticion123"]
+
+
+def test_un_error_http_no_cruza_el_puerto_de_lecturas():
+    """DT-27 / TL-4: un 500 de C-06 se traduce a error de dominio, nunca `httpx.HTTPStatusError`."""
+    from ms_prediccion.dominio.errores import ServidorNoDisponible
+
+    def m(req):
+        return httpx.Response(500)
+
+    with __import__("pytest").raises(ServidorNoDisponible) as e:
+        ClienteTelemetria("http://x", CLAVE, cliente_http(m)).recientes(
+            1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
+    assert e.value.estado == 500 and e.value.servicio == "C-06"
+
+
+def test_un_fallo_de_red_no_cruza_el_puerto_de_alertas():
+    from ms_prediccion.dominio.errores import ServidorNoDisponible
+
+    def m(req):
+        raise httpx.ConnectError("sin red")
+
+    with __import__("pytest").raises(ServidorNoDisponible) as e:
+        ClienteAlertasNucleo("http://x", CLAVE, cliente_http(m)).crear(
+            PuntajeDeRiesgo(pyme_id=1, maquina_id=7, valor=0.82, umbral=0.7, calculado_en=datetime.now(timezone.utc)))
+    assert e.value.estado is None and e.value.servicio == "C-03"
+
+
+def test_el_limite_de_lecturas_viaja_en_la_peticion():
+    """DT-27: C-06 corta en 1000 por defecto; el cliente pide su propio límite explícitamente."""
+    vistas = []
+
+    def m(req):
+        vistas.append(req)
+        return httpx.Response(200, json=[])
+
+    ClienteTelemetria("http://x", CLAVE, cliente_http(m)).recientes(
+        1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc), limite=5000)
+    assert vistas[0].url.params["limite"] == "5000"
