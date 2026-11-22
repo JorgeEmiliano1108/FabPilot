@@ -30,7 +30,7 @@ Environment=ADMIN_HABILITADO=false
 Environment=SEGURIDAD_SSL_REDIRECT=true
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 Environment=JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica
-HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud',timeout=3).status==200 else 1)"
+HealthCmd=python -c "import urllib.request,sys; r=urllib.request.Request('http://127.0.0.1:8000/api/v1/salud',headers={'X-Forwarded-Proto':'https'}); sys.exit(0 if urllib.request.urlopen(r,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s
 

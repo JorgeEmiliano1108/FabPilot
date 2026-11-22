@@ -23,6 +23,10 @@ for u in $unidades; do
   for clave in MemoryMax PidsLimit TimeoutStartSec; do
     echo "$activo" | grep -qE "^$clave=" || faltan="$faltan $clave"
   done
+  # S-2/S-3: con SECURE_SSL_REDIRECT el healthcheck debe enviar X-Forwarded-Proto como C-02.
+  if [ "$u" = "django" ] && ! echo "$activo" | grep -q 'X-Forwarded-Proto'; then
+    mal "django: healthcheck sin X-Forwarded-Proto (daría 301 con SECURE_SSL_REDIRECT)"
+  fi
   if [ -z "$faltan" ]; then ok "$u: MemoryMax, PidsLimit y TimeoutStartSec declarados"
   else mal "$u: faltan límites:$faltan"; fi
   # Un secreto montado como archivo necesita un tmpfs escribible en su directorio cuando la raíz es de solo lectura.
