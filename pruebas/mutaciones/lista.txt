@@ -1,0 +1,8 @@
+# Mutaciones verificadas: archivo|original|reemplazo|test (uno por línea; # = comentario)
+# Cada mutación DEBE hacer fallar su test. Si el test sigue verde, la garantía está muerta.
+nucleo/config/settings.py|SECURE_HSTS_SECONDS = leer_int("HSTS_SECONDS", 31536000)|SECURE_HSTS_SECONDS = 0|tests/test_endurecimiento_de_despliegue.py
+nucleo/aplicaciones/cuentas/bloqueo.py|bloqueo_nuevo = fila.fallidos >= cfg.max_fallidos|bloqueo_nuevo = fila.fallidos >= cfg.max_fallidos + 100|tests/test_bloqueo_de_acceso.py
+nucleo/aplicaciones/activos/tablero.py|"mttr_horas": round(horas_no_planificadas / len(no_planificados), 2)|"mttr_horas": round(horas_no_planificadas / len(total), 2)|tests/test_tablero_indicadores.py
+nucleo/aplicaciones/alertas/casos_de_uso.py|notificar_a_administradores(pyme=pyme, tipo="alerta", titulo="Nueva alerta en su maquina", alerta=alerta)|pass  # mutada|tests/test_flujo_completo.py
+nucleo/aplicaciones/activos/vistas.py|if maquina is not None and not Maquina.objects.de(request.user.pyme).filter(pk=maquina).exists():|if False:|tests/test_tablero_indicadores.py
+nucleo/aplicaciones/notificaciones/models.py|leida = models.BooleanField(default=False)|leida = models.BooleanField(default=True)|tests/test_notificaciones.py

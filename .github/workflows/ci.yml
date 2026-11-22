@@ -31,6 +31,8 @@ jobs:
         run: infra/scripts/generar-seguridad.py --comprobar
       - name: Pruebas del núcleo
         run: pruebas/ejecutar_nucleo.sh
+      - name: Mutación automatizada (C-6)
+        run: pruebas/ejecutar_mutaciones.sh
       - name: Arquitectura de los microservicios (import-linter y P-U06)
         run: pruebas/ejecutar_arquitectura.sh
       - name: Pruebas de servicios
