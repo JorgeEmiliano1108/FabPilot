@@ -25,7 +25,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",  # DT-04: sin esta app la lista negra no hace nada y simplejwt no avisa
     "drf_spectacular",
     "aplicaciones.pymes",
-    "aplicaciones.cuentas",
+    "aplicaciones.cuentas.apps.CuentasConfig",
     "aplicaciones.activos",
     "aplicaciones.alertas",
     "aplicaciones.paros",

@@ -22,6 +22,10 @@ for u in $unidades; do
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
   # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
+  # DT-08: mientras la red `app` va en HTTP (D-35), ningún servicio publica puertos en el host.
+  if [ "$u" != "proxy" ] && echo "$activo" | grep -qE '^PublishPort=|^Port='; then
+    mal "$u: publica un puerto (DT-08 mitigación de red rota)"
+  fi
   # S-5 / DT-11: ninguna unidad de producción acepta CUALQUIER certificado TLS.
   if echo "$activo" | grep -q -- '--inseguro-dev'; then mal "$u: usa --inseguro-dev"; fi
   # S-5 / DT-46: la red `borde` no sale a internet (el simulador y el proxy no necesitan egreso).
