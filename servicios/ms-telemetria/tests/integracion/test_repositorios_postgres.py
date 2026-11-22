@@ -22,13 +22,20 @@ def motor():
     cfg = Config(str(raiz / "alembic.ini"))
     cfg.set_main_option("script_location", str(raiz / "migraciones"))
     cfg.set_main_option("version_locations", str(raiz / "migraciones" / "versiones"))
-    command.upgrade(cfg, "head")
     m = create_engine(url_base_de_datos())
+    with m.connect() as conexion:                     # DT-32: Alembic comparte ESTA conexión
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "head")
     with m.begin() as c:
         c.execute(text("insert into dispositivo(id,pyme_id,maquina_id,token_hash) values ('sim-01',1,7,:h),('sim-02',2,9,:h2)"),
                   {"h": hash_de_token("tok-1"), "h2": hash_de_token("tok-2")})
-    yield m
-    command.downgrade(cfg, "base")
+    try:
+        yield m
+    finally:
+        with m.connect() as conexion:
+            cfg.attributes["connection"] = conexion
+            command.downgrade(cfg, "base")
+        m.dispose()                   # DT-32: sin conexiones huérfanas al cerrar
 
 
 def test_busca_dispositivo_por_hash(motor):

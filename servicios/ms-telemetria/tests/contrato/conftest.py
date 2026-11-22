@@ -85,11 +85,17 @@ def motor_postgres():
     cfg = Config(str(RAIZ / "alembic.ini"))
     cfg.set_main_option("script_location", str(RAIZ / "migraciones"))
     cfg.set_main_option("version_locations", str(RAIZ / "migraciones" / "versiones"))
-    command.upgrade(cfg, "head")
     motor = create_engine(url_base_de_datos())
-    yield motor
-    motor.dispose()
-    command.downgrade(cfg, "base")
+    with motor.connect() as conexion:                 # DT-32: Alembic comparte ESTA conexión, no abre una huérfana
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "head")
+    try:
+        yield motor
+    finally:
+        with motor.connect() as conexion:
+            cfg.attributes["connection"] = conexion
+            command.downgrade(cfg, "base")
+        motor.dispose()
 
 
 @pytest.fixture(params=["memoria", "postgres"])
