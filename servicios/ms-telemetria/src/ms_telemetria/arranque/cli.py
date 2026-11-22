@@ -3,11 +3,16 @@ Uso: python -m ms_telemetria.arranque.cli registrar-dispositivo --id sim-01 --py
 import argparse
 import secrets
 
-from sqlalchemy import create_engine, insert
+from sqlalchemy import create_engine
 
-from ..adaptadores.salida.tablas import dispositivo
+from ..adaptadores.salida.repositorios import RepositorioDispositivosSQL
 from ..dominio.casos_de_uso import hash_de_token
 from .base_de_datos import url_base_de_datos
+
+
+def repositorio_para_cli():
+    """Seam para la prueba: la CLI usa el mismo repositorio que el servicio (TG-3)."""
+    return RepositorioDispositivosSQL(create_engine(url_base_de_datos()))
 
 
 def main() -> None:
@@ -18,9 +23,9 @@ def main() -> None:
     p.add_argument("--maquina", type=int, required=True)
     a = p.parse_args()
     token = secrets.token_urlsafe(32)
-    with create_engine(url_base_de_datos()).begin() as c:
-        c.execute(insert(dispositivo).values(id=a.id, pyme_id=a.pyme, maquina_id=a.maquina, token_hash=hash_de_token(token)))
+    repositorio_para_cli().registrar(a.id, a.pyme, a.maquina, hash_de_token(token))
     print(token)
+    return token
 
 
 if __name__ == "__main__":
