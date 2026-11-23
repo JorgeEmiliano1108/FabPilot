@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from datetime import datetime, timezone
 
 import httpx
@@ -50,6 +51,30 @@ def test_t03_t04_t05_cliente_nucleo_usa_los_alcances_y_la_pyme_del_token():
     assert c.crear(1, 42, 5, 2) == "B-1"
     assert [(d["sub"], d["pyme"]) for d in vistos] == [("SA-02", 1)] * 3
     assert [d["scope"] for d in vistos] == ["paros:leer", "repuestos:buscar", "borradores:crear"]
+
+
+def test_t06_perfil_usa_alcance_maquinas_leer_y_convierte_componentes():
+    vistos = []
+
+    def responder(req):
+        vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], audience="fabpilot"))
+        return httpx.Response(200, json={
+            "id": 7, "nombre": "Torno CNC 03", "tipo": "torno", "fabricante": "Haas", "modelo": "ST-20",
+            "fecha_puesta_en_marcha": "2024-11-23", "horas_de_operacion": 1000.5,
+            "componentes": [{"id": 1, "nombre": "Rodamiento husillo", "marca": "SKF", "modelo": "6205",
+                             "fecha_instalacion": "2025-01-01", "horas_al_instalar": 200.0,
+                             "vida_util_horas": 2000.0, "intervalo_mantenimiento_horas": None}],
+        })
+
+    p = ClienteNucleo("http://x", CLAVE, http(responder)).leer_perfil(1, 7)
+    assert (p.fabricante, p.modelo, p.horas_de_operacion, p.fecha_puesta_en_marcha) == ("Haas", "ST-20", 1000.5, date(2024, 11, 23))
+    c = p.componentes[0]
+    assert (c.marca, c.vida_util_horas, c.intervalo_mantenimiento_horas) == ("SKF", 2000.0, None)
+    assert (vistos[0]["scope"], vistos[0]["pyme"]) == ("maquinas:leer", 1)
+
+
+def test_t06_sin_ficha_devuelve_none_y_no_un_perfil_vacio():
+    assert ClienteNucleo("http://x", CLAVE, http(lambda r: httpx.Response(404, json={"detalle": "x"}))).leer_perfil(1, 99) is None
 
 
 def test_el_modelo_no_configurado_no_inventa_nada():

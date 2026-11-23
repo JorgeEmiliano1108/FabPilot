@@ -10,7 +10,7 @@ class MaquinaSerializador(serializers.ModelSerializer):
 
     class Meta:
         model = Maquina
-        fields = ["id", "nombre", "umbral", "puntaje_riesgo", "alerta_activa"]
+        fields = ["id", "nombre", "tipo", "fabricante", "modelo", "umbral", "puntaje_riesgo", "alerta_activa"]
         read_only_fields = fields
 
     def get_alerta_activa(self, maquina):

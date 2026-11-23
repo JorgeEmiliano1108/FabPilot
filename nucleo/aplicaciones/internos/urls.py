@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .herramientas import BorradoresInternosVista, ParosInternosVista, RepuestosInternosVista
+from .herramientas import BorradoresInternosVista, ParosInternosVista, PerfilInternoVista, RepuestosInternosVista
 from .vistas import AlertaInternaVista
 
 urlpatterns = [
@@ -8,4 +8,5 @@ urlpatterns = [
     path("paros/", ParosInternosVista.as_view()),
     path("repuestos/", RepuestosInternosVista.as_view()),
     path("borradores/", BorradoresInternosVista.as_view()),
+    path("perfil/", PerfilInternoVista.as_view()),
 ]

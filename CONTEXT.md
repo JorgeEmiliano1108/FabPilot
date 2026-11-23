@@ -26,6 +26,18 @@ _Avoid_: semáforo, severidad, prioridad
 Aviso que se crea cuando el puntaje de una máquina supera su umbral.
 _Avoid_: alarma, incidente, evento
 
+**Ficha técnica**:
+Datos de la Máquina que el Asistente de IA puede consultar: tipo, fabricante, modelo, fecha de puesta en marcha y horas de operación. El número de serie es dato de inventario: no entra en la ficha que ve el modelo.
+_Avoid_: especificación, hoja de datos, metadatos
+
+**Componente**:
+Pieza instalada en una Máquina, con su marca, modelo, horas al instalar y vida útil. Si no se conoce su contador de horas, no se calcula su desgaste.
+_Avoid_: pieza (reservado para Repuesto en compras), insumo, refacción
+
+**Longevidad**:
+Cifras calculadas por el sistema —horas de operación, edad, desgaste, vida restante, MTBF y MTTR— a partir de la Ficha técnica, los Componentes y los Paros. El Asistente de IA no las calcula: cuando falta un dato, el valor es desconocido, nunca estimado.
+_Avoid_: vida útil estimada, antigüedad aproximada, predicción de falla
+
 ### Diagnóstico
 
 **Diagnóstico**:
@@ -91,7 +103,9 @@ _Avoid_: historial, log, auditoría (en pantalla)
 ## Relationships
 
 - Una **PYME** tiene de 5 a 50 **Máquinas**; un usuario solo ve las de su PYME
-- Una **Máquina** tiene un **Umbral** y un **Puntaje de riesgo** vigente
+- Una **Máquina** tiene un **Umbral**, un **Puntaje de riesgo** vigente y una **Ficha técnica**; esta última puede estar incompleta
+- Una **Máquina** tiene cero o más **Componentes**; cada uno con horas y vida útil propias o con esos datos desconocidos
+- La **Longevidad** se calcula en el dominio; si falta el contador de horas o la fecha de puesta en marcha, ese valor es desconocido y el modelo no lo inventa
 - Una **Alerta** pertenece a una **Máquina** y tiene exactamente un **Diagnóstico**
 - Un **Diagnóstico** tiene exactamente un estado: **Completo**, **Incompleto** o **Sin evidencia suficiente**
 - Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**

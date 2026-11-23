@@ -12,9 +12,6 @@ from ...dominio.controlador import ControlDeEjecucion
 from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
-from ...dominio.privacidad import enmascarar
-
-MAX_CAUSA = 200  # el texto libre de un paro se recorta antes de llegar al modelo
 
 
 class Estado(TypedDict, total=False):
@@ -26,15 +23,6 @@ class Estado(TypedDict, total=False):
     abastecimiento_hecho: bool
     borrador_id: str | None
     omitido_por_limite: bool
-
-
-def _datos_para_el_modelo(estado: Estado) -> dict:
-    """Solo IDs y datos técnicos (LLM02). El texto de usuario va dentro de «datos» y nunca como instrucción (LLM01)."""
-    return enmascarar({
-        "lecturas": [{"id": x.id, "valores": x.valores} for x in estado.get("lecturas", [])],
-        "paros": [{"id": p.id, "tipo": p.tipo, "causa": p.causa[:MAX_CAUSA]} for p in estado.get("paros", [])],
-        "riesgo": estado["riesgo"].model_dump() if estado.get("riesgo") else None,
-    })
 
 
 class EjecutorLangGraph:

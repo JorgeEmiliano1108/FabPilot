@@ -3,6 +3,7 @@ from typing import Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
+from ..dominio.maquina import PerfilDeMaquina
 from ..dominio.modelos import ContextoDeAlerta, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
 
 
@@ -12,6 +13,10 @@ class LectorDeLecturas(Protocol):      # T-01 → C-06
 
 class ConsultorDeRiesgo(Protocol):     # T-02 → C-05
     def consultar(self, pyme_id: int, maquina_id: int) -> Riesgo | None: ...
+
+
+class LectorDePerfilDeMaquina(Protocol):  # T-06 → C-03
+    def leer_perfil(self, pyme_id: int, maquina_id: int) -> PerfilDeMaquina | None: ...
 
 
 class LectorDeHistorialParos(Protocol):  # T-03 → C-03

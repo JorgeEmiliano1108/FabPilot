@@ -4,21 +4,10 @@ Cada nodo es un módulo profundo con una interfaz (`__call__(estado) -> estado`)
 registra: aquí no hay lógica de enrutamiento ni de grafos, y el archivo del adaptador deja de tener cierres de
 54 líneas. Las reglas siguen viviendo en el dominio (topes, permisos, LLM01/05/09).
 """
-from ...dominio.privacidad import enmascarar
 from ...dominio.errores import CitaInventada, MontoExcedeLimite, PropuestaInvalida
 from ...dominio.modelos import Diagnostico, EstadoDiagnostico
+from ...dominio.contexto_de_diagnostico import construir_contexto_del_modelo
 from ...dominio.peticion_al_modelo import construir_peticion
-
-MAX_CAUSA = 200
-
-
-def datos_para_el_modelo(estado) -> dict:
-    return enmascarar({
-        "lecturas": [{"id": x.id, "valores": x.valores} for x in estado.get("lecturas", [])],
-        "paros": [{"id": p.id, "tipo": p.tipo, "causa": p.causa[:MAX_CAUSA]} for p in estado.get("paros", [])],
-        "riesgo": estado["riesgo"].model_dump() if estado.get("riesgo") else None,
-    })
-
 
 class Supervisor:
     """AG-01: sin herramientas; solo decide quién sigue."""
@@ -49,7 +38,7 @@ class Monitor:
 
 
 class DiagnosticoNodo:
-    """AG-03: T-02 y T-03."""
+    """AG-03: T-02, T-03 y T-06 (ficha técnica y longevidad calculada)."""
 
     def __init__(self, herramientas, modelo, control):
         self._h, self._modelo, self._control = herramientas, modelo, control
@@ -57,10 +46,11 @@ class DiagnosticoNodo:
     def __call__(self, e):
         self._control.registrar_paso()
         riesgo, paros = self._h.t02_consultar_riesgo("AG-03"), self._h.t03_leer_historial_paros("AG-03")
+        perfil = self._h.t06_leer_perfil("AG-03")
         parcial = {"riesgo": riesgo, "paros": paros}
         if not e["lecturas"] and not paros:
             return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
-        propuesta = self._modelo.diagnosticar(construir_peticion(datos_para_el_modelo({**e, **parcial})).model_dump())
+        propuesta = self._modelo.diagnosticar(construir_peticion(construir_contexto_del_modelo({**e, **parcial}, perfil)).model_dump())
         self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
         # RF-07: «sin datos suficientes» también es cuando hay datos pero no explican la alerta.
         if propuesta.sin_evidencia_suficiente or not propuesta.ids_citados:
@@ -73,7 +63,7 @@ class DiagnosticoNodo:
 
 
 class Abastecimiento:
-    """AG-04: T-04 y T-05."""
+    """AG-04: T-04, T-05 y T-06."""
 
     def __init__(self, herramientas, modelo, control):
         self._h, self._modelo, self._control = herramientas, modelo, control
@@ -83,10 +73,11 @@ class Abastecimiento:
         from ...dominio.privacidad import sanear_para_busqueda
         self._control.registrar_paso()
         causa = sanear_para_busqueda(e["diagnostico"].causa_probable or "")
+        perfil = self._h.t06_leer_perfil("AG-04")
         candidatos = self._h.t04_buscar_repuesto("AG-04", " ".join(palabras_de_busqueda(causa)))
         if not candidatos:
             return {"abastecimiento_hecho": True}
-        propuesta = self._modelo.elegir_repuesto(construir_peticion(datos_para_el_modelo(e)).model_dump(), candidatos)
+        propuesta = self._modelo.elegir_repuesto(construir_peticion(construir_contexto_del_modelo(e, perfil)).model_dump(), candidatos)
         self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
         if propuesta is None:
             return {"abastecimiento_hecho": True}

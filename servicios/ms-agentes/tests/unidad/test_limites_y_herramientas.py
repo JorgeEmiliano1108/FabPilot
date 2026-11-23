@@ -75,6 +75,8 @@ def test_los_tokens_exceden_el_tope():
     ("AG-01", "T-01", lambda h, a: h.t01_leer_lecturas(a)),
     ("AG-02", "T-02", lambda h, a: h.t02_consultar_riesgo(a)),
     ("AG-02", "T-05", lambda h, a: h.t05_crear_borrador_orden(a, 5, 1)),
+    ("AG-02", "T-06", lambda h, a: h.t06_leer_perfil(a)),
+    ("AG-01", "T-06", lambda h, a: h.t06_leer_perfil(a)),
     ("AG-03", "T-01", lambda h, a: h.t01_leer_lecturas(a)),
     ("AG-03", "T-05", lambda h, a: h.t05_crear_borrador_orden(a, 5, 1)),
     ("AG-04", "T-03", lambda h, a: h.t03_leer_historial_paros(a)),
@@ -94,6 +96,26 @@ def test_cada_agente_usa_las_suyas(h):
 
 
 # ---- límites de cada herramienta (Matriz §6.3)
+def test_t06_lee_el_perfil_de_la_maquina_de_la_alerta_y_sin_adaptador_no_inventa():
+    from ms_agentes.dominio.maquina import PerfilDeMaquina
+
+    class Lector:
+        """Doble unitario del puerto LectorDePerfilDeMaquina (contrato en tests/contrato/)."""
+
+        def __init__(self):
+            self.visto = []
+
+        def leer_perfil(self, pyme_id, maquina_id):
+            self.visto.append((pyme_id, maquina_id))
+            return PerfilDeMaquina(id=7, nombre="Torno CNC 03", fabricante="Haas")
+
+    lector = Lector()
+    h = HerramientasDeAlerta(CTX, Falso(), Falso(), Falso(), Falso(), Falso(), ahora=lambda: AHORA, perfiles=lector)
+    assert h.t06_leer_perfil("AG-03").fabricante == "Haas" and lector.visto == [(1, 7)]
+    assert h.t06_leer_perfil("AG-04") is not None
+    assert HerramientasDeAlerta(CTX, Falso(), Falso(), Falso(), Falso(), Falso(), ahora=lambda: AHORA).t06_leer_perfil("AG-03") is None
+
+
 def test_t01_solo_pide_la_maquina_y_pyme_de_la_alerta_con_ventana_acotada(h, f):
     h.t01_leer_lecturas("AG-02", timedelta(days=30))
     assert f.visto == [("leer", (1, 7, AHORA - timedelta(days=30), AHORA))]

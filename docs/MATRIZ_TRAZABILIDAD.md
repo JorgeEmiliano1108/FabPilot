@@ -109,7 +109,7 @@ flowchart TB
   C04 --> E02["E-02 LangSmith"]
 ```
 
-*Leyenda: las flechas van de quien llama a quien responde. Los agentes (C-04) usan las API de C-03, C-05 y C-06 por sus herramientas T-01 a T-05; no tocan bases de datos.*
+*Leyenda: las flechas van de quien llama a quien responde. Los agentes (C-04) usan las API de C-03, C-05 y C-06 por sus herramientas T-01 a T-06; no tocan bases de datos.*
 
 Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el simulador solo llega a la ingesta (/ingesta). Los agentes no tocan bases de datos: leen y crean borradores solo por las API de C-03, C-05 y C-06.
 
@@ -137,8 +137,8 @@ L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores P
 |---|---|---|---|
 | AG-01 | Supervisor | Recibe la alerta y decide el siguiente agente; termina el grafo | Ninguna |
 | AG-02 | Monitor | Resume las lecturas recientes de la máquina | T-01 |
-| AG-03 | Diagnóstico | Propone causa probable y acción, citando datos | T-02, T-03 |
-| AG-04 | Abastecimiento | Elige un repuesto del catálogo y crea el borrador de orden | T-04, T-05 |
+| AG-03 | Diagnóstico | Propone causa probable y acción, citando datos | T-02, T-03, T-06 |
+| AG-04 | Abastecimiento | Elige un repuesto del catálogo y crea el borrador de orden | T-04, T-05, T-06 |
 
 ### 2.3. Estructura hexagonal obligatoria (C-04, C-05, C-06)
 
@@ -168,7 +168,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13 y RF-18 a RF-20) y 
 | RF-04 | Recibir lecturas de condición del simulador o de un CSV, con un token por dispositivo | Lectura fuera de esquema → respuesta 422 y registro del rechazo; token de otro dispositivo → 403 |
 | RF-05 | Registrar paros con inicio, fin, tipo (planificado / no planificado) y causa | Rechaza fin anterior al inicio; un paro sin fin aparece como abierto |
 | RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta] |
-| RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
+| RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente». Con ficha técnica, la Longevidad se calcula en el dominio y el modelo recibe marca, modelo y horas, nunca el número de serie |
 | RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
 | RF-09 | Permitir aprobar, editar o rechazar borradores solo al Administrador (R-01, D-33) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
 | RF-10 | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
@@ -225,16 +225,16 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-04 | O-01, O-02 | L2 · C-02 → L4 · C-06; L5 · C-08 | — | API2:2023, API4:2023, A05:2025 | Adecuación funcional; seguridad | SA-05 (dispositivo) | P-I01, P-S04 |
 | RF-05 | O-02 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Capacidad de interacción | R-04 crea; R-01 corrige | P-U03, P-E01 |
 | RF-06 | O-01 | L4 · C-05 lee de C-06 | — | API4:2023, A10:2025 | Eficiencia de desempeño; adecuación funcional | SA-03 | P-U04, P-I02 |
-| RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
+| RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02, T-03 y T-06; AG-04 usa T-04, T-05 y T-06 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
 | RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
 | RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-01 | P-S07, P-E02 |
 | RF-10 | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
-| RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
+| RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-06 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
 | **RF-13** [propuesto] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
 | RNF-01 | O-05 | L2 · C-02; L0 · redes Podman | — | A02:2025, API9:2023 | Seguridad | — | P-S09 |
 | RNF-02 | O-05 | L4 · C-04, C-05, C-06 | — | A06:2025 | Mantenibilidad | — | P-U06 |
-| RNF-03 | O-05 | Todas las capas | T-01 a T-05 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
+| RNF-03 | O-05 | Todas las capas | T-01 a T-06 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
 | RNF-04 | O-05 | Todas las capas | — | A02:2025, A03:2025 | Seguridad | — | P-S11 |
 | RNF-05 | O-05 | L0 · Podman | — | A02:2025 | Seguridad; flexibilidad | Usuario no root por contenedor | P-S12 |
 | RNF-06 | O-05 | L4 · C-04 → E-02 | Todos los agentes | LLM02:2025, A09:2025 | Fiabilidad; seguridad | SA-02 (clave solo para enviar trazas) | P-A04 |
@@ -399,7 +399,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Cuenta | La usa | Puede | No puede |
 |---|---|---|---|
 | SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
-| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-05; salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
+| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-06; salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
 | SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
@@ -416,6 +416,7 @@ Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDA
 | T-03 leer_historial_paros | AG-03 Diagnóstico | C-03 | Lectura | Solo la máquina de la alerta; últimos 12 meses [meta propuesta] |
 | T-04 buscar_repuesto | AG-04 Abastecimiento | C-03 | Lectura | Solo el catálogo de la PYME de la alerta |
 | T-05 crear_borrador_orden | AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
+| T-06 leer_perfil | AG-03 Diagnóstico, AG-04 Abastecimiento | C-03 | Lectura | Solo la Máquina de la alerta y su PYME; sin número de serie; datos incompletos → Longevidad desconocida |
 
 ### 6.4. Contenedores Podman
 
@@ -481,6 +482,7 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-33 [decidida] | Consolidar roles en Administrador (R-01 + R-02 + R-03) y Técnico (R-04) | **Decidida el 2026-11-14** al responder «procede» a la recomendación (reversible mientras no se aplique a la pila): Administrador (R-01 = antes R-01 + R-02 + R-03) y Técnico (R-04); R-05 queda fuera de la PYME; ADR 0021 por aprobar | Un Administrador único reúne gestión de usuarios y aprobación de compras; la bitácora cubre cada decisión |
 | D-34 [propuesto] | Qué se edita de un borrador (revisa D-27) | Solo la cantidad, mientras esté pendiente; el monto se recalcula con el precio del repuesto; se marca `editado` para O-04 | RF-09 dice «editar» y la historia de aprobación lo necesita |
 | D-35 [decidida] | HTTP interno hasta el Sprint 12 | **Decidida el 2026-11-22:** aceptado por escrito con defensa compensatoria (red `Internal=true`, 0 servicios publican, TLS en el proxy); revisar si host compartido o varias plantas (DT-08 cerrada) | Condición 8 de la puerta de datos reales |
+| D-36 [decidida] | Esquema para el contexto de Máquina (S9) | **Decidida el 2026-11-23:** la ampliación del PRD `multiagente-qwen3` añade campos de ficha técnica y el modelo `Componente` con migración (ADR 0027). El alcance original S1–S8 sigue sin cambios de esquema; la Longevidad se calcula en el dominio, no en el modelo | Sin esquema no hay marca, modelo ni horas verificables: el Asistente de IA tendría que inventarlos (LLM09) |
 
 **Supuestos.**
 

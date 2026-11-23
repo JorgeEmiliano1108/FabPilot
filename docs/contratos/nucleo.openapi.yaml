@@ -82,6 +82,29 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/interno/v1/perfil/:
+    get:
+      operationId: api_interno_v1_perfil_retrieve
+      description: |-
+        T-06 (S9): ficha técnica de una máquina de la PYME del token para el diagnóstico.
+
+        Devuelve el número de serie fuera: es un dato de inventario que el modelo nunca necesita (LLM02).
+      parameters:
+      - in: query
+        name: maquina_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/interno/v1/repuestos/:
     get:
       operationId: api_interno_v1_repuestos_retrieve
@@ -868,6 +891,15 @@ components:
         nombre:
           type: string
           readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        fabricante:
+          type: string
+          readOnly: true
+        modelo:
+          type: string
+          readOnly: true
         umbral:
           type: string
           format: decimal
@@ -883,9 +915,12 @@ components:
           readOnly: true
       required:
       - alerta_activa
+      - fabricante
       - id
+      - modelo
       - nombre
       - puntaje_riesgo
+      - tipo
       - umbral
     NotificacionSerializador:
       type: object
