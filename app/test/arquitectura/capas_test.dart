@@ -95,6 +95,20 @@ List<String> violacionesDeMaterial(Map<String, String> archivos) => [
         if (e.key.startsWith('funciones/') && imports(e.key, e.value).contains('package:flutter/material.dart')) e.key
     ];
 
+
+/// Regla 9 (DT-43): todo organismo público debe tener su garantía de accesibilidad codificada en
+/// `test/ui/organismos/organismos_test.dart`. Así ninguna pantalla tiene que repetir las tres pautas (DESIGN §10).
+List<String> organismosSinAccesibilidad(Map<String, String> lib, String pruebas) {
+  final publicos = <String>{};
+  for (final e in lib.entries) {
+    if (!e.key.startsWith('ui/organismos/') || e.key.endsWith('organismos.dart')) continue;
+    for (final m in RegExp(r'^class\s+([A-Z][A-Za-z0-9_]*)', multiLine: true).allMatches(e.value)) {
+      publicos.add(m.group(1)!);
+    }
+  }
+  return publicos.where((c) => !pruebas.contains('$c(')).toList()..sort();
+}
+
 void main() {
   final lib = leerLib();
 
@@ -106,6 +120,8 @@ void main() {
     test('sin print ni debugPrint', () => expect(violacionesDeRegistro(lib), isEmpty));
     test('las páginas están en funciones/<f>/presentacion/', () => expect(violacionesDePaginas(lib), isEmpty));
     test('las funciones no importan Material: componen ui/', () => expect(violacionesDeMaterial(lib), isEmpty));
+    test('todo organismo público tiene prueba de accesibilidad (DT-43)', () => expect(
+          organismosSinAccesibilidad(lib, File('test/ui/organismos/organismos_test.dart').readAsStringSync()), isEmpty));
   });
 
   group('Las reglas detectan violaciones (control negativo)', () {
@@ -132,6 +148,9 @@ void main() {
     test('una página fuera de presentacion/', () {
       expect(violacionesDePaginas({'funciones/alerta/pantalla_alerta.dart': '', 'funciones/paros/presentacion/pantalla_paros.dart': ''}), ['funciones/alerta/pantalla_alerta.dart']);
     });
+    test('un organismo sin prueba de accesibilidad', () => expect(
+          organismosSinAccesibilidad({'ui/organismos/nuevo.dart': 'class NuevoOrganismo extends StatelessWidget {}'}, 'class CamposDeAcceso {}'),
+          ['NuevoOrganismo']));
     test('una función que importa Material directamente', () {
       expect(
         violacionesDeMaterial({
