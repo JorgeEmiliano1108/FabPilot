@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reconciliación del registro de deuda (auditoría 2026-11-22). Cada deuda cerrada por el código debe estar
 marcada Hecha y su issue del tracker con Status: closed. Ejecutable sin red ni secretos."""
+import re
 import sys
 from pathlib import Path
 
@@ -59,7 +60,6 @@ def main() -> int:
         fallos += len(columnas)
     else:
         print("OK     tabla de deuda con 8 columnas")
-    import re
     m = re.search(r"hay (\d+) archivos `pantalla_\*\.dart`", DEUDA.read_text())
     pantallas = len(list((RAIZ / "app/lib/funciones").glob("*/presentacion/pantalla_*.dart")))
     if m and int(m.group(1)) != pantallas:
@@ -73,6 +73,23 @@ def main() -> int:
         fallos += 1
     else:
         print("OK     DT-34: pautas de accesibilidad presentes en app/test")
+
+    # Coherencia del registro (auditoría 2026-11-22): "Cerrada" exige fila en calidad §3;
+    # "Bloqueada (aprobación del ADR X)" exige que ese ADR siga en propuesta.
+    for linea in DEUDA.read_text().splitlines():
+        if not linea.startswith("| DT-"):
+            continue
+        id_ = linea.split("|")[1].strip()
+        estado = estado_de(id_)
+        if "Cerrada" in estado and id_ not in registradas:
+            print(f"FALLA  {id_} marcada Cerrada sin fila en calidad §3")
+            fallos += 1
+        m = re.search(r"Bloqueada \(aprobación del ADR (\d{4})\)", estado)
+        if m:
+            adrs = list((RAIZ / "docs/adr").glob(f"{m.group(1)}-*.md"))
+            if not adrs or "Estado: propuesta" not in adrs[0].read_text():
+                print(f"FALLA  {id_} bloqueada por aprobación de un ADR ya aceptado ({m.group(1)})")
+                fallos += 1
 
     for id_, commit in CERRADAS.items():
         estado = estado_de(id_)
