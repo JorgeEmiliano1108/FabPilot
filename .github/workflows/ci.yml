@@ -39,6 +39,8 @@ jobs:
         run: python3 pruebas/seguridad/reconciliacion_deuda.py
       - name: Falsos vs contrato (DT-30/DT-28)
         run: python3 pruebas/seguridad/verificar_falsos.py
+      - name: Imágenes sin tests (DT-69)
+        run: pruebas/seguridad/imagenes_sin_tests.sh
       - name: Arquitectura de los microservicios (import-linter y P-U06)
         run: pruebas/ejecutar_arquitectura.sh
       - name: Pruebas de servicios
