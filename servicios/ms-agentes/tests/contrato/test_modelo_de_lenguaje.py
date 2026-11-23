@@ -1,12 +1,13 @@
 """Contrato de ModeloDeLenguaje (E-01, TL-2). El dominio revalida lo que el modelo propone (LLM05, LLM09), pero un adaptador
 correcto ya no debe proponer lo que no existe. El adaptador real aún no existe: ModeloNoConfigurado falla a propósito (D-05)."""
 from ms_agentes.dominio.modelos import Repuesto
+from ms_agentes.dominio.peticion_al_modelo import construir_peticion
 
-CONTEXTO = {
+CONTEXTO = construir_peticion({
     "lecturas": [{"id": "L-20481", "valores": {"vibracion_mm_s": 7.8}}],
     "paros": [{"id": "P-318", "tipo": "no_planificado", "causa": "Ruido en husillo"}],
     "riesgo": {"valor": 0.82, "umbral": 0.70},
-}
+}).model_dump()
 RODAMIENTO = Repuesto(id=5, nombre="Rodamiento 6205-2RS", precio=1250.0)
 FILTRO = Repuesto(id=6, nombre="Filtro de aceite", precio=180.0)
 

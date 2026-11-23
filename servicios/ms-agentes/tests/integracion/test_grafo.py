@@ -7,6 +7,7 @@ from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.controlador import ControlDeEjecucion
 from ms_agentes.dominio.errores import MontoExcedeLimite
 from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from ms_agentes.dominio.peticion_al_modelo import INSTRUCCION, datos_de_peticion
 from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
@@ -146,4 +147,6 @@ def test_al_modelo_solo_llegan_ids_y_datos_tecnicos():  # LLM02
     modelo = Modelo()
     armar(Mundo(), modelo, nombres=frozenset({"Marco Díaz"}))[0](CTX)
     ctx = modelo.contextos[0]
-    assert set(ctx) == {"lecturas", "paros", "riesgo"} and ctx["lecturas"][0]["id"] == "L-20481"
+    datos = datos_de_peticion(ctx)
+    assert set(datos) == {"lecturas", "paros", "riesgo"} and datos["lecturas"][0]["id"] == "L-20481"
+    assert ctx["sistema"] == INSTRUCCION
