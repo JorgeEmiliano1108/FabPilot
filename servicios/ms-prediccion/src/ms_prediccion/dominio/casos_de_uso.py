@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
+from .episodios import inicia_episodio
 from .modelos import MaquinaAEvaluar, PuntajeDeRiesgo
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
@@ -11,7 +12,7 @@ VENTANA_DE_LECTURAS = timedelta(hours=24)  # [Supuesto] el modelo se entrena fue
 
 
 class EvaluarMaquina:
-    """RF-06: calcula el puntaje de una máquina y, si supera su umbral, crea la alerta (una sola vez por evaluación)."""
+    """RF-06: calcula el puntaje y crea la alerta solo al ABRIR un episodio (DT-23: una alerta por episodio)."""
 
     def __init__(self, lecturas, modelo, alertas, almacen, ahora=lambda: datetime.now(timezone.utc), registro=None):
         self._lecturas, self._modelo, self._alertas, self._almacen, self._ahora = lecturas, modelo, alertas, almacen, ahora
@@ -22,10 +23,11 @@ class EvaluarMaquina:
         lecturas = self._lecturas.recientes(maquina.pyme_id, maquina.maquina_id, ahora - VENTANA_DE_LECTURAS, ahora)
         valor = min(1.0, max(0.0, self._modelo.puntuar(lecturas)))  # el modelo nunca saca el puntaje de [0, 1]
         puntaje = PuntajeDeRiesgo(pyme_id=maquina.pyme_id, maquina_id=maquina.maquina_id, valor=valor, umbral=maquina.umbral, calculado_en=ahora)
+        anterior = self._almacen.obtener(maquina.pyme_id, maquina.maquina_id)   # antes de sobrescribirlo
         self._almacen.guardar(puntaje)
         if self._registro is not None:
             self._registro.registrar(puntaje, [l.id for l in lecturas])
-        if puntaje.supera_el_umbral:
+        if inicia_episodio(anterior, puntaje):
             self._alertas.crear(puntaje)
         return puntaje
 
