@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Issues and PRDs for this repo live as markdown files in `.scratch/`.
+Issues and PRDs for this repo live as markdown files in the `.scratch/` directory of the **main checkout** (`/home/paul/FabPilot/.scratch/`), not inside the area worktrees. They are not versioned.
 
 ## Conventions
 
