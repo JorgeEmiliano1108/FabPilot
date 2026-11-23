@@ -2,9 +2,9 @@
 
 Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los reales (tests/contrato).
 """
-import re
 from datetime import datetime
 
+from ...dominio.busqueda import coincide, palabras_de_busqueda
 from ...dominio.peticion_al_modelo import datos_de_peticion
 from ...dominio.modelos import LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
@@ -52,9 +52,9 @@ class BuscadorDeRepuestosMemoria:  # T-04
         self._catalogo.append((pyme_id, repuesto))
 
     def buscar(self, pyme_id: int, texto: str) -> list[Repuesto]:
-        # [Supuesto] el grafo envía una frase: coincide el nombre que contiene alguna palabra de 4 letras o más (ver el contrato)
-        palabras = {w for w in re.findall(r"\w+", texto.lower()) if len(w) >= 4}
-        return [r for p, r in self._catalogo if p == pyme_id and any(w in r.nombre.lower() for w in palabras)]
+        # DT-26: misma semántica que C-03 (palabras de 4+ letras, sin acentos ni mayúsculas).
+        palabras = palabras_de_busqueda(texto)
+        return [r for p, r in self._catalogo if p == pyme_id and coincide(r.nombre, palabras)]
 
 
 class CreadorDeBorradoresMemoria:  # T-05

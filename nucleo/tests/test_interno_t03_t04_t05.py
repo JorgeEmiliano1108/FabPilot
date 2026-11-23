@@ -103,6 +103,35 @@ def test_t05_un_borrador_por_alerta_y_limite_de_monto(cliente_api, pyme_a, maqui
     assert Borrador.objects.sin_filtro_de_pyme().count() == 1
 
 
+def test_t05_sobre_el_limite_aviso_al_administrador_y_bitacora_sin_borrador(cliente_api, crear_usuario, pyme_a, maquina_a):
+    """RF-08 / PRD S6: monto sobre el Límite de monto → 422, aviso a R-01 y entrada de Bitácora, sin Borrador."""
+    from aplicaciones.alertas.models import Alerta, Repuesto
+    from aplicaciones.bitacora.models import Entrada
+    from aplicaciones.notificaciones.models import Notificacion
+    from aplicaciones.ordenes.models import Borrador
+
+    crear_usuario(Rol.ADMIN, pyme_a)
+    repuesto = Repuesto.objects.sin_filtro_de_pyme().create(
+        pyme=pyme_a, codigo="R-2", nombre="Rodamiento caro", precio=25000,
+        creado_por_tipo="persona", creado_por="SA-02")
+    alerta = Alerta.objects.sin_filtro_de_pyme().create(
+        pyme=pyme_a, maquina=maquina_a, codigo="A-2", puntaje=0.9, umbral=maquina_a.umbral,
+        fecha=timezone.now(), estado=Alerta.Estado.COMPLETA, creado_por_tipo="persona", creado_por="SA-02")
+
+    r = llamar(cliente_api, "post", BASE + "borradores/", "borradores:crear", pyme_a.pk,
+               cuerpo={"alerta_id": alerta.pk, "repuesto_id": repuesto.pk, "cantidad": 1, "traza_id": "traza-limite"})
+
+    assert r.status_code == 422
+    assert not Borrador.objects.sin_filtro_de_pyme().exists()
+    avisos = Notificacion.objects.de(pyme_a)
+    assert [a.titulo for a in avisos] == ["Borrador omitido por limite de monto"]
+    assert avisos[0].alerta_id == alerta.pk and avisos[0].borrador_id is None
+    assert avisos[0].usuario.rol == Rol.ADMIN
+    entrada = Entrada.objects.de(pyme_a).get()
+    assert entrada.accion == "omitir borrador por limite de monto"
+    assert entrada.traza_id == "traza-limite" and entrada.cuenta_servicio == "SA-02"
+
+
 def test_cada_herramienta_de_agente_escribe_una_entrada_con_su_traza(cliente_api, crear_usuario, pyme_a, maquina_a, crear_borrador):
     """DT-49 / RF-11 / P-S08: T-03, T-04 y T-05 dejan entrada de agente con la traza de la petición, en la misma transacción."""
     from aplicaciones.alertas.models import Alerta, Repuesto

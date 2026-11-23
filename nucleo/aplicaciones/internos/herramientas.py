@@ -1,6 +1,8 @@
 """T-03/T-04/T-05: endpoints internos de C-03 para los agentes de C-04 (F-5, DT-17). Solo SA-02 con su PYME y alcance
 (Matriz §6.2/§6.3). No se publican en el proxy. Las etiquetas `P-<id>` y `B-<id>` derivan del id entero (ADR 0016).
 """
+import re
+import unicodedata
 from datetime import datetime
 
 from drf_spectacular.types import OpenApiTypes
@@ -21,6 +23,17 @@ from aplicaciones.paros.models import Paro
 from nucleo_comun.errores import Conflicto
 
 from .autenticacion import PermisoDeServicio, TokenDeServicio
+
+
+def _normalizar(texto: str) -> str:
+    """Minúsculas sin acentos; los separadores se convierten en espacio (DT-26)."""
+    sin_acentos = "".join(c for c in unicodedata.normalize("NFD", str(texto or "").lower()) if unicodedata.category(c) != "Mn")
+    return " ".join(re.findall(r"\w+", sin_acentos))
+
+
+def _palabras_de_busqueda(texto: str) -> list[str]:
+    """Misma semántica que C-04: palabras normalizadas de cuatro letras o más."""
+    return list(dict.fromkeys(p for p in _normalizar(texto).split() if len(p) >= 4))
 
 
 class _VistaDeAgente(APIView):
@@ -58,16 +71,15 @@ class ParosInternosVista(_VistaDeAgente):
 
 
 class RepuestosInternosVista(_VistaDeAgente):
-    """T-04: catálogo de la PYME del token; coincide nombre con palabras de 4+ letras del texto (DT-26 [Supuesto])."""
+    """T-04: catálogo de la PYME del token; palabras normalizadas de 4+ letras del texto (DT-26)."""
 
     alcance = "repuestos:buscar"
 
     @extend_schema(parameters=[OpenApiParameter("texto", OpenApiTypes.STR)], responses=OpenApiTypes.OBJECT)
     def get(self, request):
-        import re
-        palabras = {p for p in re.findall(r"\w+", (request.query_params.get("texto") or "").lower()) if len(p) >= 4}
+        palabras = _palabras_de_busqueda(request.query_params.get("texto") or "")
         catalogo = Repuesto.objects.de(request.user.pyme_id).order_by("id")
-        encontrados = [r for r in catalogo if any(p in r.nombre.lower() for p in palabras)]
+        encontrados = [r for r in catalogo if any(p in _normalizar(r.nombre) for p in palabras)]
         registrar_llamada_de_agente(pyme_id=request.user.pyme_id, cuenta_servicio="SA-02", accion="buscar repuestos")
         return Response([{"id": r.pk, "nombre": r.nombre, "precio": str(r.precio)} for r in encontrados])
 

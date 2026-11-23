@@ -50,8 +50,9 @@ def main() -> int:
             continue
         id_ = linea.split("|")[1].strip()
         estado = estado_de(id_)
-        if "Hecha" in estado and "2026-11-22" in estado and id_ not in registradas and id_ not in GRANDFATHERED:
-            print(f"FALLA  {id_} cerrada el 2026-11-22 sin fila en calidad §3")
+        fecha = re.search(r"(\d{4}-\d{2}-\d{2})", estado)
+        if "Hecha" in estado and fecha and fecha.group(1) >= "2026-11-22" and id_ not in registradas and id_ not in GRANDFATHERED:
+            print(f"FALLA  {id_} cerrada el {fecha.group(1)} sin fila en calidad §3")
             fallos += 1
     # Coherencia documento↔código (auditoría 2026-11-22).
     columnas = [ln for ln in DEUDA.read_text().splitlines() if ln.startswith("| DT-") and len(ln.strip("| \t").split("|")) != 8]

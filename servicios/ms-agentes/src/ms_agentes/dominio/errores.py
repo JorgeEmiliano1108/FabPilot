@@ -34,6 +34,10 @@ class PropuestaInvalida(ErrorDeDominio):
     """El modelo propuso un repuesto que no está entre los candidatos del catálogo (LLM05)."""
 
 
+class RespuestaDeModeloInvalida(ErrorDeDominio):
+    """El proveedor devolvió una respuesta que no puede validarse como salida estructurada (LLM05, API10)."""
+
+
 class ServidorNoDisponible(ErrorDeDominio):
     """Un servicio vecino respondió error o no respondió (TL-4: HTTP no cruza el puerto)."""
 

@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 from .errores import ErrorDeDominio
 
-HOSTS_PERMITIDOS = frozenset({"api.langsmith.com", "proveedor-llm.interna"})
+HOSTS_PERMITIDOS = frozenset({"api.langsmith.com", "proveedor-llm.interna", "ms-modelo"})
 
 
 class DestinoNoPermitido(ErrorDeDominio):

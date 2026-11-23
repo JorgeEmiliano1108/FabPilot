@@ -1,8 +1,8 @@
 # El modelo de lenguaje y las trazas corren en el servidor propio
 
-Estado: propuesta (por aprobar; decisión D-28 [propuesto]). Cierra D-05 si se aprueba.
+Estado: propuesta para las trazas (D-28). La parte de modelo quedó resuelta por **D-05/ADR 0026**: Qwen3-4B Q4_K_M servido localmente; este ADR sigue en propuesta para Langfuse y para la medición de carga.
 
-**Contexto.** La Matriz (§2, E-01 y E-02, SA-02 «salir solo a E-01 y E-02», D-05) prevé un proveedor externo de modelo de lenguaje y LangSmith en la nube. Hoy el modelo desplegado es `ModeloNoConfigurado` (D-05 abierta) y las trazas no se verificaron (RNF-06). El producto atiende a PYMES con datos de planta; que el modelo y las trazas salgan del servidor propio amplía el riesgo de LLM02 (datos sensibles) y de cadena de suministro. Los puertos `ModeloDeLenguaje` y `Trazador` ya existen en C-04 (ADR 0011), así que solo cambian los adaptadores.
+**Contexto.** La Matriz (§2, E-01 y E-02, SA-02 «salir solo a E-01 y E-02», D-05) prevé un proveedor externo de modelo de lenguaje y LangSmith en la nube. Hoy el modelo desplegado es `ModeloQwen3` (ADR 0026) y las trazas tienen destino durable local con mejor esfuerzo al destino externo (ADR 0026). El producto atiende a PYMES con datos de planta; que el modelo y las trazas salgan del servidor propio amplía el riesgo de LLM02 (datos sensibles) y de cadena de suministro. Los puertos `ModeloDeLenguaje` y `Trazador` ya existen en C-04 (ADR 0011), así que solo cambian los adaptadores.
 
 **Decisión propuesta.**
 1. El modelo de lenguaje corre en un contenedor de inferencia propio, con acceso a la GPU del servidor desde Podman sin root, en la red interna y sin puertos publicados al host.

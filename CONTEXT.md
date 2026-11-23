@@ -40,9 +40,21 @@ _Avoid_: fuentes, datos de entrada
 Nombre visible de los agentes que diagnostican y proponen borradores.
 _Avoid_: agente, bot, modelo, LLM
 
+**Completo**:
+Estado del diagnóstico que propone una causa probable apoyada en evidencia citada y que permite proponer un borrador.
+_Avoid_: exitoso, finalizado
+
+**Incompleto**:
+Estado del diagnóstico que alcanzó un tope de ejecución o recibió una salida no confiable; no propone causa ni borrador.
+_Avoid_: error, fallo, timeout
+
 **Sin evidencia suficiente**:
-Resultado válido del diagnóstico cuando los datos no alcanzan para explicar la alerta.
+Resultado válido del diagnóstico cuando los datos no alcanzan para explicar la alerta, aunque existan lecturas o paros.
 _Avoid_: error, fallo del diagnóstico
+
+**Cita inventada**:
+ID citado por el asistente de IA que no fue devuelto por una herramienta; convierte el diagnóstico en Incompleto.
+_Avoid_: alucinación, dato inventado
 
 ### Paros
 
@@ -81,7 +93,9 @@ _Avoid_: historial, log, auditoría (en pantalla)
 - Una **PYME** tiene de 5 a 50 **Máquinas**; un usuario solo ve las de su PYME
 - Una **Máquina** tiene un **Umbral** y un **Puntaje de riesgo** vigente
 - Una **Alerta** pertenece a una **Máquina** y tiene exactamente un **Diagnóstico**
+- Un **Diagnóstico** tiene exactamente un estado: **Completo**, **Incompleto** o **Sin evidencia suficiente**
 - Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**
+- Una **Cita inventada** convierte el **Diagnóstico** en **Incompleto** y no origina **Borrador**
 - Una **Alerta** origina como máximo un **Borrador**; ninguno si el monto supera el **Límite de monto**
 - Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Administrador, R-01)
 - Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
@@ -94,11 +108,15 @@ _Avoid_: historial, log, auditoría (en pantalla)
 > **Experta:** "En pantalla sigue siendo **Borrador** con estado Aprobado; la app nunca compra nada."
 > **Dev:** "Para el técnico sin conexión, ¿el chip dice 'Pendiente de enviar'?"
 > **Experta:** "**Pendiente de envío**, igual en todas las pantallas."
+> **Dev:** "El modelo citó L-99999, que no salió de las herramientas. ¿Lo muestro como Sin evidencia suficiente?"
+> **Experta:** "No: es una **Cita inventada**. El diagnóstico queda **Incompleto** y no se crea **Borrador**. **Sin evidencia suficiente** es cuando los datos no alcanzan, no cuando la salida no es confiable."
 
 ## Flagged ambiguities
 
 - "Pendiente de enviar" (P3) y "Pendiente de envío" (estados de dominio) — resuelto: **Pendiente de envío**.
 - "refacción" (objetivo del producto) y "repuesto" (pantallas) — resuelto: **Repuesto** en la interfaz.
 - "límite" se usaba para el umbral de riesgo y para el monto — resuelto: **Umbral** para riesgo, **Límite de monto** para dinero.
+- "Cita inventada" frente a "Sin evidencia suficiente" — resuelto: una **Cita inventada** es **Incompleto**; **Sin evidencia suficiente** es un resultado válido cuando los datos no alcanzan.
+- "Incompleto" frente a "Sin evidencia suficiente" — resuelto: **Incompleto** llega a un tope o recibe una salida no confiable; **Sin evidencia suficiente** no es un error y se muestra en tono neutral.
 - "probabilidad de falla" (definición anterior del **Puntaje de riesgo**) y detección de anomalías (Matriz §1) — resuelto: el puntaje mide anomalía, no probabilidad; no se muestra como porcentaje de probabilidad (ver ADR de C-05).
 - "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).
