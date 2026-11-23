@@ -1,4 +1,4 @@
-"""T-03/T-04/T-05: endpoints internos de C-03 para los agentes de C-04 (F-5, DT-17). Solo SA-02 con su PYME y alcance
+"""T-03/T-04/T-05/T-06: endpoints internos de C-03 para los agentes de C-04 (F-5, S9, DT-17). Solo SA-02 con su PYME y alcance
 (Matriz §6.2/§6.3). No se publican en el proxy. Las etiquetas `P-<id>` y `B-<id>` derivan del id entero (ADR 0016).
 """
 import re
@@ -11,7 +11,7 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from aplicaciones.activos.models import Maquina
+from aplicaciones.activos.models import Componente, Maquina
 from aplicaciones.alertas.models import Repuesto
 from aplicaciones.bitacora.registrar import registrar_llamada_de_agente
 from aplicaciones.ordenes.casos_de_uso import (
@@ -82,6 +82,46 @@ class RepuestosInternosVista(_VistaDeAgente):
         encontrados = [r for r in catalogo if any(p in _normalizar(r.nombre) for p in palabras)]
         registrar_llamada_de_agente(pyme_id=request.user.pyme_id, cuenta_servicio="SA-02", accion="buscar repuestos")
         return Response([{"id": r.pk, "nombre": r.nombre, "precio": str(r.precio)} for r in encontrados])
+
+
+class PerfilInternoVista(_VistaDeAgente):
+    """T-06 (S9): ficha técnica de una máquina de la PYME del token para el diagnóstico.
+
+    Devuelve el número de serie fuera: es un dato de inventario que el modelo nunca necesita (LLM02).
+    """
+
+    alcance = "maquinas:leer"
+
+    @extend_schema(parameters=[OpenApiParameter("maquina_id", OpenApiTypes.INT, required=True)],
+                   responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        try:
+            maquina_id = int(request.query_params.get("maquina_id"))
+        except (TypeError, ValueError):
+            return Response({"detalle": "maquina_id es obligatorio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        maquina = Maquina.objects.de(request.user.pyme_id).filter(pk=maquina_id).first()
+        if maquina is None:
+            return Response({"detalle": "Esa máquina no existe en la PYME."}, status=status.HTTP_404_NOT_FOUND)
+
+        def decimal(valor):
+            return None if valor is None else float(valor)
+
+        componentes = Componente.objects.de(request.user.pyme_id).filter(maquina=maquina).order_by("id")
+        registrar_llamada_de_agente(pyme_id=request.user.pyme_id, cuenta_servicio="SA-02", accion="leer perfil de máquina",
+                                    referencia=f"maquina:{maquina_id}")
+        return Response({
+            "id": maquina.pk, "nombre": maquina.nombre, "tipo": maquina.tipo,
+            "fabricante": maquina.fabricante, "modelo": maquina.modelo,
+            "fecha_puesta_en_marcha": maquina.fecha_puesta_en_marcha,
+            "horas_de_operacion": decimal(maquina.horas_de_operacion),
+            "componentes": [{
+                "id": c.pk, "nombre": c.nombre, "marca": c.marca, "modelo": c.modelo,
+                "fecha_instalacion": c.fecha_instalacion,
+                "horas_al_instalar": decimal(c.horas_al_instalar),
+                "vida_util_horas": decimal(c.vida_util_horas),
+                "intervalo_mantenimiento_horas": decimal(c.intervalo_mantenimiento_horas),
+            } for c in componentes],
+        })
 
 
 class CrearBorradorSerializador(serializers.Serializer):

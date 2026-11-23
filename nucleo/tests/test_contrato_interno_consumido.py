@@ -14,6 +14,7 @@ RUTAS = {
     "/api/interno/v1/paros/": "get",
     "/api/interno/v1/repuestos/": "get",
     "/api/interno/v1/borradores/": "post",
+    "/api/interno/v1/perfil/": "get",
 }
 
 CAMPOS = {

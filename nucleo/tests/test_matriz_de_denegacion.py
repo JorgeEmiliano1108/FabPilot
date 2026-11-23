@@ -61,10 +61,11 @@ RUTAS: dict[str, dict] = {
                                                      "roles": DECIDIR_BORRADORES},
     # API interna: solo tokens de servicio (ADR 0006). Ningún usuario humano, con cualquier rol, puede usarla.
     "api/interno/v1/alertas/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/alertas/", "cuerpo": {}},
-    # F-5: T-03/T-04/T-05, solo SA-02 con su PYME y alcance (Matriz §6.2/§6.3); ningún usuario humano puede usarlas.
+    # F-5 y S9: T-03/T-04/T-05/T-06, solo SA-02 con su PYME y alcance (Matriz §6.2/§6.3); ningún usuario humano puede usarlas.
     "api/interno/v1/paros/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/paros/"},
     "api/interno/v1/repuestos/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/repuestos/"},
     "api/interno/v1/borradores/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/borradores/", "cuerpo": {}},
+    "api/interno/v1/perfil/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/perfil/"},
 }
 
 

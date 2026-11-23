@@ -17,15 +17,21 @@ open(ruta, "w").write(p.replace(viejo, nuevo, 1))
 PY
 }
 
-while IFS='|' read -r archivo original reemplazo test; do
+correr(){
+  # Quinto campo de la lista: «servicio» ejecuta las pruebas de ms-agentes; el resto, las de C-03.
+  if [ "${runner:-}" = "servicio" ]; then pruebas/ejecutar_servicio.sh ms-agentes "$@"
+  else pruebas/ejecutar_nucleo.sh "$@"; fi
+}
+
+while IFS='|' read -r archivo original reemplazo test runner; do
   case "$archivo" in ''|'#'*) continue;; esac
   [ -f "$raiz/$archivo" ] || { echo "FALLA  no existe $archivo"; fallos=$((fallos+1)); continue; }
   # Baseline: el test debe PASAR sin mutar; si no, no se puede medir la mutación.
-  pruebas/ejecutar_nucleo.sh "$test" -q >"$tmp/base" 2>&1 || { echo "FALLA  el test $test no pasa sin mutar (baseline roto)"; fallos=$((fallos+1)); continue; }
+  correr "$test" -q >"$tmp/base" 2>&1 || { echo "FALLA  el test $test no pasa sin mutar (baseline roto)"; fallos=$((fallos+1)); continue; }
   cp "$raiz/$archivo" "$tmp/$(echo "$archivo" | tr '/' '_').bak"
   mutar "$raiz/$archivo" "$original" "$reemplazo" || { fallos=$((fallos+1)); continue; }
   aplicadas=$((aplicadas+1))
-  if pruebas/ejecutar_nucleo.sh "$test" -q >"$tmp/salida" 2>&1; then
+  if correr "$test" -q >"$tmp/salida" 2>&1; then
     echo "FALLA  la mutación no rompió $test ($archivo)"; fallos=$((fallos+1))
   else
     echo "OK     mutación detectada: $archivo -> $test"

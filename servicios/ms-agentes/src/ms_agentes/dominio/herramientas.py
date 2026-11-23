@@ -8,23 +8,26 @@ from typing import TYPE_CHECKING
 
 from .errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida
 from .limites import HISTORIAL_MAXIMO_PAROS, MAX_CANTIDAD_BORRADOR, VENTANA_MAXIMA_LECTURAS
+from .maquina import PerfilDeMaquina
 from .modelos import ContextoDeAlerta, LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
-    from ..puertos.salida import BuscadorDeRepuestos, ConsultorDeRiesgo, CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas
+    from ..puertos.salida import BuscadorDeRepuestos, ConsultorDeRiesgo, CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas, LectorDePerfilDeMaquina
 
 HERRAMIENTAS_POR_AGENTE: dict[str, frozenset[str]] = {
     "AG-01": frozenset(),                      # Supervisor: sin herramientas
     "AG-02": frozenset({"T-01"}),              # Monitor
-    "AG-03": frozenset({"T-02", "T-03"}),      # Diagnóstico
-    "AG-04": frozenset({"T-04", "T-05"}),      # Abastecimiento
+    "AG-03": frozenset({"T-02", "T-03", "T-06"}),  # Diagnóstico
+    "AG-04": frozenset({"T-04", "T-05", "T-06"}),  # Abastecimiento
 }
 
 
 class HerramientasDeAlerta:
     def __init__(self, contexto: ContextoDeAlerta, lecturas: "LectorDeLecturas", riesgo: "ConsultorDeRiesgo", paros: "LectorDeHistorialParos",
-                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora=lambda: datetime.now(timezone.utc)):
+                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora=lambda: datetime.now(timezone.utc),
+                 perfiles: "LectorDePerfilDeMaquina | None" = None):
         self._ctx, self._lecturas, self._riesgo, self._paros, self._repuestos, self._borradores, self._ahora = contexto, lecturas, riesgo, paros, repuestos, borradores, ahora
+        self._perfiles = perfiles
         self._borrador_creado = False
         self.llamadas: list[tuple[str, str]] = []  # (agente, herramienta): insumo de la bitácora (RF-11)
 
@@ -49,6 +52,13 @@ class HerramientasDeAlerta:
         if not timedelta(0) < antiguedad <= HISTORIAL_MAXIMO_PAROS:
             raise ConsultaFueraDeLimites("T-03: el historial es de 12 meses como máximo.")
         return self._paros.leer(self._ctx.pyme_id, self._ctx.maquina_id, self._ahora() - antiguedad)
+
+    def t06_leer_perfil(self, agente: str) -> PerfilDeMaquina | None:
+        """T-06: ficha técnica de la Máquina de la alerta. Sin adaptador devuelve None, nunca inventa."""
+        self._autorizar(agente, "T-06")
+        if self._perfiles is None:
+            return None
+        return self._perfiles.leer_perfil(self._ctx.pyme_id, self._ctx.maquina_id)
 
     def t04_buscar_repuesto(self, agente: str, texto: str) -> list[Repuesto]:
         self._autorizar(agente, "T-04")

@@ -29,6 +29,7 @@ class Adaptadores(NamedTuple):
     paros: object         # T-03
     repuestos: object     # T-04
     borradores: object    # T-05
+    perfiles: object      # T-06
     modelo: object        # E-01
     trazador: object      # E-02
 
@@ -57,15 +58,21 @@ def _sobre_http() -> Adaptadores:
         trazador = TrazadorConRespaldo(TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY"))))
     else:
         trazador = TrazadorEnLog()  # ya es un destino durable (registro estructurado)
-    return Adaptadores(
-        ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave), ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
-        nucleo, nucleo, nucleo, _modelo_de_lenguaje(), trazador,  # D-05 cerrada con Qwen3-4B Q4_K_M (ADR 0026)
+    return Adaptadores(  # D-05 cerrada con Qwen3-4B Q4_K_M (ADR 0026)
+        lecturas=ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave),
+        riesgo=ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
+        paros=nucleo, repuestos=nucleo, borradores=nucleo, perfiles=nucleo,
+        modelo=_modelo_de_lenguaje(), trazador=trazador,
     )
 
 
 def _en_memoria() -> Adaptadores:
-    return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
-                       memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria())
+    return Adaptadores(
+        lecturas=memoria.LectorDeLecturasMemoria(), riesgo=memoria.ConsultorDeRiesgoMemoria(),
+        paros=memoria.LectorDeHistorialParosMemoria(), repuestos=memoria.BuscadorDeRepuestosMemoria(),
+        borradores=memoria.CreadorDeBorradoresMemoria(), perfiles=memoria.LectorDePerfilMemoria(),
+        modelo=memoria.ModeloDeLenguajeMemoria(), trazador=memoria.TrazadorMemoria(),
+    )
 
 
 # TL-3: agregar otro proveedor (por ejemplo, un LLM real) es agregar un módulo de adaptadores y una entrada aquí; el dominio no cambia.
@@ -89,7 +96,7 @@ def construir_ejecutor() -> EjecutarDiagnostico:
     modelo = ModeloConLimites(a.modelo, control)      # DT-60: presupuesto comprobado ANTES de la llamada
     return EjecutarDiagnostico(
         EjecutorLangGraph(modelo), a.trazador,
-        lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores),
+        lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, perfiles=a.perfiles),
     )
 
 

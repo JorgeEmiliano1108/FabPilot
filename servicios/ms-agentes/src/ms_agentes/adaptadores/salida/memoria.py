@@ -5,6 +5,7 @@ Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los 
 from datetime import datetime
 
 from ...dominio.busqueda import coincide, palabras_de_busqueda
+from ...dominio.maquina import PerfilDeMaquina
 from ...dominio.peticion_al_modelo import datos_de_peticion
 from ...dominio.modelos import LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
@@ -42,6 +43,19 @@ class LectorDeHistorialParosMemoria:  # T-03
 
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime) -> list[ParoResumen]:
         return [x for p, m, x in self._paros if (p, m) == (pyme_id, maquina_id) and x.inicio >= desde]
+
+
+class LectorDePerfilMemoria:  # T-06
+    """Ficha técnica sembrada a mano. Sin ficha devuelve None: la longevidad se calcula solo con datos reales."""
+
+    def __init__(self):
+        self._perfiles: dict[tuple[int, int], PerfilDeMaquina] = {}
+
+    def sembrar(self, pyme_id: int, maquina_id: int, perfil: PerfilDeMaquina) -> None:
+        self._perfiles[(pyme_id, maquina_id)] = perfil
+
+    def leer_perfil(self, pyme_id: int, maquina_id: int) -> PerfilDeMaquina | None:
+        return self._perfiles.get((pyme_id, maquina_id))
 
 
 class BuscadorDeRepuestosMemoria:  # T-04
