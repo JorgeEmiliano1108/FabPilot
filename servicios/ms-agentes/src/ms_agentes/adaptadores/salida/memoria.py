@@ -5,6 +5,7 @@ Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los 
 import re
 from datetime import datetime
 
+from ...dominio.peticion_al_modelo import datos_de_peticion
 from ...dominio.modelos import LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
 
@@ -75,7 +76,8 @@ class ModeloDeLenguajeMemoria:  # E-01
         self.tokens_ultima_llamada = 0
 
     def diagnosticar(self, contexto: dict) -> PropuestaDeDiagnostico:
-        ids = [x["id"] for x in contexto.get("lecturas", [])] + [x["id"] for x in contexto.get("paros", [])]
+        datos = datos_de_peticion(contexto)
+        ids = [x["id"] for x in datos.get("lecturas", [])] + [x["id"] for x in datos.get("paros", [])]
         self.tokens_ultima_llamada = 10 + len(ids)
         # causa fija de ejemplo: un LLM real la deduce de los datos
         return PropuestaDeDiagnostico(causa_probable="Desgaste del rodamiento del husillo", ids_citados=ids)

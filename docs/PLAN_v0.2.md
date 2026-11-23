@@ -45,8 +45,8 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 | 6 | Decidir RPO, RTO y retención (D-30) | PL-27 | 1 | — | D-30 decidida en Matriz §7 |
 | 6 | Privacidad: mapa de datos, aviso, ARCO, retención | PL-34 | 3 | PL-27 | `docs/seguridad/privacidad.md` revisado por el responsable **Borrador escrito el 2026-11-14; falta la revisión del responsable y D-30** |
 | 6 | Puerta de datos reales: lista y `pruebas/datos_reales/puerta.sh` | PL-80 | 3 | PL-25 | El script lista cada condición como cumple/falta y sale distinto de 0 si falta alguna **Hecha el 2026-11-14: `pruebas/datos_reales/puerta.sh` (hoy cerrada: 6 de 8 condiciones faltan)** |
-| 6 | Spike: GPU desde Podman sin root | PL-35 | 4 | D-32 | Contenedor sin root lista la GPU; comando y salida en el ADR 0019 **Parcial: GPU RTX 4050 de 6 GiB visible, falta `nvidia-container-toolkit` y CDI (ver ADR 0019); espera D-32** |
-| 6 | Candidatos de modelo y licencia (citada de su fuente) | PL-36 | 2 | PL-35 | Tabla; «no verificado» si no se lee la licencia |
+| 6 | Spike: GPU desde Podman sin root | PL-35 | 4 | D-32 | Contenedor sin root lista la GPU; comando y salida en el ADR 0019 **Parcial (2026-11-22): RTX 4050 6141 MiB / 5300 libres, Podman 6.2 rootless; sin toolkit ni CDI; ver ADR 0019; espera D-32** |
+| 6 | Candidatos de modelo y licencia (citada de su fuente) | PL-36 | 2 | PL-35 | **Parcial (2026-11-22):** Qwen2.5-7B y Mistral-7B v0.3 = apache-2.0 (fuentes en ADR 0019); cuantización y carga en 6 GiB no verificadas |
 | 6 | Roles: ADR 0021, Matriz §6.1 y generador (D-33) | PL-79a | 3 | — | `generar_matriz_de_acceso.py --comprobar` en 0 con dos roles **Hecha el 2026-11-14: ADR 0021 por aprobar, Matriz §6.1 con tres roles y generador en 0** |
 | 6 | Roles: enum, migración de datos y matriz de denegación | PL-79b | 4 | PL-79a | `nucleo/tests/test_matriz_de_denegacion.py` en verde; migración reversible; mutación: dar a Técnico una acción de Administrador falla la prueba **Hecha el 2026-11-14: enum, migración `cuentas.0003`, matriz de denegación; núcleo 191 passed y 9 xfailed; `roles_y_migraciones.sh` en 0; dos mutaciones fallan las pruebas. **Sin aplicar a la pila**** |
 | 6 | ADR 0020: importación CSV y columnas | PL-30 | 2 | PL-21 | ADR en «propuesta»; esquema en `docs/contratos/` **Borrador del ADR 0020 escrito el 2026-11-14; por aprobar (D-31)** |
@@ -69,7 +69,7 @@ Rojo → verde y una mutación en toda tarea de código. «Usuario» = lo ejecut
 |---|---|---|---|---|---|
 | 8 | Quadlet de inferencia, red interna, sin puertos al host | PL-37 | 4 | PL-35, PL-36 | `p_s09_puertos.sh` y `montajes_de_claves.sh` en 0 |
 | 8 | Adaptador `ModeloDeLenguaje` local | PL-38 | 4 | PL-37 | `tests/contrato/` de ms-agentes en verde |
-| 8 | Langfuse autoalojado (Quadlet) | PL-39 | 4 | PL-21 | Unidad arranca; sus dependencias verificadas (Supuesto) |
+| 8 | Langfuse autoalojado (Quadlet) | PL-39 | 4 | PL-21 | **Parcial (2026-11-22):** LICENSE MIT Expat fuera de `ee/` (fuente en ADR 0019); dependencias y arranque sin verificar |
 | 8 | Adaptador `Trazador` a Langfuse | PL-40 | 3 | PL-39 | Prueba de contrato; cada ejecución deja traza |
 | 8 | Medición de carga con plantas simuladas | PL-41 | 4 | PL-38 | Informe con latencia y concurrencia medidas |
 | 8 | SA-02 solo a la red interna (DT-47) | PL-42 | 4 | PL-39 | P-S19: conexión a host externo falla |

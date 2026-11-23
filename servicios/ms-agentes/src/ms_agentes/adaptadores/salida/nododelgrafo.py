@@ -7,6 +7,7 @@ registra: aquí no hay lógica de enrutamiento ni de grafos, y el archivo del ad
 from ...dominio.privacidad import enmascarar
 from ...dominio.errores import CitaInventada, MontoExcedeLimite, PropuestaInvalida
 from ...dominio.modelos import Diagnostico, EstadoDiagnostico
+from ...dominio.peticion_al_modelo import construir_peticion
 
 MAX_CAUSA = 200
 
@@ -59,7 +60,7 @@ class DiagnosticoNodo:
         parcial = {"riesgo": riesgo, "paros": paros}
         if not e["lecturas"] and not paros:
             return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
-        propuesta = self._modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}))
+        propuesta = self._modelo.diagnosticar(construir_peticion(datos_para_el_modelo({**e, **parcial})).model_dump())
         self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
         validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
         if not set(propuesta.ids_citados) <= validos:
@@ -80,7 +81,7 @@ class Abastecimiento:
         candidatos = self._h.t04_buscar_repuesto("AG-04", sanear_para_busqueda(e["diagnostico"].causa_probable or ""))
         if not candidatos:
             return {"abastecimiento_hecho": True}
-        propuesta = self._modelo.elegir_repuesto(datos_para_el_modelo(e), candidatos)
+        propuesta = self._modelo.elegir_repuesto(construir_peticion(datos_para_el_modelo(e)).model_dump(), candidatos)
         self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
         if propuesta is None:
             return {"abastecimiento_hecho": True}
