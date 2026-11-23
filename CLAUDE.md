@@ -6,7 +6,7 @@ Contexto del producto, arquitectura y reglas: `README.md`. Índice de documentac
 
 ### Issue tracker
 
-Los issues y PRD viven como Markdown local en `.scratch/<feature>/` (sin remoto). Ver `docs/agents/issue-tracker.md`.
+Los issues y PRD viven como Markdown local en `/home/paul/FabPilot/.scratch/<feature>/` (fuera de los worktrees; no se versionan). Ver `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -18,7 +18,7 @@ Contexto único: `CONTEXT.md` y `docs/adr/` en la raíz. Ver `docs/agents/domain
 
 ## Flujo de ramas
 
-Una rama y un worktree por área, todos creados desde `main` en `/home/paul/FabPilot-worktrees/<área>` (`git worktree add -b area/<área> <ruta> main`). Cada rama modifica solo sus carpetas; los cambios que cruzan áreas se hacen en la rama del área principal y se integran con `git merge --no-ff area/<área>` desde el worktree principal. No hay remoto: el envío a un remoto está bloqueado por `.claude/hooks/block-dangerous-git.sh`.
+Una rama y un worktree por área, todos creados desde `main` en `/home/paul/FabPilot-worktrees/<área>` (`git worktree add -b area/<área> <ruta> main`). Cada rama modifica solo sus carpetas; los cambios que cruzan áreas se hacen en la rama del área principal y se integran con `git merge --no-ff area/<área>` desde el worktree principal. El remoto `origin` existe, pero `.claude/hooks/block-dangerous-git.sh` bloquea `git push`: publicar es responsabilidad del responsable del sistema con su propia autenticación.
 
 | Rama | Carpetas |
 |---|---|

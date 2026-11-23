@@ -2,7 +2,7 @@
 
 Contrato máquina-legible: `docs/contratos/nucleo.openapi.yaml` (C-03, generado con `infra/scripts/contrato.sh`; el esquema **no** se publica por el proxy, API9:2023). Este catálogo cubre además los tres microservicios FastAPI, cuyo OpenAPI se exporta a `docs/contratos/ms-<servicio>.openapi.json` con `infra/scripts/contratos-servicios.sh` (§8).
 
-## 1. Superficie pública (solo por el proxy, puerto 8443 hoy; la Matriz dice 443, decisión D-19 pendiente, DT-48)
+## 1. Superficie pública (solo por el proxy, puerto 8443 hoy; D-19 aceptada: 8443 en el piloto como riesgo documentado, DT-48 hecha)
 
 | Ruta pública | Destino | Quién llama | Autenticación |
 |---|---|---|---|

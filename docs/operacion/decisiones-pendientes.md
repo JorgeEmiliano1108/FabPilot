@@ -17,8 +17,16 @@ El responsable aceptó las recomendaciones del resumen ejecutivo (`/home/paul/.o
 - DT-33: sigue **Parcial** (la mutación automatizada C-6 está hecha; faltan las otras rebanadas de la propuesta de arquitectura).
 - G-3 (publicar `main` + CI de GitHub): queda **para el responsable**; el hook `block-dangerous-git.sh` bloquea `git push` y no se va a eludir.
 
+## Comprobaciones solo de pila viva (DT-81)
+
+Estos scripts **no corren en CI**: exigen contenedores en ejecución, interfaces de red o herramientas de sistema (`nmap`, `ss`, `ip`). Se ejecutan manualmente sobre la pila desplegada; `ci-local.sh` cubre su configuración estática donde aplica.
+
+- `pruebas/seguridad/p_s09_puertos.sh`: escaneo de puertos desde la interfaz de red.
+- `pruebas/seguridad/p_s12_contenedores.sh`: `podman ps` / `podman inspect` de los contenedores vivos.
+- `pruebas/seguridad/aislamiento_bd.sh`, `claves_de_servicio.sh`, `falsificacion_jwt.sh`: requieren servicios y base en marcha.
+
 ## Verificación de lo implementado en esta sesión
 
-- `pruebas/ci-local.sh`: 16 etapas en verde.
-- Núcleo 453 passed · telemetría 122 · predicción 99 · agentes 174+4 xfail · simulador 6 · app 172 · libs 37.
+- `pruebas/ci-local.sh`: 19 etapas en verde.
+- Núcleo 456 passed · telemetría 113 · predicción 94 · agentes 169+4 xfail · simulador 6 · app 183 · libs 37.
 - Mutación automatizada: 6 mutaciones versionadas, todas detectadas; los no-ops se rechazan.

@@ -170,7 +170,7 @@ Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las 
 | Borradores | description |
 | Tablero | bar_chart |
 | Notificaciones | notifications |
-| Riesgo Bajo / Medio / Alto | check_circle / warning / error |
+| Riesgo Bajo / Medio / Alto | check_circle / warning / report (octágono; ver §4.2 y DT-53) |
 | Información | info |
 | Sin conexión | cloud_off |
 | Pendiente de enviar | schedule |
@@ -317,7 +317,7 @@ Roles: R-01 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 1. Etiqueta fija: «Propuesto por el asistente de IA · Aún no se ha comprado nada».
 2. Repuesto del catálogo, cantidad **[Supuesto: editable]**, monto en MXN.
 3. Enlace a la alerta de origen (P4) y bitácora: «Creado por el asistente el 25 oct, 14:05».
-4. Acciones: **Aprobar** (principal), **Editar** y **Rechazar** (secundarias, separadas).
+4. Acciones: **Aprobar** (principal) y **Rechazar** (secundaria, separada). **Editar** quedó fuera de v0.1.0 por D-27: la decisión es final y hay una por borrador; se conserva aquí como diseño futuro, no como funcionalidad implementada.
 
 | Acción | Comportamiento |
 |---|---|

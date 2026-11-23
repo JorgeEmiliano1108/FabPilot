@@ -9,7 +9,7 @@ Estado: aceptada (aprobada por el responsable el 2026-11-02)
 - **RF-06:** puntaje cada 15 min [meta propuesta] y alerta como máximo 60 s después del cálculo [meta propuesta].
 - **RF-13 y D-10:** sin conexión el teléfono solo escribe paros; el resto se lee de caché o no está disponible, y la base local no guarda alertas.
 - **RNF-06:** se refiere a las trazas del grafo de agentes (C-04) hacia LangSmith. C-05 no usa modelo de lenguaje ni LangSmith, así que RNF-06 **no aplica** a C-05.
-- **Código:** `crear_app` de `ms-prediccion` construye `EvaluarMaquina` y lo descarta (`_evaluar`): nada lo dispara. C-05 tampoco tiene un puerto que le diga qué máquinas evaluar ni con qué umbral (`MaquinaAEvaluar` exige PYME, máquina y umbral).
+- **Código (corregido el 2026-11-22, DT-80):** `crear_app` de `ms-prediccion` ya no construye ni descarta `EvaluarMaquina`; solo sirve `ConsultarRiesgo`. Sigue sin haber disparo ni puerto hacia C-03 con máquinas y umbrales (`MaquinaAEvaluar` exige PYME, máquina y umbral), por lo que DT-23 permanece bloqueada por D-05/D-32.
 
 **Decisión.**
 1. **Dónde.** La inferencia corre en C-05, en el servidor. No corre en el teléfono (contradice D-10) ni en el BFF.

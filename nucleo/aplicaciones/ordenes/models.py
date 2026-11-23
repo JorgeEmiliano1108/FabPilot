@@ -2,7 +2,7 @@
 
 Un `Borrador` lo crea la cuenta de servicio SA-02 por T-05 (v0.2) y solo una persona autorizada lo decide. La decisión es una `Aprobacion` (aprobada o
 rechazada), una sola por borrador. Las reglas están en la base como restricciones: aunque un código se salte el ORM, la base las impone (DT-37, DT-38).
-En v0.1.0 no hay claves foráneas a Alerta ni a Repuesto, que aún no existen (D-24)."""
+D-24: en el demo existen Alerta y Repuesto, así que el Borrador tiene FK nulas a ambos (null=True) para conservar los creados sin ellos."""
 from django.db import models
 
 from nucleo_comun.metadatos import MetadatosDeOperacion, restriccion_de_tipo_de_creador
