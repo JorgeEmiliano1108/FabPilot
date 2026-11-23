@@ -126,7 +126,7 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | C-07 | BD núcleo | L5 Datos | PostgreSQL (D-03) | Datos de C-03; solo C-03 se conecta |
 | C-08 | BD telemetría | L5 Datos | PostgreSQL (D-03) | Lecturas; solo C-06 se conecta |
 | C-09 | Simulador IoT | Externo a la planta | Python | Generar lecturas sintéticas por dispositivo |
-| E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
+| E-01 | Proveedor LLM | Servidor propio: Qwen3-4B Q4_K_M vía `/v1/chat/completions` | Decidida (D-05, ADR 0026) | Modelo de lenguaje para los agentes |
 | E-02 | LangSmith | Externo | LangSmith | Trazas y evaluaciones de los agentes |
 
 L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
@@ -455,7 +455,7 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-02 | Capa de API de Django | Django REST Framework | Define cómo se aplican permisos y serializadores (API3:2023) |
 | D-03 | Base de datos | PostgreSQL, una instancia por servicio con datos (C-07 y C-08) | Mantiene cada base bajo un solo dueño |
 | D-04 | Proxy inverso | Nginx o Caddy. **Decidida:** Nginx (ADR 0004, aceptada) | Termina TLS y aplica el límite de peticiones |
-| D-05 | Proveedor LLM y uso de LangSmith en la nube | Fijar modelo y versión; enviar a LangSmith solo IDs y datos técnicos | Las trazas salen a un servicio externo (LLM02:2025) |
+| D-05 [decidida] | Proveedor LLM y uso de LangSmith en la nube | **Decidida el 2026-11-23:** Qwen3-4B Q4_K_M local (ADR 0026); las trazas se escriben primero en registro durable y después se intenta LangSmith, sin datos personales | Las trazas salen a un servicio externo (LLM02:2025); D-32 queda abierta para hardware |
 | D-06 | Comunicación entre servicios | HTTP interno síncrono en el MVP; un broker de eventos solo si la carga lo pide | Menos piezas que asegurar |
 | D-07 | Autenticación entre servicios | Token de servicio firmado con alcances por cuenta; mTLS PUEDE agregarse. **Decidida y revisada por D-13:** SA-01 a SA-03 firman con su par Ed25519 (ADR 0006 v2); SA-04 no llama a otros servicios y SA-05 es el token opaco del dispositivo | Sin esto, «red interna» equivale a confiar en todo |
 | D-08 | Plataformas de Flutter | Android y web | Cambia los controles MASVS y las pruebas P-E01 y P-E02 |

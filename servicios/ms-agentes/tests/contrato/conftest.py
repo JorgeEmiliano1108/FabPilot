@@ -4,8 +4,8 @@ Cada suite se ejecuta contra los adaptadores de su fixture: el de memoria y los 
 T-02 → C-05) son los clientes de producción frente a un C-06 / C-05 falso (httpx.MockTransport) que reproduce la API
 publicada pero no se valida contra su OpenAPI: si C-06 o C-05 cambian, hay que actualizar el falso a mano.
 
-Los adaptadores que aún no existen (T-03, T-04, T-05 → C-03, DT-17; modelo de lenguaje, D-05) figuran como
-xfail(strict=True): al implementarlos, la prueba pasa a XPASS, que cuenta como fallo, y hay que quitar la marca.
+Todos los adaptadores de salida están implementados (D-05 cerrada con Qwen3-4B, ADR 0026); el centinela
+`ModeloNoConfigurado` queda fuera de la suite de contrato porque falla a propósito.
 """
 import json
 import logging
@@ -18,13 +18,13 @@ import jwt
 import pytest
 
 from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
+from ms_agentes.adaptadores.salida.modelo_qwen3 import ModeloQwen3
 from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
 from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 from tests.claves import PARES
 
 CLAVE = PARES["SA-02"]
-XFAIL_D05 = pytest.mark.xfail(strict=True, reason="D-05: sin proveedor LLM; ModeloNoConfigurado falla a propósito")
 
 
 def _credenciales(req: httpx.Request) -> dict:
@@ -194,6 +194,45 @@ class FabricaNucleo:
         return [(bid, p, a, r, c, "borrador") for i, (p, a, r, c) in enumerate(self._falso.borradores, 1) for bid in (f"B-{i}",)]
 
 
+class ServidorModeloFalso:
+    """Servidor de inferencia compatible con /v1/chat/completions (D-05, ADR 0026)."""
+
+    def __init__(self):
+        self.llamadas: list[dict] = []
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        cuerpo = json.loads(req.content)
+        self.llamadas.append(cuerpo)
+        textos = [m["content"] for m in cuerpo["messages"]]
+        if any("Candidatos del catálogo:" in t for t in textos):
+            crudo = next(t.split("Candidatos del catálogo:", 1)[1].strip() for t in textos if "Candidatos del catálogo:" in t)
+            candidatos = json.loads(crudo)
+            contenido = json.dumps({"repuesto_id": candidatos[0]["id"], "cantidad": 1}) if candidatos else "null"
+        else:
+            contenido = json.dumps({
+                "causa_probable": "Desgaste del rodamiento del husillo",
+                "ids_citados": ["L-20481"],
+                "sin_evidencia_suficiente": False,
+            })
+        return httpx.Response(200, json={
+            "choices": [{"message": {"role": "assistant", "content": contenido}}],
+            "usage": {"completion_tokens": 17},
+        })
+
+
+class FabricaModeloQwen3:
+    nombre = "qwen3"
+
+    def __init__(self):
+        self._servidor = ServidorModeloFalso()
+
+    def modelo(self):
+        return ModeloQwen3("http://ms-modelo:8080", cliente=_http(self._servidor))
+
+    def llamadas(self):
+        return list(self._servidor.llamadas)
+
+
 class FabricaModeloNoConfigurado:
     nombre = "no-configurado"
 
@@ -242,9 +281,9 @@ def fabrica_nucleo(request):
     return {"memoria": FabricaMemoria, "http": FabricaNucleo}[request.param]()
 
 
-@pytest.fixture(params=["memoria", pytest.param("no_configurado", marks=XFAIL_D05)])
+@pytest.fixture(params=["memoria", "qwen3"])
 def fabrica_modelo(request):
-    return {"memoria": FabricaMemoria, "no_configurado": FabricaModeloNoConfigurado}[request.param]()
+    return {"memoria": FabricaMemoria, "qwen3": FabricaModeloQwen3}[request.param]()
 
 
 @pytest.fixture(params=["memoria", "log", "langsmith"])

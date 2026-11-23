@@ -1,5 +1,5 @@
 """Contrato de ModeloDeLenguaje (E-01, TL-2). El dominio revalida lo que el modelo propone (LLM05, LLM09), pero un adaptador
-correcto ya no debe proponer lo que no existe. El adaptador real aún no existe: ModeloNoConfigurado falla a propósito (D-05)."""
+correcto ya no debe proponer lo que no existe. Se ejecuta contra el adaptador de memoria y contra Qwen3-4B (D-05, ADR 0026)."""
 from ms_agentes.dominio.modelos import Repuesto
 from ms_agentes.dominio.peticion_al_modelo import construir_peticion
 

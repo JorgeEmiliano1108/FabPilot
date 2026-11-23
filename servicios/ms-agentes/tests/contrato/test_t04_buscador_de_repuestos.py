@@ -25,6 +25,17 @@ def test_las_palabras_cortas_no_producen_coincidencias(fabrica_nucleo):
     assert fabrica_nucleo.repuestos((1, FILTRO)).buscar(1, "Falla de eje") == []  # «de» está en «Filtro de aceite», pero es una palabra corta
 
 
+def test_los_acentos_y_las_mayusculas_no_impiden_encontrar_el_repuesto(fabrica_nucleo):
+    buscador = fabrica_nucleo.repuestos((1, Repuesto(id=7, nombre="Cojinete Ámbar", precio=10.0)))
+    assert buscador.buscar(1, "COJINETE AMBAR") == [Repuesto(id=7, nombre="Cojinete Ámbar", precio=10.0)]
+
+
+def test_una_causa_con_palabras_vacias_no_descarta_candidatos_validos(fabrica_nucleo):
+    buscador = fabrica_nucleo.repuestos((1, RODAMIENTO))
+    assert buscador.buscar(1, "de el la") == []
+    assert buscador.buscar(1, "de el rodamiento") == [RODAMIENTO]
+
+
 def test_un_texto_sin_coincidencias_devuelve_una_lista_vacia(fabrica_nucleo):
     assert fabrica_nucleo.repuestos((1, RODAMIENTO)).buscar(1, "turbina") == []
 

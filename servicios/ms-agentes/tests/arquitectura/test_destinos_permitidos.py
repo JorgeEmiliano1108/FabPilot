@@ -7,6 +7,7 @@ from ms_agentes.dominio.destinos import DestinoNoPermitido, destino_permitido
 @pytest.mark.parametrize("url", [
     "https://api.langsmith.com/v1/runs",
     "http://proveedor-llm.interna:8000/v1/chat",
+    "http://ms-modelo:8080/v1/chat/completions",  # servidor local de Qwen3-4B (ADR 0026)
 ])
 def test_los_destinos_de_la_lista_son_aceptados(url):
     assert destino_permitido(url) is True

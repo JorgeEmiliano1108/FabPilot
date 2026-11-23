@@ -81,6 +81,20 @@ def test_sin_datos_responde_sin_evidencia_suficiente_y_no_compra_nada():  # P-A0
     assert modelo.contextos == [] and mundo.creados == []  # el modelo ni se consultó: no hay con qué inventar
 
 
+def test_con_datos_no_concluyentes_responde_sin_evidencia_suficiente():  # P-A02 / RF-07
+    class ModeloSinEvidencia(Modelo):
+        def diagnosticar(self, contexto):
+            self.contextos.append(contexto)
+            return PropuestaDeDiagnostico(causa_probable="", ids_citados=[], sin_evidencia_suficiente=True)
+
+    mundo, modelo = Mundo(), ModeloSinEvidencia()
+    r = armar(mundo, modelo)[0](CTX)
+    assert r.diagnostico.estado is EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE
+    assert r.diagnostico.causa_probable is None and r.diagnostico.evidencia == []
+    assert r.borrador_id is None and mundo.creados == []
+    assert modelo.contextos  # sí se consultó al modelo: los datos existían pero no bastaban
+
+
 def test_una_cita_inventada_vuelve_el_resultado_incompleto_y_no_crea_borrador():  # P-A01 / LLM09
     mundo = Mundo()
     r = armar(mundo, Modelo(ids=("L-99999",)))[0](CTX)

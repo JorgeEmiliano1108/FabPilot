@@ -6,6 +6,7 @@ import pytest
 from ms_agentes.adaptadores.salida import memoria
 from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
+from ms_agentes.adaptadores.salida.modelo_qwen3 import ModeloQwen3
 from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog
 from ms_agentes.arranque.principal import crear_adaptadores
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
@@ -37,7 +38,20 @@ def test_la_clave_http_entrega_los_adaptadores_actuales_sin_conectar(monkeypatch
     a = crear_adaptadores("http")
     assert isinstance(a.lecturas, ClienteTelemetria) and isinstance(a.riesgo, ClientePrediccion)
     assert isinstance(a.paros, ClienteNucleo) and a.paros is a.repuestos is a.borradores
-    assert isinstance(a.modelo, ModeloNoConfigurado) and isinstance(a.trazador, TrazadorEnLog)
+    assert isinstance(a.modelo, ModeloQwen3) and isinstance(a.trazador, TrazadorEnLog)
+
+
+def test_el_centinela_sin_modelo_sigue_disponible_para_desarrollo(monkeypatch):
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
+    monkeypatch.setenv("MODELO", "ninguno")
+    assert isinstance(crear_adaptadores("http").modelo, ModeloNoConfigurado)
+
+
+def test_un_proveedor_de_modelo_desconocido_falla_al_arrancar(monkeypatch):
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
+    monkeypatch.setenv("MODELO", "otro")
+    with pytest.raises(RuntimeError, match="MODELO"):
+        crear_adaptadores("http")
 
 
 def test_una_clave_desconocida_falla_nombrando_las_validas():

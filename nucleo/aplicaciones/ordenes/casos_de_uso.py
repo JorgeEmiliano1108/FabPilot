@@ -51,6 +51,18 @@ def crear_borrador_desde_agente(*, pyme_id, alerta_id, repuesto_id, cantidad, tr
         raise ReferenciaNoEncontrada()
     monto = repuesto.precio * cantidad
     if monto > alerta.pyme.limite_monto:
+        # RF-08 / PRD S6: no se crea el Borrador, pero el Administrador (R-01) recibe el aviso
+        # y la Bitácora registra por qué se omitió, en la misma transacción y con la traza (RF-11).
+        from aplicaciones.notificaciones.casos_de_uso import notificar_a_administradores
+
+        with transaction.atomic():
+            registrar_evento(
+                pyme=alerta.pyme, cuenta_servicio="SA-02", accion="omitir borrador por limite de monto",
+                referencia=f"alerta:{alerta.pk}", traza_id=traza_id,
+            )
+            notificar_a_administradores(
+                pyme=alerta.pyme, tipo="alerta", titulo="Borrador omitido por limite de monto", alerta=alerta,
+            )
         raise FueraDeLimite()
     with transaction.atomic():
         if Borrador.objects.de(pyme_id).filter(alerta=alerta).exists():

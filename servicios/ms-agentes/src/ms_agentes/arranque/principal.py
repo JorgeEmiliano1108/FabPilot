@@ -12,6 +12,8 @@ from ..adaptadores.salida import memoria
 from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
+from ..adaptadores.salida.modelo_qwen3 import ModeloQwen3
+from ..adaptadores.salida.trazas import TrazadorConRespaldo
 from ..dominio.casos_de_uso import EjecutarDiagnostico
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.destinos import verificar_destino_de_trazas
@@ -31,6 +33,19 @@ class Adaptadores(NamedTuple):
     trazador: object      # E-02
 
 
+def _modelo_de_lenguaje() -> object:
+    """TL-3: cambiar de proveedor es cambiar de adaptador; el dominio no ramifica (ADR 0026)."""
+    proveedor = leer("MODELO", "qwen3")
+    if proveedor == "qwen3":
+        return ModeloQwen3(
+            leer("MODELO_QWEN3_URL", "http://ms-modelo:8080"),
+            leer("MODELO_QWEN3_NOMBRE", "qwen3-4b-q4_k_m"),
+        )
+    if proveedor == "ninguno":  # centinela para desarrollo: falla cerrado, nunca inventa un diagnóstico
+        return ModeloNoConfigurado()
+    raise RuntimeError(f"MODELO={proveedor!r} no existe; valores válidos: qwen3, ninguno.")
+
+
 def _sobre_http() -> Adaptadores:
     clave = clave_privada("SA-02")
     nucleo = ClienteNucleo(leer("URL_NUCLEO", "http://django:8000"), clave)
@@ -38,12 +53,13 @@ def _sobre_http() -> Adaptadores:
         from langsmith import Client
         # DT-47: validar el endpoint ANTES de construir el cliente (API7:2023, SSRF).
         verificar_destino_de_trazas(leer("LANGSMITH_ENDPOINT", "https://api.langsmith.com"))
-        trazador = TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY")))
+        # RNF-06 / ADR 0026: registro local primero, LangSmith después; un fallo remoto no pierde la traza.
+        trazador = TrazadorConRespaldo(TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY"))))
     else:
-        trazador = TrazadorEnLog()
+        trazador = TrazadorEnLog()  # ya es un destino durable (registro estructurado)
     return Adaptadores(
         ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave), ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
-        nucleo, nucleo, nucleo, ModeloNoConfigurado(), trazador,  # el proveedor LLM real se cablea cuando se cierre D-05
+        nucleo, nucleo, nucleo, _modelo_de_lenguaje(), trazador,  # D-05 cerrada con Qwen3-4B Q4_K_M (ADR 0026)
     )
 
 

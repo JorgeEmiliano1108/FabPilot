@@ -85,8 +85,8 @@ paths:
   /api/interno/v1/repuestos/:
     get:
       operationId: api_interno_v1_repuestos_retrieve
-      description: 'T-04: catálogo de la PYME del token; coincide nombre con palabras
-        de 4+ letras del texto (DT-26 [Supuesto]).'
+      description: 'T-04: catálogo de la PYME del token; palabras normalizadas de
+        4+ letras del texto (DT-26).'
       parameters:
       - in: query
         name: texto

@@ -3,6 +3,7 @@ import time
 
 from .errores import LimiteExcedido
 from .limites import MAX_PASOS, MAX_SEGUNDOS, MAX_TOKENS
+from .presupuesto import Presupuesto
 
 
 class ControlDeEjecucion:
@@ -12,9 +13,10 @@ class ControlDeEjecucion:
         self.pasos = 0
         self.tokens = 0
 
-    def presupuesto_restante(self) -> int:
-        """DT-60: tokens aún disponibles ANTES de una llamada al modelo."""
-        return max(0, self._max_tokens - self.tokens)
+    def presupuesto_restante(self) -> Presupuesto:
+        """DT-60: tokens y segundos aún disponibles ANTES de una llamada al modelo."""
+        consumido = self._reloj() - self._inicio
+        return Presupuesto(tokens=max(0, self._max_tokens - self.tokens), segundos=max(0.0, self._max_segundos - consumido))
 
     def registrar_paso(self) -> None:
         """Se llama al entrar a cada nodo del grafo. Lanza `LimiteExcedido` si se rebasa un tope."""

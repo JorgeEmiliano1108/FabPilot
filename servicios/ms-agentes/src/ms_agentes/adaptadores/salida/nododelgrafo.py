@@ -62,6 +62,9 @@ class DiagnosticoNodo:
             return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
         propuesta = self._modelo.diagnosticar(construir_peticion(datos_para_el_modelo({**e, **parcial})).model_dump())
         self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
+        # RF-07: «sin datos suficientes» también es cuando hay datos pero no explican la alerta.
+        if propuesta.sin_evidencia_suficiente or not propuesta.ids_citados:
+            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
         validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
         if not set(propuesta.ids_citados) <= validos:
             raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
@@ -76,9 +79,11 @@ class Abastecimiento:
         self._h, self._modelo, self._control = herramientas, modelo, control
 
     def __call__(self, e):
+        from ...dominio.busqueda import palabras_de_busqueda
         from ...dominio.privacidad import sanear_para_busqueda
         self._control.registrar_paso()
-        candidatos = self._h.t04_buscar_repuesto("AG-04", sanear_para_busqueda(e["diagnostico"].causa_probable or ""))
+        causa = sanear_para_busqueda(e["diagnostico"].causa_probable or "")
+        candidatos = self._h.t04_buscar_repuesto("AG-04", " ".join(palabras_de_busqueda(causa)))
         if not candidatos:
             return {"abastecimiento_hecho": True}
         propuesta = self._modelo.elegir_repuesto(construir_peticion(datos_para_el_modelo(e)).model_dump(), candidatos)

@@ -2,7 +2,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ContextoDeAlerta(BaseModel):
@@ -45,8 +45,25 @@ class Repuesto(BaseModel):
 
 
 class PropuestaDeDiagnostico(BaseModel):
-    causa_probable: str = Field(min_length=1, max_length=300)
-    ids_citados: list[str] = Field(min_length=1)
+    """Salida no confiable del modelo: el dominio la valida antes de usarla (LLM05, LLM09).
+
+    `sin_evidencia_suficiente` es un resultado válido (RF-07), también cuando existen datos pero no bastan
+    para explicar la alerta. En ese caso la causa y las citas se omiten y no se crea Borrador.
+    """
+
+    causa_probable: str = Field(default="", max_length=300)
+    ids_citados: list[str] = Field(default_factory=list)
+    sin_evidencia_suficiente: bool = False
+
+    @model_validator(mode="after")
+    def _propuesta_coherente(self):
+        if self.sin_evidencia_suficiente:
+            return self
+        if not self.causa_probable.strip():
+            raise ValueError("se exige una causa probable o declarar sin evidencia suficiente")
+        if not self.ids_citados:
+            raise ValueError("sin evidencia suficiente debe declararse explícitamente")
+        return self
 
 
 class PropuestaDeRepuesto(BaseModel):
