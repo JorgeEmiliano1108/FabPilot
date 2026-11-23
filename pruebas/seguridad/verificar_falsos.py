@@ -74,6 +74,18 @@ def main() -> int:
                 if "puerto" not in doc.lower() and "contrato" not in doc.lower():
                     print(f"FALLA  {archivo.name}:{nodo.name} doble sin puerto/contrato trazado")
                     fallos += 1
+    # DT-79: el grafo no debe tener nodos definidos como cierres dentro de _construir (R14).
+    grafo = RAIZ / "servicios/ms-agentes/src/ms_agentes/adaptadores/salida/grafo_langgraph.py"
+    if grafo.exists():
+        arbol = ast.parse(grafo.read_text())
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.FunctionDef) and nodo.name == "_construir":
+                anidados = [n.name for n in ast.walk(nodo) if isinstance(n, ast.FunctionDef) and n is not nodo]
+                if anidados:
+                    print(f"FALLA  _construir con nodos anidados: {anidados}")
+                    fallos += 1
+                else:
+                    print("OK     DT-79: nodos del grafo extraídos a clases")
     print("falsos vs contrato: todo en orden" if not fallos else f"falsos vs contrato: {fallos} fallo(s)")
     return 1 if fallos else 0
 

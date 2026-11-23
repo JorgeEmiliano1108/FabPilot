@@ -22,6 +22,7 @@ for u in $unidades; do
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
   # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
+  # DT-69b: las contraseñas de roles no van en argv de psql (visibles en /proc).
   # DT-08: mientras la red `app` va en HTTP (D-35), ningún servicio publica puertos en el host.
   if [ "$u" != "proxy" ] && echo "$activo" | grep -qE '^PublishPort=|^Port='; then
     mal "$u: publica un puerto (DT-08 mitigación de red rota)"
@@ -71,4 +72,10 @@ for f in "$scripts"/*.sh; do
     fi
   fi
 done
+# DT-69b: el script de roles no pasa contraseñas en argv de psql (visibles en /proc).
+roles="$raiz/infra/postgres/init-servicio.sh"
+if grep -qE -- '-v +[a-z_]*pw=' "$roles"; then
+  mal "init-servicio.sh pasa contraseñas en argv de psql"
+else ok "init-servicio.sh sin contraseñas en argv"; fi
+
 if [ "$fallos" -eq 0 ]; then echo "modo de producción: todo en orden"; else echo "modo de producción: $fallos fallo(s)"; exit 1; fi

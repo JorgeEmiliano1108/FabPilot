@@ -28,7 +28,11 @@ RUN /usr/local/bin/python -m pip uninstall -y pip \
  && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.* \
  && rm -rf "$(/usr/local/bin/python -c 'import ensurepip, os; print(os.path.dirname(ensurepip.__file__))')"
 COPY --from=construccion /app/.venv /app/.venv
-COPY . .
+# DT-69: solo código de aplicación en la imagen final; `tests/`, `pyproject.toml` y `uv.lock` se quedan fuera.
+COPY manage.py ./
+COPY aplicaciones ./aplicaciones
+COPY config ./config
+COPY nucleo_comun ./nucleo_comun
 # Entorno mínimo solo para recolectar estáticos del admin (ADR 0010); no es un secreto real.
 RUN DJANGO_SECRET_KEY=solo-para-collectstatic DB_PASSWORD=solo-para-collectstatic python manage.py collectstatic --noinput -v0
 USER 10001

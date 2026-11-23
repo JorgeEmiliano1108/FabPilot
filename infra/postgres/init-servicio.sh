@@ -7,8 +7,10 @@ set -euo pipefail
 : "${DB_NAME:?}" "${SVC_ROLE:?}" "${MIG_ROLE:?}"
 
 psql -v ON_ERROR_STOP=1 --username postgres --dbname postgres \
-  -v db="$DB_NAME" -v svc="$SVC_ROLE" -v mig="$MIG_ROLE" \
-  -v svc_pw="$(cat /run/secrets/pg_svc)" -v mig_pw="$(cat /run/secrets/pg_mig)" <<'SQL'
+  -v db="$DB_NAME" -v svc="$SVC_ROLE" -v mig="$MIG_ROLE" <<'SQL'
+-- DT-69: la contraseña se lee AQUÍ (dentro de psql), nunca en argv donde la vería /proc.
+\set svc_pw `cat /run/secrets/pg_svc`
+\set mig_pw `cat /run/secrets/pg_mig`
 CREATE ROLE :"svc" LOGIN PASSWORD :'svc_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE;
 CREATE ROLE :"mig" LOGIN PASSWORD :'mig_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE;
 CREATE DATABASE :"db" OWNER :"mig";
