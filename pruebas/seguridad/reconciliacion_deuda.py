@@ -91,6 +91,21 @@ def main() -> int:
                 print(f"FALLA  {id_} bloqueada por aprobación de un ADR ya aceptado ({m.group(1)})")
                 fallos += 1
 
+    # Riesgo aceptado: si una DT se cierra así, la decisión debe estar registrada (DT-08/D-35, DT-48/D-19).
+    decisiones = (RAIZ / "docs/operacion/decisiones-pendientes.md").read_text()
+    decisiones_registradas = set(re.findall(r"^\| \*\*(D-\d+)", decisiones, re.M))
+    for linea in DEUDA.read_text().splitlines():
+        if not linea.startswith("| DT-"):
+            continue
+        id_ = linea.split("|")[1].strip()
+        estado = estado_de(id_)
+        if "riesgo aceptado por escrito" not in estado:
+            continue
+        for decision in re.findall(r"D-\d+", estado):
+            if decision not in decisiones_registradas:
+                print(f"FALLA  {id_}: riesgo aceptado sin decisión {decision} registrada")
+                fallos += 1
+
     for id_, commit in CERRADAS.items():
         estado = estado_de(id_)
         if "Hecha" in estado:

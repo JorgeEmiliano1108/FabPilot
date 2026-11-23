@@ -480,7 +480,7 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-32 [propuesto] | Servidor con GPU disponible | Confirmar hardware y acceso antes del spike (2026-11-18); sin GPU, reabrir D-05 | Bloquea PL-35 y la ruta del modelo local |
 | D-33 [decidida] | Consolidar roles en Administrador (R-01 + R-02 + R-03) y Técnico (R-04) | **Decidida el 2026-11-14** al responder «procede» a la recomendación (reversible mientras no se aplique a la pila): Administrador (R-01 = antes R-01 + R-02 + R-03) y Técnico (R-04); R-05 queda fuera de la PYME; ADR 0021 por aprobar | Un Administrador único reúne gestión de usuarios y aprobación de compras; la bitácora cubre cada decisión |
 | D-34 [propuesto] | Qué se edita de un borrador (revisa D-27) | Solo la cantidad, mientras esté pendiente; el monto se recalcula con el precio del repuesto; se marca `editado` para O-04 | RF-09 dice «editar» y la historia de aprobación lo necesita |
-| D-35 [propuesto] | HTTP interno hasta el Sprint 12 | Aceptarlo por escrito si hay un solo servidor, o adelantar TLS interno (DT-08) | Condición 8 de la puerta de datos reales |
+| D-35 [decidida] | HTTP interno hasta el Sprint 12 | **Decidida el 2026-11-22:** aceptado por escrito con defensa compensatoria (red `Internal=true`, 0 servicios publican, TLS en el proxy); revisar si host compartido o varias plantas (DT-08 cerrada) | Condición 8 de la puerta de datos reales |
 
 **Supuestos.**
 
