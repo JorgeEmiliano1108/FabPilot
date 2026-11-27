@@ -30,6 +30,13 @@ def variantes(pem: str):
     yield "espacios", pem.replace("\n", " ")
     yield "una_linea", pem.replace("\n", "")
     yield "crlf", pem.replace("\n", "\r\n")
+    yield "base64_sin_cabeceras", "".join(pem.splitlines()[1:-1])
+    yield "caracteres_invisibles", pem.replace("\n", "\u200b\n")
+    yield "comillas_tipograficas", f"\u201c{pem}\u201d"
+    privada = PARES["SA-02"].private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
+    yield "privada_en_campo_publica", privada
 
 
 @pytest.mark.parametrize("nombre,valor", list(variantes(pem_publica("SA-02"))), ids=[n for n, _ in variantes(pem_publica("SA-02"))])

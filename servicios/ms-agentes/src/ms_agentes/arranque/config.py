@@ -1,5 +1,6 @@
 # GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
 """Configuración por variables de entorno. Los secretos llegan como archivo (VAR_FILE, Podman secret)."""
+import hashlib
 import logging
 import os
 import re
@@ -29,20 +30,40 @@ def exigir_modo_desarrollo(variable: str, clave: str) -> None:
     logging.getLogger(__name__).warning("MODO=desarrollo con %s=%r: los datos no se guardan. No usar en producción.", variable, clave)
 
 
+def _limpiar_pem(pem: str, etiqueta: str) -> str:
+    """Reconstruye un PEM deformado por un formulario web sin relajar la validación posterior."""
+    pem = re.sub(r"\\+n", "\n", pem)
+    pem = pem.replace("\u200b", "").replace("\ufeff", "").replace("\u00a0", " ").replace("\u202f", " ")
+    if "-----BEGIN" not in pem:
+        cuerpo = "".join(pem.split())
+        pem = f"-----BEGIN {etiqueta}-----\n" + "\n".join(cuerpo[i:i + 64] for i in range(0, len(cuerpo), 64)) \
+            + f"\n-----END {etiqueta}-----\n"
+    return pem
+
+
 def _cargar(nombre: str, cargar, tipo, que: str):
     """Analiza una clave PEM. Si no es Ed25519, el servicio no arranca; el error nunca muestra la clave."""
     pem = leer(nombre)
     if pem is None:
         return None
-    # Render guarda los PEM pegados en el dashboard con los saltos como `\n` o `\\n` literal.
-    # Un PEM válido nunca contiene barras invertidas: normalizar no debilita la validación.
-    pem = re.sub(r"\\+n", "\n", pem)
+    texto = _limpiar_pem(pem, "PRIVATE KEY" if que == "privada" else "PUBLIC KEY")
     try:
-        clave = cargar(pem.encode())
+        clave = cargar(texto.encode())
     except (ValueError, TypeError):
         clave = None
+    if not isinstance(clave, tipo) and tipo is Ed25519PublicKey:
+        # Si pegaron la privada en el campo de la pública, derivamos la pública sin exponer la privada.
+        try:
+            privada = serialization.load_pem_private_key(texto.encode(), password=None)
+            clave = privada.public_key() if isinstance(privada, Ed25519PrivateKey) else None
+        except (ValueError, TypeError):
+            clave = None
     if not isinstance(clave, tipo):
-        raise RuntimeError(f"{nombre} no es una clave {que} Ed25519.") from None
+        raise RuntimeError(
+            f"{nombre} no es una clave {que} Ed25519 "
+            f"(longitud={len(pem)}, no_ascii={any(ord(c) > 127 for c in pem)}, "
+            f"sha256={hashlib.sha256(pem.encode()).hexdigest()[:12]})"
+        ) from None
     return clave
 
 

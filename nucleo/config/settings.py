@@ -1,4 +1,5 @@
 """Configuración de C-03. Todo valor que cambia entre entornos viene del entorno (ver nucleo_comun/entorno.py)."""
+import hashlib
 import re
 from datetime import timedelta
 from pathlib import Path
@@ -138,21 +139,42 @@ SIMPLE_JWT = {
 
 # D-07 / ADR 0006 v2: pública Ed25519 de cada cuenta que llama al núcleo, en JWT_SA_0X_PUBLICA(_FILE).
 # Una clave que no es Ed25519 impide arrancar; el error nunca muestra la clave.
+def _limpiar_pem(pem: str) -> str:
+    """Reconstruye un PEM deformado por un formulario web sin relajar la validación posterior."""
+    pem = re.sub(r"\\+n", "\n", pem)
+    pem = pem.replace("\u200b", "").replace("\ufeff", "").replace("\u00a0", " ").replace("\u202f", " ")
+    if "-----BEGIN" not in pem:
+        cuerpo = "".join(pem.split())
+        pem = "-----BEGIN PUBLIC KEY-----\n" + "\n".join(cuerpo[i:i + 64] for i in range(0, len(cuerpo), 64)) \
+            + "\n-----END PUBLIC KEY-----\n"
+    return pem
+
+
 def _publica(nombre):
     from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
     pem = leer(nombre)
     if pem is None:
         return None
-    # Render guarda los PEM pegados en el dashboard con los saltos como `\n` o `\\n` literal.
-    # Un PEM válido nunca contiene barras invertidas: normalizar no debilita la validación.
-    pem = re.sub(r"\\+n", "\n", pem)
+    texto = _limpiar_pem(pem)
     try:
-        clave = serialization.load_pem_public_key(pem.encode())
+        clave = serialization.load_pem_public_key(texto.encode())
     except (ValueError, TypeError):
         clave = None
     if not isinstance(clave, Ed25519PublicKey):
-        raise RuntimeError(f"{nombre} no es una clave pública Ed25519.") from None
+        # Si pegaron la privada en el campo de la pública, derivamos la pública: nunca se expone la privada.
+        try:
+            privada = serialization.load_pem_private_key(texto.encode(), password=None)
+            clave = privada.public_key() if isinstance(privada, Ed25519PrivateKey) else None
+        except (ValueError, TypeError):
+            clave = None
+    if not isinstance(clave, Ed25519PublicKey):
+        # Huella en vez del material: diagnóstico sin romper la regla de no mostrar la clave.
+        raise RuntimeError(
+            f"{nombre} no es una clave pública Ed25519 "
+            f"(longitud={len(pem)}, Privada={'PRIVATE KEY' in pem}, "
+            f"no_ascii={any(ord(c) > 127 for c in pem)}, sha256={hashlib.sha256(pem.encode()).hexdigest()[:12]})"
+        ) from None
     return clave
 
 
