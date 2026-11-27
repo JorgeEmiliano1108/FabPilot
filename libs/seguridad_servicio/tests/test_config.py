@@ -45,6 +45,14 @@ def test_un_pem_publico_con_saltos_escapados_se_carga(monkeypatch):
     assert publicas["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
 
 
+def test_un_pem_publico_con_doble_escape_se_carga(monkeypatch):
+    """El dashboard de Render puede conservar los saltos como `\\\\n` (dos barras y una n)."""
+    monkeypatch.setattr(config, "PERFIL", {"cuentas_entrantes": ("SA-01",)})
+    monkeypatch.setenv("JWT_SA_01_PUBLICA", pem_publica("SA-01").replace("\n", "\\\\n"))
+    publicas = config.claves_publicas()
+    assert publicas["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
+
+
 def test_claves_publicas_omite_las_que_no_estan_configuradas(monkeypatch):
     monkeypatch.setattr(config, "PERFIL", {"cuentas_entrantes": ("SA-01", "SA-02")})
     monkeypatch.delenv("JWT_SA_01_PUBLICA", raising=False)
@@ -68,6 +76,17 @@ def test_una_privada_con_saltos_escapados_firma_como_la_original(monkeypatch):
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
     ).decode()
     monkeypatch.setenv("JWT_SA_02_PRIVADA", pem.replace("\n", "\\n"))
+    monkeypatch.delenv("JWT_SA_02_PRIVADA_FILE", raising=False)
+    assert config.clave_privada("SA-02").public_key().public_bytes_raw() == original.public_key().public_bytes_raw()
+
+
+def test_una_privada_con_doble_escape_firma_como_la_original(monkeypatch):
+    """La privada con la que el servicio firma también puede venir con `\\\\n` del dashboard."""
+    original = PARES["SA-02"]
+    pem = original.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", pem.replace("\n", "\\\\n"))
     monkeypatch.delenv("JWT_SA_02_PRIVADA_FILE", raising=False)
     assert config.clave_privada("SA-02").public_key().public_bytes_raw() == original.public_key().public_bytes_raw()
 
