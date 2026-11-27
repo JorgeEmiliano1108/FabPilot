@@ -29,11 +29,23 @@ par_ed25519(){
 }
 for c in ${CUENTAS_JWT:-sa01 sa02 sa03}; do par_ed25519 "$c"; done
 
-# Certificado TLS autofirmado SOLO para desarrollo (Supuesto: sin dominio real definido).
-if ! podman secret exists tls_cert 2>/dev/null; then
-  d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
-  openssl req -x509 -newkey rsa:3072 -nodes -days 90 -subj "/CN=localhost" \
-    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" -keyout "$d/k" -out "$d/c" 2>/dev/null
-  podman secret create tls_cert "$d/c" >/dev/null && podman secret create tls_key "$d/k" >/dev/null
-  echo "creado: tls_cert, tls_key"
+# API key de NVIDIA NIM (ADR 0028): NO se genera al azar; la entrega el responsable por variable de entorno
+# o stdin, nunca por un archivo del repositorio. El valor no se imprime ni se guarda en claro.
+if ! podman secret exists nim_api_key 2>/dev/null; then
+  if [ -n "${NIM_API_KEY:-}" ]; then
+    printf '%s' "$NIM_API_KEY" | podman secret create nim_api_key - >/dev/null
+    echo "creado: nim_api_key (desde NIM_API_KEY; valor no mostrado)"
+  elif [ -t 0 ]; then
+    echo "Introduce la API key de NIM (no se mostrará):" >&2
+    read -rs clave_nim
+    printf '%s' "$clave_nim" | podman secret create nim_api_key - >/dev/null
+    unset clave_nim
+    echo "creado: nim_api_key (valor no mostrado)"
+  else
+    echo "FALTA: NIM_API_KEY o entrada interactiva. Crea el secreto antes de arrancar ms-agentes." >&2
+    exit 1
+  fi
 fi
+
+# TLS: CA local + certificado con SAN del host. Zero trust: la app fía solo en esta CA.
+"$(dirname "$0")/certificados.sh"

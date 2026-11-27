@@ -17,18 +17,36 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | Calidad | [calidad/iso25010.md](calidad/iso25010.md), [calidad/iso25012-25040.md](calidad/iso25012-25040.md) | ISO/IEC 25010, 25012, 25040 |
 | DevOps | [arquitectura/devops.md](arquitectura/devops.md), `../.github/workflows/ci.yml` | — |
 | Deuda técnica | [deuda-tecnica.md](deuda-tecnica.md) | ISO/IEC 25010, OWASP |
-| Auditoría del 2026-11-10: qué se desarrolló, qué falta para el MVP y qué necesita la UI (RF, RNF, roles, pantallas, API real) | [10_11_2026_auditoría.md](10_11_2026_auditoría.md) | ISO/IEC 25010, WCAG 2.2, OWASP |
+| Auditoría histórica del 2026-11-10: qué se desarrolló, qué faltaba y qué necesitaba la UI (no describe el estado actual) | [10_11_2026_auditoría.md](10_11_2026_auditoría.md) | ISO/IEC 25010, WCAG 2.2, OWASP |
 | Plan de la app (Atomic Design, rebanadas, seguridad y riesgos) | [PLAN_app.md](PLAN_app.md) | ADR 0022, `DESIGN.md` §5 |
 | Plan de implementación del Sprint 5 a v0.2 (calendario, tareas, puerta de datos reales) | [PLAN_v0.2.md](PLAN_v0.2.md) | Matriz §4.3; `PLAN_v0.1.0.md` |
 | Plan de entrega v0.1.0 (alcance reducido, entrega 2026-11-12) | [PLAN_v0.1.0.md](PLAN_v0.1.0.md) | Matriz §4.3 (regla de liberación) |
 | Escaneo de seguridad del 2026-11-07 (Semgrep, gitleaks, Trivy) | [seguridad/escaneo-2026-11-07.md](seguridad/escaneo-2026-11-07.md) | OWASP A03, A06, A08 |
 | Decisiones | [adr/](adr/) | ADR |
+| Decisiones del alcance final (ADR 0028–0035: NIM, Borrador, fichas, AG-05, metadatos, panel, CRUD y Review) | [0028](adr/0028-nvidia-nim-como-e01.md), [0029](adr/0029-borrador-con-alerta-y-repuesto.md), [0030](adr/0030-fuentes-de-fichas-tecnicas.md), [0031](adr/0031-ag-05-conocimiento-de-maquina.md), [0032](adr/0032-metadatos-de-maquina-en-el-diagnostico.md), [0033](adr/0033-observabilidad-con-panel-de-componentes.md), [0034](adr/0034-crud-de-componentes-y-repuestos.md), [0035](adr/0035-sprint-review-y-no-verificables.md) | ADR |
+| Decisiones de la ampliación para entrega (ADR 0036–0040: notificaciones, mantenimiento, alta de máquinas, nota técnica y Render) | [0036](adr/0036-notificaciones-en-app.md), [0037](adr/0037-mantenimiento-por-riesgo-y-fecha.md), [0038](adr/0038-alta-de-maquinas-por-administrador.md), [0039](adr/0039-nota-tecnica-en-informe.md), [0040](adr/0040-render-y-sembrador-de-demo.md) | Matriz §9.5 |
+| Model card de C-05 (métricas y límites del modelo de riesgo) | [calidad/model-card.md](calidad/model-card.md) | RNF-ML-01/02 |
+| Evidencia de entrega MVP (ampliacion 27-nov) | [seguridad/evidencia-mvp-entrega.md](seguridad/evidencia-mvp-entrega.md) | Matriz §9.5 |
+| Sprint Review + Retrospective del 30-nov (alcance verificado y no verificables) | [sprint-review-2026-11-30.md](sprint-review-2026-11-30.md) | Matriz §9 |
+| Contratos OpenAPI congelados en T0 | [contratos/CONGELADOS.md](contratos/CONGELADOS.md) | Matriz §9.4 |
 | Glosario | `../CONTEXT.md` | — |
 
-## Estado de la documentación frente al código (2026-11-08)
+## Estado de la documentación frente al código (30-nov-2026)
 
-- Documentado y también implementado: autenticación de usuarios con bloqueo por intentos, límite de ritmo, rotación de refresh y cierre de sesión (ADR 0008); tokens de servicio con Ed25519 y claves mínimas por contenedor (ADR 0006 v2); máquinas; ingesta de lecturas; riesgo placeholder; grafo de agentes con modelo simulado; adaptadores de memoria solo con `MODO=desarrollo`; imágenes de Python sin `pip`; base local cifrada y sincronizador de la app (sin ejecutar en dispositivo).
-- **Parcial:** bitácora (existe la restricción de solo inserción, **nadie escribe entradas**, DT-49); registro de eventos de seguridad (ausente, DT-54); permisos por rol (2 de 11 acciones probadas, DT-36).
-- Documentado como **[objetivo]**: alertas (HU-05), sincronización en servidor (HU-13, responde 501), órdenes y aprobaciones, notificaciones, tablero, lista de hosts permitidos de C-04 (DT-47), salida a internet solo de C-04 (hoy `borde` también, DT-46), pantallas de la app (esqueletos).
-- Las dos auditorías (2026-11-04 y 2026-11-08) están registradas como DT-45 a DT-74 en `deuda-tecnica.md`. El estado de los controles OWASP, con su evidencia, está en `seguridad/owasp.md`.
-- `nucleo/tests/test_alertas_internas.py` importa `aplicaciones.alertas`, que no existe (DT-02, DT-16). Sus pruebas están marcadas `xfail(strict=True)`: la suite del núcleo se recolecta completa y la prueba pasa a fallo en cuanto exista la app.
+Fuente de verdad: `MATRIZ_TRAZABILIDAD.md` §3, §4, §9 y §9.5, `sprint-review-2026-11-30.md`, ADR 0028–0035 y ADR 0036–0040. La auditoría del 10-nov es histórica: no describe el estado actual. Para la entrega ante el asesor manda §9.5 y `seguridad/evidencia-mvp-entrega.md`.
+
+- **Verificado:** autenticación, aislamiento por PYME y denegación por defecto (396 pruebas del núcleo); tokens de servicio Ed25519 con claves mínimas por contenedor (ADR 0006 v2).
+- **Roles (D-33, ADR 0021):** R-01 Administrador reúne los antiguos R-01, R-02 y R-03; R-04 es el Técnico; R-05 queda fuera de la PYME.
+- **RF-06:** `ModeloRedNeuronal` versionado (`riesgo-v1`) con persistencia en `pg-riesgo`. Spearman 0.8673 y recall 0.875 (RNF-ML-01/02). Ver `calidad/model-card.md`.
+- **Alerta interna:** C-05 la crea por el endpoint interno con SA-03. Sin lecturas devuelve `sin_evidencia`, un resultado válido del dominio.
+- **Agente:** T-01 a T-06 y AG-05 con catálogo semilla aprobado por R-01 (RF-15, ADR 0030/0031); bitácora de agente y bitácora técnica.
+- **Borrador:** FK a `Alerta` y `Repuesto` y límite de monto por PYME (ADR 0029); una sola decisión humana por borrador.
+- **Asistente de IA:** E-01 es NVIDIA NIM, API compatible con OpenAI, con fallback y API key en el Podman secret `nim_api_key` (ADR 0028).
+- La alternativa autoalojada del ADR 0019 quedó descartada: D-32 no confirma GPU para un modelo local. La llamada real a NIM se verificó el 2026-11-23.
+- **RNF-06:** se cumple con `TrazadorEnLog` y enmascarado previo; E-02 LangSmith es opcional y no se usa en producción (ADR 0028).
+- **RF-20 a RF-23:** bitácora técnica, historial paginado, informe técnico Markdown y CRUD de `Componente`/`Repuesto` (ADR 0034); panel por PYME (ADR 0033).
+- **Verificación:** recorrido E2E en backend (login → paro → alerta → borrador → aprobación R-01 → bitácora → informe) y cuatro contratos congelados (`contratos/CONGELADOS.md`).
+- **App:** Flutter 3.47.4 / Dart 3.13.3, 188 pruebas en verde y `flutter analyze` limpio. P1–P5, componentes, bitácora, historial, informe, campana y alta de máquinas implementados; ver `seguridad/evidencia-mvp-entrega.md`.
+- **Recortes vigentes (Matriz §9.5):** tablero RF-25, RF-13 (servidor 501), RF-16 scraping, RNF-08 y push FCM. RF-12 se entrega como notificación in-app y RF-19 como mantenimiento sugerido.
+- También fuera: GPU, RPO/RTO. En Render el proxy usa 443 gestionado por la plataforma; el 8443 local queda solo para el hotspot. Cada recorte tiene dueño en la Matriz §9.3.
+- La deuda técnica sigue en `deuda-tecnica.md`; el estado de los controles OWASP y su evidencia, en `seguridad/owasp.md`.

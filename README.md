@@ -25,9 +25,10 @@ Una PYME manufacturera (20–200 empleados, 5–50 máquinas) tiene poca redunda
 | Ingesta de lecturas (simulador, CSV, dispositivo con token) | Sensores físicos, gateways, PLC y SCADA |
 | Riesgo por máquina y alertas (ML clásico) | Aprendizaje profundo |
 | Diagnóstico y borrador de orden por agentes | Aprobar, enviar o pagar órdenes desde un agente |
-| Registro de paros, aprobación humana, tablero | iOS, escritorio, integración con ERP de terceros |
-| Registro de paros sin conexión **solo en Android** | Persistencia local en web; edición offline de órdenes o aprobaciones |
-| Bitácora de auditoría y trazas de agentes | Contratos inteligentes, escrow, pagos |
+| Registro de paros, aprobación humana, bitácora técnica e historial por máquina (RF-20, RF-21) | iOS, escritorio, integración con ERP de terceros |
+| Informe técnico Markdown (RF-22), CRUD de componentes y repuestos (RF-23) y panel de componentes por PYME | Tablero O-01…O-04 (RF-25, recortado en Matriz §9.2) |
+| Bitácora de auditoría y trazas de agentes | Sincronización de paros sin conexión (RF-13, fuera en Matriz §9.3; el servidor responde 501); persistencia local en web; edición offline de órdenes o aprobaciones |
+| | Contratos inteligentes, escrow, pagos |
 
 ## 3. Actores y roles
 
@@ -316,7 +317,10 @@ Los identificadores RF/RNF/P-xx provienen de `docs/MATRIZ_TRAZABILIDAD.md`. Si a
 
 ## 10. Decisiones abiertas que condicionan el plan
 
-- Proveedor del LLM y uso de LangSmith en la nube (qué hacer si el proveedor no responde).
+Dos decisiones del listado original ya están cerradas; se conservan marcadas como resueltas.
+
+- **Resuelta (D-05):** E-01 es NVIDIA NIM con cadena de fallback; smoke real verificado el 2026-11-23 (ADR 0028, D-28/D-32). La opción autoalojada del ADR 0019 queda descartada: D-32 (GPU) sin confirmar.
+- **Resuelta (LangSmith):** E-02 queda fuera de producción; RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo de datos personales (ADR 0028, Matriz §9.3).
 - Biblioteca de cifrado local: SQLite3 Multiple Ciphers (recomendada por Drift para apps nuevas) o SQLCipher; decidir con una prueba de concepto en S7.
 - Umbrales de riesgo por máquina y criterio de «alerta confirmada» (se calibran con datos del simulador y luego con la PYME).
 - Tope de gasto de llamadas al modelo y de trazas.
@@ -331,13 +335,17 @@ infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes s
 infra/scripts/secretos.sh && infra/scripts/instalar.sh                                   # secretos y Quadlet
 infra/scripts/migrar-nucleo.sh && infra/scripts/migrar-telemetria.sh                     # migraciones
 pruebas/ejecutar_nucleo.sh                                  # pruebas de C-03
-pruebas/ejecutar_servicio.sh ms-telemetria                  # idem ms-prediccion, ms-agentes, simulador
+pruebas/ejecutar_nucleo.sh tests/test_e2e_recorrido.py       # recorrido E2E en backend
+pruebas/ejecutar_servicio.sh ms-telemetria                  # idem ms-agentes, simulador
+pruebas/ejecutar_servicio.sh ms-prediccion                  # red neuronal y correlación con la rampa
+pruebas/contratos_congelados.sh                             # contratos sin deriva
 pruebas/seguridad/p_s09_puertos.sh                          # P-S09 (también p_s12_contenedores.sh)
 (cd app && flutter test)                                    # pruebas de la app
 infra/scripts/contrato.sh                                   # exporta el OpenAPI de C-03
 infra/scripts/alta-simulador.sh sim-01 <pyme_id> <maquina_id>  # token del simulador; luego: systemctl --user start simulador
-# Ejecutar E2E                -> (pendiente en S8)
 ```
+
+Métricas y límites del modelo de riesgo: `docs/calidad/model-card.md`.
 
 Detalle de operación, redes y pipeline de CI propuesto: `docs/arquitectura/devops.md`.
 

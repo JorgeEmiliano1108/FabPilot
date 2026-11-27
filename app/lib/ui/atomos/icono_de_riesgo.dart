@@ -5,6 +5,13 @@ import '../../nucleo/tema/tokens.dart';
 
 enum NivelDeRiesgo { bajo, medio, alto }
 
+/// Traduce el valor del contrato (`nivel_de_riesgo`) al enum de la UI. Nunca se inventa un nivel.
+NivelDeRiesgo nivelDeRiesgoDesde(String valor) => switch (valor) {
+      'medio' => NivelDeRiesgo.medio,
+      'alto' => NivelDeRiesgo.alto,
+      _ => NivelDeRiesgo.bajo,
+    };
+
 /// Estilo del nivel según el tema (DESIGN.md §4.2): color de fondo, de texto y de borde, e icono.
 EstiloDeRiesgo estiloDeRiesgo(BuildContext context, NivelDeRiesgo nivel) {
   final c = Theme.of(context).extension<ColoresDeRiesgo>()!;

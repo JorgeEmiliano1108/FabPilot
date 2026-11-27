@@ -1,0 +1,54 @@
+# Render Free: una sola imagen con los tres procesos necesarios para la demo.
+# C-06/C-08/C-09 quedan fuera; el sembrador genera las señales (ADR 0040).
+FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS base
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+
+FROM base AS nucleo_deps
+RUN pip install --no-cache-dir uv==0.13.6
+COPY nucleo/pyproject.toml nucleo/uv.lock /app/nucleo/
+WORKDIR /app/nucleo
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM base AS prediccion_deps
+RUN pip install --no-cache-dir uv==0.13.6
+COPY servicios/ms-prediccion/pyproject.toml servicios/ms-prediccion/uv.lock /app/servicios/ms-prediccion/
+WORKDIR /app/servicios/ms-prediccion
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM base AS agentes_deps
+RUN pip install --no-cache-dir uv==0.13.6
+COPY servicios/ms-agentes/pyproject.toml servicios/ms-agentes/uv.lock /app/servicios/ms-agentes/
+WORKDIR /app/servicios/ms-agentes
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM base AS final
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+  && rm -rf /var/lib/apt/lists/*
+COPY --from=nucleo_deps /app/nucleo/.venv /venvs/nucleo
+COPY --from=prediccion_deps /app/servicios/ms-prediccion/.venv /venvs/prediccion
+COPY --from=agentes_deps /app/servicios/ms-agentes/.venv /venvs/agentes
+# Los scripts de consola (gunicorn, uvicorn) llevan el shebang de la ruta donde se creó
+# el venv. Restauramos esa ruta como enlace al venv real; sin esto el contenedor no arranca.
+RUN mkdir -p /app/nucleo /app/servicios/ms-prediccion /app/servicios/ms-agentes \
+  && ln -s /venvs/nucleo /app/nucleo/.venv \
+  && ln -s /venvs/prediccion /app/servicios/ms-prediccion/.venv \
+  && ln -s /venvs/agentes /app/servicios/ms-agentes/.venv
+COPY nucleo /app/nucleo
+COPY servicios/ms-prediccion/src /app/servicios/ms-prediccion/src
+COPY servicios/ms-prediccion/modelos /app/servicios/ms-prediccion/modelos
+COPY servicios/ms-agentes/src /app/servicios/ms-agentes/src
+COPY infra/render/entrypoint.sh /app/entrypoint.sh
+RUN chmod 0755 /app/entrypoint.sh \
+  && mkdir -p /app/nucleo/estaticos \
+  && cd /app/nucleo \
+  && DJANGO_SECRET_KEY=solo-para-collectstatic DB_PASSWORD=solo-para-collectstatic \
+     /venvs/nucleo/bin/python manage.py collectstatic --noinput -v0
+ENV PATH="/venvs/nucleo/bin:$PATH" \
+    PYTHONPATH="/app/servicios/ms-prediccion/src:/app/servicios/ms-agentes/src" \
+    URL_PREDICCION="http://127.0.0.1:8001" \
+    URL_AGENTES="http://127.0.0.1:8002"
+USER 10001
+EXPOSE 10000
+CMD ["/app/entrypoint.sh"]

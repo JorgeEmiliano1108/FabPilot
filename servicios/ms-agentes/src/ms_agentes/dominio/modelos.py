@@ -5,12 +5,37 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class MetadatosDeMaquina(BaseModel):
+    """ADR 0032: llegan del núcleo. `numero_serie` solo se muestra en la app, nunca a NIM."""
+
+    marca: str = ""
+    modelo: str = ""
+    fecha_compra: str = ""
+    numero_serie: str = ""
+
+
 class ContextoDeAlerta(BaseModel):
     """La PYME, la máquina y la alerta los fija el servidor, nunca el modelo (Matriz §6)."""
     model_config = ConfigDict(frozen=True)
     pyme_id: int
     maquina_id: int
     alerta_id: int
+    metadatos: MetadatosDeMaquina = MetadatosDeMaquina()  # las pruebas antiguas no lo envían; el núcleo sí lo envía en producción
+
+
+class ComponenteDeFicha(BaseModel):
+    id: int
+    nombre: str
+    tipo: str = ""
+
+
+class FichaTecnica(BaseModel):
+    """ADR 0030/0031: solo datos curados y aprobados por R-01."""
+
+    marca: str
+    modelo: str
+    componentes: list[ComponenteDeFicha] = []
+    fuentes: list[dict] = []
 
 
 class EstadoDiagnostico(StrEnum):

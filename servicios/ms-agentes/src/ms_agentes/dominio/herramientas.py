@@ -8,23 +8,26 @@ from typing import TYPE_CHECKING
 
 from .errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida
 from .limites import HISTORIAL_MAXIMO_PAROS, MAX_CANTIDAD_BORRADOR, VENTANA_MAXIMA_LECTURAS
-from .modelos import ContextoDeAlerta, LecturaResumen, ParoResumen, Repuesto, Riesgo
+from .modelos import ContextoDeAlerta, FichaTecnica, LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
-    from ..puertos.salida import BuscadorDeRepuestos, ConsultorDeRiesgo, CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas
+    from ..puertos.salida import BuscadorDeFichas, BuscadorDeRepuestos, ConsultorDeRiesgo, CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas
 
 HERRAMIENTAS_POR_AGENTE: dict[str, frozenset[str]] = {
     "AG-01": frozenset(),                      # Supervisor: sin herramientas
     "AG-02": frozenset({"T-01"}),              # Monitor
     "AG-03": frozenset({"T-02", "T-03"}),      # Diagnóstico
     "AG-04": frozenset({"T-04", "T-05"}),      # Abastecimiento
+    "AG-05": frozenset({"T-06"}),              # Conocimiento de máquina (ADR 0031)
 }
 
 
 class HerramientasDeAlerta:
     def __init__(self, contexto: ContextoDeAlerta, lecturas: "LectorDeLecturas", riesgo: "ConsultorDeRiesgo", paros: "LectorDeHistorialParos",
-                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora=lambda: datetime.now(timezone.utc)):
+                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora=lambda: datetime.now(timezone.utc),
+                 fichas: "BuscadorDeFichas | None" = None):
         self._ctx, self._lecturas, self._riesgo, self._paros, self._repuestos, self._borradores, self._ahora = contexto, lecturas, riesgo, paros, repuestos, borradores, ahora
+        self._fichas = fichas
         self._borrador_creado = False
         self.llamadas: list[tuple[str, str]] = []  # (agente, herramienta): insumo de la bitácora (RF-11)
 
@@ -64,3 +67,17 @@ class HerramientasDeAlerta:
         borrador_id = self._borradores.crear(self._ctx.pyme_id, self._ctx.alerta_id, repuesto_id, cantidad)
         self._borrador_creado = True
         return borrador_id
+
+    def t06_consultar_ficha(self, agente: str) -> FichaTecnica | None:
+        """ADR 0031: la marca y el modelo los fija la Máquina del contexto, nunca el modelo.
+
+        Sin ficha aprobada no se inventa nada: el diagnóstico sigue siendo válido con
+        lecturas y paros. `numero_serie` nunca cruza este seam (RNF-06).
+        """
+        self._autorizar(agente, "T-06")
+        if self._fichas is None:
+            return None
+        marca, modelo = self._ctx.metadatos.marca, self._ctx.metadatos.modelo
+        if not marca or not modelo:
+            return None
+        return self._fichas.buscar(marca, modelo, self._ctx.pyme_id)

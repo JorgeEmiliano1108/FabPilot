@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../funciones/alerta/presentacion/pantalla_alerta.dart';
+import '../../funciones/bitacora/presentacion/pantalla_bitacora.dart';
 import '../../funciones/borradores/presentacion/pantalla_borradores.dart';
+import '../../funciones/componentes/presentacion/pantalla_componentes.dart';
+import '../../funciones/historial/presentacion/pantalla_historial.dart';
+import '../../funciones/informe/presentacion/pantalla_informe.dart';
 import '../../funciones/inicio_sesion/presentacion/pantalla_inicio_sesion.dart';
 import '../../funciones/maquinas/presentacion/pantalla_maquinas.dart';
 import '../../funciones/notificaciones/presentacion/pantalla_notificaciones.dart';
 import '../../funciones/paros/presentacion/pantalla_paros.dart';
-import '../../funciones/tablero/presentacion/pantalla_tablero.dart';
 import '../../l10n/textos.dart';
 import '../sesion/sesion.dart';
 import 'cascaron.dart';
@@ -45,7 +48,10 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/maquinas', builder: (_, _) => const PantallaMaquinas()),
           GoRoute(path: '/paros', builder: (_, _) => const PantallaParos()),
           GoRoute(path: '/borradores', builder: (_, _) => const PantallaBorradores()),
-          GoRoute(path: '/tablero', builder: (_, _) => const PantallaTablero()),
+          GoRoute(path: '/componentes', builder: (_, _) => const PantallaComponentes()),
+          GoRoute(path: '/bitacora', builder: (_, _) => const PantallaBitacora()),
+          GoRoute(path: '/historial', builder: (_, _) => const PantallaHistorial()),
+          GoRoute(path: '/informe', builder: (_, _) => const PantallaInforme()),
         ],
       ),
       // Pantallas de detalle: flecha atrás, sin barra inferior (DESIGN §3.1)

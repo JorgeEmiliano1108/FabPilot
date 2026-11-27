@@ -51,7 +51,7 @@ class FalsoC03:
             return httpx.Response(403)
         cuerpo = json.loads(req.content)
         self.creadas.append((credenciales["pyme"], cuerpo["maquina_id"], cuerpo["puntaje"], cuerpo["umbral"]))
-        return httpx.Response(201)
+        return httpx.Response(201, json={"id": len(self.creadas)})  # C-03 devuelve el id de la Alerta creada
 
 
 class FabricaMemoria:

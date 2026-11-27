@@ -28,6 +28,11 @@
           "valor": {
             "title": "Valor",
             "type": "number"
+          },
+          "sin_evidencia": {
+            "title": "Sin Evidencia",
+            "type": "boolean",
+            "default": false
           }
         },
         "required": [

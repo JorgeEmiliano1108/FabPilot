@@ -3,7 +3,7 @@ from typing import Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
-from ..dominio.modelos import ContextoDeAlerta, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
+from ..dominio.modelos import ContextoDeAlerta, FichaTecnica, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
 
 
 class LectorDeLecturas(Protocol):      # T-01 → C-06
@@ -24,6 +24,10 @@ class BuscadorDeRepuestos(Protocol):   # T-04 → C-03
 
 class CreadorDeBorradores(Protocol):   # T-05 → C-03. Solo crea borradores: no existe un puerto que apruebe.
     def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int) -> str: ...
+
+
+class BuscadorDeFichas(Protocol):  # T-06 → catálogo semilla aprobado (ADR 0030)
+    def buscar(self, marca: str, modelo: str, pyme_id: int) -> FichaTecnica | None: ...
 
 
 class ModeloDeLenguaje(Protocol):      # E-01

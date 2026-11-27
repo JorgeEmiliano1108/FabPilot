@@ -9,7 +9,7 @@ import '../sesion/almacen_de_tokens.dart';
 import '../sesion/sesion.dart';
 import 'rutas_de_auth.dart';
 
-/// URL del proxy C-02. Flutter NUNCA llama a un microservicio directo (RNF-01); solo existe esta base.
+/// URL del proxy C-02. Solo configuración de build; usuario nunca la elige.
 const urlDelProxy = String.fromEnvironment('API_URL', defaultValue: 'https://10.0.2.2:8443');
 
 class SinConexion implements Exception {}
@@ -59,6 +59,9 @@ class ClienteApi {
   Future<dynamic> get(String ruta) => _enviar('GET', ruta);
   Future<dynamic> post(String ruta, Object cuerpo) => _enviar('POST', ruta, cuerpo);
 
+  /// Descarga un recurso no JSON (el informe técnico Markdown de C-03). Mismo token, mismo proxy.
+  Future<String> getTexto(String ruta) async => (await _enviar('GET', ruta, null, false, true)) as String;
+
   /// Pide un acceso nuevo con el refresh guardado. Devuelve el acceso nuevo o `null` si el servidor ya no acepta el refresh
   /// (en ese caso borra los tokens: no se deja una credencial muerta). Sin red, lanza [SinConexion] y conserva los tokens.
   Future<String?> _refrescar() => _refrescoEnVuelo ??= _hacerRefresco().whenComplete(() => _refrescoEnVuelo = null);
@@ -97,7 +100,7 @@ class ClienteApi {
     return acceso;
   }
 
-  Future<dynamic> _enviar(String metodo, String ruta, [Object? cuerpo, bool reintentado = false]) async {
+  Future<dynamic> _enviar(String metodo, String ruta, [Object? cuerpo, bool reintentado = false, bool texto = false]) async {
     final acceso = await tokens.leerAcceso();
     final peticion = h.Request(metodo, _uri(ruta))
       ..headers['Content-Type'] = 'application/json'
@@ -120,16 +123,17 @@ class ClienteApi {
     alCambiarConexion(true);
     if (r.statusCode == 401 && !RutasDeAuth.deSesion.contains(ruta)) {
       // RF-01: se intenta refrescar una vez sin perder lo que la persona hacía; si el refresh no vale, se pide reautenticar.
-      if (!reintentado && await _refrescar() != null) return _enviar(metodo, ruta, cuerpo, true);
+      if (!reintentado && await _refrescar() != null) return _enviar(metodo, ruta, cuerpo, true, texto);
       alVencerSesion();
       throw SesionVencida();
     }
-    final cuerpoJson = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
+    final cuerpoTexto = utf8.decode(r.bodyBytes);
+    final cuerpoJson = texto ? null : (r.body.isEmpty ? null : jsonDecode(cuerpoTexto));
     if (r.statusCode >= 400) {
       final d = cuerpoJson is Map ? (cuerpoJson['detalle'] ?? '').toString() : '';
       throw ErrorDelServidor(r.statusCode, d, reintentarEn: r.statusCode == 429 ? _esperaDe(r.headers) : null);
     }
-    return cuerpoJson;
+    return texto ? cuerpoTexto : cuerpoJson;
   }
 }
 

@@ -1,5 +1,11 @@
 from django.urls import path
 
-from .vistas import AlertaInternaVista
+from .vistas import AlertaInternaVista, BuscadorFichasVista, CatalogoRepuestosVista, CrearBorradorVista, HistorialParosVista
 
-urlpatterns = [path("alertas/", AlertaInternaVista.as_view())]
+urlpatterns = [
+    path("alertas/", AlertaInternaVista.as_view()),
+    path("paros/", HistorialParosVista.as_view()),
+    path("repuestos/", CatalogoRepuestosVista.as_view()),
+    path("fichas/", BuscadorFichasVista.as_view()),
+    path("borradores/", CrearBorradorVista.as_view()),
+]

@@ -3,7 +3,7 @@ from dataclasses import asdict
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_field
-from rest_framework import serializers, status
+from rest_framework import mixins, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ParseError
 from rest_framework.parsers import MultiPartParser
@@ -15,7 +15,7 @@ from nucleo_comun.vistas import VistaDePyme
 
 from . import importar, importacion
 from .models import Paro
-from .serializadores import LoteParosSerializador
+from .serializadores import LoteParosSerializador, ParoSerializador
 
 
 class ArchivoNoProcesable(APIException):
@@ -51,11 +51,65 @@ class ResumenSerializador(serializers.Serializer):
 HUELLA = re.compile(r"^[0-9a-f]{64}$")
 
 
-class ParoVista(VistaDePyme):
+class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
     modelo = Paro
-    serializer_class = LoteParosSerializador
-    # Matriz §6.1: registrar un paro sin conexión lo hace solo R-04 [propuesto, RF-13].
-    roles_por_accion = {"sincronizar": {Rol.TECNICO}, "importar": {Rol.ADMIN}}   # Matriz §6.1: importar el historial es del Administrador
+    # Matriz §6.1: registrar un paro en línea lo pueden hacer R-01 y R-04 (RF-05).
+    roles_por_accion = {
+        "create": {Rol.ADMIN, Rol.TECNICO},
+        "retrieve": {Rol.ADMIN, Rol.TECNICO},
+        "sincronizar": {Rol.TECNICO},
+        "importar": {Rol.ADMIN},
+        "list": {Rol.ADMIN, Rol.TECNICO},   # RF-21: historial por máquina
+    }
+
+    def get_serializer_class(self):
+        if self.action in ("create", "list", "retrieve"):
+            return ParoSerializador
+        return LoteParosSerializador
+
+    def get_serializer_context(self):
+        contexto = super().get_serializer_context()
+        contexto["pyme"] = self.request.user.pyme
+        return contexto
+
+    def create(self, request, *args, **kwargs):
+        """Idempotencia por `uuid_cliente`: un reenvío devuelve el Paro existente (RF-13 parcial)."""
+        uuid_cliente = request.data.get("uuid_cliente")
+        if uuid_cliente is not None:
+            serializador = self.get_serializer(data=request.data)
+            if not serializador.is_valid():
+                return Response(serializador.errors, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            uuid_cliente = serializador.validated_data.get("uuid_cliente")
+            if uuid_cliente is not None:
+                existente = Paro.objects.de(request.user.pyme).filter(uuid_cliente=uuid_cliente).first()
+                if existente is not None:
+                    return Response({"id": existente.pk, "duplicado": True}, status=status.HTTP_200_OK)
+        return super().create(request, *args, **kwargs)
+
+    def perform_create(self, serializador):
+        serializador.save(pyme=self.request.user.pyme, registrado_por=self.request.user,
+                          captured_at=serializador.validated_data["inicio"])
+
+    def list(self, request):
+        """RF-21: historial paginado, siempre de la PYME del token."""
+        consulta = self.get_queryset()
+        maquina_id = request.query_params.get("maquina_id", "")
+        if maquina_id.isdigit():
+            consulta = consulta.filter(maquina_id=int(maquina_id))
+        try:
+            limite = min(max(1, int(request.query_params.get("limite", 100))), 100)
+            offset = max(0, int(request.query_params.get("offset", 0)))
+        except ValueError:
+            raise ParseError("`limite` y `offset` deben ser enteros.") from None
+        total = consulta.count()
+        filas = consulta.order_by("-inicio")[offset:offset + limite]
+        return Response({
+            "total": total, "offset": offset, "limite": limite,
+            "paros": [{
+                "id": p.pk, "maquina_id": p.maquina_id, "inicio": p.inicio, "fin": p.fin,
+                "tipo": p.tipo, "causa": p.causa,
+            } for p in filas],
+        })
 
     @action(detail=False, methods=["post"], url_path="sincronizar")
     def sincronizar(self, request):

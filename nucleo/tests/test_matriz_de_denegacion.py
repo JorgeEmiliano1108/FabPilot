@@ -21,7 +21,9 @@ def roles_que(*acciones):
 
 
 # [Supuesto] §6.1 no lista «ver máquinas»: lo ve quien registra máquinas o paros (R-04 la lee por la caché sin conexión, RF-13, §6.5).
-LECTURA_DE_MAQUINAS = roles_que("Registrar máquinas, umbrales y catálogo", "Registrar un paro")
+LECTURA_DE_MAQUINAS = roles_que("Registrar máquinas y umbrales por API (RF-03, ADR 0038)", "Registrar un paro")
+NOTIFICACIONES = ACCIONES["Ver notificaciones y mantenimiento sugerido (RF-12/RF-19)"]
+LEER_NOTIFICACION = ACCIONES["Marcar notificación como leída"]
 SINCRONIZAR_PAROS = ACCIONES["Registrar un paro sin conexión (solo Android) [propuesto]"]
 IMPORTAR_PAROS = ACCIONES["Importar el historial de paros desde un archivo CSV [propuesto]"]
 DECIDIR_BORRADORES = ACCIONES["Aprobar, editar o rechazar un borrador"]      # «editar» queda fuera de v0.1.0 (D-27): solo hay aprobar y rechazar
@@ -35,18 +37,52 @@ RUTAS: dict[str, dict] = {
     # El perfil propio no es una acción de §6.1: cualquier persona autenticada (R-01 a R-05) puede ver quién es. No lleva identificadores.
     "api/v1/auth/yo/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/auth/yo/", "roles": frozenset(r.value for r in Rol)},
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
+    "api/v1/^maquinas/panel/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/panel/", "roles": roles_que("Ver el panel de componentes por PYME")},
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^paros/sincronizar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/sincronizar/", "cuerpo": {"paros": []},
                                     "roles": SINCRONIZAR_PAROS},
     # La importación es multipart: la matriz prueba la puerta del rol (403 antes de leer el cuerpo); el comportamiento está en test_importar_paros.py.
     "api/v1/^paros/importar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/importar/", "cuerpo": {}, "roles": IMPORTAR_PAROS},
     # Un id que no existe: la matriz prueba la puerta del rol, que se evalúa antes de buscar el borrador. Las decisiones en sí: test_decidir_borradores.py.
+    "api/v1/^borradores/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/", "roles": DECIDIR_BORRADORES},
+    "api/v1/^borradores/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/999999/", "roles": DECIDIR_BORRADORES},
     "api/v1/^borradores/(?P<pk>[^/.]+)/aprobar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/aprobar/", "cuerpo": {},
                                                     "roles": DECIDIR_BORRADORES},
     "api/v1/^borradores/(?P<pk>[^/.]+)/rechazar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/rechazar/", "cuerpo": {},
                                                      "roles": DECIDIR_BORRADORES},
     # API interna: solo tokens de servicio (ADR 0006). Ningún usuario humano, con cualquier rol, puede usarla.
     "api/interno/v1/alertas/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/alertas/", "cuerpo": {}},
+    "api/interno/v1/paros/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/paros/?maquina_id=999999"},
+    "api/interno/v1/repuestos/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/repuestos/"},
+    "api/interno/v1/fichas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/fichas/?marca=Haas&modelo=VF-2"},
+    "api/interno/v1/borradores/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/borradores/", "cuerpo": {}},
+    # Alcance final del MVP (T16/T17): observabilidad, panel, bitácora técnica e informe.
+    "api/v1/^paros/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/", "roles": roles_que("Consultar historial de una máquina (RF-21)")},
+    "api/v1/^paros/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/999999/", "roles": roles_que("Registrar un paro")},
+    "api/v1/^alertas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/", "roles": roles_que("Ver alertas y diagnósticos")},
+    "api/v1/^diagnosticos/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/diagnosticos/", "roles": roles_que("Ver alertas y diagnósticos")},
+    # Bandeja de notificaciones: acciones explícitas en Matriz §6.1 (RF-12/RF-19).
+    "api/v1/^notificaciones/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/notificaciones/",
+                                 "roles": NOTIFICACIONES},
+    "api/v1/^notificaciones/sin-leer/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/notificaciones/sin-leer/",
+                                          "roles": NOTIFICACIONES},
+    "api/v1/^notificaciones/(?P<pk>[^/.]+)/leer/$": {"tipo": ROL, "metodo": "POST",
+                                                     "url": "/api/v1/notificaciones/999999/leer/", "cuerpo": {},
+                                                     "roles": LEER_NOTIFICACION},
+    "api/v1/^bitacora/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/bitacora/", "cuerpo": {},
+                           "roles": roles_que("Escribir bitácora técnica por máquina (RF-20)")},
+    "api/v1/^componentes/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/", "roles": roles_que("Ver el panel de componentes por PYME")},
+    "api/v1/^repuestos/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/", "roles": roles_que("Ver el panel de componentes por PYME")},
+    "api/v1/informes/tecnico/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/informes/tecnico/?maquina_id=999999",
+                                 "roles": roles_que("Generar y descargar informe técnico (RF-22)")},
+    "api/v1/^alertas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/999999/", "roles": roles_que("Ver alertas y diagnósticos")},
+    "api/v1/^diagnosticos/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/diagnosticos/999999/", "roles": roles_que("Ver alertas y diagnósticos")},
+    "api/v1/^componentes/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/999999/", "roles": roles_que("Ver el panel de componentes por PYME")},
+    "api/v1/^repuestos/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/999999/", "roles": roles_que("Ver el panel de componentes por PYME")},
+    "api/v1/^componentes/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/componentes/999999/desactivar/",
+                                                        "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    "api/v1/^repuestos/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/repuestos/999999/desactivar/",
+                                                       "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
 }
 
 

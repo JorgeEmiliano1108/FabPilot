@@ -1,0 +1,121 @@
+"""RF-06 / ADR 0014: el lote evalúa varias máquinas con un solo puerto público.
+
+Los dobles de esta suite pasan los mismos puertos que los adaptadores reales: si el
+lote empieza a depender de HTTP, de C-03 o de C-04, estas pruebas dejan de compilar.
+"""
+import json
+import logging
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
+from ms_prediccion.dominio.casos_de_uso import EvaluarLote, EvaluarMaquina
+from ms_prediccion.dominio.modelos import LecturaResumen, MaquinaAEvaluar
+
+AHORA = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
+
+
+class Lecturas:
+    def __init__(self, ids):
+        self.ids = set(ids)
+        self.pedidas = []
+
+    def recientes(self, pyme, maquina, desde, hasta):
+        self.pedidas.append((pyme, maquina, desde, hasta))
+        return [LecturaResumen(id=f"L-{i}", marca_de_tiempo=AHORA, valores={"vibracion_mm_s": 7.8})
+                for i in self.ids]
+
+
+class Modelo:
+    def __init__(self, valores):
+        self.valores = valores
+
+    def puntuar(self, lecturas):
+        return self.valores.pop(0) if lecturas else 0.0
+
+
+class Alertas:
+    def __init__(self):
+        self.creadas = []
+
+    def crear(self, puntaje):
+        self.creadas.append(puntaje)
+        return len(self.creadas)  # el id que devuelve C-03 en la respuesta 201
+
+
+class Diagnosticos:
+    def __init__(self):
+        self.pedidos = []
+
+    def solicitar(self, *, pyme_id, maquina_id, alerta_id):
+        self.pedidos.append((pyme_id, maquina_id, alerta_id))
+        return f"traza-{alerta_id}"
+
+
+def construir(valores, ids=(1,), diagnosticos=None, ahora=AHORA):
+    lecturas, alertas, almacen = Lecturas(ids), Alertas(), AlmacenEnMemoria()
+    evaluar = EvaluarMaquina(lecturas, Modelo(valores), alertas, almacen, ahora=lambda: ahora)
+    lote = EvaluarLote(evaluar, diagnosticos, ahora=lambda: ahora)
+    return lote, lecturas, alertas, almacen
+
+
+def test_un_resultado_por_maquina_con_nivel_y_un_diagnostico_por_alerta():
+    diagnosticos = Diagnosticos()
+    lote, _, alertas, almacen = construir([1.0, 0.2], ids=(1, 2), diagnosticos=diagnosticos)
+
+    resultados = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7),
+                               MaquinaAEvaluar(pyme_id=1, maquina_id=8, umbral=0.7)])
+
+    assert [(r.maquina_id, r.puntaje, r.nivel, r.alerta_creada_id) for r in resultados] == [
+        (7, 1.0, "alto", 1), (8, 0.2, "bajo", None)]
+    assert [(r.pyme_id, r.umbral, r.sin_evidencia) for r in resultados] == [(1, 0.7, False)] * 2
+    assert len({r.id for r in resultados}) == 2
+    assert diagnosticos.pedidos == [(1, 7, 1)]
+    assert [r.alerta_creada_id for r in resultados if r.alerta_creada_id is not None] == [p.alerta_creada_id for p in alertas.creadas]
+    assert almacen.obtener(1, 8).valor == 0.2
+
+
+def test_repetir_el_lote_en_la_misma_ventana_no_crea_otra_alerta_ni_otro_diagnostico():
+    diagnosticos = Diagnosticos()
+    lote, _, alertas, _ = construir([1.0, 9.0], diagnosticos=diagnosticos)
+    maquina = MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)
+
+    primero = lote.evaluar([maquina])[0]
+    segundo = lote.evaluar([maquina], ahora=AHORA + timedelta(minutes=15))[0]
+    tercero = lote.evaluar([maquina], ahora=AHORA + timedelta(hours=6))[0]
+
+    assert segundo is primero and tercero is not primero
+    assert len(alertas.creadas) == 2
+    assert diagnosticos.pedidos == [(1, 7, 1), (1, 7, 2)]
+
+
+def test_un_diagnostico_caido_no_rompe_el_lote_y_deja_traza(caplog):
+    caplog.set_level(logging.WARNING, logger="seguridad")
+
+    class DiagnosticosCaidos:
+        def solicitar(self, **_):
+            raise RuntimeError("C-04 no responde")
+
+    lote, _, alertas, _ = construir([1.0, 0.8], diagnosticos=DiagnosticosCaidos())
+    maquinas = [MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7),
+                MaquinaAEvaluar(pyme_id=1, maquina_id=8, umbral=0.7)]
+
+    resultados = lote.evaluar(maquinas)
+
+    assert [r.maquina_id for r in resultados] == [7, 8]
+    assert len(alertas.creadas) == 2 and [r.diagnostico_id for r in resultados] == [None, None]
+    eventos = [json.loads(r.getMessage()) for r in caplog.records if r.name == "seguridad"]
+    assert [e["evento"] for e in eventos] == ["diagnostico_no_solicitado"] * 2
+    assert eventos[0]["alerta_id"] == 1 and eventos[0]["motivo"] == "error_de_red"
+    assert "C-04 no responde" not in caplog.text
+
+
+def test_una_maquina_sin_evidencia_no_dispara_diagnostico():
+    diagnosticos = Diagnosticos()
+    lote, _, alertas, _ = construir([9.0], ids=(), diagnosticos=diagnosticos)
+
+    [resultado] = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)])
+
+    assert resultado.sin_evidencia and resultado.nivel == "bajo" and resultado.puntaje == 0.0
+    assert alertas.creadas == [] and diagnosticos.pedidos == []

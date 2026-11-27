@@ -28,6 +28,10 @@ ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1', Alm
 }
 
 void main() {
+  test('URL del proxy por defecto es HTTPS (zero trust)', () {
+    expect(urlDelProxy, startsWith('https://'));
+  });
+
   group('Cliente HTTP único (RNF-01, MASVS-AUTH)', () {
     test('solo llama a rutas bajo /api: cualquier otra es un error de programación', () async {
       final c = cliente(MockClient((_) async => h.Response('{}', 200)), Registro());

@@ -1,0 +1,96 @@
+# Evidencia de la app Flutter (C-01) — 25-nov-2026
+
+## Toolchain
+
+| Elemento | Versión / ruta |
+|---|---|
+| Flutter | 3.47.4 stable (`/home/paul/flutter`) |
+| Dart | 3.13.3 |
+| JDK (Gradle) | Temurin 21.0.13.1 local, `JAVA_HOME=/home/paul/.local/share/jdks/jdk-21.0.13.1+2` |
+| Android SDK | 36.0.0, licencias aceptadas |
+
+## Comandos reproducibles
+
+```bash
+export JAVA_HOME=/home/paul/.local/share/jdks/jdk-21.0.13.1+2
+export PATH="$JAVA_HOME/bin:/home/paul/flutter/bin:$PATH"
+cd app
+flutter test                       # 168 pruebas en verde
+flutter analyze                    # No issues found
+export FABPILOT_KEY_PROPERTIES=/home/paul/.android/fabpilot-key.properties
+flutter build apk --release        # build/app/outputs/flutter-apk/app-release.apk
+```
+
+## APK firmado (keystore de desarrollo)
+
+- Archivo: `app/build/app/outputs/flutter-apk/app-release.apk`
+- SHA-256: `a282622cd34e6575799e99f7cc9cd88146d5f3a1c38bb601c8004e9c6c862f93`
+- Certificado: `CN=FabPilot Dev, OU=MVP, O=FabPilot, C=MX`
+- Huella SHA-256 del certificado: `44315035fa76a26dce1eac9a8c4bc4486be87c87b25e0918101ab0101a365103`
+- Keystore y propiedades: **fuera del repositorio**, en `/home/paul/.android/fabpilot-dev.jks` y `fabpilot-key.properties`. No hay secretos versionados.
+- Verificación: `apksigner verify --print-certs` → firma válida.
+
+## Pruebas de usabilidad básica (26-nov-2026)
+
+Suite: `app/test/funciones/usabilidad_componentes_test.dart` (10 pruebas), ejecutada con `flutter test` → **168 pruebas en verde**, `flutter analyze` sin issues.
+
+| Componente | Comprobación observable |
+|---|---|
+| C-01 · estados | lista vacía con mensaje y acción; error con texto humano y «Reintentar»; Alerta sin evidencia como resultado válido; ficha `C-7` citada como Evidencia (AG-05) |
+| C-01 · Componentes | R-01 crea y desactiva desde el formulario; el repositorio recibe los datos |
+| C-01 · Bitácora | R-04 elige Máquina, escribe la acción y el repositorio la registra |
+| C-01 · Historial | filtra por Máquina y no muestra los Paros de la otra |
+| C-01 · Informe | descarga el Markdown y lo muestra legible en pantalla |
+| C-01 · Accesibilidad | pantalla de 360 × 640 dp con texto al 200 % conserva el botón de planta de ≥56 dp |
+
+Dos ajustes salieron de esta ejecución (TDD rojo → verde):
+1. `estadoDesdeAsync` ahora detecta `AsyncLoading` con error de Riverpod 3; antes un fallo de primera carga parecía una carga interminable.
+2. P4 muestra el mensaje neutral «sin evidencia suficiente» aunque `causa_probable` llegue vacía, en lugar de dejar el cuerpo en blanco.
+
+## Pantallas implementadas
+
+P1 inicio de sesión, P2 máquinas (nivel de riesgo del panel), P3 paros (registro en línea + historial), P4 alerta/diagnóstico con Evidencia citada, P5 borradores con decisión de R-01, componentes (CRUD de R-01), bitácora técnica (R-04), historial por máquina e informe técnico Markdown descargable.
+
+## Validación en dispositivo real (26-nov-2026)
+
+| Dato | Valor |
+|---|---|
+| Dispositivo | Motorola moto g52 (`ZY22FWT7TP`), Android 13, 1080 × 2400 dp |
+| Conexión | USB con autorización ADB; `adb reverse tcp:8080 tcp:8080` |
+| Build validado | release firmado con keystore de desarrollo y `--dart-define=API_URL=http://127.0.0.1:8080` |
+| Backend | pila Podman en marcha más un proxy HTTP temporal (`fabpilot-http-dev`) solo para evitar el certificado TLS autofirmado en el teléfono |
+
+Flujos comprobados en pantalla (capturas `phone15`–`phone56` en `/tmp/opencode`):
+login de R-01 y R-04; P2 Máquinas con chips de riesgo; P4 Alerta con diagnóstico y estado de evidencia; P3 registro de Paro (aparece como «Abierto»); P5 listado y aprobación de Borradores (cambia a «Aprobado»); Componentes crear/listar (nuevo «Husillo» visible); Bitácora técnica escribir como R-01 y R-04; Historial con filtro por máquina; Informe técnico Markdown descargable con datos reales. R-04 ve solo 4 destinos (Paros, Bitácora, Historial e Informe), sin Borradores/Componentes/Máquinas.
+
+Hallazgos corregidos durante la validación (TDD rojo → verde + prueba en dispositivo):
+1. `AndroidManifest.xml` no pedía `INTERNET` y Android bloqueaba HTTP: se añadió el permiso y una excepción `network_security_config` **solo para IPs de validación**. Retirar los dominios cleartext antes de una release de producción.
+2. `MaquinaPanel/AlertaItem/BorradorItem` casteaban Decimal como `num`, pero DRF serializa Decimal como `String`: ahora se parsea con `double.parse(...)`.
+3. Panel: `Decimal * double` daba `TypeError`; se cambió a `Decimal("0.75")`.
+4. `GET /api/v1/borradores/` devolvía 404: `BorradorVista` no tenía `list/retrieve`. Añadidos y trazados en la matriz de denegación.
+5. La base en vivo tenía historial de migraciones de otra versión: se reconciliaron los registros y columnas/tabulas (`numero_serie`, `traza_id`, `diagnostico_id`, `componentes_*`, `maquina_id`, `reloj_desfasado`) y se concedieron privilegios a `svc_django`.
+
+## Auditoría posterior (26-nov, segunda pasada)
+
+Correcciones aplicadas y verificadas:
+1. URL del proxy: se descartó la configuración editable en app (zero trust). Se volvió a `API_URL` de build, HTTPS obligatorio y sin cleartext.
+2. `EnviadorApi` envía `uuid_cliente`; C-03 devuelve 200 + `duplicado:true` al reenviar. Probado en vivo (`id=10`, 201 → 200).
+3. `PantallaAlerta`: ya no muestra alerta de otra máquina; «Sin evidencia citada» solo aparece cuando no hay citas.
+4. T-04 busca por palabras (frases de causa probable), no por subcadena exacta.
+5. Ventana de inferencia de C-05 = 6 h / 24 lecturas, igual al entrenamiento.
+6. `get_object_or_404(Pyme, pk=...)` sin consulta redundante.
+7. Padding/radio/espaciado de pantallas migrado a `Tokens` (Atomic Design).
+8. BD en vivo: columnas legacy con NOT NULL sin default (`ip`, `reloj_desfasado`) recibieron default; historial de migraciones reconciliado. Sin cambios de esquema nuevos.
+
+Estado final: `flutter analyze` limpio, **172 pruebas Flutter**, **414 núcleo**, 161 agentes, 86 predicción, 102 telemetría, 5 simulador. Contratos congelados sin deriva; matriz de roles coherente; secreto NIM confinado.
+
+Pendiente de verificación en dispositivo: pantalla «Servidor»/URL runtime. Se instaló APK sin `--dart-define`, pero el teléfono quedó en pantalla de bloqueo durante la prueba; hace falta desbloquearlo para abrir cajón → Servidor → guardar `http://127.0.0.1:8080` (USB con `adb reverse`) o URL LAN válida. WiFi actual del teléfono (`19.73.10.x`) no alcanza la PC (`192.168.100.13`): sin cable, hay que conectarlo a la misma red o usar HTTPS con certificado confiable.
+
+## Revisión final (zero trust)
+
+- Sin pantalla «Servidor», sin `shared_preferences`, sin `/servidor`, sin botón en login.
+- `urlDelProxy = String.fromEnvironment('API_URL', defaultValue: 'https://10.0.2.2:8443')`.
+- `network_security_config.xml`: `cleartextTrafficPermitted=false`, sin dominios.
+- Rebuild con `--dart-define=API_URL=https://<host-confiable>:8443`; certificado confiable por sistema.
+- Verificado en dispositivo: APK release reinstalado; login sin botón «Configurar servidor» (captura `/tmp/opencode/zerotrust-login.png`). Sin ruta `/servidor`, sin `shared_preferences`.
+- Suites finales: Flutter 170 green, núcleo 414, agentes 161, predicción 86, telemetría 102, simulador 5; contratos/matriz/secreto OK.

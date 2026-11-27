@@ -16,6 +16,8 @@ class Entrada(models.Model):
     actor_tipo = models.CharField(max_length=7, choices=ActorTipo.choices)
     usuario = models.ForeignKey("cuentas.Usuario", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     cuenta_servicio = models.CharField(max_length=5, blank=True)  # p. ej. SA-02
+    # RF-20: la bitácora técnica del Técnico se escribe por máquina. Nullable para las entradas de servicio/agente.
+    maquina = models.ForeignKey("activos.Maquina", on_delete=models.PROTECT, null=True, blank=True, related_name="bitacora")
     accion = models.CharField(max_length=120)
     traza_id = models.CharField(max_length=64, blank=True)  # ID de traza en LangSmith (RF-11)
     referencia = models.CharField(max_length=64, blank=True)  # objeto afectado, por ejemplo `borrador:12` (D-26)

@@ -11,22 +11,24 @@ List<String> etiquetasDeBarra(WidgetTester t) =>
 
 void main() {
   group('DESIGN §3.2: barra inferior, campana y pantalla inicial por rol', () {
-    testWidgets('R-04: inicia en Paros, sin barra inferior ni campana', (t) async {
+    testWidgets('R-04: inicia en Paros, ve Máquinas y el resto de su barra, sin campana', (t) async {
       await montar(t, Rol.r04);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(etiquetasDeBarra(t), [
+        'Máquinas', 'Paros', 'Bitácora técnica', 'Historial de la máquina', 'Informe técnico',
+      ]);
       expect(find.byIcon(Icons.notifications_outlined), findsNothing);
       expect(find.text('Paros'), findsWidgets);
     });
 
-    testWidgets('R-02: 4 destinos y campana', (t) async {
+    testWidgets('R-02: destinos del Administrador y campana', (t) async {
       await montar(t, Rol.r02);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Tablero']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica', 'Historial de la máquina', 'Informe técnico']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
-    testWidgets('R-01 (Administrador, D-33): 4 destinos y campana', (t) async {
+    testWidgets('R-01 (Administrador, D-33): destinos del Administrador y campana', (t) async {
       await montar(t, Rol.r01);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Tablero']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica', 'Historial de la máquina', 'Informe técnico']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
@@ -49,10 +51,10 @@ void main() {
       expect(find.text('Inicio de sesión'), findsOneWidget);
     });
 
-    testWidgets('R-04 no entra a Borradores, Tablero ni Máquinas: lo regresan a Paros', (t) async {
+    testWidgets('R-04 no entra a Borradores, Componentes ni Notificaciones: lo regresan a Paros', (t) async {
       final c = await montar(t, Rol.r04);
       final router = GoRouterAyuda.de(t);
-      for (final ruta in ['/borradores', '/tablero', '/maquinas', '/alerta/7', '/notificaciones']) {
+      for (final ruta in ['/borradores', '/componentes', '/notificaciones', '/tablero']) {
         router.go(ruta);
         await t.pumpAndSettle();
         expect(router.state.uri.path, '/paros', reason: ruta);
@@ -60,10 +62,20 @@ void main() {
       expect(c.read(sesionProvider).rol, Rol.r04);
     });
 
+    testWidgets('R-04 entra a Máquinas y al detalle de una Alerta', (t) async {
+      await montar(t, Rol.r04);
+      final router = GoRouterAyuda.de(t);
+      for (final ruta in ['/maquinas', '/alerta/7']) {
+        router.go(ruta);
+        await t.pumpAndSettle();
+        expect(router.state.uri.path, ruta, reason: ruta);
+      }
+    });
+
     testWidgets('R-01 (Administrador) entra a Máquinas, Paros, Borradores y una alerta; R-04 no entra a Borradores (D-33)', (t) async {
       await montar(t, Rol.r01);
       final router = GoRouterAyuda.de(t);
-      for (final ruta in ['/maquinas', '/paros', '/borradores', '/tablero']) {
+      for (final ruta in ['/maquinas', '/paros', '/borradores', '/componentes', '/bitacora', '/historial', '/informe']) {
         router.go(ruta);
         await t.pumpAndSettle();
         expect(router.state.uri.path, ruta);

@@ -6,7 +6,7 @@ from nucleo_comun.roles import Rol
 from .models import Maquina
 
 
-ROLES_QUE_CONFIGURAN = {Rol.ADMIN}   # Matriz §6.1: «Registrar máquinas, umbrales y catálogo»
+ROLES_QUE_CONFIGURAN = {Rol.ADMIN}   # Matriz §6.1: «Registrar máquinas y umbrales por API (RF-03, ADR 0038)»
 
 
 @admin.register(Maquina)

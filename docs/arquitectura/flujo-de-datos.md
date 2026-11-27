@@ -7,7 +7,7 @@ Complementa los diagramas de secuencia de `README.md` §5 (lectura → aprobaci�
 ```mermaid
 flowchart LR
   subgraph Z0["Zona no confiable"]
-    U["Usuarios R-01…R-04 (app Android / web)"]
+    U["Usuarios R-01 Administrador y R-04 Técnico (app Android / web)"]
     SIM["Simulador, CSV, dispositivo (token propio)"]
   end
   subgraph Z1["Borde (red borde)"]
@@ -23,9 +23,9 @@ flowchart LR
     DB1[("C-07 PostgreSQL núcleo")]
     DB2[("C-08 PostgreSQL telemetría")]
   end
-  subgraph Z4["Red salida (solo C-04)"]
-    LLM["E-01 Proveedor LLM"]
-    LS["E-02 LangSmith"]
+  subgraph Z4["Red salida (solo C-04, allowlist en código)"]
+    NIM["E-01 NVIDIA NIM · con fallback"]
+    TRZ["TrazadorEnLog (RNF-06)"]
   end
   U -- "1 JWT usuario · /api" --> PX --> DJ
   SIM -- "2 token dispositivo · /ingesta" --> PX --> TEL
@@ -36,22 +36,24 @@ flowchart LR
   DJ -- "7 inicia diagnóstico (JWT SA-01)" --> AG
   AG -- "8 T-01 (SA-02)" --> TEL
   AG -- "9 T-02 (SA-02)" --> PRE
-  AG -- "10 T-03/T-04/T-05 (SA-02)" --> DJ
-  AG -- "11 solo IDs y datos técnicos" --> LLM
-  AG -- "12 traza enmascarada" --> LS
+  AG -- "10 T-03/T-04/T-05/T-06 (SA-02)" --> DJ
+  AG -- "11 solo IDs y datos técnicos" --> NIM
+  AG -- "12 traza enmascarada" --> TRZ
 ```
 
-Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + operativo); 2 lecturas (técnico); 3 y 4 datos de cada dominio; 5 lecturas; 6 puntaje y umbral; 7 alerta y PYME; 8 a 10 datos de una sola máquina y PYME; 11 y 12 **sin nombres ni correos** (RNF-06, LLM02:2025).
+Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + operativo); 2 lecturas (técnico); 3 y 4 datos de cada dominio; 5 lecturas; 6 puntaje y umbral (en memoria en C-05; `pg-riesgo` pendiente, ADR 0014); 7 alerta y PYME; 8 a 10 datos de una sola máquina y PYME; 11 y 12 **sin nombres, correos ni `numero_serie`** (RNF-06, ADR 0032, LLM02:2025).
+
+El disparo de la flecha 6 en la demo lo hace `infra/scripts/sembrar-demo.sh` (ADR 0040), no un temporizador de producción. Tras crear la alerta, C-05 solicita el diagnóstico a C-04 con SA-01; si C-04 no responde, el lote continúa y queda evento de seguridad sin token.
 
 ## 2. Fronteras de confianza y qué cruza cada una
 
 | Frontera | Quién cruza | Control en la frontera | Estado |
 |---|---|---|---|
-| Z0 → Z1 | App, dispositivos | TLS, límite 20 y 50 req/s, 404 a rutas no publicadas, `client_max_body_size 1m`, cabeceras de seguridad (HSTS, CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`, `no-store`) | Implementado y probado en el proxy real (`pruebas/seguridad/cabeceras_del_proxy.sh`, DT-06); certificado autofirmado de desarrollo; puerto publicado 8443 (DT-48) |
+| Z0 → Z1 | App, dispositivos | TLS, límite 20 y 50 req/s, 404 a rutas no publicadas, `client_max_body_size 1m`, cabeceras de seguridad (HSTS, CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`, `no-store`) | Implementado y probado en el proxy real (`pruebas/seguridad/cabeceras_del_proxy.sh`, DT-06); certificado autofirmado de desarrollo; puerto publicado **8443 documentado**, objetivo 443 fuera de alcance (D-19/DT-48, Matriz §9.2) |
 | Z1 → Z2 | Proxy | Solo `/api` e `/ingesta`; `/api/interno/` bloqueado | Implementado; que `/api/interno/` dé 404, incluso con rutas disfrazadas, lo prueba `cabeceras_del_proxy.sh`; P-S09 (`p_s09_puertos.sh`) solo escanea puertos |
 | Dentro de Z2 | Servicio a servicio | JWT Ed25519 por cuenta con `kid`, `scope` y `pyme`; lista de cuentas permitidas por endpoint; cada contenedor monta solo sus claves (ADR 0006 v2) | Implementado en los tres FastAPI y en el núcleo (falta aplicarlo a la pila en marcha, DT-45); **sin TLS interno** (DT-08) |
 | Z2 → Z3 | Servicios a su BD | Un solo dueño por BD, rol con SELECT/INSERT/UPDATE, red separada | Implementado (`infra/postgres/init-servicio.sh`) |
-| Z2 → Z4 | Solo C-04 | **Objetivo:** lista fija de hosts en el adaptador, que **no existe** hoy (DT-47); sin ejecución de código | Riesgo aceptado: la red no filtra por dominio y `borde` tampoco bloquea la salida del proxy y del simulador (ADR 0009, DT-46) |
+| Z2 → Z4 | Solo C-04 | E-01 es NVIDIA NIM: allowlist `integrate.api.nvidia.com` en el adaptador, fallback y API key en Podman secret (ADR 0028). Sin ejecución de código | Riesgo aceptado: la red `salida` no filtra por dominio y `borde` tampoco bloquea la salida del proxy y del simulador (ADR 0009, DT-46), fuera de alcance del 30-nov |
 | Dentro de C-04 | Texto de usuario → LLM | Datos delimitados como datos; herramientas fijas; salida validada con Pydantic | P-S05, P-A01…A05 en `ms-agentes/tests` |
 
 ## 3. Modelo de amenazas (STRIDE) por activo
@@ -60,11 +62,11 @@ Alcance: MVP software-first. «Control» remite a la Matriz §5 (OWASP); «Resid
 
 | Activo / flujo | S · Suplantación | T · Manipulación | R · Repudio | I · Divulgación | D · Denegación | E · Elevación |
 |---|---|---|---|---|---|---|
-| Sesión de usuario (1) | Fuerza bruta → bloqueo tras 5 intentos y límite de ritmo, token 15 min, refresh rotatorio con lista negra (A07; ADR 0008) | Token alterado → firma JWT (P-S01) | **Residual:** la bitácora es de solo inserción pero nadie escribe en ella (DT-49) | TLS; token en almacén seguro (MASVS-STORAGE) | Límite de peticiones (API4) | Rol decidido por Django en cada petición (A01) |
+| Sesión de usuario (1) | Fuerza bruta → bloqueo tras 5 intentos y límite de ritmo, token 15 min, refresh rotatorio con lista negra (A07; ADR 0008) | Token alterado → firma JWT (P-S01) | Bitácora de solo inserción: escriben las decisiones de borrador (R-01), T-05 y el Técnico (RF-20) | TLS; token en almacén seguro (MASVS-STORAGE) | Límite de peticiones (API4) | Rol decidido por Django en cada petición (A01): R-01 y R-04 |
 | Lecturas (2) | Token por dispositivo; hash en BD (API2) | Esquema estricto, valores finitos, tiempo no futuro (A05) | Tabla `rechazo` | Token de otro dispositivo → 403 | Límite 50 req/s y 32 valores | Un dispositivo no lee ni escribe de otro (P-S04) |
-| Llamadas entre servicios (5–10) | JWT Ed25519 por cuenta con `kid` (ADR 0006 v2) | HTTP sin cifrar en red `app` — **residual** | `sub` en cada llamada; **residual:** sin bitácora de T-05 (T-05 aún no tiene endpoint, DT-49) | Solo alcance y PYME del token | Topes de pasos, tiempo y tokens (RNF-07) | Denegar por defecto; T-05 solo crea borradores (LLM06) |
+| Llamadas entre servicios (5–10) | JWT Ed25519 por cuenta con `kid` (ADR 0006 v2) | HTTP sin cifrar en red `app` — **residual** | `sub` en cada llamada; T-05 escribe la bitácora de agente con `traza_id` (ADR 0029) | Solo alcance y PYME del token | Topes de pasos, tiempo y tokens (RNF-07) | Denegar por defecto; T-05 solo crea borradores (LLM06) |
 | Datos de otra PYME (3, 4) | — | Filtro `PymeManager` en cada consulta (P-S02) | — | 404 a recurso ajeno (BOLA) | — | Roles por acción (P-S10) |
-| Diagnóstico por LLM (11) | — | Inyección de prompt en causa o repuesto (LLM01, P-S05) | **Residual:** la traza con ID va al log o a LangSmith, no a la bitácora (RF-11, DT-49) | Solo IDs y datos técnicos (LLM02) | Tope de tokens (LLM10) | Sin herramienta que apruebe, envíe o pague |
+| Diagnóstico por NIM (11) | — | Inyección de prompt en causa o repuesto (LLM01, P-S05) | ID de traza en el Diagnóstico y en la bitácora de agente; RNF-06 usa `TrazadorEnLog` (LangSmith opcional) | Solo IDs y datos técnicos; enmascarado de nombres, correos y `numero_serie` (LLM02, ADR 0032) | Tope de tokens (LLM10) | Sin herramienta que apruebe, envíe o pague (T-01 a T-06) |
 | BD local Android | — | Migración n→n+1 probada (P-U08) | — | SQLite cifrada; clave en almacén seguro (A04, P-S14 **sin ejecutar en dispositivo**) | — | — |
 | Contenedores | — | Imagen alterada → digest fijado en las imágenes base, **no** en las propias (A08, DT-09) | — | Podman secrets, sin secretos en imagen (RNF-09) | Reinicio por systemd | Sin root, raíz de solo lectura, `cap-drop=ALL` (P-S12) |
 
@@ -73,9 +75,10 @@ Alcance: MVP software-first. «Control» remite a la Matriz §5 (OWASP); «Resid
 | # | Riesgo | Referencia | Propuesta |
 |---|---|---|---|
 | R-1 | Tráfico interno en HTTP | ADR 0006 | TLS/mTLS entre servicios tras el Sprint 0 |
-| R-2 | Salida de C-04 sin filtro por destino | ADR 0009 | Proxy de salida con lista blanca después del MVP |
+| R-2 | Red `salida` sin filtro por destino (la allowlist en código ya existe, ADR 0028) | ADR 0009/0028 | Proxy de salida con lista blanca; fuera del alcance del 30-nov |
 | R-3 | Admin de Django aumenta la superficie | ADR 0010 | Mantenerlo deshabilitado en producción |
 | R-4 | Cifrado local no probado en dispositivo | ADR 0003, P-S14 | Spike en emulador/dispositivo |
 | R-5 | Sin escaneo automático de dependencias, imágenes ni secretos | P-S11, P-S13 | Pipeline de CI (`devops.md` §5) |
 | R-6 | Certificado TLS autofirmado y `--inseguro-dev` en el simulador | `infra/scripts/secretos.sh` | CA real y retirar la bandera fuera de desarrollo |
 | R-7 | Sin ID de correlación entre servicios (README §7 lo exige) | — | Cabecera `X-Request-ID` en proxy y servicios |
+| R-8 | RF-13 (sincronización offline) fuera de alcance: el servidor responde 501 | Matriz §9.3 | Implementar UUID idempotente, `captured_at`/`received_at` y P-I05 en el siguiente sprint |

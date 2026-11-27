@@ -12,6 +12,7 @@ dependencies = [
   "langchain-core==1.7.0",
   "langsmith==0.14.14",
   "pyjwt[crypto]==2.15.1",
+  "openai==2.9.0",
 ]
 
 [dependency-groups]
@@ -35,14 +36,14 @@ include_external_packages = true
 name = "El dominio no importa frameworks ni clientes (RNF-02)"
 type = "forbidden"
 source_modules = ["ms_agentes.dominio"]
-forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt", "cryptography"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt", "cryptography", "openai"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Los puertos no dejan pasar tipos de la tecnología (TL-4)"
 type = "forbidden"
 source_modules = ["ms_agentes.puertos"]
-forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt", "cryptography"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "psycopg", "langchain", "langchain_core", "langgraph", "langsmith", "httpx", "requests", "urllib3", "uvicorn", "jwt", "cryptography", "openai"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

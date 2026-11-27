@@ -7,7 +7,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | Tarea | Comando | Qué hace |
 |---|---|---|
 | Construir imágenes | `infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador` | `podman build` → `localhost/fabpilot-<componente>:dev` |
-| Crear secretos | `infra/scripts/secretos.sh` | Podman secrets aleatorios (BD, Django, claves SA-01…SA-03) y certificado TLS autofirmado de desarrollo; idempotente |
+| Crear secretos | `infra/scripts/secretos.sh` | Podman secrets aleatorios (BD, Django, claves SA-01…SA-03, `nim_api_key` de E-01) y certificado TLS autofirmado de desarrollo; idempotente |
 | Instalar Quadlet | `infra/scripts/instalar.sh` | Enlaza `infra/quadlet/*` a `~/.config/containers/systemd/` y recarga systemd de usuario |
 | Migrar C-07 / C-08 | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh` | Contenedor de un solo uso con usuario de migraciones (no corre en producción) |
 | Dar de alta dispositivo | `infra/scripts/alta-simulador.sh sim-01 <pyme_id> <maquina_id>` (usa `registrar-dispositivo.sh`) | Registra el dispositivo en C-08 (solo su hash) y guarda el token como Podman secret; el simulador se arranca con `systemctl --user start simulador` |
@@ -34,7 +34,9 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | Paridad del CI | `pruebas/seguridad/paridad_ci.sh` (también en `ci-local.sh` y en `ci.yml`) | Lee `ci.yml` y `ci-local.sh`: todo script que el segundo ejecuta lo ejecuta el primero; checkouts sin credenciales persistentes; Trivy acumula el código de salida; sin restos de las claves HMAC |
 | Acciones por SHA | `pruebas/seguridad/acciones_por_sha.sh` (también en `ci-local.sh` y en `ci.yml`) | Lee los flujos de `.github/workflows/`: cada `uses:` externo va fijado por SHA de 40 caracteres con su etiqueta `# vX.Y.Z`; las acciones locales se permiten; `docker://` por etiqueta se rechaza (DT-09) |
 | Modo de producción | `pruebas/seguridad/modo_de_produccion.sh` (también en `ci-local.sh`) | Lee los Quadlet: ninguno activa `MODO=desarrollo` ni `PERSISTENCIA`/`ADAPTADORES` con `memoria`; no necesita Podman |
-| App Flutter | `cd app && flutter test` | Pruebas de widget, migraciones de Drift y sincronización |
+| Secreto de NIM | `pruebas/seguridad/p_s13_secretos_nim.sh` | La API key de E-01 vive solo en el Podman secret `nim_api_key` y se lee por archivo (ADR 0028) |
+| Contratos congelados | `pruebas/contratos_congelados.sh` | Verifica el SHA-256 de los cuatro OpenAPI; falla si hay deriva (Matriz §9.4) |
+| App Flutter | `cd app && flutter test` | Flutter 3.47.4 / Dart 3.13.3: 153 pruebas en verde (base cifrada, migraciones, sincronización y navegación) |
 
 ## 2. Entornos y redes
 
@@ -44,9 +46,11 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | `app` | proxy, django, ms-telemetría, ms-predicción, ms-agentes |
 | `datos-nucleo` | django, postgres-núcleo |
 | `datos-telemetria` | ms-telemetría, postgres-telemetría |
-| `salida` | solo ms-agentes (internet hacia E-01 y E-02, ADR 0009) |
+| `salida` | solo ms-agentes (hacia E-01: `integrate.api.nvidia.com`, con allowlist en código; ADR 0009/0028) |
 
-Cada `.container` en `infra/quadlet/` declara `User` (10001; 70 en PostgreSQL y 101 en el proxy), `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` (salvo el simulador, que es de un solo uso) y los secretos que monta (RNF-05, RNF-09). El proxy escucha en 8443 sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). **Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado).
+Cada `.container` en `infra/quadlet/` declara `User` (10001; 70 en PostgreSQL y 101 en el proxy), `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` (salvo el simulador, que es de un solo uso) y los secretos que monta (RNF-05, RNF-09). El proxy escucha en **8443** sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). El objetivo 443 y la red `borde` interna quedan fuera del alcance del 30-nov (Matriz §9.2; D-19, DT-46).
+
+**Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado). Los roles humanos son R-01 Administrador y R-04 Técnico; R-05 queda fuera de la PYME (D-33, ADR 0021).
 
 ## 3. Secuencia de arranque desde cero
 
@@ -65,7 +69,7 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 | Tema | Estado | Pendiente |
 |---|---|---|
 | Salud | `/api/v1/salud` (Django), `/v1/salud` (FastAPI), `/salud` (proxy); `HealthCmd` en Quadlet | Alertar si el estado no es `healthy` |
-| Logs | Eventos de seguridad en JSON (núcleo: `FormatoJson`; servicios: línea JSON de 401 y 403); gunicorn con registro de accesos; sin datos personales; trazas de agentes a LangSmith o a log (`TrazadorEnLog`). Sin `X-Request-ID` (DT-07) y con formato distinto entre núcleo y servicios (DT-82) | Agregación centralizada |
+| Logs | Eventos de seguridad en JSON (núcleo: `FormatoJson`; servicios: línea JSON de 401 y 403); gunicorn con registro de accesos; sin datos personales; trazas de agentes en `TrazadorEnLog` con enmascarado previo (RNF-06, ADR 0028). E-02 LangSmith es opcional y no está en producción. Sin `X-Request-ID` (DT-07) y con formato distinto entre núcleo y servicios (DT-82) | Agregación centralizada |
 | Correlación | **No implementada** | `X-Request-ID` en el proxy y propagarlo (README §7) |
 | Respaldo y restauración | Volúmenes `pg-nucleo`, `pg-telemetria` | `pg_dump` programado y prueba de restauración |
 | Rotación de secretos | Se crean una vez | Procedimiento de rotación (`podman secret rm` + recrear + reinicio) |
@@ -74,26 +78,29 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 
 ## 5. Pipeline de CI propuesto
 
-**Reproducción local.** `pruebas/ci-local.sh` ejecuta con Podman las etapas del CI que se pueden correr sin GitHub: `nucleo`, `arquitectura`, `servicios` y `contratos` (por defecto), `app` si Flutter está instalado y, con `--seguridad`, Semgrep, gitleaks, Trivy con las versiones de `ci.yml` sobre las seis imágenes y sobre `app/pubspec.lock`, y `pip-audit` de los `uv.lock` (descargan imágenes y reglas de la red; Semgrep con `--config auto` envía métricas, igual que el CI). `--solo etapa[,etapa]` ejecuta solo las indicadas. Termina en 0 únicamente si **todas las etapas ejecutadas** pasan; las omitidas se listan aparte y no cuentan como paso. Comprobado el 2026-11-04: pasa sobre `main` (núcleo 40 passed y 9 xfailed; servicios 75, 51, 105 con 15 xfailed y simulador 5; contratos sin diferencias) y falla (`BROKEN`, código 1) con un `import fastapi` plantado en un dominio. Usa `--security-opt label=disable` en los montajes para no reetiquetar el repo con SELinux.
+**Reproducción local.** `pruebas/ci-local.sh` ejecuta con Podman las etapas del CI que se pueden correr sin GitHub: `nucleo`, `arquitectura`, `servicios` y `contratos` (por defecto), `app` si Flutter está instalado y, con `--seguridad`, Semgrep, gitleaks, Trivy con las versiones de `ci.yml` sobre las seis imágenes y sobre `app/pubspec.lock`, y `pip-audit` de los `uv.lock` (descargan imágenes y reglas de la red; Semgrep con `--config auto` envía métricas, igual que el CI). `--solo etapa[,etapa]` ejecuta solo las indicadas. Termina en 0 únicamente si **todas las etapas ejecutadas** pasan; las omitidas se listan aparte y no cuentan como paso. Usa `--security-opt label=disable` en los montajes para no reetiquetar el repo con SELinux.
 
-El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas etapas. **Todavía no se ejecutó en un runner**; los comandos de Semgrep, gitleaks y Trivy y las versiones fijadas deben validarse en la primera corrida. El job `python` ejecuta la suite completa del núcleo: `tests/test_alertas_internas.py` está marcado `xfail(strict=True)` mientras `aplicaciones.alertas` no exista (DT-02). El código de seguridad de los servicios no se edita en cada uno: se genera desde `libs/seguridad_servicio/` y `--comprobar` falla si una copia difiere (S2, ADR 0023). Las acciones de GitHub van fijadas por **SHA completo** con su etiqueta al lado (por ejemplo `actions/checkout@3d3c42e5… # v7.0.1`), y `pruebas/seguridad/acciones_por_sha.sh` falla si alguna vuelve a quedar por etiqueta o rama (DT-09). Cada trabajo tiene `timeout-minutes`. El escaneo por calendario vive aparte, en `.github/workflows/seguridad-programada.yml`: lunes 06:17 UTC y bajo demanda, repite Semgrep, gitleaks, `pip-audit`, Trivy sobre `app/` y Trivy sobre las seis imágenes (DT-40, DT-41); también corre en local con `pruebas/ci-local.sh --seguridad`. Etapas mínimas, que corresponden a pruebas de la Matriz:
+**Evidencia del 30-nov** (`sprint-review-2026-11-30.md`): núcleo 396 passed; ms-predicción 86; ms-agentes 161; ms-telemetría 102; simulador 5; contratos congelados 4 sin deriva; app 153 pruebas y APK debug compilado.
+
+El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas etapas. **Todavía no se ejecutó en un runner**; los comandos de Semgrep, gitleaks y Trivy y las versiones fijadas deben validarse en la primera corrida. El job `python` ejecuta la suite completa del núcleo: `aplicaciones.alertas` ya existe, `test_alertas_internas.py` corre sin marca `xfail` y el núcleo registró 396 pruebas en verde el 30-nov. El código de seguridad de los servicios no se edita en cada uno: se genera desde `libs/seguridad_servicio/` y `--comprobar` falla si una copia difiere (S2, ADR 0023). Las acciones de GitHub van fijadas por **SHA completo** con su etiqueta al lado (por ejemplo `actions/checkout@3d3c42e5… # v7.0.1`), y `pruebas/seguridad/acciones_por_sha.sh` falla si alguna vuelve a quedar por etiqueta o rama (DT-09). Cada trabajo tiene `timeout-minutes`. El escaneo por calendario vive aparte, en `.github/workflows/seguridad-programada.yml`: lunes 06:17 UTC y bajo demanda, repite Semgrep, gitleaks, `pip-audit`, Trivy sobre `app/` y Trivy sobre las seis imágenes (DT-40, DT-41); también corre en local con `pruebas/ci-local.sh --seguridad`. Etapas mínimas, que corresponden a pruebas de la Matriz:
 
 | Etapa | Herramienta | Prueba / requisito | Falla si… |
 |---|---|---|---|
 | Unitarias e integración Python | `pruebas/ejecutar_nucleo.sh`, `ejecutar_servicio.sh` ×4 | P-U*, P-I*, P-A*, P-S02…S08 | alguna falla |
 | Arquitectura | `pruebas/ejecutar_arquitectura.sh`: `import-linter` y prueba negativa P-U06 por servicio | P-U06, RNF-02, CQ-09, TL-4 | el dominio importa algo prohibido o un puerto importa un tipo de la tecnología |
-| App | `flutter analyze`, `flutter test` | P-U08, RF-13 | falla o hay avisos |
+| App | `flutter analyze`, `flutter test` | 153 pruebas de la app; RF-13 fuera de alcance (Matriz §9.3) | falla o hay avisos |
 | Análisis estático | Semgrep | P-S11, RNF-04 | hallazgo crítico o alto |
 | Dependencias | `pip-audit`, auditoría de Dart | P-S11, A03:2025 | vulnerabilidad crítica o alta |
 | Imágenes | Trivy sobre cada imagen | P-S11, A08:2025 | hallazgo crítico o alto |
 | Secretos | gitleaks | P-S13, RNF-09 | cualquier secreto |
 | Contenedores y red | `p_s12_contenedores.sh`, `p_s09_puertos.sh` | P-S12, P-S09 | desviación |
 | Dinámico | OWASP ZAP contra el proxy | P-S11 | hallazgo crítico o alto |
-| Carga | Locust | P-I04, RNF-08 | p95 > 500 ms `[meta propuesta]` |
+| Carga | Locust | P-I04, RNF-08: fuera del alcance del 30-nov (Matriz §9.2) | no ejecutada en esta entrega |
 | Contratos | `contrato.sh`, `contratos-servicios.sh` y `git diff --exit-code docs/contratos` | README §6 | contrato cambiado sin actualizar |
+| Contratos congelados | `pruebas/contratos_congelados.sh` | Matriz §9.4 | deriva en los cuatro OpenAPI |
 
 Regla de liberación del Plan (Matriz §4.3, D-12): v0.1.0 si CQ-06, CQ-07, CQ-08 (parcial y sin escaneo dinámico si se acepta D-21) y CQ-09 cumplen su umbral; CQ-01 pasa a v0.2.
 
 ## 6. Cadena de suministro
 
-Lockfiles `uv.lock` y `pubspec.lock` (ADR 0007), imagen de PostgreSQL fijada por digest (ver `pruebas/ejecutar_nucleo.sh`), modelo LLM por nombre y versión (se fija al cerrar D-05). Falta: generar SBOM por imagen (p. ej. `trivy image --format cyclonedx`), firmar o verificar digests de las imágenes propias, y definir rollback (volver al digest anterior con `systemctl --user restart`; las migraciones de BD no se revierten automáticamente: escribirlas hacia adelante y compatibles).
+Lockfiles `uv.lock` y `pubspec.lock` (ADR 0007), imagen de PostgreSQL fijada por digest (ver `pruebas/ejecutar_nucleo.sh`), modelo de riesgo `riesgo-v1` con hash declarado (`calidad/model-card.md`) y E-01 fijado por nombre y versión al cerrar D-05 con el ADR 0028: `poolside/laguna-xs-2.1` y fallback `minimaxai/minimax-m3.1-flash`. Falta: generar SBOM por imagen (p. ej. `trivy image --format cyclonedx`), firmar o verificar digests de las imágenes propias, y definir rollback (volver al digest anterior con `systemctl --user restart`; las migraciones de BD no se revierten automáticamente: escribirlas hacia adelante y compatibles).

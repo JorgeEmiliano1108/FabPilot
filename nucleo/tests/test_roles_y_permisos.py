@@ -29,10 +29,12 @@ def test_la_maquina_expone_solo_campos_explicitos(crear_usuario, cliente_de, pym
     assert set(r.json()[0]) == {"id", "nombre", "umbral"}  # API3:2023: sin pyme ni otros campos
 
 
-@pytest.mark.parametrize("rol", [Rol.ADMIN, Rol.TECNICO])
-def test_la_api_no_permite_escribir_maquinas(rol, crear_usuario, cliente_de, pyme_a):
-    r = cliente_de(crear_usuario(rol, pyme_a)).post("/api/v1/maquinas/", {"nombre": "x", "umbral": "0.5"}, format="json")
-    assert not (200 <= r.status_code < 300)
+@pytest.mark.parametrize("rol,esperado", [(Rol.ADMIN, 201), (Rol.TECNICO, 403)])
+def test_alta_de_maquinas_segun_rol(rol, esperado, crear_usuario, cliente_de, pyme_a):
+    # Matriz §6.1: registrar máquinas y umbrales es solo R-01; el alta por API la cubre test_alta_maquinas.py.
+    cuerpo = {"nombre": "x", "numero_serie": "SN-PERMISOS", "umbral": "0.5"}
+    r = cliente_de(crear_usuario(rol, pyme_a)).post("/api/v1/maquinas/", cuerpo, format="json")
+    assert r.status_code == esperado
 
 
 @pytest.mark.parametrize("rol,esperado", [

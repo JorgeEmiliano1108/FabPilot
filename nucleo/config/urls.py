@@ -6,9 +6,14 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
+from aplicaciones.bitacora.vistas import BitacoraVista
+from aplicaciones.componentes.vistas import ComponenteVista, RepuestoVista
 from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
+from aplicaciones.notificaciones.vistas import NotificacionVista
 from aplicaciones.paros.vistas import ParoVista
+from aplicaciones.reportes.vistas import InformeTecnicoVista
 
 
 def salud(_request):
@@ -25,6 +30,12 @@ router = SimpleRouter()
 router.register("maquinas", MaquinaVista, basename="maquina")
 router.register("paros", ParoVista, basename="paro")
 router.register("borradores", BorradorVista, basename="borrador")
+router.register("alertas", AlertaVista, basename="alerta")
+router.register("diagnosticos", DiagnosticoVista, basename="diagnostico")
+router.register("bitacora", BitacoraVista, basename="bitacora")
+router.register("componentes", ComponenteVista, basename="componente")
+router.register("repuestos", RepuestoVista, basename="repuesto")
+router.register("notificaciones", NotificacionVista, basename="notificacion")
 
 urlpatterns = [
     path("api/v1/salud", salud),
@@ -33,6 +44,7 @@ urlpatterns = [
     path("api/v1/auth/logout/", CierreDeSesion.as_view()),
     path("api/v1/auth/yo/", Perfil.as_view()),
     path("api/v1/", include(router.urls)),
+    path("api/v1/informes/tecnico/", InformeTecnicoVista.as_view()),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
 ]
 if settings.ADMIN_HABILITADO:

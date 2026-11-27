@@ -54,7 +54,7 @@ http {
       limit_req zone=api burst=40 nodelay;
       set $django http://django:8000;
       proxy_pass $django;
-      proxy_set_header Host $host;
+      proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
     }
@@ -62,7 +62,7 @@ http {
       limit_req zone=api burst=40 nodelay;
       set $django http://django:8000;
       proxy_pass $django;
-      proxy_set_header Host $host;
+      proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
     }
@@ -71,7 +71,7 @@ http {
       set $telemetria http://ms-telemetria:8000;
       rewrite ^/ingesta/(.*)$ /v1/ingesta/$1 break;
       proxy_pass $telemetria;
-      proxy_set_header Host $host;
+      proxy_set_header Host django;
       proxy_set_header X-Forwarded-For $remote_addr;
     }
     # Comprobación de salud del propio proxy (no expone ningún servicio interno).

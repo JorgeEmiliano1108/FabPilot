@@ -61,6 +61,10 @@ def sobrantes(esperados: dict[Path, str]) -> list[Path]:
     """Copias con la cabecera «GENERADO» que ya no corresponden a ningún servicio o archivo de la tabla."""
     extra = []
     for ruta in (RAIZ / "servicios").rglob("*.py"):
+        # Los entornos virtuales locales no son código del repo: pueden contener
+        # archivos con codificaciones ajenas a UTF-8 (p. ej. fixtures de joblib).
+        if any(parte.startswith(".") or parte == "__pycache__" for parte in ruta.parts):
+            continue
         if ruta in esperados:
             continue
         if ruta.read_text().startswith(CABECERA):

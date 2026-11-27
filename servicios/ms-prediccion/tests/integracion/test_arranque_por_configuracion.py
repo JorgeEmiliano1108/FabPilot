@@ -6,8 +6,8 @@ import pytest
 from ms_prediccion.adaptadores.salida import memoria
 from ms_prediccion.adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteTelemetria
 from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
-from ms_prediccion.arranque.principal import crear_adaptadores
-from ms_prediccion.dominio.casos_de_uso import EvaluarMaquina
+from ms_prediccion.arranque.principal import crear_adaptadores, crear_app
+from ms_prediccion.dominio.casos_de_uso import EvaluarLote, EvaluarMaquina
 from ms_prediccion.dominio.modelos import LecturaResumen, MaquinaAEvaluar
 
 
@@ -42,6 +42,19 @@ def test_la_clave_http_entrega_los_clientes_sin_conectar(monkeypatch):
 def test_una_clave_desconocida_falla_nombrando_las_validas():
     with pytest.raises(RuntimeError, match="http.*memoria|memoria.*http"):
         crear_adaptadores("kafka")
+
+
+def test_el_lote_queda_disponible_para_el_temporizador_externo(monkeypatch):
+    """ADR 0014: crear_app ya no construye y descarta el evaluador: expone el lote sin cambiar rutas."""
+    monkeypatch.setenv("JWT_SA_03_PRIVADA", _pem_privada(PARES["SA-03"]))
+
+    app = crear_app()
+
+    assert isinstance(app.state.evaluar_lote, EvaluarLote)
+    from fastapi.testclient import TestClient
+    cliente = TestClient(app)
+    assert cliente.get("/v1/salud").status_code == 200
+    assert cliente.post("/v1/lote").status_code == 404  # sin cambiar rutas: no hay contrato nuevo
 
 
 def test_el_mismo_caso_de_uso_evalua_con_los_adaptadores_de_memoria(en_desarrollo):

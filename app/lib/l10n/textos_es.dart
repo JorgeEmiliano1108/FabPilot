@@ -264,6 +264,162 @@ class TextosEs extends Textos {
 
   @override
   String get accesoFallido => 'No pudimos iniciar sesión. Inténtalo de nuevo.';
+
+  @override
+  String get tituloComponentes => 'Componentes';
+
+  @override
+  String get tituloBitacora => 'Bitácora técnica';
+
+  @override
+  String get tituloHistorial => 'Historial de la máquina';
+
+  @override
+  String get tituloInforme => 'Informe técnico';
+
+  @override
+  String get sinMaquinas => 'No hay máquinas registradas en tu PYME.';
+
+  @override
+  String get sinAlertas => 'No hay alertas para mostrar.';
+
+  @override
+  String get sinBorradores => 'No hay borradores pendientes.';
+
+  @override
+  String get sinParos => 'No hay paros registrados para esta máquina.';
+
+  @override
+  String get sinComponentes => 'No hay componentes en el catálogo de tu PYME.';
+
+  @override
+  String get sinBitacora => 'No hay entradas en la bitácora de esta máquina.';
+
+  @override
+  String get aprobar => 'Aprobar';
+
+  @override
+  String get rechazar => 'Rechazar';
+
+  @override
+  String get descargarInforme => 'Descargar informe';
+
+  @override
+  String get registrarParo => 'Registrar paro de línea';
+
+  @override
+  String get cerrarParo => 'Cerrar paro';
+
+  @override
+  String get crearComponente => 'Nuevo componente';
+
+  @override
+  String get desactivarComponente => 'Desactivar';
+
+  @override
+  String get escribirBitacora => 'Escribir en bitácora';
+
+  @override
+  String get guardado => 'Guardado.';
+
+  @override
+  String get marca => 'Marca';
+
+  @override
+  String get modelo => 'Modelo';
+
+  @override
+  String get nivelRiesgo => 'Nivel de riesgo';
+
+  @override
+  String get sinEvidenciaDetalle =>
+      'El Asistente de IA no encontró suficiente evidencia para explicar esta alerta.';
+
+  @override
+  String get evidenciaVacia => 'Sin evidencia citada.';
+
+  @override
+  String get causa => 'Causa';
+
+  @override
+  String get tipo => 'Tipo';
+
+  @override
+  String get planificado => 'Planificado';
+
+  @override
+  String get noPlanificado => 'No planificado';
+
+  @override
+  String get nombreComponente => 'Nombre del componente';
+
+  @override
+  String get fuente => 'Fuente';
+
+  @override
+  String get accion => 'Acción';
+
+  @override
+  String get sinInforme => 'Elige una máquina y descarga el informe técnico.';
+
+  @override
+  String get tituloPanel => 'Panel de componentes';
+
+  @override
+  String get evidenciaCitada => 'Evidencia citada';
+
+  @override
+  String get evidenciaCitadaDetalle =>
+      'Identificador citado por el Asistente de IA.';
+
+  @override
+  String get sinNotificaciones => 'No tienes notificaciones.';
+
+  @override
+  String get marcarLeida => 'Marcar como leída';
+
+  @override
+  String get notificacionLeida => 'Leída';
+
+  @override
+  String get registrarMaquina => 'Registrar máquina';
+
+  @override
+  String get nombre => 'Nombre';
+
+  @override
+  String get numeroSerie => 'Número de serie';
+
+  @override
+  String get fechaCompra => 'Fecha de compra';
+
+  @override
+  String get umbral => 'Umbral';
+
+  @override
+  String get notaTecnica => 'Nota técnica';
+
+  @override
+  String get guardarNota => 'Guardar nota';
+
+  @override
+  String maximoCaracteres(int n) {
+    return 'Máximo $n caracteres';
+  }
+
+  @override
+  String campoRequerido(String campo) {
+    return 'Escribe $campo.';
+  }
+
+  @override
+  String get fechaInvalida => 'Escribe la fecha como AAAA-MM-DD.';
+
+  @override
+  String get umbralInvalido => 'El umbral debe estar entre 0 y 1.';
+
+  @override
+  String get errorGuardar => 'No pudimos guardar. Inténtalo de nuevo.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

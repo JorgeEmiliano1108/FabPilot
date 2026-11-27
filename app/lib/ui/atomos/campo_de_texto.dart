@@ -17,6 +17,8 @@ class CampoDeTexto extends StatefulWidget {
     this.teclado,
     this.autocompletado,
     this.alCambiar,
+    this.maxCaracteres,
+    this.maxLineas,
   });
   final String etiqueta;
   final TextEditingController controlador;
@@ -25,6 +27,8 @@ class CampoDeTexto extends StatefulWidget {
   final TextInputType? teclado;
   final Iterable<String>? autocompletado;
   final ValueChanged<String>? alCambiar;
+  /// Límite duro de caracteres (p. ej. 500 en la nota técnica) y altura máxima del campo.
+  final int? maxCaracteres, maxLineas;
 
   @override
   State<CampoDeTexto> createState() => _EstadoCampo();
@@ -45,6 +49,8 @@ class _EstadoCampo extends State<CampoDeTexto> {
       keyboardType: widget.teclado,
       autofillHints: widget.autocompletado,
       onChanged: widget.alCambiar,
+      maxLength: widget.maxCaracteres,
+      maxLines: widget.maxLineas ?? 1,
       decoration: InputDecoration(
         labelText: widget.etiqueta,
         floatingLabelBehavior: FloatingLabelBehavior.always,

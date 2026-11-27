@@ -1,5 +1,7 @@
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 from nucleo_comun.pyme import PymeManager
 
@@ -9,6 +11,12 @@ class Maquina(models.Model):
     nombre = models.CharField(max_length=150)
     # RF-03: umbral entre 0 y 1; solo lectura en la app.
     umbral = models.DecimalField(max_digits=3, decimal_places=2, validators=[MinValueValidator(0), MaxValueValidator(1)])
+    # RF-06/ADR 0032: metadatos de la ficha. Entran al diagnóstico como Evidencia citada;
+    # numero_serie se enmascara antes de enviar nada al proveedor de lenguaje.
+    numero_serie = models.CharField(max_length=80, blank=True, null=True)
+    marca = models.CharField(max_length=80, blank=True, default="")
+    modelo = models.CharField(max_length=80, blank=True, default="")
+    fecha_compra = models.DateField(null=True, blank=True)
 
     objects = PymeManager()
 
@@ -17,7 +25,16 @@ class Maquina(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(umbral__gte=0, umbral__lte=1), name="maquina_umbral_0_1"),
             models.UniqueConstraint(fields=["pyme", "nombre"], name="maquina_nombre_unico_por_pyme"),
+            models.UniqueConstraint(
+                fields=["pyme", "numero_serie"],
+                condition=models.Q(numero_serie__isnull=False),
+                name="maquina_serie_unica_por_pyme",
+            ),
         ]
+
+    def clean(self):
+        if self.fecha_compra and self.fecha_compra > timezone.localdate():
+            raise ValidationError({"fecha_compra": "La fecha de compra no puede ser futura."})
 
     def __str__(self):
         return self.nombre

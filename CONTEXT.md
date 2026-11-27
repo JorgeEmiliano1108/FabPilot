@@ -26,6 +26,14 @@ _Avoid_: semáforo, severidad, prioridad
 Aviso que se crea cuando el puntaje de una máquina supera su umbral.
 _Avoid_: alarma, incidente, evento
 
+**Notificación**:
+Mensaje en la campana de la app que informa de una Alerta, un Borrador o un Mantenimiento sugerido. No es un push del sistema.
+_Avoid_: aviso push, push, badge
+
+**Mantenimiento sugerido**:
+Recordatorio in-app calculado desde la fecha de compra o el último Paro planificado, ajustado por el Nivel de riesgo. No es una probabilidad de falla.
+_Avoid_: servicio, orden de mantenimiento, preventivo programado
+
 ### Diagnóstico
 
 **Diagnóstico**:
@@ -73,8 +81,12 @@ Importe máximo en MXN por borrador definido por la PYME.
 _Avoid_: umbral, tope
 
 **Bitácora**:
-Registro de solo lectura de quién hizo qué y cuándo.
+Registro de solo inserción de quién hizo qué y cuándo. La nota técnica más reciente se muestra dentro del Informe técnico.
 _Avoid_: historial, log, auditoría (en pantalla)
+
+**Nota técnica**:
+Texto breve que el Técnico escribe en la Bitácora para acompañar el Informe técnico de una máquina.
+_Avoid_: reporte redactado, comentario, observación
 
 ## Relationships
 
@@ -83,6 +95,7 @@ _Avoid_: historial, log, auditoría (en pantalla)
 - Una **Alerta** pertenece a una **Máquina** y tiene exactamente un **Diagnóstico**
 - Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**
 - Una **Alerta** origina como máximo un **Borrador**; ninguno si el monto supera el **Límite de monto**
+- Una **Alerta**, un **Borrador** y un **Mantenimiento sugerido** pueden originar una **Notificación** en la PYME
 - Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Administrador, R-01)
 - Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
 
@@ -102,3 +115,5 @@ _Avoid_: historial, log, auditoría (en pantalla)
 - "límite" se usaba para el umbral de riesgo y para el monto — resuelto: **Umbral** para riesgo, **Límite de monto** para dinero.
 - "probabilidad de falla" (definición anterior del **Puntaje de riesgo**) y detección de anomalías (Matriz §1) — resuelto: el puntaje mide anomalía, no probabilidad; no se muestra como porcentaje de probabilidad (ver ADR de C-05).
 - "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).
+- "notificación" y "alerta" — resuelto: **Alerta** es el evento de riesgo; **Notificación** es el mensaje en la campana. Una Alerta puede generar una Notificación.
+- "reporte redactado" y "nota técnica" — resuelto: el informe es Markdown generado; la contribución humana es la **Nota técnica** en la Bitácora.

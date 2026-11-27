@@ -17,6 +17,7 @@ class RiesgoSalida(BaseModel):
     valor: float
     umbral: float
     calculado_en: datetime
+    sin_evidencia: bool = False
 
 
 def crear_router(consultar_riesgo, verificar_servicio) -> APIRouter:
@@ -33,7 +34,8 @@ def crear_router(consultar_riesgo, verificar_servicio) -> APIRouter:
         puntaje = consultar_riesgo(pyme_id, maquina_id)
         if puntaje is None:
             raise HTTPException(404, "Esa máquina aún no tiene un puntaje calculado.")
-        return RiesgoSalida(valor=puntaje.valor, umbral=puntaje.umbral, calculado_en=puntaje.calculado_en)
+        return RiesgoSalida(valor=puntaje.valor, umbral=puntaje.umbral, calculado_en=puntaje.calculado_en,
+                            sin_evidencia=puntaje.sin_evidencia)
 
     return router
 

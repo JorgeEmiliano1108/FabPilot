@@ -16,8 +16,9 @@ import httpx
 import jwt
 import pytest
 
-from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
-from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
+from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
+from ms_agentes.adaptadores.salida.modelo_nim import ModeloNim
+from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
 from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 from tests.claves import PARES
@@ -108,6 +109,17 @@ class FabricaMemoria:
     def borradores_creados(self) -> list[tuple[str, int, int, int, int, str]]:
         return list(self._borradores.creados)
 
+    def fichas(self):
+        from ms_agentes.dominio.modelos import ComponenteDeFicha, FichaTecnica
+
+        class Fichas:
+            def buscar(self, marca, modelo, pyme_id):
+                if pyme_id != 1:
+                    return None
+                return FichaTecnica(marca=marca, modelo=modelo, componentes=[ComponenteDeFicha(id=7, nombre="Husillo", tipo="mecanico")],
+                                    fuentes=[{"fuente": "Catálogo semilla", "url_oficial": "https://ejemplo.mx", "fecha_verificacion": "2026-11-23"}])
+        return Fichas()
+
     def modelo(self):
         from ms_agentes.adaptadores.salida import memoria
         return memoria.ModeloDeLenguajeMemoria()
@@ -135,25 +147,93 @@ class FabricaHttp:
         return ClientePrediccion("http://falso", CLAVE, _http(falso))
 
 
-class FabricaNucleoPendiente:
-    """Los endpoints de C-03 no existen (DT-17): el adaptador real es `NucleoPendiente` y no admite siembra."""
-    nombre = "nucleo-pendiente"
+class FalsoC03:
+    """API interna de C-03 (T-03/T-04/T-05): SA-02 con la PYME del token.
 
-    def paros(self, *sembrados):
-        return NucleoPendiente()
+    Reproduce el contrato publicado: filtro por PYME y máquina, búsqueda por palabras,
+    y creación de borradores siempre en estado «borrador» (nunca aprueba nada).
+    """
 
-    def repuestos(self, *sembrados):
-        return NucleoPendiente()
+    def __init__(self):
+        self.paros: list[tuple[int, int, ParoResumen]] = []
+        self.repuestos: list[tuple[int, Repuesto]] = []
+        self.creados: list[tuple] = []
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+        pyme = credenciales["pyme"]
+        if credenciales["sub"] != "SA-02":
+            return httpx.Response(403)
+        if req.url.path.endswith("/paros/"):
+            maquina = int(req.url.params["maquina_id"])
+            desde = datetime.fromisoformat(req.url.params["desde"].replace("Z", "+00:00"))
+            propios = [p for py, ma, p in self.paros if py == pyme and ma == maquina and p.inicio >= desde]
+            return httpx.Response(200, json={"paros": [
+                {"id": p.id, "inicio": p.inicio.isoformat(), "fin": p.fin.isoformat() if p.fin else None,
+                 "tipo": p.tipo, "causa": p.causa} for p in propios
+            ]})
+        if req.url.path.endswith("/repuestos/"):
+            texto = req.url.params.get("texto", "")
+            palabras = {p.lower() for p in texto.split() if len(p) >= 4}
+            encontrados = [r for py, r in self.repuestos
+                           if py == pyme and any(palabra in r.nombre.lower() for palabra in palabras)]
+            return httpx.Response(200, json={"repuestos": [
+                {"id": r.id, "nombre": r.nombre, "precio": r.precio, "aprobado": True} for r in encontrados
+            ]})
+        if req.url.path.endswith("/borradores/"):
+            cuerpo = json.loads(req.content)
+            identificador = f"B-{len(self.creados) + 1}"
+            self.creados.append((identificador, pyme, cuerpo["alerta_id"], cuerpo["repuesto_id"],
+                                 cuerpo["cantidad"], "borrador"))
+            return httpx.Response(201, json={"id": identificador})
+        return httpx.Response(404)
+
+
+class FabricaNucleoC03:
+    """El adaptador real contra un C-03 falso: comprueba el contrato HTTP sin red."""
+    nombre = "nucleo"
+
+    def __init__(self):
+        self._falso = FalsoC03()
+
+    def _cliente(self):
+        return ClienteNucleo("http://c03", CLAVE, _http(self._falso))
+
+    def paros(self, *sembrados: tuple[int, int, ParoResumen]):
+        self._falso.paros.extend(sembrados)
+        return self._cliente()
+
+    def repuestos(self, *sembrados: tuple[int, Repuesto]):
+        self._falso.repuestos.extend(sembrados)
+        return self._cliente()
 
     def borradores(self):
-        return NucleoPendiente()
+        return self._cliente()
+
+    def borradores_creados(self):
+        return list(self._falso.creados)
 
 
-class FabricaModeloNoConfigurado:
-    nombre = "no-configurado"
+class FabricaNim:
+    """NIM simulado por MockTransport: salida JSON y conteo de tokens, sin red."""
+    nombre = "nim"
+
+    def __init__(self):
+        self.solicitudes: list[dict] = []
 
     def modelo(self):
-        return ModeloNoConfigurado()
+        def transporte(req: httpx.Request) -> httpx.Response:
+            cuerpo = json.loads(req.content)
+            self.solicitudes.append(cuerpo)
+            contenido = json.dumps({"causa_probable": "Desgaste en husillo", "ids_citados": ["L-20481", "P-318"],
+                                    "repuesto_id": 5, "cantidad": 1})
+            return httpx.Response(200, json={
+                "choices": [{"message": {"content": contenido}}],
+                "usage": {"total_tokens": 123},
+            })
+        from openai import OpenAI
+        cliente = OpenAI(api_key="prueba", base_url="http://nim", http_client=httpx.Client(transport=httpx.MockTransport(transporte)))
+        return ModeloNim(api_key="prueba", base_url="http://nim", cliente=cliente, exigir_allowlist=False)
 
 
 class FabricaTrazadorLog:
@@ -192,14 +272,14 @@ def fabrica_servicios(request):
     return {"memoria": FabricaMemoria, "http": FabricaHttp}[request.param]()
 
 
-@pytest.fixture(params=["memoria", pytest.param("nucleo", marks=XFAIL_DT17)])
+@pytest.fixture(params=["memoria", "nucleo"])
 def fabrica_nucleo(request):
-    return {"memoria": FabricaMemoria, "nucleo": FabricaNucleoPendiente}[request.param]()
+    return {"memoria": FabricaMemoria, "nucleo": FabricaNucleoC03}[request.param]()
 
 
-@pytest.fixture(params=["memoria", pytest.param("no_configurado", marks=XFAIL_D05)])
+@pytest.fixture(params=["memoria", "nim"])
 def fabrica_modelo(request):
-    return {"memoria": FabricaMemoria, "no_configurado": FabricaModeloNoConfigurado}[request.param]()
+    return {"memoria": FabricaMemoria, "nim": FabricaNim}[request.param]()
 
 
 @pytest.fixture(params=["memoria", "log", "langsmith"])

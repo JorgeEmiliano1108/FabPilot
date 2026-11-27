@@ -154,5 +154,69 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tituloComponentes": "Componentes",
+  "tituloBitacora": "Bitácora técnica",
+  "tituloHistorial": "Historial de la máquina",
+  "tituloInforme": "Informe técnico",
+  "sinMaquinas": "No hay máquinas registradas en tu PYME.",
+  "sinAlertas": "No hay alertas para mostrar.",
+  "sinBorradores": "No hay borradores pendientes.",
+  "sinParos": "No hay paros registrados para esta máquina.",
+  "sinComponentes": "No hay componentes en el catálogo de tu PYME.",
+  "sinBitacora": "No hay entradas en la bitácora de esta máquina.",
+  "aprobar": "Aprobar",
+  "rechazar": "Rechazar",
+  "descargarInforme": "Descargar informe",
+  "registrarParo": "Registrar paro de línea",
+  "cerrarParo": "Cerrar paro",
+  "crearComponente": "Nuevo componente",
+  "desactivarComponente": "Desactivar",
+  "escribirBitacora": "Escribir en bitácora",
+  "guardado": "Guardado.",
+  "marca": "Marca",
+  "modelo": "Modelo",
+  "nivelRiesgo": "Nivel de riesgo",
+  "sinEvidenciaDetalle": "El Asistente de IA no encontró suficiente evidencia para explicar esta alerta.",
+  "evidenciaVacia": "Sin evidencia citada.",
+  "causa": "Causa",
+  "tipo": "Tipo",
+  "planificado": "Planificado",
+  "noPlanificado": "No planificado",
+  "nombreComponente": "Nombre del componente",
+  "fuente": "Fuente",
+  "accion": "Acción",
+  "sinInforme": "Elige una máquina y descarga el informe técnico.",
+  "tituloPanel": "Panel de componentes",
+  "evidenciaCitada": "Evidencia citada",
+  "evidenciaCitadaDetalle": "Identificador citado por el Asistente de IA.",
+  "sinNotificaciones": "No tienes notificaciones.",
+  "marcarLeida": "Marcar como leída",
+  "notificacionLeida": "Leída",
+  "registrarMaquina": "Registrar máquina",
+  "nombre": "Nombre",
+  "numeroSerie": "Número de serie",
+  "fechaCompra": "Fecha de compra",
+  "umbral": "Umbral",
+  "notaTecnica": "Nota técnica",
+  "guardarNota": "Guardar nota",
+  "maximoCaracteres": "Máximo {n} caracteres",
+  "@maximoCaracteres": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "campoRequerido": "Escribe {campo}.",
+  "@campoRequerido": {
+    "placeholders": {
+      "campo": {
+        "type": "String"
+      }
+    }
+  },
+  "fechaInvalida": "Escribe la fecha como AAAA-MM-DD.",
+  "umbralInvalido": "El umbral debe estar entre 0 y 1.",
+  "errorGuardar": "No pudimos guardar. Inténtalo de nuevo."
 }

@@ -1,4 +1,5 @@
 from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -25,10 +26,10 @@ RESPUESTAS = {
 }
 
 
-class BorradorVista(VistaDePyme):
+class BorradorVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
     modelo = Borrador
     serializer_class = BorradorSerializador
-    roles_por_accion = {"aprobar": DECIDEN, "rechazar": DECIDEN}
+    roles_por_accion = {"list": DECIDEN, "retrieve": DECIDEN, "aprobar": DECIDEN, "rechazar": DECIDEN}
 
     @extend_schema(request=None, responses=RESPUESTAS, summary="Aprobar un borrador",
                    description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")

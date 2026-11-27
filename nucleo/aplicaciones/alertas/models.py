@@ -1,0 +1,80 @@
+"""Alerta, Diagnóstico y Evidencia (RF-06, RF-07).
+
+Un módulo profundo: una Alerta tiene como máximo un Diagnóstico y ese Diagnóstico cita
+cero o más Evidencias. Con cero evidencias el estado es `sin_evidencia_suficiente`,
+que es un resultado válido, no un error (CONTEXTO.md). Todas las consultas pasan por
+`PymeManager`: no existe una forma silenciosa de leer la Alerta de otra PYME.
+"""
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+from nucleo_comun.pyme import PymeManager
+
+
+class EstadoDiagnostico(models.TextChoices):
+    COMPLETO = "completo", "Completo"
+    INCOMPLETO = "incompleto", "Incompleto"
+    SIN_EVIDENCIA = "sin_evidencia_suficiente", "Sin evidencia suficiente"
+
+
+class TipoEvidencia(models.TextChoices):
+    LECTURA = "lectura", "Lectura"
+    PARO = "paro", "Paro"
+    FICHA = "ficha", "Ficha"
+    COMPONENTE = "componente", "Componente"
+
+
+class Alerta(models.Model):
+    pyme = models.ForeignKey("pymes.Pyme", on_delete=models.PROTECT, related_name="alertas")
+    maquina = models.ForeignKey("activos.Maquina", on_delete=models.PROTECT, related_name="alertas")
+    puntaje = models.DecimalField(max_digits=3, decimal_places=2, validators=[MinValueValidator(0), MaxValueValidator(1)])
+    umbral = models.DecimalField(max_digits=3, decimal_places=2, validators=[MinValueValidator(0), MaxValueValidator(1)])
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    objects = PymeManager()
+
+    class Meta:
+        db_table = "alertas_alerta"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(puntaje__gte=0, puntaje__lte=1), name="alerta_puntaje_0_1"),
+            models.CheckConstraint(condition=models.Q(umbral__gte=0, umbral__lte=1), name="alerta_umbral_0_1"),
+        ]
+
+    def __str__(self):
+        return f"Alerta {self.pk}: {self.maquina} ({self.puntaje})"
+
+
+class Diagnostico(models.Model):
+    pyme = models.ForeignKey("pymes.Pyme", on_delete=models.PROTECT, related_name="diagnosticos")
+    alerta = models.OneToOneField(Alerta, on_delete=models.PROTECT, related_name="diagnostico")
+    estado = models.CharField(max_length=24, choices=EstadoDiagnostico.choices, default=EstadoDiagnostico.COMPLETO)
+    causa_probable = models.CharField(max_length=300, blank=True)
+    traza_id = models.CharField(max_length=64, blank=True)  # RF-11: ID de la traza del Asistente de IA
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    objects = PymeManager()
+
+    class Meta:
+        db_table = "alertas_diagnostico"
+
+    def __str__(self):
+        return f"Diagnóstico de {self.alerta_id}: {self.estado}"
+
+
+class Evidencia(models.Model):
+    pyme = models.ForeignKey("pymes.Pyme", on_delete=models.PROTECT, related_name="evidencias")
+    diagnostico = models.ForeignKey(Diagnostico, on_delete=models.PROTECT, related_name="evidencia_set")
+    tipo = models.CharField(max_length=16, choices=TipoEvidencia.choices)
+    referencia = models.CharField(max_length=64)  # «L-20481», «P-318», «F-12», «C-7»
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    objects = PymeManager()
+
+    class Meta:
+        db_table = "alertas_evidencia"
+        constraints = [
+            models.UniqueConstraint(fields=["diagnostico", "tipo", "referencia"], name="evidencia_unica_por_diagnostico"),
+        ]
+
+    def __str__(self):
+        return f"{self.tipo}:{self.referencia}"

@@ -7,10 +7,12 @@ import math
 
 import pytest
 
-from ms_prediccion.adaptadores.salida.modelo_y_almacen import ModeloPlaceholder
+from ms_prediccion.adaptadores.salida.modelo_estadistico import ModeloEstadistico
+from ms_prediccion.adaptadores.salida.modelo_red import ModeloRedNeuronal
 from tests.contrato.conftest import lectura
 
-MODELOS = [ModeloPlaceholder]
+# Los dos adaptadores del puerto ModeloDeRiesgo: la red promovida y el baseline T4-bis.
+MODELOS = [ModeloRedNeuronal, ModeloEstadistico]
 
 
 @pytest.fixture(params=MODELOS, ids=lambda c: c.__name__)
