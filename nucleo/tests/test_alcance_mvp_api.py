@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.bitacora.models import Entrada
-from aplicaciones.componentes.models import Componente, Repuesto
+from aplicaciones.componentes.models import Componente
 from nucleo_comun.roles import Rol
 
 
