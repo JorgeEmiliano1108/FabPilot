@@ -3,6 +3,7 @@ import hashlib
 import re
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from nucleo_comun.entorno import leer, leer_bool, leer_int
 
@@ -62,15 +63,32 @@ TEMPLATES = [{
 
 # Base de datos C-07. En producción el usuario es svc_django (SELECT/INSERT/UPDATE); las migraciones corren
 # con otro usuario (migraciones_nucleo) pasando DB_USER/DB_PASSWORD_FILE distintos a un contenedor de un solo uso.
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.postgresql",
-    "HOST": leer("DB_HOST", "postgres-nucleo"),
-    "PORT": leer("DB_PORT", "5432"),
-    "NAME": leer("DB_NAME", "nucleo"),
-    "USER": leer("DB_USER", "svc_django"),
-    "PASSWORD": leer("DB_PASSWORD", obligatorio=True),
-    "CONN_MAX_AGE": 60,
-}}
+def _configuracion_bd():
+    """Render publica `connectionString` pero no `host`: la URL manda cuando está presente."""
+    url = leer("DATABASE_URL")
+    if url:
+        partes = urlparse(url)
+        return {
+            "ENGINE": "django.db.backends.postgresql",
+            "HOST": partes.hostname or "",
+            "PORT": str(partes.port or 5432),
+            "NAME": (partes.path or "").lstrip("/"),
+            "USER": unquote(partes.username or ""),
+            "PASSWORD": unquote(partes.password or ""),
+            "CONN_MAX_AGE": 60,
+        }
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": leer("DB_HOST", "postgres-nucleo"),
+        "PORT": leer("DB_PORT", "5432"),
+        "NAME": leer("DB_NAME", "nucleo"),
+        "USER": leer("DB_USER", "svc_django"),
+        "PASSWORD": leer("DB_PASSWORD", obligatorio=True),
+        "CONN_MAX_AGE": 60,
+    }
+
+
+DATABASES = {"default": _configuracion_bd()}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LANGUAGE_CODE = "es-mx"

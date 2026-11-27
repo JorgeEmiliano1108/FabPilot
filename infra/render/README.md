@@ -15,7 +15,7 @@
 1. Crear cuenta en Render y conectar el repo.
 2. Crear Blueprint desde `infra/render/render.yaml`.
 3. Llenar secretos (`sync: false`) en el dashboard:
-   - `DJANGO_SECRET_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`.
+   - `DJANGO_SECRET_KEY`. `DATABASE_URL` la inyecta el blueprint con `fromDatabase` (no se escribe a mano).
    - `JWT_SA_01_PUBLICA`, `JWT_SA_02_PUBLICA`, `JWT_SA_03_PUBLICA`.
    - `JWT_SA_01_PRIVADA`, `JWT_SA_02_PRIVADA`, `JWT_SA_03_PRIVADA`.
    - `NIM_API_KEY` **rotada** (la anterior apareció en un canal de chat).
