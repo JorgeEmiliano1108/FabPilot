@@ -26,16 +26,16 @@ services:
         value: "180"
       - key: DJANGO_SECRET_KEY
         sync: false
-      - key: DB_HOST
-        sync: false
+      # Render no publica el `host` de Postgres como propiedad referenciable, pero sí la URL interna.
+      # El núcleo deriva HOST/PUERTO/BD/USUARIO/CLAVE de DATABASE_URL (los DB_* siguen sirviendo a Podman).
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fabpilot-nucleo
+          property: connectionString
       - key: DB_PORT
         value: "5432"
       - key: DB_NAME
         value: "nucleo"
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
       - key: JWT_SA_01_PUBLICA
         sync: false
       - key: JWT_SA_02_PUBLICA
