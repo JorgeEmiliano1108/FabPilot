@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import '../../l10n/textos.dart';
 import '../sesion/rol.dart';
 
-/// Destinos principales y pantalla inicial por rol (DESIGN §3.2). Lo que el rol no puede hacer NO se muestra.
-/// D-33 / ADR 0021: el servidor solo emite R-01 (Administrador = antes R-01 + R-02 + R-03), R-04 (Técnico) y R-05. Los valores r02 y r03 siguen
-/// en el enum solo para no romper pruebas viejas de la app; se comportan igual que r01 y el servidor ya no los entrega.
+/// Destinos principales y pantalla inicial por rol (DESIGN §3.2, ADR 0033). Lo que el rol no puede hacer NO se muestra.
+/// D-33 / ADR 0021: el servidor solo emite R-01 (Administrador), R-04 (Técnico) y R-05. Los valores r02/r03 siguen en el enum
+/// solo para no romper pruebas viejas; se comportan como r01. RF-25 (tablero O-01…O-04) queda fuera del MVP.
 enum Destino {
   maquinas('/maquinas', Icons.precision_manufacturing_outlined, Icons.precision_manufacturing),
   paros('/paros', Icons.build_circle_outlined, Icons.build_circle),
   borradores('/borradores', Icons.description_outlined, Icons.description),
-  tablero('/tablero', Icons.bar_chart_outlined, Icons.bar_chart);
+  componentes('/componentes', Icons.settings_outlined, Icons.settings),
+  bitacora('/bitacora', Icons.history_toggle_off_outlined, Icons.history_toggle_off),
+  historial('/historial', Icons.history_outlined, Icons.history),
+  informe('/informe', Icons.description_outlined, Icons.description);
 
   const Destino(this.ruta, this.icono, this.iconoActivo);
   final String ruta;
@@ -20,15 +23,21 @@ enum Destino {
         Destino.maquinas => t.tituloMaquinas,
         Destino.paros => t.tituloParos,
         Destino.borradores => t.tituloBorradores,
-        Destino.tablero => t.tituloTablero,
+        Destino.componentes => t.tituloComponentes,
+        Destino.bitacora => t.tituloBitacora,
+        Destino.historial => t.tituloHistorial,
+        Destino.informe => t.tituloInforme,
       };
 }
 
+const _admin = [Destino.maquinas, Destino.paros, Destino.borradores, Destino.componentes, Destino.bitacora, Destino.historial, Destino.informe];
+const _tecnico = [Destino.maquinas, Destino.paros, Destino.bitacora, Destino.historial, Destino.informe];
+
 const destinosPorRol = <Rol, List<Destino>>{
-  Rol.r01: [Destino.maquinas, Destino.paros, Destino.borradores, Destino.tablero],
-  Rol.r02: [Destino.maquinas, Destino.paros, Destino.borradores, Destino.tablero],
-  Rol.r03: [Destino.maquinas, Destino.paros, Destino.borradores, Destino.tablero],
-  Rol.r04: [Destino.paros], // un solo destino: sin barra inferior [Supuesto S-1]
+  Rol.r01: _admin,
+  Rol.r02: _admin,
+  Rol.r03: _admin,
+  Rol.r04: _tecnico,
   Rol.r05: [],
 };
 
@@ -40,16 +49,19 @@ const pantallaInicialPorRol = <Rol, String>{
   Rol.r05: '/sin-acceso',
 };
 
-/// La campana (P7) la ve el Administrador (RF-12).
+/// La campana (P7) la ve el Administrador (RF-12), fuera del corte pero sin romper la navegación.
 bool tieneCampana(Rol r) => r == Rol.r01 || r == Rol.r02 || r == Rol.r03;
 
 /// Rutas permitidas por rol. Es solo ocultar: el servidor vuelve a decidir (RNF-03).
 const rolesPorPrefijo = <String, Set<Rol>>{
-  '/maquinas': {Rol.r01, Rol.r02, Rol.r03},
+  '/maquinas': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/paros': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/borradores': {Rol.r01, Rol.r02, Rol.r03},
-  '/tablero': {Rol.r01, Rol.r02, Rol.r03},
-  '/alerta': {Rol.r01, Rol.r02, Rol.r03},
+  '/alerta': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/componentes': {Rol.r01, Rol.r02, Rol.r03},
+  '/bitacora': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/historial': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/informe': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/notificaciones': {Rol.r01, Rol.r02, Rol.r03},
 };
 

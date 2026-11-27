@@ -24,10 +24,15 @@ INSTALLED_APPS = [
     "aplicaciones.pymes",
     "aplicaciones.cuentas",
     "aplicaciones.activos",
+    "aplicaciones.componentes",
+    "aplicaciones.alertas",
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",
     "aplicaciones.ordenes",
+    "aplicaciones.reportes",
+    "aplicaciones.notificaciones",
+    "aplicaciones.mantenimiento",
 ]
 AUTH_USER_MODEL = "cuentas.Usuario"
 

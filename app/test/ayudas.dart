@@ -4,14 +4,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as h;
+import 'package:http/testing.dart';
 import 'package:mantenimiento_predictivo/app.dart';
 import 'package:mantenimiento_predictivo/funciones/paros/datos/repositorio_local_provider.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/repositorio_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/reloj.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
 
 const pyme = 'Metalmecánica del Bajío S.A. de C.V.';
+
+/// Repositorio neutro para pruebas que no ejercitan datos: evita que el cascarón (campana)
+/// o cualquier pantalla abra la red o el almacén seguro al montar la app.
+class RepositorioVacio extends RepositorioApi {
+  RepositorioVacio() : super(ClienteApi(
+        base: 'https://proxy:8443', tokens: AlmacenEnMemoria(), alVencerSesion: () {}, alCambiarConexion: (_) {},
+        cliente: MockClient((_) async => h.Response('{}', 200)),
+      ));
+
+  @override Future<List<MaquinaPanel>> panel() async => const [];
+  @override Future<List<AlertaItem>> alertas() async => const [];
+  @override Future<List<ParoItem>> paros({int? maquinaId}) async => const [];
+  @override Future<List<BorradorItem>> borradores() async => const [];
+  @override Future<List<ComponenteItem>> componentes() async => const [];
+  @override Future<List<EntradaBitacoraItem>> bitacora() async => const [];
+  @override Future<List<Notificacion>> notificaciones() async => const [];
+  @override Future<int> notificacionesSinLeer() async => 0;
+  @override Future<String> informe(int maquinaId) async => '';
+}
 
 /// Servicio de autenticación de prueba: no toca la red. Solo la contraseña indicada reautentica (DT-50) y registra los cierres de sesión.
 class ServicioFalso implements ServicioDeAutenticacion {
@@ -51,6 +76,7 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol, {Size tam = const Size
   // Las pruebas de widgets no abren la base cifrada (necesita el almacén seguro del sistema); eso lo cubre test/datos.
   final c = ProviderContainer(overrides: [
     repositorioLocalProvider.overrideWith((ref) async => null),
+    repositorioApiProvider.overrideWithValue(RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(falso),
   ]);
   if (falso is ServicioFalso) falso.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
@@ -74,6 +100,7 @@ Future<ProviderContainer> montarSinSesion(WidgetTester t,
   addTearDown(t.view.reset);
   final c = ProviderContainer(overrides: [
     repositorioLocalProvider.overrideWith((ref) async => null),
+    repositorioApiProvider.overrideWithValue(RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(servicio),
     if (ahora != null) relojProvider.overrideWithValue(() => ahora),
   ]);

@@ -1,6 +1,8 @@
 # Frontend: app Flutter
 
-Decisiones: ADR 0002 (Riverpod), ADR 0003 (cifrado local). UI/UX en `DESIGN.md`. Código en `app/lib/`. Plataformas: Android (con base local) y web (sin persistencia, D-09, HU-15 opcional).
+Decisiones: ADR 0002 (Riverpod), ADR 0003 (cifrado local). UI/UX en `DESIGN.md`. Código en `app/lib/`. Plataformas: Android (con base local) y web (sin persistencia, D-09, HU-15 opcional). La app habla solo con el proxy en 8443 (documentado; objetivo 443 fuera de alcance, Matriz §9.2) y consume los contratos congelados en T0 (`contratos/CONGELADOS.md`).
+
+Entorno verificado el 2026-11-23: Flutter 3.47.4 / Dart 3.13.3, 153 pruebas en verde y APK debug compilado. Las pantallas de negocio P2–P5 siguen siendo esqueletos (Matriz §9.3).
 
 ## 1. Capas
 
@@ -8,7 +10,7 @@ Decisiones: ADR 0002 (Riverpod), ADR 0003 (cifrado local). UI/UX en `DESIGN.md`.
 |---|---|---|
 | `nucleo/sesion` | Rol, sesión, almacén de tokens (`flutter_secure_storage`) | `sesion.dart`, `rol.dart`, `almacen_de_tokens.dart` |
 | `nucleo/red` | Único cliente HTTP; base = proxy (RNF-01), estado de conexión, `SinConexion`, `SesionVencida`, `ErrorDelServidor` | `cliente_api.dart` |
-| `nucleo/navegacion` | go_router con guarda por rol; cascarón con destinos | `enrutador.dart`, `cascaron.dart`, `destinos.dart` |
+| `nucleo/navegacion` | go_router con guarda por rol; cascarón con destinos. Roles: R-01 Administrador y R-04 Técnico; R-02/R-03 retirados (D-33, ADR 0021) | `enrutador.dart`, `cascaron.dart`, `destinos.dart` |
 | `nucleo/tema`, `nucleo/estados` | Tokens visuales, estados de pantalla (carga, vacío, error) | `tokens.dart`, `estados.dart` |
 | `datos/local` | Drift sobre SQLite3 Multiple Ciphers (solo nativo); clave en almacén seguro | `esquema_drift.dart`, `clave_de_cifrado.dart`, `base_local_{nativa,web}.dart` |
 | `funciones/<tema>` | Una carpeta por función. Hoy solo `paros/` tiene lógica, con `dominio/`, `datos/`, `presentacion/` | `registrar_paro.dart`, `sincronizador.dart` |
@@ -38,17 +40,17 @@ Tablas Drift: `ParosPendientes` (uuid, maquina, tipo, causa, inicio, fin, `captu
 3. El servidor responde por UUID: `creado`, `duplicado` o `aRevision`; reenviar es idempotente (P-I05).
 4. Fallos dejan el paro en `errorDeEnvio` con `ultimoError` y permiten «Reintentar». `SesionVencida` conserva la pantalla bajo el diálogo de reautenticación.
 
-Estado: el cliente existe y está probado; **el endpoint del servidor responde 501** (HU-13), así que el flujo completo es **[objetivo]**.
+Estado: el cliente existe y está probado, pero **RF-13 queda fuera del alcance del MVP del 30-nov** (Matriz §9.3): el endpoint del servidor responde 501, así que el flujo completo es **[objetivo]** y no se cuenta como verificado en esta entrega.
 
 ## 4. Seguridad de la app (MASVS)
 
 | Área | Control en el código | Estado |
 |---|---|---|
 | STORAGE | Tokens en almacén seguro; BD cifrada; clave generada y guardada aparte | P-S14 sin ejecutar en dispositivo |
-| NETWORK | Solo HTTPS al proxy; ningún microservicio directo | Cert. de desarrollo autofirmado |
-| AUTH | Guarda de rutas solo oculta; Django decide en cada petición | Implementado |
-| PLATFORM/CODE | Sin lógica de negocio sensible en el cliente | Pantallas aún esqueleto |
+| NETWORK | Solo HTTPS al proxy en 8443; ningún microservicio directo | Cert. de desarrollo autofirmado |
+| AUTH | Guarda de rutas solo oculta; Django decide en cada petición (R-01, R-04; R-05 fuera de la PYME) | Implementado |
+| PLATFORM/CODE | Sin lógica de negocio sensible en el cliente | P2–P5 aún esqueleto; sin APK release firmado |
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. Faltan pruebas de widget de las siete pantallas (P1–P7) hasta que existan.
+`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. 153 pruebas en verde; faltan pruebas de widget y la implementación de P2–P5 en dispositivo (Matriz §9.3).

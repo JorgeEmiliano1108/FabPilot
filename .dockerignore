@@ -1,0 +1,15 @@
+# El contexto de build no debe arrastrar entornos ni artefactos locales: los .venv
+# tienen intérpretes y shebangs de esta máquina que no existen en la imagen final.
+.git
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.import_linter_cache
+.scratch
+skills-main
+app/build
+app/android/build
+Plan_Desarrollo_FabPilot_v4.docx

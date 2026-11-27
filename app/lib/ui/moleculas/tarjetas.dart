@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/textos.dart';
+import '../../nucleo/datos/modelos.dart';
+import '../../nucleo/tema/tokens.dart';
+import '../atomos/atomos.dart';
+
+/// Tarjetas de lista (moléculas): solo átomos + datos. Sin providers, red ni base local (ADR 0022).
+/// El borde de 1.5 dp y el riel de 6 dp son los del sistema visual (DESIGN §5).
+
+BoxDecoration _borde(BuildContext c) => BoxDecoration(
+      color: Theme.of(c).colorScheme.surfaceContainerLowest,
+      border: Border.all(color: Theme.of(c).colorScheme.outline, width: 1.5),
+      borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta),
+    );
+
+class TarjetaDeMaquina extends StatelessWidget {
+  const TarjetaDeMaquina({super.key, required this.maquina, this.alTocar});
+  final MaquinaPanel maquina;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final nivel = nivelDeRiesgoDesde(maquina.nivelDeRiesgo);
+    return InkWell(
+      onTap: alTocar,
+      child: Container(
+        decoration: _borde(context),
+        padding: const EdgeInsets.all(Tokens.e4),
+        child: Row(children: [
+          IconoDeRiesgo(nivel: nivel),
+          const SizedBox(width: Tokens.e3),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(maquina.nombre, style: Theme.of(context).textTheme.titleMedium),
+            if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
+              Text('${maquina.marca} ${maquina.modelo}'.trim(), style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: Tokens.e2),
+            ChipDeEstado(estado: switch (nivel) {
+              NivelDeRiesgo.alto => EstadoDeDominio.riesgoAlto,
+              NivelDeRiesgo.medio => EstadoDeDominio.riesgoMedio,
+              NivelDeRiesgo.bajo => EstadoDeDominio.riesgoBajo,
+            }),
+          ])),
+          const Icon(Icons.chevron_right),
+        ]),
+      ),
+    );
+  }
+}
+
+class TarjetaDeAlerta extends StatelessWidget {
+  const TarjetaDeAlerta({super.key, required this.alerta, this.alTocar});
+  final AlertaItem alerta;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final diag = alerta.diagnostico;
+    return InkWell(
+      onTap: alTocar,
+      child: Container(
+        decoration: _borde(context),
+        padding: const EdgeInsets.all(Tokens.e4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('${t.tituloAlerta} · ${t.maquina} ${alerta.maquinaId}', style: Theme.of(context).textTheme.titleMedium)),
+            ChipDeEstado(estado: switch (diag?.estado) {
+              'sin_evidencia_suficiente' => EstadoDeDominio.sinEvidencia,
+              'incompleto' => EstadoDeDominio.incompleto,
+              _ => EstadoDeDominio.completo,
+            }),
+          ]),
+          const SizedBox(height: Tokens.e2),
+          Text('${alerta.puntaje.toStringAsFixed(2)} / ${alerta.umbral.toStringAsFixed(2)}',
+              style: Theme.of(context).textTheme.bodyMedium),
+          if (diag != null && diag.causaProbable.isNotEmpty) ...[
+            const SizedBox(height: Tokens.e2),
+            Text(diag.causaProbable, style: Theme.of(context).textTheme.bodyLarge),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+class TarjetaDeBorrador extends StatelessWidget {
+  const TarjetaDeBorrador({super.key, required this.borrador, this.alAprobar, this.alRechazar});
+  final BorradorItem borrador;
+  final VoidCallback? alAprobar, alRechazar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(borrador.descripcion, style: Theme.of(context).textTheme.titleMedium)),
+          ChipDeEstado(estado: switch (borrador.estado) {
+            'aprobado' => EstadoDeDominio.aprobado,
+            'rechazado' => EstadoDeDominio.rechazado,
+            _ => EstadoDeDominio.borrador,
+          }),
+        ]),
+        const SizedBox(height: Tokens.e2),
+        Text('${borrador.cantidad} · \$${borrador.monto.toStringAsFixed(2)}', style: Theme.of(context).textTheme.bodyMedium),
+        if (borrador.estado == 'pendiente' && (alAprobar != null || alRechazar != null)) ...[
+          const SizedBox(height: Tokens.e4),
+          Row(children: [
+            if (alRechazar != null) BotonSecundario(texto: t.rechazar, alPulsar: alRechazar),
+            const SizedBox(width: Tokens.e4),
+            if (alAprobar != null) BotonPrincipal(texto: t.aprobar, alPulsar: alAprobar),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+class TarjetaDeParo extends StatelessWidget {
+  const TarjetaDeParo({super.key, required this.paro});
+  final ParoItem paro;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(paro.causa, style: Theme.of(context).textTheme.titleMedium)),
+          ChipDeEstado(estado: paro.fin == null ? EstadoDeDominio.abierto : EstadoDeDominio.cerrado),
+        ]),
+        const SizedBox(height: Tokens.e2),
+        Text('${paro.inicio.toLocal().toString().substring(0, 16)} · ${paro.tipo}',
+            style: Theme.of(context).textTheme.bodyMedium),
+      ]),
+    );
+  }
+}
+
+class TarjetaDeComponente extends StatelessWidget {
+  const TarjetaDeComponente({super.key, required this.componente, this.alDesactivar});
+  final ComponenteItem componente;
+  final VoidCallback? alDesactivar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(componente.nombre, style: Theme.of(context).textTheme.titleMedium)),
+          if (!componente.activo) ChipDeEstado(estado: EstadoDeDominio.rechazado),
+        ]),
+        const SizedBox(height: Tokens.e2),
+        Text('${componente.tipo} · ${componente.fuente.isEmpty ? '—' : componente.fuente}',
+            style: Theme.of(context).textTheme.bodyMedium),
+        if (componente.activo && alDesactivar != null) ...[
+          const SizedBox(height: Tokens.e2),
+          BotonDestructivo(texto: t.desactivarComponente, alPulsar: alDesactivar),
+        ],
+      ]),
+    );
+  }
+}
+
+/// RF-12: una notificación muestra tipo, título, cuerpo y fecha. El color nunca es la única señal:
+/// las leídas llevan etiqueta y las no leídas conservan la acción (molécula pura, sin providers).
+class TarjetaDeNotificacion extends StatelessWidget {
+  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar});
+  final Notificacion notificacion;
+  final VoidCallback? alMarcar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(notificacion.leida ? Icons.notifications_none_outlined : Icons.notifications_active_outlined),
+          const SizedBox(width: Tokens.e3),
+          Text(notificacion.tipo, style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(width: Tokens.e2),
+          Expanded(child: Text(notificacion.creado.toLocal().toString().substring(0, 16), style: Theme.of(context).textTheme.bodyMedium)),
+          if (notificacion.leida) Chip(label: Text(t.notificacionLeida)),
+        ]),
+        const SizedBox(height: Tokens.e2),
+        Text(notificacion.titulo, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Tokens.e2),
+        Text(notificacion.cuerpo, style: Theme.of(context).textTheme.bodyMedium),
+        if (!notificacion.leida && alMarcar != null) ...[
+          const SizedBox(height: Tokens.e4),
+          BotonSecundario(texto: t.marcarLeida, alPulsar: alMarcar),
+        ],
+      ]),
+    );
+  }
+}
+
+class FilaDeBitacora extends StatelessWidget {
+  const FilaDeBitacora({super.key, required this.entrada});
+  final EntradaBitacoraItem entrada;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: _borde(context),
+        padding: const EdgeInsets.all(Tokens.e3),
+        child: Row(children: [
+          const Icon(Icons.history_toggle_off_outlined),
+          const SizedBox(width: Tokens.e3),
+          Expanded(child: Text(entrada.accion, style: Theme.of(context).textTheme.bodyLarge)),
+          Text(entrada.creado.toLocal().toString().substring(0, 16), style: Theme.of(context).textTheme.bodyMedium),
+        ]),
+      );
+}

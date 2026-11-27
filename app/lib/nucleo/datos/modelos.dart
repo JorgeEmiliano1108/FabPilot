@@ -1,0 +1,150 @@
+// Modelos de solo lectura que cruzan el seam HTTP (C-01 → C-03).
+// No conocen Riverpod ni widgets: son el contrato tipado del repositorio.
+
+class MaquinaPanel {
+  const MaquinaPanel({
+    required this.id, required this.nombre, required this.marca, required this.modelo,
+    required this.umbral, required this.nivelDeRiesgo,
+  });
+  final int id;
+  final String nombre;
+  final String marca;
+  final String modelo;
+  final double umbral;
+  final String nivelDeRiesgo; // bajo | medio | alto (CONTEXTO.md)
+
+  factory MaquinaPanel.fromJson(Map<String, dynamic> j) => MaquinaPanel(
+        id: j['id'] as int, nombre: j['nombre'] as String,
+        marca: (j['marca'] ?? '').toString(), modelo: (j['modelo'] ?? '').toString(),
+        umbral: double.parse(j['umbral'].toString()), nivelDeRiesgo: (j['nivel_de_riesgo'] ?? 'bajo').toString(),
+      );
+}
+
+class DiagnosticoItem {
+  const DiagnosticoItem({required this.id, required this.estado, required this.causaProbable, this.trazaId = '', this.idsCitados = const []});
+  final int id;
+  final String estado;
+  final String causaProbable;
+  final String trazaId;
+  final List<String> idsCitados; // RF-07: Evidencia citada por su ID
+
+  factory DiagnosticoItem.fromJson(Map<String, dynamic> j) => DiagnosticoItem(
+        id: j['id'] as int, estado: j['estado'] as String,
+        causaProbable: (j['causa_probable'] ?? '').toString(), trazaId: (j['traza_id'] ?? '').toString(),
+        idsCitados: (j['evidencia'] as List<dynamic>? ?? []).map((x) => x.toString()).toList(),
+      );
+}
+
+class AlertaItem {
+  const AlertaItem({required this.id, required this.maquinaId, required this.puntaje, required this.umbral, required this.creadaEn, this.diagnostico});
+  final int id;
+  final int maquinaId;
+  final double puntaje;
+  final double umbral;
+  final DateTime creadaEn;
+  final DiagnosticoItem? diagnostico;
+
+  factory AlertaItem.fromJson(Map<String, dynamic> j) => AlertaItem(
+        id: j['id'] as int, maquinaId: j['maquina'] as int,
+        puntaje: double.parse(j['puntaje'].toString()), umbral: double.parse(j['umbral'].toString()),
+        creadaEn: DateTime.parse(j['creada_en'] as String),
+        diagnostico: j['diagnostico'] is Map ? DiagnosticoItem.fromJson(Map<String, dynamic>.from(j['diagnostico'] as Map)) : null,
+      );
+}
+
+class ParoItem {
+  const ParoItem({required this.id, required this.maquinaId, required this.inicio, this.fin, required this.tipo, required this.causa});
+  final int id;
+  final int maquinaId;
+  final DateTime inicio;
+  final DateTime? fin;
+  final String tipo;
+  final String causa;
+
+  factory ParoItem.fromJson(Map<String, dynamic> j) => ParoItem(
+        id: j['id'] as int, maquinaId: j['maquina_id'] as int,
+        inicio: DateTime.parse(j['inicio'] as String),
+        fin: j['fin'] == null ? null : DateTime.parse(j['fin'] as String),
+        tipo: j['tipo'] as String, causa: j['causa'] as String,
+      );
+}
+
+class BorradorItem {
+  const BorradorItem({required this.id, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
+  final int id;
+  final String descripcion;
+  final int cantidad;
+  final double monto;
+  final String estado; // pendiente | aprobado | rechazado
+
+  factory BorradorItem.fromJson(Map<String, dynamic> j) => BorradorItem(
+        id: j['id'] as int, descripcion: j['descripcion'] as String,
+        cantidad: j['cantidad'] as int, monto: double.parse(j['monto'].toString()), estado: j['estado'] as String,
+      );
+}
+
+class ComponenteItem {
+  const ComponenteItem({required this.id, required this.nombre, required this.tipo, required this.activo, required this.aprobado, required this.fuente});
+  final int id;
+  final String nombre;
+  final String tipo;
+  final bool activo;
+  final bool aprobado;
+  final String fuente;
+
+  factory ComponenteItem.fromJson(Map<String, dynamic> j) => ComponenteItem(
+        id: j['id'] as int, nombre: j['nombre'] as String, tipo: (j['tipo'] ?? '').toString(),
+        activo: j['activo'] as bool, aprobado: j['aprobado'] as bool, fuente: (j['fuente'] ?? '').toString(),
+      );
+}
+
+/// RF-12: notificación de la PYME. `fromJson` nunca confía en el tipo que manda el servidor:
+/// ausente o mal casteado se convierte en un valor seguro, nunca en un cast que revienta la pantalla.
+class Notificacion {
+  const Notificacion({
+    required this.id, required this.tipo, required this.titulo,
+    required this.cuerpo, required this.leida, required this.creado,
+  });
+  final int id;
+  final String tipo;
+  final String titulo;
+  final String cuerpo;
+  final bool leida;
+  final DateTime creado;
+
+  factory Notificacion.fromJson(Map<String, dynamic> j) => Notificacion(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        tipo: (j['tipo'] ?? '').toString(),
+        titulo: (j['titulo'] ?? '').toString(),
+        cuerpo: (j['cuerpo'] ?? '').toString(),
+        leida: j['leida'] == true,
+        creado: DateTime.tryParse((j['creado'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      );
+}
+
+/// Respuesta de alta de máquina (solo los campos que el servidor devuelve).
+class MaquinaCreada {
+  const MaquinaCreada({required this.id, required this.nombre, required this.umbral});
+  final int id;
+  final String nombre;
+  final double umbral;
+
+  factory MaquinaCreada.fromJson(Map<String, dynamic> j) => MaquinaCreada(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        nombre: (j['nombre'] ?? '').toString(),
+        umbral: double.tryParse((j['umbral'] ?? '').toString()) ?? 0,
+      );
+}
+
+class EntradaBitacoraItem {
+  const EntradaBitacoraItem({required this.id, this.maquinaId, required this.accion, required this.creado});
+  final int id;
+  final int? maquinaId;
+  final String accion;
+  final DateTime creado;
+
+  factory EntradaBitacoraItem.fromJson(Map<String, dynamic> j) => EntradaBitacoraItem(
+        id: j['id'] as int, maquinaId: j['maquina'] as int?, accion: j['accion'] as String,
+        creado: DateTime.parse(j['creado'] as String),
+      );
+}

@@ -24,5 +24,6 @@ class PublicadorDeAlertasMemoria:
     def __init__(self):
         self.creadas: list[PuntajeDeRiesgo] = []
 
-    def crear(self, puntaje: PuntajeDeRiesgo) -> None:
+    def crear(self, puntaje: PuntajeDeRiesgo) -> int:
         self.creadas.append(puntaje)
+        return len(self.creadas)  # ID local, con el mismo significado que el `id` de la respuesta de C-03

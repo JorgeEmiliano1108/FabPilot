@@ -383,15 +383,23 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 |---|---|---|---|
 | Crear una PYME (empresa) | No | No | Sí |
 | Gestionar usuarios de su PYME | Sí | No | No |
-| Registrar máquinas, umbrales y catálogo | Sí | No | No |
+| Registrar máquinas y umbrales por API (RF-03, ADR 0038) | Sí | No | No |
+| Registrar catálogo (componentes y repuestos) | Sí | No | No |
 | Registrar un paro | Sí | Sí | No |
 | Registrar un paro sin conexión (solo Android) [propuesto] | No | Sí | No |
 | Corregir un paro ya cerrado | Sí | No | No |
 | Importar el historial de paros desde un archivo CSV [propuesto] | Sí | No | No |
 | Ver alertas y diagnósticos | Sí | Sí | No |
+| Ver notificaciones y mantenimiento sugerido (RF-12/RF-19) | Sí | Sí | No |
+| Marcar notificación como leída | Sí | Sí | No |
 | Aprobar, editar o rechazar un borrador | Sí | No | No |
 | Ver el tablero de indicadores | Sí | No | No |
 | Leer la bitácora de auditoría | Sí | No | No |
+| Escribir bitácora técnica por máquina (RF-20) | Sí | Sí | No |
+| Consultar historial de una máquina (RF-21) | Sí | Sí | No |
+| Generar y descargar informe técnico (RF-22) | Sí | Sí | No |
+| Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23) | Sí | No | No |
+| Ver el panel de componentes por PYME | Sí | Sí | No |
 | Ver datos de negocio de cualquier PYME | No | No | No |
 
 ### 6.2. Cuentas de servicio
@@ -515,3 +523,75 @@ Cosas que esta matriz no resuelve y que el equipo debe cerrar. Un agente que use
 | B-05 | Siguen abiertas las decisiones D-01 a D-08 que no tienen cierre | D-04 (proxy, ADR 0004) y D-07 (autenticación entre servicios, ADR 0006 v2) ya están cerradas; las demás siguen como indican sus filas | Cerrarlas en la semana 6 (DP4 del Protocolo) |
 | B-06 | La versión web de la app no guarda datos operativos y su alcance (HU-15) es «Could» | P5 y P6 en web no están garantizados | Mantener HU-15 como opcional |
 | B-07 | RF-12 (notificaciones) usa asignación ISO derivada | Puede cambiar al validar | Confirmar con el equipo |
+
+---
+
+## 9. Alcance final del MVP secuencial (23–30 nov 2026)
+
+Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del plan aprobado por el responsable el 2026-11-23: **una persona, secuencial, 63 h críticas + 9 h de colchón = 72 h**, con 27-nov reservado a desbloqueo y documentación.
+
+### 9.1 Lo que entra
+
+| Requisito | Implementación | Prueba |
+|---|---|---|
+| RF-06 red neuronal + `sin_evidencia` | C-05 (`ModeloRedNeuronal`, T4) | P-U04, `test_modelo_riesgo_correlaciona_con_rampa` (Spearman ≥ 0.7) |
+| RF-06.1–06.4 (entrenamiento, versión, persistencia, partición sin fuga) | `datos/{generar,entrenar,particion}.py`, `pg-riesgo` (T4/T5) | `test_modelo_de_riesgo.py`, contrato `AlmacenDeRiesgo` |
+| RF-07 con metadatos y ficha citada (AG-05) | C-04 `grafo_langgraph.py` + T-06 + `BuscadorCatalogoSemilla` (T15) | `test_grafo.py`, `test_t06_buscador_de_fichas.py`, P-E04 |
+| RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
+| RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |
+| RF-20 bitácora técnica del Técnico | `POST /api/v1/bitacora/` (T17) | matriz de denegación, P-E04 |
+| RF-21 historial por máquina paginado | `GET /api/v1/paros/?maquina=` (T17) | `test_aislamiento_pyme.py` |
+| RF-22 informe técnico Markdown en C-03 | `reportes/{vistas,plantilla}.py` (T17) | `test_reporte.py` (404 ajeno y `numero_serie` enmascarado) |
+| RF-23 CRUD `Componente`/`Repuesto` + UI | C-03 `componentes` + C-01 (T16/T18, ADR 0034) | `test_componentes.py`, matriz de denegación |
+| Panel de componentes por PYME | C-01 (ADR 0033) | `test_aislamiento_pyme.py`, P-E04 |
+| RNF-ML-01 precisión (recall ≥ 0.8) y RNF-ML-02 latencia (p95 < 100 ms CPU) | `docs/calidad/model-card.md` | `test_modelo_de_riesgo.py` |
+
+**Definición única (C-2):** RNF-ML-01 = precisión de detección de la rampa en la partición de test, declarada como no extrapolable a planta; RNF-ML-02 = latencia de inferencia por máquina en CPU. La reproducibilidad es campo del model card, no un RNF numerado.
+
+### 9.2 Recortes declarados
+
+| Ítem | Decisión | Alternativa entregada |
+|---|---|---|
+| RF-25 tablero O-01…O-04 | Fuera del MVP | Panel de componentes por PYME (ADR 0033) |
+| RF-16 scraping en vivo | Fuera del MVP (ADR 0030) | `BuscadorCatalogoSemilla` + stub `BuscadorFuenteVerificada` |
+| Puerto 443 / red borde interna (D-19, DT-46) | Fuera del MVP | Proxy documentado en 8443 |
+| P-I04 / RNF-08 | Fuera del MVP | Declarado no verificable |
+| P4 como pantalla separada | Fundida en P5/Alerta | Diagnóstico visible en la pantalla de borrador |
+
+### 9.3 No verificable en esta entrega (cero deuda nueva)
+
+| Ítem | Dueño post-MVP | Justificación |
+|---|---|---|
+| Tablero O-01…O-04 (RF-25) | Responsable de producto | Sustituido por panel de componentes; no cabe en 72 h secuenciales |
+| RNF-08 (p95 < 500 ms) | Ingeniero backend | Sin P-I04 / prueba de carga |
+| Puerto 443 y red borde interna | DevOps | Se documenta 8443; sin cambio de red en el corte |
+| Scraping real (RF-16) | Responsable de producto + asesor legal | Sin API pública estable; requiere contrato corporativo (ADR 0030) |
+| GPU para entrenamiento (D-32) | Responsable de infraestructura | Red neuronal entrena y sirve en CPU |
+| RPO/RTO y simulacro (D-30) | DevOps | Sin copias programadas en el corte |
+| LangSmith E-02 en producción | Ingeniero de agentes | RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo |
+| App Flutter en dispositivo | — (verificada el 26-nov-2026) | Motorola moto g52 / Android 13; recorrido completo comprobado: login, Máquinas, Alerta, Paros, Borradores, Componentes, Bitácora, Historial e Informe. 168 pruebas de widget y `flutter analyze` limpio. Evidencia en `docs/seguridad/evidencia-apk.md` |
+| APK release firmado en dispositivo | — (verificado el 26-nov-2026) | APK firmado con keystore de desarrollo, `apksigner verify` en verde e instalado vía `adb install -r` en el dispositivo |
+| Llamada real a NVIDIA NIM | — (verificada el 2026-11-23) | `GET /v1/models` → 200 (32 modelos) y smoke real de `ModeloNim.diagnosticar` con `poolside/laguna-xs-2.1`: causa e IDs citados válidos. Cadena de fallback fijada al catálogo real de la cuenta; ADR 0028 actualizado |
+| T4-bis promovido | Ingeniero de ML | No aplica: la red alcanzó Spearman 0.8673 y recall 0.875; `ModeloEstadistico` queda implementado pero no promovido (model card) |
+| Sincronización de paros sin conexión (RF-13) | Ingeniero frontend + backend | Fuera del alcance del MVP redefinido; el servidor sigue respondiendo 501 |
+
+Todo lo anterior tiene dueño y justificación; no hay tareas «se hará después» sin dueño, fecha y motivo.
+
+### 9.4 Contratos congelados en T0
+
+`docs/contratos/CONGELADOS.md` fija el SHA-256 de los cuatro OpenAPI. `pruebas/contratos_congelados.sh` falla si un contrato cambia sin actualizar ese archivo **en el mismo commit** (D-4, H-4).
+
+### 9.5 Ampliación para la entrega ante el asesor (27-nov / 01-dic-2026)
+
+Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, offline real (RF-13), scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos.
+
+| Capacidad | Implementación | Evidencia |
+|---|---|---|
+| RF-12 notificaciones in-app | `GET/POST /api/v1/notificaciones/` + campana con badge real | ADR 0036; tests de repo y widget |
+| RF-19 mantenimiento sugerido | `ServicioDeMantenimiento` + command `generar_notificaciones_mantenimiento` | ADR 0037; tests de riesgo alto/medio/bajo e idempotencia |
+| RF-03 alta de máquinas | `POST /api/v1/maquinas/` solo R-01 + formulario en app | ADR 0038; tests de rol y validación |
+| RF-22 nota técnica | Entrada de bitácora visible en informe Markdown | ADR 0039; test de informe |
+| Riesgo → alerta → diagnóstico | `EvaluarLote`, dedupe por ventana, dispatcher C-04, sembrador demo | ADR 0040; 101 pruebas de predicción |
+| Hosting demo | Render Free, un Web Service + una Postgres, TLS managed | ADR 0040; `infra/render/` |
+
+Estado de verificación al escribir esta sección: Flutter 188 pruebas y `flutter analyze` limpio; usabilidad básica 11/11; predicción 101; agentes 161; telemetría 102; contratos congelados sin deriva; arquitectura 4 contratos kept. Núcleo y E2E final en ejecución; se cierran en `docs/seguridad/evidencia-mvp-entrega.md`.

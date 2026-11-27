@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -29,11 +32,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // El keystore de desarrollo vive FUERA del repositorio. Si no se configura,
+        // la compilación normal sigue funcionando con la firma debug.
+        val propiedades = System.getenv("FABPILOT_KEY_PROPERTIES")
+        if (propiedades != null) {
+            val klave = Properties()
+            klave.load(File(propiedades).inputStream())
+            create("devRelease") {
+                storeFile = file(klave["storeFile"] as String)
+                storePassword = klave["storePassword"] as String
+                keyAlias = klave["keyAlias"] as String
+                keyPassword = klave["keyPassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (signingConfigs.findByName("devRelease") != null)
+                signingConfigs.getByName("devRelease") else signingConfigs.getByName("debug")
         }
     }
 }

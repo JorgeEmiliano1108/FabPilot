@@ -12,6 +12,9 @@ from .estados import RESULTADOS, Estado
 
 class Borrador(MetadatosDeOperacion):
     maquina = models.ForeignKey("activos.Maquina", on_delete=models.PROTECT, related_name="+")
+    # ADR 0029 (revisa D-24): el borrador nace de una Alerta y propone un Repuesto del catálogo.
+    alerta = models.ForeignKey("alertas.Alerta", on_delete=models.PROTECT, related_name="borradores", null=True, blank=True)
+    repuesto = models.ForeignKey("componentes.Repuesto", on_delete=models.PROTECT, related_name="borradores", null=True, blank=True)
     descripcion = models.CharField(max_length=200)
     cantidad = models.PositiveIntegerField()
     monto = models.DecimalField(max_digits=12, decimal_places=2)      # mismo tamaño que Pyme.limite_monto
@@ -24,6 +27,7 @@ class Borrador(MetadatosDeOperacion):
             models.CheckConstraint(condition=models.Q(estado__in=[e.value for e in Estado]), name="borrador_estado_valido"),
             models.CheckConstraint(condition=models.Q(cantidad__gt=0), name="borrador_cantidad_positiva"),
             models.CheckConstraint(condition=models.Q(monto__gte=0), name="borrador_monto_no_negativo"),
+            models.UniqueConstraint(fields=["alerta"], name="borrador_unico_por_alerta"),
         ]
 
     def __str__(self):

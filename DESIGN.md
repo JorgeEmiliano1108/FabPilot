@@ -2,14 +2,18 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.1 |
-| Fecha | 27 oct 2026 |
+| Versión | 0.2 |
+| Fecha | 30 nov 2026 |
 | Autor | Emiliano |
 | Alcance | App Flutter (C-01), Android como plataforma principal; web como adaptación (HU-15, prioridad «Could») |
-| Fuentes | `MATRIZ_TRAZABILIDAD.md` v0.2 (autoridad máxima), Protocolo v0.2, Plan de desarrollo, guía UI/UX de J. P. Henderson (2024) |
-| Marcas | **[Supuesto]** = decisión de diseño que la Matriz no define; **[propuesto]** = viene de elementos propuestos de la Matriz (RF-13) |
+| Fuentes | `MATRIZ_TRAZABILIDAD.md` v0.2 §9 (autoridad máxima; alcance final 23–30 nov), Protocolo v0.2, Plan de desarrollo, guía UI/UX de J. P. Henderson (2024) |
+| Marcas | **[Supuesto]** = decisión de diseño que la Matriz no define; **[fuera de alcance 30-nov]** = RF-13, recortado en Matriz §9.3 (diseño objetivo; servidor 501) |
 
 Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sistema vive en la Matriz y no se repite aquí: cada pantalla cita sus requisitos por ID.
+
+> **Estado entrega (Matriz §9.5).** P1–P5, componentes, bitácora, historial, informe y campana implementados. P6 sigue fuera (RF-25); P7 es campana in-app real, no push. Ver `docs/seguridad/evidencia-mvp-entrega.md`.
+
+> Flutter 3.47.4 / Dart 3.13.3: `flutter analyze` limpio y `flutter test` 188 en verde (11 de usabilidad básica). APK release firmado con keystore de desarrollo verificado el 26-nov.
 
 ---
 
@@ -19,10 +23,10 @@ Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sis
 |---|---|---|---|
 | 1 | Claridad antes que ornamento | Una acción principal por pantalla; lo secundario, separado y menos prominente | Carga cognitiva (guía, p. 76–77) |
 | 2 | Nunca solo color | Todo estado de riesgo o de dominio usa color + icono + texto | WCAG 1.4.1; daltonismo (guía, p. 118) |
-| 3 | Estado siempre visible | «Actualizado hace 4 min», «Pendiente de enviar», progreso del diagnóstico | Heurística 1 (guía, p. 80) |
+| 3 | Estado siempre visible | «Actualizado hace 4 min», «Pendiente de envío», progreso del diagnóstico | Heurística 1 (guía, p. 80) |
 | 4 | El humano decide | Ningún diseño presenta un borrador como compra hecha; aprobar y rechazar pesan igual | RF-09; patrones oscuros (guía, p. 111) |
 | 5 | Pensado para planta | Objetivos grandes, una mano, poco texto, mínimo de formularios | CQ-04 |
-| 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13; guía p. 130 |
+| 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13 (fuera del alcance 30-nov, Matriz §9.3); guía p. 130 |
 | 7 | Accesible por defecto | WCAG 2.2 AA, TalkBack, texto escalable al 200 % | ISO 25010: capacidad de interacción |
 
 ---
@@ -67,7 +71,7 @@ Reglas:
 
 - **R-04 sin barra inferior [Supuesto].** La Matriz le permite ver alertas, pero ninguna historia lo pide; con un solo destino, una barra inferior sería ruido.
 - **Notificaciones (P7)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
-- P4 (alerta y diagnóstico) se abre desde P2 o desde una notificación, no desde la barra.
+- La alerta y su diagnóstico (antes P4) se ven en **P5/Alerta**; se abre desde P2 o desde una notificación, no desde la barra. Matriz §9.2: P4 queda fundida en P5/Alerta. R-04 también accede desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
 
 ### 3.3. Contenido del cajón
@@ -75,7 +79,7 @@ Reglas:
 | Zona | Contenido |
 |---|---|
 | Cabecera | Nombre de la PYME (ej. «Metalmecánica del Bajío S.A. de C.V.»), nombre del usuario y chip con su rol |
-| Elementos | **Pendientes de enviar (n)**, solo R-04 en Android [propuesto, RF-13] · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app) |
+| Elementos | **Pendientes de envío (n)**, solo R-04 en Android [fuera de alcance 30-nov, RF-13] · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app) |
 | Pie | **Cerrar sesión**, separado por un divisor; pide confirmar |
 
 No lleva configuración de máquinas, umbrales ni catálogo: se hace fuera de la app.
@@ -173,7 +177,7 @@ Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las 
 | Riesgo Bajo / Medio / Alto | check_circle / warning / error |
 | Información | info |
 | Sin conexión | cloud_off |
-| Pendiente de enviar | schedule |
+| Pendiente de envío | schedule |
 
 Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de lectura; en la barra inferior van siempre con texto.
 
@@ -210,7 +214,7 @@ Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de l
 | Objeto | Estados |
 |---|---|
 | Riesgo | Bajo · Medio · Alto (apartado 4.2) |
-| Paro | **Abierto** → **Cerrado**. En el teléfono (RF-13): **Pendiente de enviar** → **Sincronizado**, o **Error de envío** (con «Reintentar») |
+| Paro | **Abierto** → **Cerrado**. En el teléfono (RF-13, fuera del alcance 30-nov; Matriz §9.3): **Pendiente de envío** → **Sincronizado**, o **Error de envío** (con «Reintentar») |
 | Diagnóstico | **En proceso** → **Completo** · **Incompleto** (con «Reintentar diagnóstico», RNF-07) · **Sin evidencia suficiente** (resultado válido, tono neutral, no es error) |
 | Borrador | **Borrador** (pendiente) → **Aprobado** · **Rechazado**; los estados finales no vuelven atrás y bloquean nuevas acciones |
 | Sesión | **Activa** → **Vencida** (reautenticar sin perder el trabajo en curso, RF-01) |
@@ -260,11 +264,11 @@ Roles: R-01 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Má
 3. Búsqueda y chips de filtro: Todos · Alto · Medio · Bajo.
 4. Lista de **tarjetas de máquina** ordenada por riesgo descendente.
 
-Acciones: tarjeta con alerta abre P4; sin alerta, detalle simple (puntaje y últimos paros).
+Acciones: tarjeta con alerta abre P5/Alerta; sin alerta, detalle simple (puntaje y últimos paros).
 Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrador que las agregue.»
 
 ### P3 · Paros (registrar y cerrar)
-Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13 [propuesto], CQ-04 · Pantalla inicial de R-04.
+Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13 (fuera del alcance 30-nov, Matriz §9.3), CQ-04 · Pantalla inicial de R-04.
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (56 dp o más). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón flotante **Registrar paro**.
 
@@ -286,14 +290,14 @@ Botones: **Guardar paro** (principal) y **Cancelar**. Validación junto al campo
 |---|---|
 | Vacío | «Sin paros registrados» |
 | Guardado | Snackbar con «Deshacer» durante 5 s |
-| Sin conexión [propuesto] | Banner «Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar»; chip «Pendiente de enviar» en cada paro sin enviar |
+| Sin conexión [fuera de alcance 30-nov, RF-13] | Banner «Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar»; chip «Pendiente de envío» en cada paro sin enviar |
 | Al reconectar | Progreso «Enviando 2 de 3»; luego «Sincronizado» |
 | Error de envío | Chip «Error de envío» con «Reintentar» |
 
 R-01: puede editar un paro; el detalle muestra «Registrado por Marco Díaz el 25 oct, 14:10» en solo lectura (RF-11).
 
-### P4 · Alerta y diagnóstico
-Rol: R-01 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
+### P5/Alerta · Alerta y diagnóstico (antes P4)
+Rol: R-01 y R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás). P4 deja de ser una pantalla separada: el diagnóstico se muestra en la pantalla de borrador (Matriz §9.2). R-04 ilumina solo, sin botones de decisión.
 
 1. Encabezado: máquina, chip de riesgo, puntaje contra umbral, fecha y hora de la alerta.
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
@@ -316,7 +320,7 @@ Roles: R-01 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 **Detalle** (flecha atrás):
 1. Etiqueta fija: «Propuesto por el asistente de IA · Aún no se ha comprado nada».
 2. Repuesto del catálogo, cantidad **[Supuesto: editable]**, monto en MXN.
-3. Enlace a la alerta de origen (P4) y bitácora: «Creado por el asistente el 25 oct, 14:05».
+3. Enlace a la alerta de origen (P5/Alerta) y bitácora: «Creado por el asistente el 25 oct, 14:05».
 4. Acciones: **Aprobar** (principal), **Editar** y **Rechazar** (secundarias, separadas).
 
 | Acción | Comportamiento |
@@ -335,7 +339,7 @@ Roles: R-01 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 R-04 nunca ve acciones de decisión. Aprobar y Rechazar tienen el mismo tamaño y fácil acceso.
 
 ### P6 · Tablero de indicadores
-Roles: R-01 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero».
+Roles: R-01 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero». Fuera del alcance del MVP 30-nov: RF-25 queda recortado (Matriz §9.2, ADR 0033) y se entrega el panel de componentes por PYME.
 
 1. Filtros: máquina (incluye «Todas») y mes.
 2. Tarjeta destacada: **Horas de paro no planificado** (métrica primaria del estudio).
@@ -347,7 +351,7 @@ Estado propio: «Sin datos suficientes para este mes» (sin ceros engañosos). N
 ### P7 · Notificaciones
 Roles: R-01 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atrás). Prioridad media (HU-12, «Should»).
 
-Lista cronológica: «Nueva alerta en Torno CNC 03» (R-01) y «Borrador pendiente de aprobación» (R-01). No leídas resaltadas con indicador, no solo color. Tocar lleva a P4 o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
+Lista cronológica: «Nueva alerta en Torno CNC 03» (R-01) y «Borrador pendiente de aprobación» (R-01). No leídas resaltadas con indicador, no solo color. Tocar lleva a P5/Alerta o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
 Estado propio: vacío «No tienes notificaciones».
 
 ---
@@ -410,14 +414,17 @@ Estado propio: vacío «No tienes notificaciones».
 | RF-02 | Cabecera del cajón (3.3); P2 |
 | RF-03, RF-06 | P2 (puntaje contra umbral, «actualizado hace X min») |
 | RF-05 | P3 |
-| RF-07, RNF-07 | P4 (estados de diagnóstico, «Incompleto», «Reintentar») |
-| RF-08, RF-09 | P4 (límite de monto), P5 |
-| RF-10 | P6 |
+| RF-07, RNF-07 | P5/Alerta (estados de diagnóstico, «Incompleto», «Reintentar») |
+| RF-08, RF-09 | P5/Alerta (límite de monto), P5 |
+| RF-10 | P6 (fuera del alcance 30-nov: RF-25 recortado, Matriz §9.2; ADR 0033) |
 | RF-11 | P3 (detalle), P5 (bitácora); la bitácora nunca se edita |
-| RF-12 | Campana y P7 (3.2) |
-| RF-13 [propuesto] | P3 (estados sin conexión), cajón «Pendientes de enviar» |
-| RNF-03 | Navegación por rol (3.2) |
-| RNF-08 | Esqueletos de carga (apartados 5 y 7) |
+| RF-12 | Campana y P7 (3.2): lista real, badge con `/sin-leer/`; sin push (ADR 0036) |
+| RF-20, RF-21 | Bitácora e historial implementados: R-04 escribe, R-01 lee; historial filtra por máquina (Matriz §9.5) |
+| RF-22 | Informe Markdown visible en app con nota técnica de la bitácora (ADR 0039) |
+| RF-23 | Componentes implementados (crear/desactivar R-01); edición y pantalla de Repuestos siguen fuera |
+| RF-13 (fuera del alcance 30-nov; Matriz §9.3; servidor 501) | P3 (estados sin conexión), cajón «Pendientes de envío»; diseño objetivo, no implementado |
+| RNF-03 | Navegación por rol (3.2): Administrador (R-01) y Técnico (R-04), D-33 |
+| RNF-08 | Esqueletos de carga (apartados 5 y 7); no verificable en 30-nov (Matriz §9.3) |
 | MASVS | Sin contraseñas ni tokens visibles; sin datos sensibles en notificaciones (apartado 9) |
 | CQ-04 | P3: formulario de una sola pantalla; botones de 56 dp |
 
@@ -431,8 +438,8 @@ Estado propio: vacío «No tienes notificaciones».
 | S-2 | Causa del paro obligatoria | P3 |
 | S-3 | Cantidad del borrador editable | P5 |
 | S-4 | «Apariencia» (claro, oscuro, sistema) en el cajón | 3.3, 11 |
-| S-5 | «Ver borrador de orden» abre directo el detalle del borrador | P4, P5 |
+| S-5 | «Ver borrador de orden» abre directo el detalle del borrador | P5/Alerta, P5 |
 | S-6 | (retirado por D-33) R-01 inicia en P2 | 3.2 |
 | S-7 | Transiciones de 200 a 300 ms | 9 |
 
-Los pendientes de la Matriz (RF-13 propuesto, P7 = HU-12 de prioridad «Should») también aplican a este diseño.
+Los pendientes de la Matriz (RF-13 fuera del alcance 30-nov, P7 = HU-12 de prioridad «Should») también aplican a este diseño.

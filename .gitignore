@@ -62,3 +62,16 @@ Thumbs.db
 
 # Copia local de skills de terceros
 skills-main/
+
+# Notas locales, issue tracker local y planeación externa (no se versionan)
+.scratch/
+AGENTS.md
+Modelfile.opencode
+Plan_Desarrollo_FabPilot_v4.docx
+
+# Informes de construcción de Android (la plantilla Flutter solo ignora /build/ bajo app/)
+app/android/build/
+
+# Anclas TLS públicas fijadas por la app; la CA local sigue ignorada
+!app/android/app/src/main/res/raw/isrg_root_x1.crt
+!app/android/app/src/main/res/raw/gts_root_r4.crt

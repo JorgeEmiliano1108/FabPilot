@@ -1,0 +1,20 @@
+"""ADR 0033: panel de máquinas por PYME con nivel de riesgo derivado de la última Alerta."""
+from decimal import Decimal
+
+from aplicaciones.alertas.models import Alerta
+from nucleo_comun.roles import Rol
+
+
+def test_el_panel_muestra_solo_las_maquinas_de_la_pyme(crear_usuario, cliente_de, pyme_a, maquina_a, maquina_b):
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
+    r = cliente.get("/api/v1/maquinas/panel/")
+    assert r.status_code == 200
+    assert [m["id"] for m in r.json()["maquinas"]] == [maquina_a.pk]
+
+
+def test_el_nivel_de_riesgo_viene_de_la_ultima_alerta(crear_usuario, cliente_de, pyme_a, maquina_a):
+    Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.85"), umbral=Decimal("0.70"))
+    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    fila = cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]
+    assert fila["nivel_de_riesgo"] == "alto"
+    assert fila["ultima_lectura"] is None  # declarado no verificable en la Matriz §9.3

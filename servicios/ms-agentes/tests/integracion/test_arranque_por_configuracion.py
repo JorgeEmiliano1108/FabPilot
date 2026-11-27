@@ -4,9 +4,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from ms_agentes.adaptadores.salida import memoria
-from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
+from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
-from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog
+from ms_agentes.adaptadores.salida.modelo_nim import ModeloNim
+from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog
 from ms_agentes.arranque.principal import crear_adaptadores
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.herramientas import HerramientasDeAlerta
@@ -33,11 +34,12 @@ def test_la_clave_memoria_entrega_los_adaptadores_de_memoria(en_desarrollo):
 
 def test_la_clave_http_entrega_los_adaptadores_actuales_sin_conectar(monkeypatch):
     monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
+    monkeypatch.setenv("NIM_API_KEY", "clave-de-prueba")
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
     a = crear_adaptadores("http")
     assert isinstance(a.lecturas, ClienteTelemetria) and isinstance(a.riesgo, ClientePrediccion)
-    assert isinstance(a.paros, NucleoPendiente) and a.paros is a.repuestos is a.borradores
-    assert isinstance(a.modelo, ModeloNoConfigurado) and isinstance(a.trazador, TrazadorEnLog)
+    assert isinstance(a.paros, ClienteNucleo) and a.paros is a.repuestos is a.borradores
+    assert isinstance(a.modelo, ModeloNim) and isinstance(a.trazador, TrazadorEnLog)
 
 
 def test_una_clave_desconocida_falla_nombrando_las_validas():
@@ -123,5 +125,6 @@ def test_arrancar_con_memoria_en_la_configuracion_y_sin_la_bandera_falla(monkeyp
 def test_las_claves_de_produccion_no_exigen_la_bandera(monkeypatch):
     monkeypatch.delenv("MODO", raising=False)
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
+    monkeypatch.setenv("NIM_API_KEY", "clave-de-prueba")
     monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
     crear_adaptadores("http")

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/textos.dart';
+import '../datos/repositorio_api.dart';
 import '../estados/estados.dart';
 import '../sesion/autenticacion.dart';
 import '../sesion/rol.dart';
@@ -20,11 +21,20 @@ class PendientesNotifier extends Notifier<int> {
 
 final pendientesDeEnvioProvider = NotifierProvider<PendientesNotifier, int>(PendientesNotifier.new);
 
-/// Notificaciones sin leer (RF-12). Placeholder hasta HU-12.
+/// Notificaciones sin leer (RF-12): el número lo decide el servidor; la UI solo lo muestra.
+/// Los fallos no borran el último conteo conocido: no se inventa un 0 cuando la red falla.
 class SinLeerNotifier extends Notifier<int> {
   @override
   int build() => 0;
   void fijar(int n) => state = n;
+
+  Future<void> actualizar() async {
+    try {
+      state = await ref.read(repositorioApiProvider).notificacionesSinLeer();
+    } catch (_) {
+      // El banner de conexión y la bandeja ya explican el fallo; la campana conserva su último valor.
+    }
+  }
 }
 
 final notificacionesSinLeerProvider = NotifierProvider<SinLeerNotifier, int>(SinLeerNotifier.new);
@@ -38,12 +48,26 @@ String _titulo(Textos t, String ruta) {
 
 /// Pantallas de nivel superior: barra superior (☰, título, PYME, campana), barra inferior / riel / cajón permanente según el ancho
 /// (DESIGN §3.4: <600 compacto, 600–839 mediano, ≥840 expandido).
-class Cascaron extends ConsumerWidget {
+class Cascaron extends ConsumerStatefulWidget {
   const Cascaron({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Cascaron> createState() => _EstadoCascaron();
+}
+
+class _EstadoCascaron extends ConsumerState<Cascaron> {
+  @override
+  void initState() {
+    super.initState();
+    final rol = ref.read(sesionProvider).rol;
+    if (rol != null && tieneCampana(rol)) {
+      ref.read(notificacionesSinLeerProvider.notifier).actualizar();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sesion = ref.watch(sesionProvider);
     final rol = sesion.rol;
     // Al cerrar sesión el cascarón se reconstruye un instante antes de que el enrutador redirija a P1.
@@ -76,7 +100,7 @@ class Cascaron extends ConsumerWidget {
       ],
     );
 
-    final contenido = Column(children: [const BannerSinConexion(), Expanded(child: child)]);
+    final contenido = Column(children: [const BannerSinConexion(), Expanded(child: widget.child)]);
 
     Widget cuerpo = contenido;
     if (mediano) {
@@ -133,6 +157,7 @@ class _ContenidoDelCajon extends ConsumerWidget {
     return Material(
       color: esquema.surfaceContainerLowest,
       child: SafeArea(
+        child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Cabecera: PYME, usuario y chip de rol (DESIGN §3.3, RF-02)
           Padding(
@@ -160,10 +185,11 @@ class _ContenidoDelCajon extends ConsumerWidget {
           elemento(Icons.info_outline, t.ayuda, () {}),
           elemento(Icons.brightness_6_outlined, t.apariencia, () {}),
           elemento(Icons.help_outline, t.acercaDe, () {}),
-          const Spacer(),
+          const SizedBox(height: Tokens.e4),
           const Divider(height: 1),
           elemento(Icons.logout, t.cerrarSesion, () => ref.read(servicioDeAutenticacionProvider).cerrar()),
         ]),
+        ),
       ),
     );
   }

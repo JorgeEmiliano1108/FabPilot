@@ -2,7 +2,7 @@
 
 Contrato máquina-legible: `docs/contratos/nucleo.openapi.yaml` (C-03, generado con `infra/scripts/contrato.sh`; el esquema **no** se publica por el proxy, API9:2023). Este catálogo cubre además los tres microservicios FastAPI, cuyo OpenAPI se exporta a `docs/contratos/ms-<servicio>.openapi.json` con `infra/scripts/contratos-servicios.sh` (§8).
 
-## 1. Superficie pública (solo por el proxy, puerto 8443 hoy; la Matriz dice 443, decisión D-19 pendiente, DT-48)
+## 1. Superficie pública (solo por el proxy, puerto 8443 documentado; el objetivo 443 queda fuera del alcance del 30-nov, D-19/DT-48, Matriz §9.2)
 
 | Ruta pública | Destino | Quién llama | Autenticación |
 |---|---|---|---|
@@ -12,20 +12,45 @@ Contrato máquina-legible: `docs/contratos/nucleo.openapi.yaml` (C-03, generado 
 
 Límites (API4:2023, `[meta propuesta]`): `/api` 20 req/s (ráfaga 40), `/ingesta` 50 req/s (ráfaga 100); exceso → 429.
 
-## 2. C-03 Núcleo (Django + DRF) — `/api`
+## 2. C-03 Núcleo (Django + DRF)
 
-| Método y ruta | Rol / cuenta | Estado |
+Roles humanos vigentes: **R-01 Administrador** (reúne los antiguos R-01, R-02 y R-03) y **R-04 Técnico**; R-05 es el Operador de plataforma, fuera de la PYME (D-33, ADR 0021). No existen R-02 ni R-03.
+
+### 2.1 Superficie de usuario — `/api/v1`
+
+| Método y ruta | Rol | Estado |
 |---|---|---|
-| `POST /api/v1/auth/token/`, `POST /api/v1/auth/refresh/` (rota el refresh), `POST /api/v1/auth/logout/` (lista negra) | todos | implementado |
-| `GET /api/v1/maquinas/`, `GET /api/v1/maquinas/{id}/` | R-01, R-04 | implementado |
-| `POST /api/v1/paros/sincronizar/` | R-04 (solo Android) | **501** (HU-13) |
-| `POST /api/v1/borradores/{id}/aprobar/`, `POST /api/v1/borradores/{id}/rechazar/` | R-01 | implementado: una decisión por borrador, 409 si ya se decidió, 404 si es de otra PYME; un token de servicio recibe 401 |
-| `POST /api/interno/v1/alertas/` | SA-03 | **501** (HU-05) |
-| `GET /api/v1/salud` | — | implementado |
-| Alta de máquina/umbral | R-01 | solo admin (`/api/admin/`, deshabilitado por defecto; solo `Maquina` está registrada). El catálogo de repuestos no existe (DT-18) |
-| Paros (CRUD), alertas, diagnósticos, crear o editar borradores, tablero, notificaciones, bitácora | según Matriz §6.1 | **sin endpoint** |
+| `POST /auth/token/`, `POST /auth/refresh/` (rota el refresh), `POST /auth/logout/` (lista negra), `GET /auth/yo/` | todos | implementado |
+| `GET /maquinas/`, `GET /maquinas/{id}/` | R-01, R-04 | implementado (lectura) |
+| `POST /maquinas/` | solo R-01 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; el admin Django sigue deshabilitado |
+| `GET /paros/`, `GET /paros/{id}/`, `POST /paros/` | R-01, R-04 | implementado (RF-05) |
+| `GET /paros/?maquina_id=&limite=&offset=` | R-01, R-04 | implementado: historial paginado por máquina (RF-21), máx. 100 por página |
+| `POST /paros/importar/` | R-01 | implementado (RF-18): CSV con vista previa y una entrada de bitácora |
+| `POST /paros/sincronizar/` | R-04 (solo Android) | **501**: RF-13 fuera del alcance del 30-nov (Matriz §9.3) |
+| `GET /alertas/`, `GET /diagnosticos/` | R-01, R-04 | implementado: listados filtrados por PYME (ADR 0033) |
+| `GET /bitacora/` | R-01 | implementado: bitácora de solo inserción (RF-11) |
+| `POST /bitacora/` | R-01, R-04 | implementado: bitácora técnica por máquina (RF-20) |
+| `GET /componentes/`, `GET /repuestos/` (detalle incluido) | R-01, R-04 | implementado: panel de componentes por PYME (ADR 0033) |
+| `POST /componentes/`, `POST /repuestos/`, `PATCH/{id}`, `POST /{id}/desactivar` | solo R-01 | implementado: CRUD con baja lógica (RF-23, ADR 0034); 404 si es ajeno |
+| `GET /informes/tecnico/?maquina_id=` | R-01, R-04 | implementado: Markdown (RF-22) con nota técnica de la bitácora; 404 si la máquina es ajena |
+| `POST /borradores/{id}/aprobar/`, `POST /borradores/{id}/rechazar/` | solo R-01 | implementado: una decisión por borrador, 409 si ya se decidió, 404 si es de otra PYME; un token de servicio recibe 401 |
+| `GET /salud` | — | implementado |
+| `GET /notificaciones/`, `GET /notificaciones/sin-leer/`, `POST /notificaciones/{id}/leer/` | R-01, R-04 | implementado (RF-12 in-app, ADR 0036): sin push |
+| Tablero O-01…O-04 (RF-25) | — | fuera del alcance (Matriz §9.2) |
 
-Reglas comunes: permisos por rol en cada vista (`roles_por_accion`, denegar por defecto); recurso de otra PYME → 404; serializadores con campos explícitos (API3:2023).
+Reglas comunes: permisos por rol en cada vista (`roles_por_accion`, denegar por defecto); recurso de otra PYME → 404; serializadores con campos explícitos (API3:2023). El admin Django sigue deshabilitado por defecto; el alta de máquinas se hace por `/api/v1/maquinas/` (ADR 0038).
+
+### 2.2 API interna entre servicios — `/api/interno/v1`
+
+Nunca se publica en el proxy. La PYME la fija el token firmado (SA-02 o SA-03), nunca el cuerpo.
+
+| Método y ruta | Cuenta / alcance | Estado |
+|---|---|---|
+| `POST /alertas/` | SA-03 · `alertas:crear` | implementado: crea una `Alerta` solo si el puntaje supera el umbral |
+| `GET /paros/?maquina_id=&desde=&limite=` (T-03) | SA-02 · `paros:leer` | implementado: historial de la máquina de la alerta |
+| `GET /repuestos/?texto=` (T-04) | SA-02 · `catalogo:leer` | implementado: catálogo de la PYME, solo repuestos activos |
+| `GET /fichas/?marca=&modelo=` (T-06) | SA-02 · `fichas:leer` | implementado: ficha y componentes aprobados; 404 sin ficha |
+| `POST /borradores/` (T-05) | SA-02 · `borradores:crear` | implementado: `Borrador` con FK a `Alerta` y `Repuesto`, límite de monto y bitácora de agente; 409 si la alerta ya originó uno |
 
 ## 3. C-06 ms-telemetría — interno `/v1`
 
@@ -39,10 +64,10 @@ Reglas comunes: permisos por rol en cada vista (`roles_por_accion`, denegar por 
 
 | Método y ruta | Cuenta | Descripción |
 |---|---|---|
-| `GET /v1/riesgo?pyme_id&maquina_id` | solo SA-02 con alcance `riesgo:leer` y `pyme` del token | Último puntaje; 404 si aún no existe |
+| `GET /v1/riesgo?pyme_id&maquina_id` | solo SA-02 con alcance `riesgo:leer` y `pyme` del token | Último puntaje persistido en `pg-riesgo`; 404 si aún no existe |
 | `GET /v1/salud` | — | Salud |
 
-El cálculo periódico (cada 15 min) y la creación de alertas dependen del modelo real (hoy `ModeloPlaceholder` devuelve 0.0).
+El cálculo usa `ModeloRedNeuronal` (`riesgo-v1`, versionado y con `sin_evidencia` sin lecturas). El disparo del lote y la creación de la `Alerta` están implementados (DT-23 cerrado, ADR 0014; la alerta la crea C-03 por `POST /api/interno/v1/alertas/` con SA-03). El plazo de 60 s sigue sin medir (CQ-03). Métricas y límites: `calidad/model-card.md`.
 
 ## 5. C-04 ms-agentes — interno `/v1`
 
@@ -51,7 +76,9 @@ El cálculo periódico (cada 15 min) y la creación de alertas dependen del mode
 | `POST /v1/diagnosticos` | solo SA-01 con alcance `diagnosticos:iniciar` y `pyme` del token | Inicia el grafo para una alerta; devuelve `ResultadoDeEjecucion` (`completo` / `incompleto`) |
 | `GET /v1/salud` | — | Salud |
 
-Herramientas hacia otros servicios (únicas vías de acción, Matriz §6.3): T-01 → C-06, T-02 → C-05 (reales); T-03, T-04, T-05 → C-03 (**sin endpoint**, lanzan `NotImplementedError`).
+Herramientas hacia otros servicios (únicas vías de acción, Matriz §6.3): T-01 → C-06, T-02 → C-05, y T-03 a T-06 → C-03 (implementadas en §2.2). AG-05 «Conocimiento de máquina» solo consulta la ficha aprobada por R-01 (ADR 0030/0031); `numero_serie` se enmascara antes de NIM (ADR 0032).
+
+E-01 es NVIDIA NIM con cadena de fallback y API key leída del Podman secret `nim_api_key` (ADR 0028). RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo; LangSmith es opcional y no se usa en producción.
 
 ## 6. Autenticación entre servicios (D-07, ADR 0006)
 
@@ -62,7 +89,8 @@ Verificado en el código (`adaptadores/entrada/seguridad.py` de cada FastAPI y `
 - Versión en la ruta (`/v1`); solo v1 publicada (API9:2023).
 - Errores genéricos al cliente, detalle en logs (A10:2025).
 - Entrada validada con Pydantic (`extra="forbid"`) o serializadores DRF.
-- Un cambio de contrato exige actualizar este catálogo, el OpenAPI y las pruebas de integración del consumidor en el mismo cambio.
+- Los cuatro contratos están congelados en T0: `contratos/CONGELADOS.md` fija su SHA-256 y `pruebas/contratos_congelados.sh` falla si hay deriva (Matriz §9.4).
+- Un cambio de contrato exige actualizar este catálogo, el OpenAPI, `CONGELADOS.md` y las pruebas de integración del consumidor en el mismo cambio.
 
 ## 8. Exportar contratos
 

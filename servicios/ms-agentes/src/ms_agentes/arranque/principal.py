@@ -1,16 +1,18 @@
-"""Inyección de dependencias de C-04."""
+"""Inyección de dependencias de C-04 (TL-3): dominio y adaptadores se unen solo aquí."""
 import logging
 from typing import NamedTuple
 
 from fastapi import FastAPI
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.exceptions import HTTPException as HTTPException
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..adaptadores.salida import memoria
-from ..adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
+from ..adaptadores.salida.catalogo_semilla import BuscadorCatalogoSemilla
+from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
-from ..adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorEnLog, TrazadorLangSmith
+from ..adaptadores.salida.modelo_nim import ModeloNim
+from ..adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
 from ..dominio.herramientas import HerramientasDeAlerta
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
@@ -24,30 +26,35 @@ class Adaptadores(NamedTuple):
     borradores: object    # T-05
     modelo: object        # E-01
     trazador: object      # E-02
+    fichas: object        # T-06 (ADR 0030)
 
 
 def _sobre_http() -> Adaptadores:
     clave = clave_privada("SA-02")
-    nucleo = NucleoPendiente()
+    nucleo = ClienteNucleo(leer("URL_NUCLEO", "http://django:8000"), clave)
     if leer("LANGSMITH_API_KEY"):
         from langsmith import Client
         trazador = TrazadorLangSmith(Client(api_key=leer("LANGSMITH_API_KEY")))
     else:
         trazador = TrazadorEnLog()
     return Adaptadores(
-        ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave), ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
-        nucleo, nucleo, nucleo, ModeloNoConfigurado(), trazador,  # el proveedor LLM real se cablea cuando se cierre D-05
+        ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave),
+        ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
+        nucleo, nucleo, nucleo,
+        ModeloNim(api_key=leer("NIM_API_KEY", obligatorio=True)),
+        trazador,
+        BuscadorCatalogoSemilla(nucleo),
     )
 
 
 def _en_memoria() -> Adaptadores:
     return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
-                       memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria())
+                       memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria(),
+                       None)
 
 
-# TL-3: agregar otro proveedor (por ejemplo, un LLM real) es agregar un módulo de adaptadores y una entrada aquí; el dominio no cambia.
 ADAPTADORES = {"http": _sobre_http, "memoria": _en_memoria}
-SOLO_DESARROLLO = {"memoria"}   # DT-29: no arrancan en producción
+SOLO_DESARROLLO = {"memoria"}  # DT-29: no arrancan en producción
 
 
 def crear_adaptadores(clave: str) -> Adaptadores:
@@ -59,21 +66,21 @@ def crear_adaptadores(clave: str) -> Adaptadores:
 
 
 def construir_ejecutor() -> EjecutarDiagnostico:
-    a = crear_adaptadores(leer("ADAPTADORES", "http"))  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
+    a = crear_adaptadores(leer("ADAPTADORES", "http"))
     return EjecutarDiagnostico(
         EjecutorLangGraph(a.modelo), a.trazador,
-        lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores),
+        lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, fichas=a.fichas),
     )
 
 
 def crear_app() -> FastAPI:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")  # las trazas enmascaradas van a stdout (RNF-06)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     return montar(construir_ejecutor(), claves_publicas())
 
 
 def montar(ejecutar, claves: dict) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(crear_router(ejecutar, verificador_de_servicio(claves)))
-    app.add_exception_handler(StarletteHTTPException, manejador_de_http())
+    app.add_exception_handler(HTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

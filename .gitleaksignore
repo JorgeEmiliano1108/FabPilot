@@ -10,3 +10,10 @@ d08573830bb591237d666b1cdff157c04de7b2f5:pruebas/seguridad/claves_de_servicio.sh
 # desechable que existe unos segundos. Ya no está en el código (se genera en cada ejecución), pero la línea sigue en el historial de d9c5065,
 # que no se reescribe. Se ignora esa huella exacta y no la regla ni el archivo.
 d9c5065c418082b71ba565d4d60fdba942933a85:pruebas/seguridad/roles_y_migraciones.sh:generic-api-key:47
+
+# 2026-11-27. Tres falsos positivos en commits que aún no están en origin/main; los tres archivos ya no existen en el working tree.
+# (1) "11-paginacion-tls-y-secretos" es el nombre de un Issue cerrado en un conjunto de cadenas, no una credencial.
+e4054f649537de1357419bdd542fee50f64bebaa:pruebas/seguridad/reconciliacion_deuda.py:generic-api-key:17
+# (2) y (3) son literales de pruebas unitarias / de un PostgreSQL desechable de CI; no son secretos de despliegue y nunca se usan fuera de tests.
+fc134f3a343803426b3b1ab047d58dff2f4b77d1:nucleo/tests/test_signing_key.py:generic-api-key:11
+0df4641e1bd15a8ad679fd28b453b8975a8c173b:pruebas/ejecutar_nucleo.sh:generic-api-key:15

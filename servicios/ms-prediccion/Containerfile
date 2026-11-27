@@ -26,6 +26,7 @@ RUN /usr/local/bin/python -m pip uninstall -y pip \
  && rm -rf "$(/usr/local/bin/python -c 'import ensurepip, os; print(os.path.dirname(ensurepip.__file__))')"
 COPY --from=construccion /app/.venv /app/.venv
 COPY src ./src
+COPY modelos ./modelos
 USER 10001
 EXPOSE 8000
 CMD ["uvicorn", "ms_prediccion.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]

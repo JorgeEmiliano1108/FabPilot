@@ -13,7 +13,7 @@ from nucleo_comun.roles import Rol
 from tests.matriz_de_acceso import ACCIONES
 
 # Los roles salen de la Matriz §6.1 (datos generados), no de una copia del conjunto que usa admin.py: así el admin se compara con la fuente.
-CONFIGURAN = {Rol(v) for v in ACCIONES["Registrar máquinas, umbrales y catálogo"]}
+CONFIGURAN = {Rol(v) for v in ACCIONES["Registrar máquinas y umbrales por API (RF-03, ADR 0038)"]}
 
 
 def peticion(usuario):

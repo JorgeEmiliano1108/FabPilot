@@ -5,7 +5,8 @@ import pytest
 
 from ms_prediccion.dominio.casos_de_uso import ConsultarRiesgo, EvaluarMaquina
 from ms_prediccion.dominio.modelos import LecturaResumen, MaquinaAEvaluar
-from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria, ModeloPlaceholder
+from ms_prediccion.adaptadores.salida.modelo_estadistico import ModeloEstadistico
+from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 
@@ -58,9 +59,11 @@ def test_el_puntaje_siempre_queda_entre_0_y_1(crudo, esperado):
     assert evaluar(crudo)[0].valor == esperado
 
 
-def test_pide_lecturas_de_24_h_de_esa_pyme_y_maquina_y_guarda_el_puntaje():
+def test_pide_ventana_de_6_h_igual_al_entrenamiento_y_guarda_el_puntaje():
+    """El modelo se entrena con 24 lecturas a 15 min = 6 h (model card)."""
     puntaje, lec, _, almacen = evaluar(0.5)
-    assert lec.pedidas == [(1, 7, AHORA.replace(day=24), AHORA)]
+    inicio = AHORA.replace(hour=8, minute=0)
+    assert lec.pedidas == [(1, 7, inicio, AHORA)]
     assert ConsultarRiesgo(almacen)(1, 7) == puntaje
 
 
@@ -69,5 +72,19 @@ def test_consultar_riesgo_no_cruza_pymes():
     assert ConsultarRiesgo(almacen)(2, 7) is None
 
 
-def test_el_modelo_placeholder_no_inventa_riesgo_sin_datos():
-    assert ModeloPlaceholder().puntuar([]) == 0.0
+def test_sin_lecturas_es_sin_evidencia_y_no_crea_alerta():
+    class SinLecturas:
+        def recientes(self, pyme, maquina, desde, hasta):
+            return []
+
+    alertas = Alertas()
+    evaluador = EvaluarMaquina(SinLecturas(), Modelo(0.99), alertas, AlmacenEnMemoria(), ahora=lambda: AHORA)
+    puntaje = evaluador(MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.70))
+
+    assert puntaje.sin_evidencia is True
+    assert puntaje.valor == 0.0
+    assert alertas.creadas == []
+
+
+def test_el_baseline_estadistico_no_inventa_riesgo_sin_datos():
+    assert ModeloEstadistico().puntuar([]) == 0.0

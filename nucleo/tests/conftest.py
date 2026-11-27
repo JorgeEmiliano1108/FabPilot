@@ -47,10 +47,22 @@ CLAVE = "contrasena-solo-para-pruebas-1"
 
 @pytest.fixture
 def crear_borrador(db):
-    """Un borrador de la PYME y máquina dadas. Se crea con el ORM porque el endpoint de T-05 llega en v0.2 (D-24)."""
+    """Un borrador de la PYME y máquina dadas, originado en una Alerta y un Repuesto (ADR 0029)."""
     def _crear(pyme, maquina, **extra):
+        from uuid import uuid4
+
+        from aplicaciones.alertas.models import Alerta
+        from aplicaciones.componentes.models import Repuesto
         from aplicaciones.ordenes.models import Borrador
-        datos = dict(pyme=pyme, maquina=maquina, descripcion="Rodamiento 6204", cantidad=2, monto=Decimal("850.00"),
+
+        alerta = extra.pop("alerta", None) or Alerta.objects.create(
+            pyme=pyme, maquina=maquina, puntaje=Decimal("0.82"), umbral=Decimal("0.70"),
+        )
+        repuesto = extra.pop("repuesto", None) or Repuesto.objects.create(
+            pyme=pyme, nombre=f"Rodamiento {uuid4().hex[:8]}", precio=Decimal("850.00"),
+        )
+        datos = dict(pyme=pyme, maquina=maquina, alerta=alerta, repuesto=repuesto,
+                     descripcion="Rodamiento 6204", cantidad=2, monto=Decimal("850.00"),
                      creado_por_tipo="cuenta_de_servicio", creado_por="SA-02") | extra
         return Borrador.objects.create(**datos)
     return _crear

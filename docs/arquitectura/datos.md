@@ -2,7 +2,9 @@
 
 Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servicios/ms-telemetria/src/ms_telemetria/adaptadores/salida/tablas.py` (C-08, migración `migraciones/versiones/0001_inicial.py`). Si este documento y el código difieren, manda el código y se corrige el documento. Vocabulario: `CONTEXT.md`. Requisitos: `docs/MATRIZ_TRAZABILIDAD.md`.
 
-**Estado del esquema.** Implementado hoy: PYME, Usuario, Máquina, Paro, Entrada de bitácora (con la columna `referencia`, D-26), Borrador y Aprobación (`ordenes_borrador`, `ordenes_aprobacion`, S3), Intento de acceso (`cuentas_intento_acceso`, PL-08) y la lista negra de tokens (`token_blacklist_*`, PL-09) (C-07) y Dispositivo, Lectura, Rechazo (C-08). **Aún sin modelo:** Repuesto, Alerta, Diagnóstico, Notificación (apps `notificaciones` y `tablero` vacías). `Borrador` no tiene claves foráneas a Alerta ni a Repuesto hasta v0.2 (D-24). Se muestran como *planificado* según README §6.
+**Estado del esquema (30-nov-2026).** En C-07: PYME, Usuario (R-01, R-04 y R-05; los códigos R-02 y R-03 se retiraron, D-33), Máquina con metadatos de ficha (ADR 0032), Paro, Alerta, Diagnóstico, Evidencia, Componente y Repuesto con aprobación y ficha técnica (ADR 0030/0034), Entrada de bitácora (con `maquina` y `referencia`, D-26), Borrador con FK a Alerta y Repuesto (ADR 0029) y Aprobación, Intento de acceso y lista negra de tokens.
+
+**Modelo añadido en la ampliación:** `Notificacion` en C-07 (RF-12 in-app, ADR 0036; Matriz §9.5). El informe técnico (RF-22) sigue siendo Markdown generado en C-03, con la nota técnica de la bitácora. C-08 guarda Dispositivo, Lectura y Rechazo.
 
 ## 1. Bases de datos y propietarios
 
@@ -11,25 +13,31 @@ Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servic
 | `nucleo` (C-07) | PostgreSQL 18 | C-03 Django (`svc_django`) | `nucleo` | `svc_django`: SELECT/INSERT/UPDATE · `migraciones_nucleo`: dueño, solo para migrar |
 | `telemetria` (C-08) | PostgreSQL 18 | C-06 ms-telemetría | `telemetria` | análogo (`infra/postgres/init-servicio.sh`) |
 
-C-05 ms-predicción **no tiene base**: guarda el último puntaje en memoria (`AlmacenEnMemoria`); se pierde al reiniciar (DT-19).
+C-05 mantiene el último puntaje en `AlmacenEnMemoria` y lo expone por `/v1/riesgo` a SA-02. `pg-riesgo` sigue sin implementarse: ADR 0014 lo describe como pieza pendiente y la documentación que lo daba por cerrado estaba desfasada. El artefacto `riesgo-v1` está versionado; métricas y límites en `calidad/model-card.md`.
 
 ## 2. Diagrama entidad-relación
 
 ```mermaid
 erDiagram
-  PYME ||--o{ USUARIO : "tiene (excepto R-05)"
+  PYME ||--o{ USUARIO : "tiene (R-01, R-04; R-05 fuera de la PYME)"
   PYME ||--o{ MAQUINA : posee
   PYME ||--o{ PARO : "aísla por PYME"
   PYME ||--o{ BITACORA_ENTRADA : "aísla por PYME"
+  PYME ||--o{ COMPONENTE : "catálogo semilla"
+  PYME ||--o{ REPUESTO : "catálogo semilla"
   MAQUINA ||--o{ PARO : "se detiene en"
+  MAQUINA ||--o{ BITACORA_ENTRADA : "bitácora técnica (RF-20)"
   USUARIO ||--o{ PARO : registra
   USUARIO |o--o{ BITACORA_ENTRADA : "actúa (persona)"
-  MAQUINA ||--o{ ALERTA : "genera [planificado]"
-  ALERTA ||--o| DIAGNOSTICO : "tiene [planificado]"
-  ALERTA ||--o| ORDEN_BORRADOR : "origina [planificado]"
-  REPUESTO ||--o{ ORDEN_BORRADOR : "se propone en [planificado]"
-  ORDEN_BORRADOR ||--o{ APROBACION : "decide [planificado]"
+  MAQUINA ||--o{ ALERTA : genera
+  ALERTA ||--o| DIAGNOSTICO : tiene
+  DIAGNOSTICO ||--o{ EVIDENCIA : cita
+  ALERTA ||--o| ORDEN_BORRADOR : "origina (FK única, PROTECT)"
+  REPUESTO ||--o{ ORDEN_BORRADOR : "se propone en (FK PROTECT)"
+  ORDEN_BORRADOR ||--o{ APROBACION : decide
 ```
+
+El riesgo se calcula por `(pyme_id, maquina_id)` en C-05 y se mantiene en memoria durante el proceso; la persistencia duradera prevista en `pg-riesgo` no está en esta entrega. El diagnóstico cita como `Evidencia` lecturas (`L-…`), paros (`P-…`), fichas (`F-…`) y componentes (`C-…`), según `CONTEXT.md`.
 
 Telemetría (otra base; los `pyme_id`/`maquina_id` son referencias lógicas sin llave foránea entre bases):
 
@@ -61,16 +69,26 @@ erDiagram
 | `pymes_pyme` | nombre | varchar(200) | único | RF-02 |
 | | limite_monto | decimal(12,2) | tope por borrador (MXN) | RF-08 |
 | `cuentas_usuario` | email | email | único; identifica la sesión | RF-01 |
-| | rol | varchar(4) | R-01…R-05 | §6.1 Matriz |
+| | rol | varchar(4) | R-01 Administrador, R-04 Técnico, R-05 Operador; R-02 y R-03 retirados (D-33) | §6.1 Matriz |
 | | pyme | FK nula | `CHECK`: R-05 sin PYME; los demás con PYME | RF-02 |
 | `activos_maquina` | umbral | decimal(3,2) | `CHECK` 0 ≤ umbral ≤ 1 | RF-03 |
 | | (pyme, nombre) | único | nombre único por PYME | RF-03 |
+| | marca, modelo, fecha_compra, numero_serie | varchar / date | metadatos de ficha; `numero_serie` único por PYME y enmascarado antes de NIM | RF-07, ADR 0032 |
+| `componentes_componente` | nombre, tipo, activo | varchar / bool | único por PYME; `activo=false` es baja lógica | RF-15, RF-23 |
+| | fuente, url_oficial, fecha_verificacion, aprobado | varchar / date / bool | ficha aprobada solo con los tres primeros; la aprueba R-01 | RF-15, ADR 0030 |
+| `componentes_repuesto` | nombre, precio, activo | varchar / decimal / bool | único por PYME; precio en MXN; baja lógica | RF-08, RF-23 |
+| `alertas_alerta` | puntaje, umbral, maquina | decimal / FK | `CHECK` 0 ≤ valor ≤ 1; creada por SA-03 si puntaje > umbral | RF-06 |
+| `alertas_diagnostico` | estado, causa_probable, traza_id | varchar | uno por Alerta; `sin_evidencia_suficiente` es válido | RF-07 |
+| `alertas_evidencia` | tipo, referencia | varchar | única por diagnóstico: lectura, paro, ficha o componente | RF-07, ADR 0032 |
 | `paros_paro` | inicio / fin | timestamptz | `CHECK` fin nulo o fin > inicio; fin nulo = abierto | RF-05 |
 | | tipo | varchar(14) | `planificado` \| `no_planificado` | RF-05 |
 | | causa | varchar(200) | obligatoria; texto no confiable para agentes | RF-05, LLM01 |
 | | uuid_cliente | uuid | único: idempotencia de la sincronización | RF-13 |
 | | captured_at / received_at | timestamptz | el downtime usa `captured_at` | RF-13 |
 | `bitacora_entrada` | actor_tipo, usuario, cuenta_servicio, accion, traza_id, creado | | solo inserción (`save` y `delete` lanzan `InmutableError`; P-S08 lo verifica en BD) | RF-11 |
+| | maquina, referencia | FK nula / varchar | bitácora técnica por máquina (R-01 y R-04) y objeto afectado (`borrador:12`) | RF-20, D-26 |
+| `ordenes_borrador` | alerta, repuesto | FK `PROTECT` | `alerta` única por borrador; el repuesto debe ser de la misma PYME | RF-08, ADR 0029 |
+| | monto | decimal(12,2) | no mayor que `limite_monto` de la PYME al crear el borrador | RF-08 |
 | `dispositivo` | token_hash | varchar(64) | solo el hash del token; único | RF-04 |
 | `lectura` | valores | jsonb | de 1 a 32 pares `nombre→número finito`; nombre `^[a-z][a-z0-9_]{0,39}$` | RF-04 |
 | `rechazo` | motivo | text | todo 422/403 se registra | RF-04 |
@@ -85,8 +103,12 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 | Paro (en línea) | App | `/api` → Django | Serializador; `CHECK` de BD | 400 |
 | Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | UUID, rol R-04, filtro PYME. **El servidor aún responde 501** (HU-13) | pendiente |
 | Credenciales | App | `/api/v1/auth/token/` | simplejwt (ADR 0008) | 401; bloqueo tras 5 intentos |
-| Catálogo, umbrales, máquinas | R-01 | Admin de Django (ADR 0010, deshabilitado por defecto) | Validadores del modelo | — |
+| Catálogo, umbrales, máquinas | R-01 | `/api/v1/componentes/`, `/api/v1/repuestos/` y Admin de Django (deshabilitado por defecto) | Serializadores con campos por rol | 404 si es de otra PYME |
+| Ficha técnica del catálogo semilla | R-01 | CRUD de componentes y repuestos | `aprobado` exige fuente, URL oficial y fecha de verificación | Sin aprobación, AG-05 no propone ficha |
+| Bitácora técnica e informe | R-01, R-04 | `POST /api/v1/bitacora/`, `GET /api/v1/informes/tecnico/` | Filtro por PYME y máquina; 404 si es ajena | 403 si el rol no puede |
 | Texto libre (causa del paro, nombre de repuesto) | Personas | — | Tratado como dato no confiable para el LLM | P-S05 |
+
+RF-13 (paros sin conexión) queda fuera del alcance del 30-nov: el cliente está probado, pero `POST /api/v1/paros/sincronizar/` responde 501 (Matriz §9.3).
 
 **Simulador (C-09).** `simulador/src/simulador/generador.py` produce lecturas con semilla fija (`vibracion_mm_s` y `temperatura_c`, media/desviación supuestas) y una rampa lineal de degradación hasta `FALLA` para forzar alertas; `leer_csv` carga un CSV con columna `marca_de_tiempo` (ISO 8601 con zona horaria) y una columna numérica por variable. Envía con el token de su dispositivo; `--inseguro-dev` acepta el certificado autofirmado y solo debe usarse en desarrollo. Los datos son sintéticos y no estiman el efecto en una planta.
 
@@ -99,9 +121,9 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 | Retención de lecturas | No definida; consultas limitadas a 30 días (T-01, `[meta propuesta]`) | Política de purga o partición por mes en `lectura` |
 | Retención de paros | No definida; historial de agentes de 12 meses (T-03) | Conservar mientras exista la máquina |
 | Bitácora | Solo inserción; sin purga | Plazo legal/contractual con la PYME |
-| Respaldo | Volúmenes `pg-nucleo` y `pg-telemetria` (Quadlet); sin respaldo automático | `pg_dump` programado y prueba de restauración |
+| Respaldo | Volúmenes `pg-nucleo` y `pg-telemetria` (Quadlet); sin respaldo automático | RPO/RTO y simulacro sin fijar (D-30, Matriz §9.3): `pg_dump` programado y prueba de restauración |
 | Migraciones | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh`, con usuario de migraciones distinto | Documentar orden y reversa en `devops.md` |
-| Datos personales | Nombre y correo de Usuario; no salen a LLM ni LangSmith (RNF-06) | Aviso de privacidad y derechos ARCO de la PYME |
+| Datos personales | Nombre y correo de Usuario y `numero_serie` de Máquina: no salen a NIM ni a trazas (RNF-06, ADR 0032) | Aviso de privacidad y derechos ARCO de la PYME |
 | App Android | Paros pendientes + caché de máquinas en SQLite3 Multiple Ciphers; clave en almacén seguro (ADR 0003 provisional) | Spike en dispositivo (P-S14) |
 | App web | Sin datos operativos persistidos (D-09) | — |
 
@@ -109,7 +131,7 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 
 | Clase | Ejemplos | Dónde puede ir |
 |---|---|---|
-| Personal | nombre, correo | C-07, app (sesión); **no** LLM ni LangSmith |
-| Operativo de la PYME | paros, máquinas, umbrales, montos, órdenes | C-07, C-08, app; al LLM solo IDs y datos técnicos |
-| Técnico | lecturas, puntajes | C-08, C-05 en memoria, trazas |
+| Personal | nombre, correo, `numero_serie` | C-07, app (sesión); **no** NIM ni trazas (enmascarado) |
+| Operativo de la PYME | paros, máquinas, umbrales, montos, órdenes, fichas | C-07, C-08, app; a NIM solo IDs y datos técnicos delimitados |
+| Técnico | alertas, notificaciones, bitácora, informe | C-07 y trazas en log (`TrazadorEnLog`); lecturas en C-08 solo para C-05/C-04 |
 | Secreto | claves SA-xx, contraseñas BD, TLS, clave de BD local | Podman secrets / almacén seguro; nunca en código ni imagen |

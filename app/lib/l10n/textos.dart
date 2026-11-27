@@ -551,6 +551,306 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No pudimos iniciar sesión. Inténtalo de nuevo.'**
   String get accesoFallido;
+
+  /// No description provided for @tituloComponentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Componentes'**
+  String get tituloComponentes;
+
+  /// No description provided for @tituloBitacora.
+  ///
+  /// In es, this message translates to:
+  /// **'Bitácora técnica'**
+  String get tituloBitacora;
+
+  /// No description provided for @tituloHistorial.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial de la máquina'**
+  String get tituloHistorial;
+
+  /// No description provided for @tituloInforme.
+  ///
+  /// In es, this message translates to:
+  /// **'Informe técnico'**
+  String get tituloInforme;
+
+  /// No description provided for @sinMaquinas.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay máquinas registradas en tu PYME.'**
+  String get sinMaquinas;
+
+  /// No description provided for @sinAlertas.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay alertas para mostrar.'**
+  String get sinAlertas;
+
+  /// No description provided for @sinBorradores.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay borradores pendientes.'**
+  String get sinBorradores;
+
+  /// No description provided for @sinParos.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay paros registrados para esta máquina.'**
+  String get sinParos;
+
+  /// No description provided for @sinComponentes.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay componentes en el catálogo de tu PYME.'**
+  String get sinComponentes;
+
+  /// No description provided for @sinBitacora.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay entradas en la bitácora de esta máquina.'**
+  String get sinBitacora;
+
+  /// No description provided for @aprobar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar'**
+  String get aprobar;
+
+  /// No description provided for @rechazar.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazar'**
+  String get rechazar;
+
+  /// No description provided for @descargarInforme.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargar informe'**
+  String get descargarInforme;
+
+  /// No description provided for @registrarParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar paro de línea'**
+  String get registrarParo;
+
+  /// No description provided for @cerrarParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar paro'**
+  String get cerrarParo;
+
+  /// No description provided for @crearComponente.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo componente'**
+  String get crearComponente;
+
+  /// No description provided for @desactivarComponente.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar'**
+  String get desactivarComponente;
+
+  /// No description provided for @escribirBitacora.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribir en bitácora'**
+  String get escribirBitacora;
+
+  /// No description provided for @guardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado.'**
+  String get guardado;
+
+  /// No description provided for @marca.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca'**
+  String get marca;
+
+  /// No description provided for @modelo.
+  ///
+  /// In es, this message translates to:
+  /// **'Modelo'**
+  String get modelo;
+
+  /// No description provided for @nivelRiesgo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel de riesgo'**
+  String get nivelRiesgo;
+
+  /// No description provided for @sinEvidenciaDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'El Asistente de IA no encontró suficiente evidencia para explicar esta alerta.'**
+  String get sinEvidenciaDetalle;
+
+  /// No description provided for @evidenciaVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin evidencia citada.'**
+  String get evidenciaVacia;
+
+  /// No description provided for @causa.
+  ///
+  /// In es, this message translates to:
+  /// **'Causa'**
+  String get causa;
+
+  /// No description provided for @tipo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get tipo;
+
+  /// No description provided for @planificado.
+  ///
+  /// In es, this message translates to:
+  /// **'Planificado'**
+  String get planificado;
+
+  /// No description provided for @noPlanificado.
+  ///
+  /// In es, this message translates to:
+  /// **'No planificado'**
+  String get noPlanificado;
+
+  /// No description provided for @nombreComponente.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del componente'**
+  String get nombreComponente;
+
+  /// No description provided for @fuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get fuente;
+
+  /// No description provided for @accion.
+  ///
+  /// In es, this message translates to:
+  /// **'Acción'**
+  String get accion;
+
+  /// No description provided for @sinInforme.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una máquina y descarga el informe técnico.'**
+  String get sinInforme;
+
+  /// No description provided for @tituloPanel.
+  ///
+  /// In es, this message translates to:
+  /// **'Panel de componentes'**
+  String get tituloPanel;
+
+  /// No description provided for @evidenciaCitada.
+  ///
+  /// In es, this message translates to:
+  /// **'Evidencia citada'**
+  String get evidenciaCitada;
+
+  /// No description provided for @evidenciaCitadaDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Identificador citado por el Asistente de IA.'**
+  String get evidenciaCitadaDetalle;
+
+  /// No description provided for @sinNotificaciones.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes notificaciones.'**
+  String get sinNotificaciones;
+
+  /// No description provided for @marcarLeida.
+  ///
+  /// In es, this message translates to:
+  /// **'Marcar como leída'**
+  String get marcarLeida;
+
+  /// No description provided for @notificacionLeida.
+  ///
+  /// In es, this message translates to:
+  /// **'Leída'**
+  String get notificacionLeida;
+
+  /// No description provided for @registrarMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar máquina'**
+  String get registrarMaquina;
+
+  /// No description provided for @nombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get nombre;
+
+  /// No description provided for @numeroSerie.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de serie'**
+  String get numeroSerie;
+
+  /// No description provided for @fechaCompra.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de compra'**
+  String get fechaCompra;
+
+  /// No description provided for @umbral.
+  ///
+  /// In es, this message translates to:
+  /// **'Umbral'**
+  String get umbral;
+
+  /// No description provided for @notaTecnica.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota técnica'**
+  String get notaTecnica;
+
+  /// No description provided for @guardarNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar nota'**
+  String get guardarNota;
+
+  /// No description provided for @maximoCaracteres.
+  ///
+  /// In es, this message translates to:
+  /// **'Máximo {n} caracteres'**
+  String maximoCaracteres(int n);
+
+  /// No description provided for @campoRequerido.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe {campo}.'**
+  String campoRequerido(String campo);
+
+  /// No description provided for @fechaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe la fecha como AAAA-MM-DD.'**
+  String get fechaInvalida;
+
+  /// No description provided for @umbralInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El umbral debe estar entre 0 y 1.'**
+  String get umbralInvalido;
+
+  /// No description provided for @errorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos guardar. Inténtalo de nuevo.'**
+  String get errorGuardar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

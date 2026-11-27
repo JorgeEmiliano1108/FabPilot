@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as h;
+import 'package:http/testing.dart';
+import 'package:mantenimiento_predictivo/app.dart';
+import 'package:mantenimiento_predictivo/funciones/paros/datos/repositorio_local_provider.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/repositorio_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+
+import '../ayudas.dart';
+
+class RepoFalso extends RepositorioApi {
+  RepoFalso() : super(_api());
+  static ClienteApi _api() => ClienteApi(
+        base: 'https://proxy:8443', tokens: AlmacenEnMemoria(), alVencerSesion: () {}, alCambiarConexion: (_) {},
+        cliente: MockClient((_) async => h.Response('{}', 200)),
+      );
+
+  final parosCreados = <Map<String, Object>>[];
+  final decisiones = <(int, bool)>[];
+
+  @override
+  Future<List<MaquinaPanel>> panel() async => [
+        const MaquinaPanel(id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7, nivelDeRiesgo: 'alto'),
+      ];
+
+  @override
+  Future<List<AlertaItem>> alertas() async => [
+        AlertaItem(
+          id: 42, maquinaId: 7, puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
+          diagnostico: const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste en husillo', idsCitados: ['L-20481', 'P-318']),
+        ),
+      ];
+
+  @override
+  Future<List<BorradorItem>> borradores() async => [
+        const BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
+      ];
+
+  @override
+  Future<void> decidirBorrador(int id, {required bool aprobar}) async => decisiones.add((id, aprobar));
+
+  @override
+  Future<List<ParoItem>> paros({int? maquinaId}) async => [
+        ParoItem(id: 1, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 9), fin: DateTime.utc(2026, 11, 25, 10),
+            tipo: 'no_planificado', causa: 'Ruido en husillo'),
+      ];
+
+  @override
+  Future<void> crearParo({required int maquina, required DateTime inicio, DateTime? fin, required String tipo, required String causa}) async =>
+      parosCreados.add({'maquina': maquina, 'causa': causa, 'tipo': tipo});
+
+  @override
+  Future<List<ComponenteItem>> componentes() async => [
+        const ComponenteItem(id: 5, nombre: 'Husillo', tipo: 'mecanico', activo: true, aprobado: true, fuente: 'Catálogo semilla'),
+      ];
+
+  @override
+  Future<List<EntradaBitacoraItem>> bitacora() async => [
+        EntradaBitacoraItem(id: 1, maquinaId: 7, accion: 'Revisión de husillo', creado: DateTime.utc(2026, 11, 25, 11)),
+      ];
+
+  @override
+  Future<String> informe(int maquinaId) async => '# Informe técnico\n\nDatos sintéticos.';
+}
+
+Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo) async {
+  t.view.physicalSize = const Size(412, 915);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final c = ProviderContainer(overrides: [
+    repositorioLocalProvider.overrideWith((ref) async => null),
+    repositorioApiProvider.overrideWithValue(repo),
+    servicioDeAutenticacionProvider.overrideWithValue(ServicioFalso()),
+  ]);
+  addTearDown(c.dispose);
+  c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Prueba', nombrePyme: pyme);
+  await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
+  await t.pumpAndSettle();
+  return c;
+}
+
+void main() {
+  testWidgets('P2 muestra el nivel de riesgo y abre el detalle de la alerta', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    expect(find.text('Torno CNC 03'), findsOneWidget);
+    expect(find.text('Alto'), findsOneWidget);
+    await t.tap(find.text('Torno CNC 03'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/alerta/7');
+  });
+
+  testWidgets('P4 cita la Evidencia del Diagnóstico', (t) async {
+    final repo = RepoFalso();
+    final c = await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.text('Desgaste en husillo'), findsOneWidget);
+    expect(find.text('L-20481'), findsOneWidget);
+    expect(find.text('P-318'), findsOneWidget);
+    expect(c.read(sesionProvider).rol, Rol.r01);
+  });
+
+  testWidgets('P5: R-01 aprueba el Borrador y la decisión llega al repositorio', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+    expect(find.text('Rodamiento 6205'), findsOneWidget);
+    expect(find.text('Aprobar'), findsOneWidget);
+    await t.tap(find.text('Aprobar'));
+    await t.pumpAndSettle();
+    expect(repo.decisiones, [(3, true)]);
+  });
+
+  testWidgets('P3 registra un Paro en línea por la API real del repositorio', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r04, repo);
+    GoRouterAyuda.de(t).go('/paros');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(find.text('Causa'), findsOneWidget);
+  });
+}

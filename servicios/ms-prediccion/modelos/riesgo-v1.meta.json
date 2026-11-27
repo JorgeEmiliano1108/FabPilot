@@ -1,0 +1,38 @@
+{
+  "version": "riesgo-v1",
+  "sha256": "675e7fd0d016f2bc393fb1951e524cea05ea4c30d4f6c233715669060b7fd1e8",
+  "arquitectura": "StandardScaler -> MLP(32, 16) ReLU",
+  "umbral_deteccion": 0.1,
+  "lookback_lecturas": 24,
+  "horizonte": 0,
+  "particion": {
+    "entreno": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "prueba": [
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  "metricas": {
+    "spearman": 0.8673,
+    "recall": 0.875,
+    "latencia_p95_ms_aprox": 0.0009,
+    "umbrales": {
+      "spearman": 0.7,
+      "recall": 0.8,
+      "latencia_ms": 100.0
+    }
+  },
+  "promover": true,
+  "declaracion": "Datos sintéticos del simulador; métricas no extrapolables a planta real."
+}

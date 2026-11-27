@@ -1,0 +1,95 @@
+# Despliegue Render (demo)
+
+`render.yaml` crea un Web Service Free y una Postgres Free. `Containerfile` empaqueta Django, C-05 y C-04 en un solo contenedor; C-06/C-08/C-09 quedan fuera (ADR 0040).
+
+## Estado local
+
+- APK release ya compilada con `API_URL=https://fabpilot-demo.onrender.com`:
+  `app/build/app/outputs/flutter-apk/app-release.apk`.
+- Firma verificada: `CN=FabPilot Dev`. Sin cadena `10.42.0.1`.
+- Trust anchors: ISRG Root X1 (Let's Encrypt) y GTS Root R4 (Google Trust Services). Sin cleartext.
+- **No desplegado**: esta máquina no tiene Render CLI ni credenciales.
+
+## Pasos de despliegue
+
+1. Crear cuenta en Render y conectar el repo.
+2. Crear Blueprint desde `infra/render/render.yaml`.
+3. Llenar secretos (`sync: false`) en el dashboard:
+   - `DJANGO_SECRET_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`.
+   - `JWT_SA_01_PUBLICA`, `JWT_SA_02_PUBLICA`, `JWT_SA_03_PUBLICA`.
+   - `JWT_SA_01_PRIVADA`, `JWT_SA_02_PRIVADA`, `JWT_SA_03_PRIVADA`.
+   - `NIM_API_KEY` **rotada** (la anterior apareció en un canal de chat).
+4. Esperar a que el health check `/api/v1/salud` dé 200. El arranque en frío puede tardar ~1 min.
+5. Verificar TLS y el endpoint público:
+   ```bash
+   infra/render/verificar.sh https://<subdominio>.onrender.com
+   ```
+   El script comprueba `estado=ok` en `/api/v1/salud`. No consulta `/salud`: esa ruta es del proxy C-02 y no existe en el contenedor de Render.
+6. Si el nombre `fabpilot-demo` está ocupado, Render asignará otro subdominio. Recompilar la APK con el `API_URL` real:
+   ```bash
+   cd app
+   FABPILOT_KEY_PROPERTIES=/home/paul/.android/fabpilot-key.properties \
+     flutter build apk --release --dart-define=API_URL=https://<subdominio>.onrender.com
+   ```
+7. Distribuir una sola APK. Cada tester usa su propio internet; sin hotspot, sin ADB.
+
+## Secretos
+
+Nunca meter llaves en el YAML. Render las inyecta como variables de entorno. Los pares Ed25519 se generan con el pipeline de seguridad del repo. C-05 necesita `JWT_SA_01_PRIVADA` para llamar a C-04.
+
+`NIM_API_KEY` es la excepción de forma: Render no ofrece secretos montados como archivo (ADR 0028 describe el montaje Podman). `entrypoint.sh` la escribe en `/tmp/nim_api_key` con permisos `0600`, borra la variable y exporta `NIM_API_KEY_FILE`; el código sigue leyendo la clave por archivo. Rotar la clave antes del despliegue.
+
+### Alcance de la evidencia de demostración
+
+El sembrador (`infra/scripts/sembrar-demo.sh`) necesita alcanzar C-04 en `127.0.0.1:8002`, que **no es público** en Render. Por eso la ruta completa *riesgo → Alerta → Diagnóstico* se verifica en local con el contenedor de Render (los tres procesos en el mismo host):
+
+```bash
+JWT_SA_01_PRIVADA="$(cat /ruta/privada-sa01.pem)" \
+JWT_SA_03_PRIVADA="$(cat /ruta/privada-sa03.pem)" \
+FABPILOT_DESTINO=local infra/scripts/sembrar-demo.sh --semilla 42
+```
+
+Si falta alguna privada, el sembrador termina con código distinto de 0 en vez de imprimir `(sin alerta)`: la verificación no da un falso verde.
+
+### Bucle local verificado (2026-11-27)
+
+Construcción y arranque de los tres procesos en un solo contenedor:
+
+```bash
+podman build -f infra/render/Containerfile -t fabpilot-render:dev .
+podman network create fabpilot-render-demo
+podman run -d --name render-db-demo --network fabpilot-render-demo \
+  -e POSTGRES_PASSWORD=solo-pruebas docker.io/library/postgres:18-alpine
+# crear la BD "nucleo" y una PYME id=1 con Máquina id=7 antes de sembrar
+podman run -d --name render-demo --network fabpilot-render-demo -p 10000:10000 \
+  -e DJANGO_SECRET_KEY=... -e DB_HOST=render-db-demo -e DB_USER=postgres -e DB_PASSWORD=... \
+  -e JWT_SA_01_PUBLICA=... -e JWT_SA_01_PRIVADA=... -e NIM_API_KEY=... \
+  localhost/fabpilot-render:dev
+```
+
+Comprobaciones: `curl http://127.0.0.1:10000/api/v1/salud` → `{"estado":"ok"}`; `/salud` → 404 (esperado); los dos uvicorn responden `/v1/salud` en `127.0.0.1:8001/8002`. El sembrador dentro del contenedor imprimió `alerta_id=1` y `diagnostico_id=<traza>`, y una segunda ejecución en la misma ventana no duplicó la Alerta. `Containerfile` enlaza las rutas originales de los venvs porque los scripts `gunicorn`/`uvicorn` llevan ese shebang; `.dockerignore` evita copiar los `.venv` locales.
+
+Contra la demo desplegada solo se puede comprobar salud TLS y, si se ejecuta dentro del contenedor, la siembra completa. Render Free no tiene SSH; no se afirma que el sembrador pueda ejecutarse contra el subdominio público (ADR 0035: no_verificables).
+
+## TLS y app
+
+Render termina TLS en `*.onrender.com`. Cadenas observadas:
+
+- `*.onrender.com` → Let's Encrypt `YR1` → `ISRG Root X1`.
+- `onrender.com` → Google Trust Services `WE1` → `GTS Root R4`.
+
+La app fija esas dos roots y no confía en el almacén del sistema. Sin URL editable, sin cleartext.
+
+## Arranque
+
+`entrypoint.sh` corre migraciones, genera notificaciones de mantenimiento y levanta:
+
+- gunicorn (Django) en `$PORT`.
+- C-05 en `127.0.0.1:8001`.
+- C-04 en `127.0.0.1:8002`.
+
+Solo gunicorn escucha en público.
+
+## Límites
+
+Plan Free = 0.1 CPU / 512 MB. Un worker gunicorn. Sin SSH. DB Free expira 30 días después de creada. Si el servicio duerme tras 15 min, la primera petición tarda ~1 min; mantener ping a `/api/v1/salud`.

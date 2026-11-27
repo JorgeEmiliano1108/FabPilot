@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 import httpx
 import jwt
 
-from ms_agentes.adaptadores.salida.clientes_http import ClientePrediccion, ClienteTelemetria, NucleoPendiente
-from ms_agentes.adaptadores.salida.modelo_y_trazas import ModeloNoConfigurado, TrazadorLangSmith
+from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
+from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorLangSmith
 
 from tests.claves import PARES
 
@@ -33,25 +33,21 @@ def test_t02_devuelve_none_si_no_hay_puntaje():
     assert ClientePrediccion("http://x", CLAVE, http(lambda r: httpx.Response(404, json={"detalle": "x"}))).consultar(1, 7) is None
 
 
-def test_t03_t04_t05_fallan_de_forma_explicita_mientras_no_exista_c03():
-    n = NucleoPendiente()
-    for llamar in (lambda: n.leer(1, 7, datetime.now()), lambda: n.buscar(1, "x"), lambda: n.crear(1, 1, 1, 1)):
-        try:
-            llamar()
-        except NotImplementedError as e:
-            assert "C-03" in str(e)
-        else:
-            raise AssertionError("debía fallar")
+def test_t03_t04_t05_usan_el_alcance_correcto_y_la_pyme_del_contexto():
+    vistos = []
 
+    def m(req):
+        vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"]))
+        if req.url.path.endswith("/borradores/"):
+            return httpx.Response(201, json={"id": "B-1"})
+        return httpx.Response(200, json={"paros": [], "repuestos": []})
 
-def test_el_modelo_no_configurado_no_inventa_nada():
-    for llamar in (lambda: ModeloNoConfigurado().diagnosticar({}), lambda: ModeloNoConfigurado().elegir_repuesto({}, [])):
-        try:
-            llamar()
-        except RuntimeError as e:
-            assert "D-05" in str(e)
-        else:
-            raise AssertionError("debía fallar")
+    n = ClienteNucleo("http://x", CLAVE, http(m))
+    n.leer(1, 7, datetime.now(timezone.utc))
+    n.buscar(1, "rodamiento")
+    assert n.crear(1, 42, 5, 2) == "B-1"
+    assert [(d["sub"], d["pyme"]) for d in vistos] == [("SA-02", 1)] * 3
+    assert {d["scope"] for d in vistos} == {"paros:leer", "catalogo:leer", "borradores:crear"}
 
 
 def test_trazador_langsmith_envia_solo_lo_que_recibe():

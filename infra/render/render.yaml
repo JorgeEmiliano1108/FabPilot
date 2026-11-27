@@ -1,0 +1,60 @@
+# Render Free. Los secretos se entran en el dashboard (sync: false); nunca van al repo.
+services:
+  - type: web
+    name: fabpilot-demo
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./infra/render/Containerfile
+    healthCheckPath: /api/v1/salud
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: ADMIN_HABILITADO
+        value: "false"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "fabpilot-demo.onrender.com,localhost,127.0.0.1"
+      - key: URL_NUCLEO
+        value: "http://127.0.0.1:10000"
+      - key: URL_PREDICCION
+        value: "http://127.0.0.1:8001"
+      - key: URL_AGENTES
+        value: "http://127.0.0.1:8002"
+      - key: INTERVALO_MANTENIMIENTO_DIAS
+        value: "180"
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: "nucleo"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SA_01_PUBLICA
+        sync: false
+      - key: JWT_SA_02_PUBLICA
+        sync: false
+      - key: JWT_SA_03_PUBLICA
+        sync: false
+      - key: JWT_SA_01_PRIVADA
+        sync: false
+      - key: JWT_SA_02_PRIVADA
+        sync: false
+      - key: JWT_SA_03_PRIVADA
+        sync: false
+      # Render no monta secretos como archivo: entrypoint.sh materializa esta
+      # variable en /tmp/nim_api_key (0600) y el código lee NIM_API_KEY_FILE.
+      - key: NIM_API_KEY
+        sync: false
+
+databases:
+  - name: fabpilot-nucleo
+    databaseName: nucleo
+    user: svc_django
+    plan: free

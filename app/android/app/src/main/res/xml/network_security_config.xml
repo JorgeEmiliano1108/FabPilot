@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zero trust: HTTPS obligatorio. La app solo confía en las roots que emiten
+     los certificados del endpoint público de Render: Let's Encrypt (ISRG Root X1)
+     y Google Trust Services (GTS Root R4). Sin cleartext, sin almacén del sistema,
+     sin IPs en código Dart. La CA local queda solo para el hotspot de respaldo. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/gts_root_r4" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
