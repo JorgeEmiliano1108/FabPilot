@@ -53,6 +53,20 @@ def test_un_pem_publico_con_doble_escape_se_carga(monkeypatch):
     assert publicas["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
 
 
+@pytest.mark.parametrize("nombre,valor", [
+    ("base64_sin_cabeceras", "".join(pem_publica("SA-01").splitlines()[1:-1])),
+    ("caracteres_invisibles", pem_publica("SA-01").replace("\n", "\u200b\n")),
+    ("privada_en_campo_publica", PARES["SA-01"].private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()),
+])
+def test_una_publica_deformada_por_el_dashboard_tambien_carga(monkeypatch, nombre, valor):
+    monkeypatch.setattr(config, "PERFIL", {"cuentas_entrantes": ("SA-01",)})
+    monkeypatch.setenv("JWT_SA_01_PUBLICA", valor)
+    publicas = config.claves_publicas()
+    assert publicas["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
+
+
 def test_claves_publicas_omite_las_que_no_estan_configuradas(monkeypatch):
     monkeypatch.setattr(config, "PERFIL", {"cuentas_entrantes": ("SA-01", "SA-02")})
     monkeypatch.delenv("JWT_SA_01_PUBLICA", raising=False)
