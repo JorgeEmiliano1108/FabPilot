@@ -1,6 +1,7 @@
 """Configuración por variables de entorno. Los secretos llegan como archivo (VAR_FILE, Podman secret)."""
 import logging
 import os
+import re
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -32,9 +33,9 @@ def _cargar(nombre: str, cargar, tipo, que: str):
     pem = leer(nombre)
     if pem is None:
         return None
-    # Render guarda los PEM pegados en el dashboard con los saltos como `\n` literal.
-    # Un PEM válido nunca contiene esa secuencia: normalizar no debilita la validación.
-    pem = pem.replace("\\n", "\n")
+    # Render guarda los PEM pegados en el dashboard con los saltos como `\n` o `\\n` literal.
+    # Un PEM válido nunca contiene barras invertidas: normalizar no debilita la validación.
+    pem = re.sub(r"\\+n", "\n", pem)
     try:
         clave = cargar(pem.encode())
     except (ValueError, TypeError):

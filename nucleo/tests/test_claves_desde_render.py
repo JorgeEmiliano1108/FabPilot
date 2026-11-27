@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from cryptography.hazmat.primitives import serialization
 
 from tests.claves import PARES
@@ -21,9 +22,20 @@ def pem_publica(cuenta: str) -> str:
     ).decode()
 
 
-def test_un_pem_publico_con_saltos_escapados_no_impide_arrancar_el_nucleo():
+def variantes(pem: str):
+    """Formatos que un campo de una línea puede producir al pegar un PEM."""
+    yield "real", pem
+    yield "salto_escapado", pem.replace("\n", "\\n")
+    yield "doble_escape", pem.replace("\n", "\\\\n")
+    yield "espacios", pem.replace("\n", " ")
+    yield "una_linea", pem.replace("\n", "")
+    yield "crlf", pem.replace("\n", "\r\n")
+
+
+@pytest.mark.parametrize("nombre,valor", list(variantes(pem_publica("SA-02"))), ids=[n for n, _ in variantes(pem_publica("SA-02"))])
+def test_un_pem_publico_no_impide_arrancar_el_nucleo_cualquiera_que_sea_su_formato(nombre, valor):
     entorno = os.environ.copy()
-    entorno["JWT_SA_02_PUBLICA"] = pem_publica("SA-02").replace("\n", "\\n")
+    entorno["JWT_SA_02_PUBLICA"] = valor
     entorno.pop("JWT_SA_02_PUBLICA_FILE", None)
     resultado = subprocess.run(
         [sys.executable, "-c", "import config.settings"],
@@ -32,4 +44,4 @@ def test_un_pem_publico_con_saltos_escapados_no_impide_arrancar_el_nucleo():
         capture_output=True,
         text=True,
     )
-    assert resultado.returncode == 0, resultado.stderr
+    assert resultado.returncode == 0, f"{nombre}: {resultado.stderr}"
