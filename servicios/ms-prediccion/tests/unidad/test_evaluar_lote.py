@@ -7,8 +7,6 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
 from ms_prediccion.dominio.casos_de_uso import EvaluarLote, EvaluarMaquina
 from ms_prediccion.dominio.modelos import LecturaResumen, MaquinaAEvaluar

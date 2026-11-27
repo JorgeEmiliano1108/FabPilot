@@ -37,6 +37,14 @@ def test_claves_publicas_solo_acepta_las_cuentas_del_perfil(monkeypatch):
     assert publicas["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
 
 
+def test_un_pem_publico_con_saltos_escapados_se_carga(monkeypatch):
+    """El dashboard de Render conserva los saltos de un PEM como `\\n` literal (fallo del despliegue)."""
+    monkeypatch.setattr(config, "PERFIL", {"cuentas_entrantes": ("SA-01",)})
+    monkeypatch.setenv("JWT_SA_01_PUBLICA", pem_publica("SA-01").replace("\n", "\\n"))
+    publicas = config.claves_publicas()
+    assert publicas["SA-01"].public_bytes_raw() == PARES["SA-01"].public_key().public_bytes_raw()
+
+
 def test_claves_publicas_omite_las_que_no_estan_configuradas(monkeypatch):
     monkeypatch.setattr(config, "PERFIL", {"cuentas_entrantes": ("SA-01", "SA-02")})
     monkeypatch.delenv("JWT_SA_01_PUBLICA", raising=False)
@@ -51,6 +59,17 @@ def test_un_pem_invalido_no_arranca_y_no_muestra_la_clave(monkeypatch):
         config.claves_publicas()
     assert "JWT_SA_01_PUBLICA" in str(exc.value)
     assert "no-es-un-pem-secreto" not in str(exc.value)
+
+
+def test_una_privada_con_saltos_escapados_firma_como_la_original(monkeypatch):
+    """Lo mismo para la privada con la que el servicio firma sus tokens."""
+    original = PARES["SA-02"]
+    pem = original.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", pem.replace("\n", "\\n"))
+    monkeypatch.delenv("JWT_SA_02_PRIVADA_FILE", raising=False)
+    assert config.clave_privada("SA-02").public_key().public_bytes_raw() == original.public_key().public_bytes_raw()
 
 
 def test_clave_privada_obligatoria(monkeypatch):

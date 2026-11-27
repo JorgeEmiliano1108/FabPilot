@@ -143,6 +143,9 @@ def _publica(nombre):
     pem = leer(nombre)
     if pem is None:
         return None
+    # Render guarda los PEM pegados en el dashboard con los saltos como `\n` literal.
+    # Un PEM válido nunca contiene esa secuencia: normalizar no debilita la validación.
+    pem = pem.replace("\\n", "\n")
     try:
         clave = serialization.load_pem_public_key(pem.encode())
     except (ValueError, TypeError):

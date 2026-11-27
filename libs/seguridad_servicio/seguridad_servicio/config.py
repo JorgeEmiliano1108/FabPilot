@@ -32,6 +32,9 @@ def _cargar(nombre: str, cargar, tipo, que: str):
     pem = leer(nombre)
     if pem is None:
         return None
+    # Render guarda los PEM pegados en el dashboard con los saltos como `\n` literal.
+    # Un PEM válido nunca contiene esa secuencia: normalizar no debilita la validación.
+    pem = pem.replace("\\n", "\n")
     try:
         clave = cargar(pem.encode())
     except (ValueError, TypeError):
