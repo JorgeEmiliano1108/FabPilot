@@ -18,6 +18,9 @@ cd /app/nucleo
 # Render Free no ofrece un segundo usuario de BD: el demo migra con svc_django.
 # En Podman (producción) el seam real usa migraciones_nucleo (ver migrar-nucleo.sh).
 python manage.py migrate --noinput
+# Demo (ADR 0040): solo si DEMO_CLAVE existe en el entorno. Idempotente; antes de notificaciones
+# para que las máquinas sembradas existan cuando se generen los avisos de mantenimiento.
+python manage.py sembrar_demo || echo "AVISO: no se pudo sembrar la demo" >&2
 if ! python manage.py generar_notificaciones_mantenimiento; then
   echo "AVISO: no se generaron Notificaciones de Mantenimiento sugerido; la campana puede estar vacía" >&2
 fi
@@ -35,5 +38,11 @@ GUNICORN_PID=$!
 
 /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
   --factory --host 127.0.0.1 --port 8002 --no-server-header &
+
+# El sembrador vive dentro del contenedor: es el único sitio donde 8001/8002 son alcanzables.
+if [ "${SIMULAR_DEMO:-false}" = "true" ]; then
+  sleep 5
+  /app/sembrar-demo.sh --semilla 42 || echo "AVISO: el sembrador no completó la simulación" >&2
+fi
 
 wait "$GUNICORN_PID"

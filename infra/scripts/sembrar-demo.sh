@@ -32,4 +32,11 @@ done
 export DISPOSITIVO="${DISPOSITIVO:-sim-01}"
 export PYME_ID="${PYME_ID:-1}"
 export MAQUINA_ID="${MAQUINA_ID:-7}"
-exec python -m ms_prediccion.sembrador "$@"
+# En Render el intérprete con las dependencias de predicción es el de /venvs/prediccion;
+# en local se usa el entorno activo del servicio.
+if [ "${FABPILOT_DESTINO:-local}" = "render" ]; then
+  ejecutable=/venvs/prediccion/bin/python
+else
+  ejecutable=python
+fi
+exec "$ejecutable" -m ms_prediccion.sembrador "$@"

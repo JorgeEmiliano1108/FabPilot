@@ -26,6 +26,12 @@ services:
         value: "180"
       - key: DJANGO_SECRET_KEY
         sync: false
+      # Demo (ADR 0040): correos fijos tecnico@demo.fabpilot.mx / admin@demo.fabpilot.mx.
+      # La clave se elige en el dashboard; si falta, el seed no hace nada.
+      - key: DEMO_CLAVE
+        sync: false
+      - key: SIMULAR_DEMO
+        value: "true"
       # Render no publica el `host` de Postgres como propiedad referenciable, pero sí la URL interna.
       # El núcleo deriva HOST/PUERTO/BD/USUARIO/CLAVE de DATABASE_URL (los DB_* siguen sirviendo a Podman).
       - key: DATABASE_URL
