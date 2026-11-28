@@ -9,7 +9,16 @@ export PYTHONPATH="$raiz/servicios/ms-prediccion/src${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 
 # En Render los procesos internos escuchan en 127.0.0.1 (ADR 0040); en local, en 8000/8001.
-if [ "${FABPILOT_DESTINO:-local}" = "render" ]; then
+# Dentro de la imagen Render el venv de prediccion existe y no hace falta que el llamador
+# exporte FABPILOT_DESTINO: se detecta para no caer en el intérprete de núcleo (sin pydantic).
+destino="${FABPILOT_DESTINO:-}"
+if [ -z "$destino" ] && [ -x /venvs/prediccion/bin/python ]; then
+  destino=render
+fi
+destino="${destino:-local}"
+export FABPILOT_DESTINO="$destino"
+
+if [ "$destino" = "render" ]; then
   export URL_NUCLEO="${URL_NUCLEO:-http://127.0.0.1:10000}"
   export URL_AGENTES="${URL_AGENTES:-http://127.0.0.1:8002}"
 else
@@ -34,7 +43,7 @@ export PYME_ID="${PYME_ID:-1}"
 export MAQUINA_ID="${MAQUINA_ID:-7}"
 # En Render el intérprete con las dependencias de predicción es el de /venvs/prediccion;
 # en local se usa el entorno activo del servicio.
-if [ "${FABPILOT_DESTINO:-local}" = "render" ]; then
+if [ "$destino" = "render" ]; then
   ejecutable=/venvs/prediccion/bin/python
 else
   ejecutable=python
