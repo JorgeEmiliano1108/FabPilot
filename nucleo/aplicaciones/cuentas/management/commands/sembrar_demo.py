@@ -6,12 +6,14 @@ inyecta como variable `sync: false`. Idempotente: reinicios y redespliegues no d
 import os
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from aplicaciones.activos.models import Maquina
+from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia, EstadoDiagnostico, TipoEvidencia
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.componentes.models import Componente, Repuesto
 from aplicaciones.ordenes.models import Borrador
@@ -63,11 +65,30 @@ class Command(BaseCommand):
                       "aprobado": True, "aprobado_por": admin, "aprobado_en": timezone.now()})
 
         inicio = timezone.now() - timedelta(hours=2)
-        Paro.objects.de(pyme).get_or_create(
+        paro, _ = Paro.objects.de(pyme).get_or_create(
             uuid_cliente=uuid.uuid5(uuid.NAMESPACE_DNS, "fabpilot-demo-paro-1"),
             defaults={"pyme": pyme, "maquina": maquinas[0], "inicio": inicio,
                       "captured_at": inicio, "tipo": Paro.Tipo.NO_PLANIFICADO,
                       "causa": "Ruido anormal en husillo (simulación)", "registrado_por": tecnico})
+        # Demo consultable (ADR 0040): una Alerta con su Diagnóstico y Evidencia citada.
+        # C-05 crea su propia Alerta después; si ya existe, se le adosa el Diagnóstico sin duplicar.
+        alerta = Alerta.objects.de(pyme).filter(maquina=maquinas[0], umbral=Decimal("0.70")).first()
+        if alerta is None:
+            alerta = Alerta.objects.create(
+                pyme=pyme, maquina=maquinas[0], puntaje=Decimal("0.85"), umbral=Decimal("0.70"))
+        diagnostico, _ = Diagnostico.objects.de(pyme).get_or_create(
+            alerta=alerta,
+            defaults={
+                "pyme": pyme,
+                "estado": EstadoDiagnostico.COMPLETO,
+                "causa_probable": "Ruido anormal en el husillo con vibración en aumento (simulación).",
+                "traza_id": "traza-demo-0001",
+            })
+        Evidencia.objects.de(pyme).get_or_create(
+            pyme=pyme, diagnostico=diagnostico, tipo=TipoEvidencia.LECTURA, referencia="L-20481")
+        Evidencia.objects.de(pyme).get_or_create(
+            pyme=pyme, diagnostico=diagnostico, tipo=TipoEvidencia.PARO, referencia=f"P-{paro.pk}")
+
         Borrador.objects.de(pyme).get_or_create(
             descripcion="Sustituir rodamiento de husillo (simulación)",
             defaults={"pyme": pyme, "maquina": maquinas[0], "repuesto": repuesto,

@@ -3,6 +3,7 @@ import pytest
 from django.core.management import call_command
 
 from aplicaciones.activos.models import Maquina
+from aplicaciones.alertas.models import Diagnostico, Evidencia
 from aplicaciones.cuentas.models import Usuario
 from aplicaciones.pymes.models import Pyme
 from nucleo_comun.roles import Rol
@@ -28,6 +29,22 @@ def test_siembra_usuarios_roles_y_datos_minimos(monkeypatch):
     pyme = Pyme.objects.get(pk=1)
     assert tecnico.pyme == admin.pyme == pyme
     assert set(Maquina.objects.de(pyme).values_list("pk", flat=True)) == {7, 9}
+
+
+@pytest.mark.django_db
+def test_la_siembra_deja_una_alerta_con_diagnostico_y_evidencia(monkeypatch):
+    monkeypatch.setenv("DEMO_CLAVE", "clave-larga-de-prueba-123")
+    call_command("sembrar_demo")
+    pyme = Pyme.objects.get(pk=1)
+
+    diagnostico = Diagnostico.objects.de(pyme).get()
+    assert diagnostico.alerta.maquina_id == 7
+    assert diagnostico.causa_probable
+    assert Evidencia.objects.de(pyme).filter(diagnostico=diagnostico).count() >= 1
+
+    totales = (Diagnostico.objects.de(pyme).count(), Evidencia.objects.de(pyme).count())
+    call_command("sembrar_demo")
+    assert (Diagnostico.objects.de(pyme).count(), Evidencia.objects.de(pyme).count()) == totales
 
 
 @pytest.mark.django_db
