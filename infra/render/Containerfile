@@ -40,7 +40,8 @@ COPY servicios/ms-prediccion/src /app/servicios/ms-prediccion/src
 COPY servicios/ms-prediccion/modelos /app/servicios/ms-prediccion/modelos
 COPY servicios/ms-agentes/src /app/servicios/ms-agentes/src
 COPY infra/render/entrypoint.sh /app/entrypoint.sh
-RUN chmod 0755 /app/entrypoint.sh \
+COPY infra/scripts/sembrar-demo.sh /app/sembrar-demo.sh
+RUN chmod 0755 /app/entrypoint.sh /app/sembrar-demo.sh \
   && mkdir -p /app/nucleo/estaticos \
   && cd /app/nucleo \
   && DJANGO_SECRET_KEY=solo-para-collectstatic DB_PASSWORD=solo-para-collectstatic \

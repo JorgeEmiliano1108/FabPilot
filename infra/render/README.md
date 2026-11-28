@@ -16,6 +16,7 @@
 2. Crear Blueprint desde `infra/render/render.yaml`.
 3. Llenar secretos (`sync: false`) en el dashboard:
    - `DJANGO_SECRET_KEY`. `DATABASE_URL` la inyecta el blueprint con `fromDatabase` (no se escribe a mano).
+   - `DEMO_CLAVE`: contraseña para los usuarios de demo `tecnico@demo.fabpilot.mx` (R-04) y `admin@demo.fabpilot.mx` (R-01). Sin este valor no se siembra nada. `SIMULAR_DEMO=true` dispara además el sembrador de 24 lecturas dentro del contenedor.
    - `JWT_SA_01_PUBLICA`, `JWT_SA_02_PUBLICA`, `JWT_SA_03_PUBLICA`.
    - `JWT_SA_01_PRIVADA`, `JWT_SA_02_PRIVADA`, `JWT_SA_03_PRIVADA`.
    - `NIM_API_KEY` **rotada** (la anterior apareció en un canal de chat).
