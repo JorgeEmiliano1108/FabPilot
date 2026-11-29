@@ -75,3 +75,6 @@ app/android/build/
 # Anclas TLS públicas fijadas por la app; la CA local sigue ignorada
 !app/android/app/src/main/res/raw/isrg_root_x1.crt
 !app/android/app/src/main/res/raw/gts_root_r4.crt
+
+# Red de prueba local generada por pruebas/e2e/preparar.sh: nunca entra en la APK ni en el repo
+app/android/app/src/debug/res/
