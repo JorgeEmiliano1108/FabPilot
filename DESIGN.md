@@ -71,7 +71,7 @@ Reglas:
 | R-04 | P-06 Paros | Paros (P-06) · Historial (P-25) · Informe (P-26) | ☰ · «Paros» · PYME | Sí |
 | R-01 | P-23 Máquinas | Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Componentes (P-27) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
 
-- **Navegación vigente desde el 29-nov:** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Historial e Informe; R-04: Máquinas y Bitácora); los destinos principales no se repiten en él.
+- **Navegación vigente desde el 29-nov:** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Historial e Informe; R-04: Máquinas y Bitácora); los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa de la tabla.
 - **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
 - La alerta y su diagnóstico se ven en **P-10**; se abre desde P-23 o desde una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. R-04 también accede desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.

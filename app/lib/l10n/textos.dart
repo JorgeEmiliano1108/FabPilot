@@ -576,6 +576,30 @@ abstract class Textos {
   /// **'Informe técnico'**
   String get tituloInforme;
 
+  /// No description provided for @tituloComponenteCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Componente'**
+  String get tituloComponenteCompacto;
+
+  /// No description provided for @tituloBitacoraCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Bitácora'**
+  String get tituloBitacoraCompacto;
+
+  /// No description provided for @tituloHistorialCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get tituloHistorialCompacto;
+
+  /// No description provided for @tituloInformeCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Informe'**
+  String get tituloInformeCompacto;
+
   /// No description provided for @sinMaquinas.
   ///
   /// In es, this message translates to:
