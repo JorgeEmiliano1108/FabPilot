@@ -6,7 +6,7 @@ Preparado el 27-nov-2026 para la revisión prevista del 30-nov. Los recuentos de
 
 | Capacidad | Evidencia |
 |---|---|
-| Autenticación, aislamiento por PYME y denegación por defecto | `pruebas/ejecutar_nucleo.sh` → 396 passed |
+| Autenticación, aislamiento por PYME y denegación por defecto | `pruebas/ejecutar_nucleo.sh` → 483 passed |
 | Puntaje de riesgo con red neuronal versionada y `sin_evidencia` | `pruebas/ejecutar_servicio.sh ms-prediccion` → 86 passed; `modelos/riesgo-v1.meta.json` |
 | Alerta interna, T-03/T-04/T-05, bitácora de agente | `docs/contratos/nucleo.openapi.yaml`; `test_alertas_internas.py`, `test_herramientas_internas.py` |
 | NIM con fallback, allowlist, enmascarado y secreto por archivo | `pruebas/ejecutar_servicio.sh ms-agentes` → 161 passed; `test_cliente_nim.py`, `p_s13_secretos_nim.sh`; smoke real 2026-11-23 con `poolside/laguna-xs-2.1` (226 tokens, IDs citados válidos) |
@@ -14,7 +14,7 @@ Preparado el 27-nov-2026 para la revisión prevista del 30-nov. Los recuentos de
 | CRUD de componentes/repuestos, panel por PYME, bitácora técnica, historial e informe Markdown | `test_alcance_mvp_api.py`, `test_matriz_de_denegacion.py`, ADR 0033/0034 |
 | Recorrido de punta a punta en backend | `nucleo/tests/test_e2e_recorrido.py` → passed |
 | Contratos congelados | `pruebas/contratos_congelados.sh` → 4 sin deriva |
-| entorno Flutter/Dart y app | Flutter 3.47.4 / Dart 3.13.3; JDK 21 local; licencias Android aceptadas; `flutter analyze` limpio; `flutter test` → 191 passed en `area/app` el 2026-11-27 (incluye usabilidad y componentes nuevos); P1–P5 + componentes/bitácora/historial/informe implementados; APK release firmado con keystore de desarrollo (`apksigner verify` en verde) |
+| entorno Flutter/Dart y app | Flutter 3.47.4 / Dart 3.13.3; JDK 21 local; licencias Android aceptadas; `flutter analyze` limpio; `flutter test` → 196 passed en `area/app` el 2026-11-28 (incluye usabilidad y componentes nuevos); P1–P5 + componentes/bitácora/historial/informe implementados; APK release firmado con keystore de desarrollo (`apksigner verify` en verde) |
 | Ingesta y simulador | `ms-telemetria` 102 passed, `simulador` 5 passed |
 
 ## Demo E2E (comandos reproducibles)

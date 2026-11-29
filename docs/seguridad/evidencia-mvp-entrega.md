@@ -1,6 +1,6 @@
 # Evidencia de entrega MVP — 27-nov-2026
 
-Estado: **funcionalidad verificada en local y APK pública compilada**. Despliegue Render preparado pero no ejecutado: no hay Render CLI ni credenciales de cuenta en esta máquina.
+Estado: **funcionalidad verificada desde el teléfono contra Render y APK pública compilada**. La primera versión quedó desplegada el 27-nov; el 29-nov se verificó el recorrido desde la app y el 30-nov se publica la rama con el cierre de Paro y los arreglos de UX. No hay Render CLI ni credenciales en esta máquina: el despliegue se dispara con `git push` a `main`.
 
 ## Alcance entregado (Matriz §9.5)
 
@@ -15,12 +15,12 @@ Estado: **funcionalidad verificada en local y APK pública compilada**. Desplieg
 
 | Comando | Resultado |
 |---|---|
-| `pruebas/ejecutar_nucleo.sh -x -q` | 455 passed |
-| `pruebas/ejecutar_servicio.sh ms-prediccion` | 101 passed |
+| `pruebas/ejecutar_nucleo.sh -x -q` | 486 passed (29-nov; incluye cierre y corrección de paros, nombre de máquina en la Alerta y `sin_dato`) |
+| `pruebas/ejecutar_servicio.sh ms-prediccion` | 103 passed |
 | `pruebas/ejecutar_servicio.sh ms-agentes` | 161 passed |
 | `pruebas/ejecutar_servicio.sh ms-telemetria` | 102 passed |
 | `flutter analyze` | limpio |
-| `flutter test` | 191 passed |
+| `flutter test` | 197 passed (29-nov; cierre de paro, confirmaciones, estados neutrales, navegación 5/3 y nombre de máquina en la Alerta) |
 | `flutter test test/funciones/usabilidad_componentes_test.dart` | 11 passed |
 | `flutter build apk --release --dart-define=API_URL=https://fabpilot-demo.onrender.com` | OK, 62.2 MB |
 | `apksigner verify --print-certs` | `CN=FabPilot Dev`, firma OK |
@@ -64,10 +64,17 @@ Trust anchors de la APK pública (3 pruebas nuevas en `configuracion_de_red_test
 
 11/11 en `usabilidad_componentes_test.dart`: roles, écran pequeño con texto al 200 %, objetivo táctil visible, historial por máquina e informe legible.
 
+## Verificación desde el teléfono y cierre de UX (29–30-nov)
+
+- `pruebas/render/ui_telefono.sh` contra `https://fabpilot-demo.onrender.com` con las cuentas de demo por variable de entorno: acceso R-04/R-01, Paro creado desde la app y verificado por API (2 → 3), bitácora, borradores, notificaciones y 403 por rol. Capturas en `docs/evidencia/ui-render-2026-11-29/`.
+- Hallazgos cerrados: UX-01 (barra 7/5 → **5/3**, secundarios en el cajón), UX-02 (la Alerta muestra el nombre de la Máquina; campo `maquina_nombre` en el contrato con fallback en la app), UX-03 (se retiró «Pendientes de enviar» porque RF-13 está fuera del MVP), FUN-01 (cierre de Paro implementado en la rama y publicado en `main`).
+- Honestidad del riesgo: `nivel_de_riesgo = sin_dato` cuando no hay Alerta; antes se mostraba `bajo`. Contrato regenerado y `CONGELADOS.md` actualizado en el mismo cambio.
+- Deuda abierta con dueño: **rotar la clave NIM después de la entrega** (apareció en el chat; no se imprime ni se versiona). El diagnóstico presentado en la demo se lee de la Alerta persistida, no de una llamada viva al modelo.
+
 ## Límites honestos
 
 - No hay push del sistema; RF-12 se entrega como notificación in-app (ADR 0036).
-- No hay offline real; RF-13 sigue 501.
+- No hay offline real; RF-13 sigue 501. RF-05 sí quedó cerrado el 28-nov: `PATCH /paros/{id}/cerrar/` y `/corregir/`, con bitácora; RF-09 pasa por confirmación en la app.
 - No hay `pg-riesgo`; C-05 conserva el puntaje en memoria (ADR 0014).
 - No hay tablero O-01…O-04 ni scraping.
 - Render Free: 0.1 CPU / 512 MB, DB expira en 30 días, cold start tras 15 min inactivo.

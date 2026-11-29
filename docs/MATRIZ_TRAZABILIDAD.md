@@ -402,6 +402,8 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Ver el panel de componentes por PYME | Sí | Sí | No |
 | Ver datos de negocio de cualquier PYME | No | No | No |
 
+> Las filas «Ver el tablero de indicadores» y «Registrar un paro sin conexión (solo Android) [propuesto]» quedan recortadas en §9.2 y §9.3 respectivamente; no están vigentes en el MVP del 30-nov (ADR-0041).
+
 ### 6.2. Cuentas de servicio
 
 | Cuenta | La usa | Puede | No puede |
@@ -594,4 +596,23 @@ Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones:
 | Riesgo → alerta → diagnóstico | `EvaluarLote`, dedupe por ventana, dispatcher C-04, sembrador demo | ADR 0040; 101 pruebas de predicción |
 | Hosting demo | Render Free, un Web Service + una Postgres, TLS managed | ADR 0040; `infra/render/` |
 
-Estado de verificación al escribir esta sección: Flutter 188 pruebas y `flutter analyze` limpio; usabilidad básica 11/11; predicción 101; agentes 161; telemetría 102; contratos congelados sin deriva; arquitectura 4 contratos kept. Núcleo y E2E final en ejecución; se cierran en `docs/seguridad/evidencia-mvp-entrega.md`.
+Estado de verificación consolidado el 28-nov: Flutter 196 pruebas y `flutter analyze` limpio; usabilidad básica 11/11; predicción 101; agentes 161; telemetría 102; contratos congelados sin deriva; arquitectura 4 contratos kept. Núcleo: 483 pruebas y E2E de entrega; cierre consolidado en `docs/seguridad/evidencia-mvp-entrega.md`.
+
+### 9.6 Fuente única, nomenclatura y excepciones (ADR-0041)
+
+Esta sección fija la jerarquía para que los cuatro artefactos del MVP digan lo mismo:
+
+1. **Alcance y estado:** §9.5 de esta Matriz y `docs/seguridad/evidencia-mvp-entrega.md`.
+2. **Requisitos:** `Plan_Desarrollo_FabPilot_v4.docx`, corregido el 28-nov contra esta Matriz.
+3. **UI:** `DESIGN.md` y `app/lib/nucleo/tema/tokens.dart`.
+4. **Narrativa:** `docs/diseno/el-diseno-de-fab-v2.md`; el `.docx` original queda fuera del repo como copia de presentación.
+
+Los identificadores oficiales de pantalla son **P-01 a P-27**. Los alias P1…P7 y las rutas del código se publican en `DESIGN.md §8.1`. El inventario completo, con RF y estado al 28-nov, está en esa tabla; toda pantalla nueva cita un RF y todo RF del MVP cita una pantalla o una excepción.
+
+Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-10 fusionado en RF-25 (recortado; responsable de producto), RF-13 (fuera del MVP; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
+
+Los identificadores **RNF-10, RNF-11 y RNF-12**, usados en `El diseño de Fab.docx` pero nunca definidos en esta Matriz, se retiran. Sus significados se cubren con RF-08 (límite de monto por borrador), INT-01 (objetivos táctiles y contraste) e INT-03/RF-13 (funcionamiento sin conexión, fuera del MVP). No se crean nuevas filas RNF con esos números.
+
+Estado al 28-nov: RF-05 quedó cerrado con `PATCH /api/v1/paros/{id}/cerrar/` (R-01 y R-04) y `/corregir/` (solo R-01), validación `fin > inicio`, 409 en cierre duplicado y entrada de bitácora con `referencia=paro:{id}`; RF-09 quedó cerrado en la app con el diálogo de confirmación de P-22 al aprobar, rechazar y cerrar. Contrato `nucleo.openapi.yaml` regenerado y `CONGELADOS.md` actualizado en el mismo cambio. Suite: 483 pruebas del núcleo y 196 de Flutter.
+
+Deuda declarada con dueño: edición de borrador (RF-09; frontend), edición de componentes en la app (RF-23; frontend), offline real (RF-13; frontend y backend), tablero O-01…O-04 (RF-25; responsable de producto), interfaz de fichas técnicas (RF-15; frontend), usuarios y roles en la app (P-18; frontend), rotación de la clave NIM (seguridad; después de la entrega del 30-nov). La navegación 7/5 → 5/3 quedó cerrada el 29-nov en `DESIGN.md §3.2` con prueba de widget y evidencia del teléfono.
