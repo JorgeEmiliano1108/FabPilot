@@ -99,7 +99,7 @@ abstract class Textos {
   /// No description provided for @nombreApp.
   ///
   /// In es, this message translates to:
-  /// **'Mantenimiento predictivo'**
+  /// **'FabPilot'**
   String get nombreApp;
 
   /// No description provided for @pantallaEnConstruccion.

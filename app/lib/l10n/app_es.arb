@@ -1,6 +1,6 @@
 {
   "@@locale": "es",
-  "nombreApp": "Mantenimiento predictivo",
+  "nombreApp": "FabPilot",
   "pantallaEnConstruccion": "Esta pantalla se construye en el Sprint {sprint}.",
   "@pantallaEnConstruccion": {
     "placeholders": {
