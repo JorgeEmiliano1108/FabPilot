@@ -143,6 +143,16 @@ void main() {
       expect(find.descendant(of: find.byType(Drawer), matching: find.text('Borradores')), findsNothing);
     });
 
+    testWidgets('elegir un destino secundario cierra el cajón (DESIGN §3.1)', (t) async {
+      await montar(t, Rol.r01);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Historial de la máquina'));
+      await t.pumpAndSettle();
+      expect(GoRouterAyuda.de(t).state.uri.path, '/historial');
+      expect(find.byType(Drawer), findsNothing);
+    });
+
     testWidgets('cerrar sesión regresa al inicio de sesión', (t) async {
       await montar(t, Rol.r02);
       await t.tap(find.byTooltip('Abrir menú'));

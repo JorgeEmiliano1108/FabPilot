@@ -147,6 +147,14 @@ class _ContenidoDelCajon extends ConsumerWidget {
     Widget elemento(IconData i, String texto, VoidCallback f) =>
         ListTile(minTileHeight: 56, leading: Icon(i), title: Text(texto), onTap: f);
 
+    // Al elegir un destino desde el cajón modal, ciérralo antes de navegar. En el cajón
+    // permanente (pantallas expandidas) no hay ruta de Drawer que cerrar (DESIGN §3.1).
+    void irA(String ruta) {
+      final scaffold = Scaffold.maybeOf(context);
+      if (scaffold?.isDrawerOpen ?? false) scaffold!.closeDrawer();
+      context.go(ruta);
+    }
+
     return Material(
       color: esquema.surfaceContainerLowest,
       child: SafeArea(
@@ -170,7 +178,7 @@ class _ContenidoDelCajon extends ConsumerWidget {
                 selected: i == indice,
                 leading: Icon(i == indice ? destinos[i].iconoActivo : destinos[i].icono),
                 title: Text(destinos[i].etiqueta(t)),
-                onTap: () => context.go(destinos[i].ruta),
+                onTap: () => irA(destinos[i].ruta),
               ),
           elemento(Icons.info_outline, t.ayuda, () {}),
           elemento(Icons.brightness_6_outlined, t.apariencia, () {}),
