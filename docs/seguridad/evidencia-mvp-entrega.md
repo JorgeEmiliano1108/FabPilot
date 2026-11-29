@@ -60,6 +60,21 @@ Controles de código verificados: denegar por defecto, roles R-01/R-04, aislamie
 
 Trust anchors de la APK pública (3 pruebas nuevas en `configuracion_de_red_test.dart`): `ISRG Root X1` y `GTS Root R4`, sin `@raw/fabpilot_ca`, sin `src="system"`, sin `src="user"`, sin IP del hotspot en `cliente_api.dart`. Cadenas observadas: `*.onrender.com` → LE `YR1` → ISRG X1; `onrender.com` → GTS `WE1` → GTS Root R4.
 
+## Modelo de amenazas STRIDE aplicado al cambio del 30-nov
+
+El mapa completo por activo vive en `docs/arquitectura/flujo-de-datos.md §3`; aquí solo se registra lo que este cambio toca:
+
+| Amenaza | Mitigación vigente | Verificación de hoy | Residual |
+|---|---|---|---|
+| Suplantación del Técnico en `/cerrar/` | JWT de usuario, rol por petición, PYME del token | 403 para R-04 en `/borradores/` y `/bitacora/`; `PATCH /paros/3/cerrar/` responde 400 (ruta viva) y no 404 | — |
+| Manipulación del cierre de Paro | Serializador `fin > inicio`, 409 en cierre duplicado, bitácora de solo inserción | 486 pruebas del núcleo, entre ellas cierre y corrección | — |
+| Repudio de la decisión | `referencia=paro:{id}` en bitácora y `traza_id` en diagnóstico | E2E de entrega y bitácora visible en la app | Formato de logs distinto entre núcleo y servicios (DT-82) |
+| Divulgación del nombre de máquinas ajenas | `PymeManager` y serializador solo con campos explícitos; `maquina_nombre` derivado de la FK | Prueba nueva: Alerta ajena da 404; contrato sin PYME | Clave NIM expuesta en el chat (DT-83, rotación diferida) |
+| Denegación por cajón/barra | Mismo número de peticiones, sin endpoint nuevo | Barra 5/3 con cajón secundario; sin llamadas añadidas | Sin paginación (DT-64) |
+| Elevación desde la app | La app solo muestra; Django decide; agente sin herramienta que apruebe/envíe | Guardas de ruta R-04 y T-05 solo crea borradores | Salida del modelo sin sanear (DT-61, `LLM05`) |
+
+Los widgets nuevos reutilizan los átomos, moléculas y plantillas existentes y los tokens de `DESIGN.md`; no se añadió un widget ad-hoc ni una segunda paleta (atomic design, ADR-0041).
+
 ## Usabilidad básica
 
 11/11 en `usabilidad_componentes_test.dart`: roles, écran pequeño con texto al 200 %, objetivo táctil visible, historial por máquina e informe legible.
