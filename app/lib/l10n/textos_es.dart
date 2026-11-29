@@ -278,6 +278,18 @@ class TextosEs extends Textos {
   String get tituloInforme => 'Informe técnico';
 
   @override
+  String get tituloComponenteCompacto => 'Componente';
+
+  @override
+  String get tituloBitacoraCompacto => 'Bitácora';
+
+  @override
+  String get tituloHistorialCompacto => 'Historial';
+
+  @override
+  String get tituloInformeCompacto => 'Informe';
+
+  @override
   String get sinMaquinas => 'No hay máquinas registradas en tu PYME.';
 
   @override

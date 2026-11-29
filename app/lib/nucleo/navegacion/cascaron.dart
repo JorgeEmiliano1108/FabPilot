@@ -122,7 +122,7 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
           ? NavigationBar(
               selectedIndex: indice < 0 ? 0 : indice,
               onDestinationSelected: (i) => context.go(destinos[i].ruta),
-              destinations: [for (final d in destinos) NavigationDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: d.etiqueta(t))],
+              destinations: [for (final d in destinos) NavigationDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: d.etiquetaCompacta(t))],
             )
           : null,
     );

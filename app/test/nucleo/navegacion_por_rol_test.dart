@@ -12,20 +12,20 @@ void main() {
   group('DESIGN §3.2: barra inferior, campana y pantalla inicial por rol', () {
     testWidgets('R-04: inicia en Paros y ve solo tres destinos principales, sin campana', (t) async {
       await montar(t, Rol.r04);
-      expect(etiquetasDeBarra(t), ['Paros', 'Historial de la máquina', 'Informe técnico']);
+      expect(etiquetasDeBarra(t), ['Paros', 'Historial', 'Informe']);
       expect(find.byIcon(Icons.notifications_outlined), findsNothing);
       expect(find.text('Paros'), findsWidgets);
     });
 
     testWidgets('R-02: cinco destinos del Administrador y campana', (t) async {
       await montar(t, Rol.r02);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componente', 'Bitácora']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
     testWidgets('R-01 (Administrador, D-33): cinco destinos y campana', (t) async {
       await montar(t, Rol.r01);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componente', 'Bitácora']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 

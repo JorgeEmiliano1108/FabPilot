@@ -28,6 +28,19 @@ enum Destino {
         Destino.historial => t.tituloHistorial,
         Destino.informe => t.tituloInforme,
       };
+
+  /// La barra inferior de 3–5 destinos no tiene espacio para los nombres largos: a 1080 px
+  /// «Componentes» se partía en «Componente s» (UX-01). El riel y el cajón conservan la
+  /// etiqueta oficial; aquí solo se acorta, sin cambiar la ruta ni el significado.
+  String etiquetaCompacta(Textos t) => switch (this) {
+        Destino.maquinas => t.tituloMaquinas,
+        Destino.paros => t.tituloParos,
+        Destino.borradores => t.tituloBorradores,
+        Destino.componentes => t.tituloComponenteCompacto,
+        Destino.bitacora => t.tituloBitacoraCompacto,
+        Destino.historial => t.tituloHistorialCompacto,
+        Destino.informe => t.tituloInformeCompacto,
+      };
 }
 
 /// Barra inferior / riel: objetivo de DESIGN §3.2 (5 para R-01, 3 para R-04). El resto vive en el cajón.
