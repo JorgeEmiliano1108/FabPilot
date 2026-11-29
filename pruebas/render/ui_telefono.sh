@@ -33,7 +33,8 @@ api="python3 $raiz/pruebas/render/verificar_api.py"
 decir(){ echo "=== $1"; }
 
 decir "0. Render /salud"
-curl -sS -m 90 -o /dev/null -w 'HTTP %{http_code}\n' https://fabpilot-demo.onrender.com/api/v1/salud
+# El plan Free duerme: el primer arranque puede tardar ~90 s (ADR 0040). 180 s de margen.
+curl -sS -m 180 -o /dev/null -w 'HTTP %{http_code}\n' https://fabpilot-demo.onrender.com/api/v1/salud
 
 decir "1. Estado ANTES (solo lectura)"
 $api | tee "$salida/00_antes.json"
@@ -54,6 +55,9 @@ adb -s "$dispositivo" exec-out screencap -p > "$salida/01_acceso.png"
 decir "2. Acceso desde la app con el rol indicado"
 adb -s "$dispositivo" shell input tap 300 560
 adb -s "$dispositivo" shell input text "$FABPILOT_CORREO"
+# El teclado desplaza los campos: ocúltalo antes de tocar la contraseña (si no, el texto cae en el correo).
+adb -s "$dispositivo" shell input keyevent 4
+sleep 1
 adb -s "$dispositivo" shell input tap 300 780
 adb -s "$dispositivo" shell input text "$FABPILOT_CLAVE"
 adb -s "$dispositivo" shell input keyevent 4
