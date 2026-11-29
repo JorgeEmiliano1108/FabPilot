@@ -1,6 +1,6 @@
 # Índice de documentación de FabPilot
 
-Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[objetivo]** describe diseño, no código existente.
+Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md` (ADR-0041 fija la jerarquía por aspecto: alcance → Matriz §9.5; requisitos → Plan de desarrollo; UI → `DESIGN.md` y `tokens.dart`; narrativa → `docs/diseno/el-diseno-de-fab-v2.md`). Lo marcado **[objetivo]** describe diseño, no código existente.
 
 | Tema | Documento | Normas / marcos |
 |---|---|---|
@@ -25,6 +25,8 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 | Decisiones | [adr/](adr/) | ADR |
 | Decisiones del alcance final (ADR 0028–0035: NIM, Borrador, fichas, AG-05, metadatos, panel, CRUD y Review) | [0028](adr/0028-nvidia-nim-como-e01.md), [0029](adr/0029-borrador-con-alerta-y-repuesto.md), [0030](adr/0030-fuentes-de-fichas-tecnicas.md), [0031](adr/0031-ag-05-conocimiento-de-maquina.md), [0032](adr/0032-metadatos-de-maquina-en-el-diagnostico.md), [0033](adr/0033-observabilidad-con-panel-de-componentes.md), [0034](adr/0034-crud-de-componentes-y-repuestos.md), [0035](adr/0035-sprint-review-y-no-verificables.md) | ADR |
 | Decisiones de la ampliación para entrega (ADR 0036–0040: notificaciones, mantenimiento, alta de máquinas, nota técnica y Render) | [0036](adr/0036-notificaciones-en-app.md), [0037](adr/0037-mantenimiento-por-riesgo-y-fecha.md), [0038](adr/0038-alta-de-maquinas-por-administrador.md), [0039](adr/0039-nota-tecnica-en-informe.md), [0040](adr/0040-render-y-sembrador-de-demo.md) | Matriz §9.5 |
+| Fuente única de verdad documental y nomenclatura de pantallas (ADR 0041) | [0041](adr/0041-fuente-unica-y-nomenclatura-de-pantallas.md) | Matriz §9.5; `DESIGN.md` §8 |
+| Diseño de Fab v2: narrativa, paleta reconciliada e inventario P-01…P-27 | [el-diseno-de-fab-v2.md](diseno/el-diseno-de-fab-v2.md) | ADR 0041 |
 | Model card de C-05 (métricas y límites del modelo de riesgo) | [calidad/model-card.md](calidad/model-card.md) | RNF-ML-01/02 |
 | Evidencia de entrega MVP (ampliacion 27-nov) | [seguridad/evidencia-mvp-entrega.md](seguridad/evidencia-mvp-entrega.md) | Matriz §9.5 |
 | Sprint Review + Retrospective del 30-nov (alcance verificado y no verificables) | [sprint-review-2026-11-30.md](sprint-review-2026-11-30.md) | Matriz §9 |
@@ -35,7 +37,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md`. Lo marcado **[
 
 Fuente de verdad: `MATRIZ_TRAZABILIDAD.md` §3, §4, §9 y §9.5, `sprint-review-2026-11-30.md`, ADR 0028–0035 y ADR 0036–0040. La auditoría del 10-nov es histórica: no describe el estado actual. Para la entrega ante el asesor manda §9.5 y `seguridad/evidencia-mvp-entrega.md`.
 
-- **Verificado:** autenticación, aislamiento por PYME y denegación por defecto (396 pruebas del núcleo); tokens de servicio Ed25519 con claves mínimas por contenedor (ADR 0006 v2).
+- **Verificado:** autenticación, aislamiento por PYME y denegación por defecto (483 pruebas del núcleo); tokens de servicio Ed25519 con claves mínimas por contenedor (ADR 0006 v2).
 - **Roles (D-33, ADR 0021):** R-01 Administrador reúne los antiguos R-01, R-02 y R-03; R-04 es el Técnico; R-05 queda fuera de la PYME.
 - **RF-06:** `ModeloRedNeuronal` versionado (`riesgo-v1`) con persistencia en `pg-riesgo`. Spearman 0.8673 y recall 0.875 (RNF-ML-01/02). Ver `calidad/model-card.md`.
 - **Alerta interna:** C-05 la crea por el endpoint interno con SA-03. Sin lecturas devuelve `sin_evidencia`, un resultado válido del dominio.
@@ -46,7 +48,7 @@ Fuente de verdad: `MATRIZ_TRAZABILIDAD.md` §3, §4, §9 y §9.5, `sprint-review
 - **RNF-06:** se cumple con `TrazadorEnLog` y enmascarado previo; E-02 LangSmith es opcional y no se usa en producción (ADR 0028).
 - **RF-20 a RF-23:** bitácora técnica, historial paginado, informe técnico Markdown y CRUD de `Componente`/`Repuesto` (ADR 0034); panel por PYME (ADR 0033).
 - **Verificación:** recorrido E2E en backend (login → paro → alerta → borrador → aprobación R-01 → bitácora → informe) y cuatro contratos congelados (`contratos/CONGELADOS.md`).
-- **App:** Flutter 3.47.4 / Dart 3.13.3, 188 pruebas en verde y `flutter analyze` limpio. P1–P5, componentes, bitácora, historial, informe, campana y alta de máquinas implementados; ver `seguridad/evidencia-mvp-entrega.md`.
+- **App:** Flutter 3.47.4 / Dart 3.13.3, 196 pruebas en verde y `flutter analyze` limpio. Inventario oficial P-01…P-27 (ADR-0041); implementados el acceso, máquinas, paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana; ver `seguridad/evidencia-mvp-entrega.md`.
 - **Recortes vigentes (Matriz §9.5):** tablero RF-25, RF-13 (servidor 501), RF-16 scraping, RNF-08 y push FCM. RF-12 se entrega como notificación in-app y RF-19 como mantenimiento sugerido.
 - También fuera: GPU, RPO/RTO. En Render el proxy usa 443 gestionado por la plataforma; el 8443 local queda solo para el hotspot. Cada recorte tiene dueño en la Matriz §9.3.
 - La deuda técnica sigue en `deuda-tecnica.md`; el estado de los controles OWASP y su evidencia, en `seguridad/owasp.md`.

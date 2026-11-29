@@ -2,7 +2,7 @@
 
 Decisiones: ADR 0002 (Riverpod), ADR 0003 (cifrado local). UI/UX en `DESIGN.md`. Código en `app/lib/`. Plataformas: Android (con base local) y web (sin persistencia, D-09, HU-15 opcional). La app habla solo con el proxy en 8443 (documentado; objetivo 443 fuera de alcance, Matriz §9.2) y consume los contratos congelados en T0 (`contratos/CONGELADOS.md`).
 
-Entorno verificado el 2026-11-23: Flutter 3.47.4 / Dart 3.13.3, 153 pruebas en verde y APK debug compilado. Las pantallas de negocio P2–P5 siguen siendo esqueletos (Matriz §9.3).
+Entorno verificado: Flutter 3.47.4 / Dart 3.13.3, 196 pruebas en verde el 28-nov y APK release firmado. Las pantallas de negocio del MVP están implementadas (Matriz §9.5); RF-13 y RF-25 siguen fuera.
 
 ## 1. Capas
 
@@ -53,4 +53,4 @@ Estado: el cliente existe y está probado, pero **RF-13 queda fuera del alcance 
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. 153 pruebas en verde; faltan pruebas de widget y la implementación de P2–P5 en dispositivo (Matriz §9.3).
+`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. 196 pruebas en verde el 28-nov; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.

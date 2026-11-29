@@ -2,18 +2,20 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.2 |
-| Fecha | 30 nov 2026 |
+| Versión | 0.3 |
+| Fecha | 28 nov 2026 |
 | Autor | Emiliano |
 | Alcance | App Flutter (C-01), Android como plataforma principal; web como adaptación (HU-15, prioridad «Could») |
-| Fuentes | `MATRIZ_TRAZABILIDAD.md` v0.2 §9 (autoridad máxima; alcance final 23–30 nov), Protocolo v0.2, Plan de desarrollo, guía UI/UX de J. P. Henderson (2024) |
+| Fuentes | `MATRIZ_TRAZABILIDAD.md` §9.5 (autoridad para alcance y estado), Plan de desarrollo (requisitos), este documento y `tokens.dart` (UI), ADR-0041 (jerarquía), guía UI/UX de J. P. Henderson (2024) |
 | Marcas | **[Supuesto]** = decisión de diseño que la Matriz no define; **[fuera de alcance 30-nov]** = RF-13, recortado en Matriz §9.3 (diseño objetivo; servidor 501) |
 
 Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sistema vive en la Matriz y no se repite aquí: cada pantalla cita sus requisitos por ID.
 
-> **Estado entrega (Matriz §9.5).** P1–P5, componentes, bitácora, historial, informe y campana implementados. P6 sigue fuera (RF-25); P7 es campana in-app real, no push. Ver `docs/seguridad/evidencia-mvp-entrega.md`.
+> **Estado entrega (Matriz §9.5, actualizado el 28-nov).** P-01 a P-27 del alcance: acceso, máquinas, paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana implementados. P-14 sigue fuera (RF-25); P-20 es campana in-app real, no push. Ver `docs/seguridad/evidencia-mvp-entrega.md`.
 
-> Flutter 3.47.4 / Dart 3.13.3: `flutter analyze` limpio y `flutter test` 188 en verde (11 de usabilidad básica). APK release firmado con keystore de desarrollo verificado el 26-nov.
+> Flutter 3.47.4 / Dart 3.13.3: `flutter analyze` limpio y `flutter test` 196 en verde (11 de usabilidad básica), ejecutados el 28-nov. APK release firmado con keystore de desarrollo verificado el 26-nov. El recuento final se consolida el 30-nov en la Matriz §9.5; este documento no define otro número.
+
+> **Nomenclatura (ADR-0041).** Los identificadores oficiales son P-01 a P-27. Los nombres P1…P7 de este documento y las rutas del código son **alias**; la correspondencia completa está en §8.1. No se renombran archivos, clases ni rutas antes del 30-nov.
 
 ---
 
@@ -50,7 +52,7 @@ La app combina tres elementos, cada uno con una sola función:
 
 | Elemento | Función | Cuándo aparece |
 |---|---|---|
-| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene 2 a 4 destinos |
+| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene entre 3 y 5 destinos (Material 3); el objetivo es 5 para R-01 y 3 para R-04 |
 | **Menú hamburguesa** (cajón lateral, navigation drawer) | Contenido **secundario**: perfil, ayuda, preferencias, cerrar sesión | En pantallas de nivel superior, icono a la izquierda de la barra superior |
 | **Barra superior** (top app bar) | Título de la pantalla, hamburguesa o flecha atrás, acciones de contexto (campana, búsqueda) | Siempre |
 
@@ -64,14 +66,14 @@ Reglas:
 
 ### 3.2. Navegación por rol
 
-| Rol | Pantalla inicial | Barra inferior | Barra superior | Cajón (hamburguesa) |
+| Rol | Pantalla inicial | Barra inferior (objetivo) | Barra superior | Cajón (hamburguesa) |
 |---|---|---|---|---|
-| R-04 | P3 Paros | Ninguna (un solo destino) | ☰ · «Paros» · PYME | Sí |
-| R-01 | P2 Máquinas | Máquinas (P2) · Paros (P3) · Borradores (P5) · Tablero (P6) | ☰ · título · 🔔 campana (P7) | Sí |
+| R-04 | P-06 Paros | Paros (P-06) · Historial (P-25) · Informe (P-26) | ☰ · «Paros» · PYME | Sí |
+| R-01 | P-23 Máquinas | Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Componentes (P-27) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
 
-- **R-04 sin barra inferior [Supuesto].** La Matriz le permite ver alertas, pero ninguna historia lo pide; con un solo destino, una barra inferior sería ruido.
-- **Notificaciones (P7)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
-- La alerta y su diagnóstico (antes P4) se ven en **P5/Alerta**; se abre desde P2 o desde una notificación, no desde la barra. Matriz §9.2: P4 queda fundida en P5/Alerta. R-04 también accede desde Máquinas (Matriz §9.5).
+- **Navegación vigente desde el 29-nov:** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Historial e Informe; R-04: Máquinas y Bitácora); los destinos principales no se repiten en él.
+- **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
+- La alerta y su diagnóstico se ven en **P-10**; se abre desde P-23 o desde una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. R-04 también accede desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
 
 ### 3.3. Contenido del cajón
@@ -79,7 +81,7 @@ Reglas:
 | Zona | Contenido |
 |---|---|
 | Cabecera | Nombre de la PYME (ej. «Metalmecánica del Bajío S.A. de C.V.»), nombre del usuario y chip con su rol |
-| Elementos | **Pendientes de envío (n)**, solo R-04 en Android [fuera de alcance 30-nov, RF-13] · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app) |
+| Elementos | Destinos secundarios del rol (§3.2) · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app). «Pendientes de envío» se retiró el 29-nov: RF-13 está fuera del MVP y la entrada invitaba a una función no soportada. |
 | Pie | **Cerrar sesión**, separado por un divisor; pide confirmar |
 
 No lleva configuración de máquinas, umbrales ni catálogo: se hace fuera de la app.
@@ -113,7 +115,7 @@ Los tokens se definen una sola vez y toda pantalla los reutiliza. Material Desig
 | `surfaceCard` | #FFFFFF | Tarjetas, diálogos | — |
 | `onSurface` | #1B1F24 | Texto principal | 15.70:1 |
 | `onSurfaceVariant` | #444B55 | Texto de apoyo | 8.35:1 |
-| `outline` | #6B7480 | Bordes de campos y tarjetas | 4.49:1 |
+| `outline` | #6B7480 | Bordes de campos y tarjetas | 4.74:1 |
 | `error` | #B3261E | Errores y acciones destructivas | 6.54:1 sobre blanco |
 
 ### 4.2. Color — estados de riesgo (siempre color + icono + texto)
@@ -174,7 +176,7 @@ Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las 
 | Borradores | description |
 | Tablero | bar_chart |
 | Notificaciones | notifications |
-| Riesgo Bajo / Medio / Alto | check_circle / warning / error |
+| Riesgo Bajo / Medio / Alto | check_circle / warning / report_outlined (octágono) |
 | Información | info |
 | Sin conexión | cloud_off |
 | Pendiente de envío | schedule |
@@ -188,7 +190,7 @@ Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de l
 | Componente | Especificación | Estados |
 |---|---|---|
 | **Barra superior** | 64 dp; título `titleLarge`; ☰ o flecha a la izquierda; acciones a la derecha. Segunda línea con el nombre de la PYME en `bodyMedium` | normal, con acción pendiente |
-| **Barra inferior** | 80 dp; 2 a 4 destinos con icono y texto; indicador de destino activo | activo, inactivo, con insignia |
+| **Barra inferior** | 80 dp; 3 a 5 destinos con icono y texto; indicador de destino activo | activo, inactivo, con insignia |
 | **Cajón** | Ancho 360 dp o 85 % del ancho, el menor; cabecera, elementos de 56 dp, divisor, pie | abierto, cerrado |
 | **Tarjeta de máquina** | Nombre, chip de riesgo, «0.82 / umbral 0.70», barra con marca del umbral, indicador de alerta o paro abierto | normal, con alerta, con paro abierto, cargando (skeleton) |
 | **Tarjeta de borrador** | Repuesto, monto, máquina, antigüedad, chip «Borrador» (nunca «Orden») | pendiente, aprobado, rechazado |
@@ -237,6 +239,42 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 ---
 
 ## 8. Pantallas
+
+### 8.1. Inventario oficial P-01…P-27 y alias
+
+**Alias** es el nombre que aparece en el código o en versiones anteriores de este documento; el identificador de la primera columna es el único oficial en documentos (ADR-0041). Estado: **Impl.** implementado y ruteado · **Parcial** existe pero incompleto · **No impl.** no existe · **Retirado** fuera del MVP · **Fusionado** absorbido por otro ID.
+
+| ID oficial | Nombre | RF | Alias en código / DESIGN | Estado 28-nov | Decisión |
+|---|---|---|---|---|---|
+| P-01 | Iniciar sesión | RF-01, RF-02 | `/inicio-sesion` · P1 | Impl. | Se queda |
+| P-02 | Selección de turno y celda | — | — | No impl. | Aspiracional; sin RF, no MVP |
+| P-03 | Inicio del Técnico | RF-05 | `/paros` · P3 | Parcial | Se funde en P-06 |
+| P-04 | Registrar paro | RF-05 | `pantalla_paros` · P3 | Impl. | Se queda |
+| P-05 | Cerrar paro | RF-05 | — | Impl. | Cierre con confirmación y bitácora |
+| P-06 | Lista de paros | RF-05, RF-21 | `/paros` · P3 | Impl. | Se queda |
+| P-07 | Cola offline | RF-13 | — | No impl. | Fuera del MVP; servidor 501 |
+| P-08 | Inicio del Administrador | RF-06, RF-08, RF-12 | `/maquinas` · P2 | Parcial | Se funde en P-23 |
+| P-09 | Lista de alertas | RF-06, RF-07, RF-12 | — | No impl. | Post-MVP |
+| P-10 | Detalle de alerta | RF-07, RF-08 | `/alerta/:id` · P4/P5-Alerta | Impl. | Se queda; corregir estados |
+| P-11 | Lista de borradores | RF-08, RF-09 | `/borradores` · P5 | Impl. | Se queda |
+| P-12 | Decisión de borrador | RF-09, RF-11 | `/borradores` · P5 | Impl. | Confirmación conectada |
+| P-13 | Editar borrador | RF-09 | — | No impl. | Post-MVP; backend sí |
+| P-14 | Tablero KPI | RF-25 | `pantalla_tablero` · P6 | Retirado | Código muerto, no ruteado |
+| P-15 | Configurar máquinas | RF-03, RF-14 | `/maquinas` · P2 | Impl. | Se parte en P-23/P-24 |
+| P-16 | Fichas técnicas | RF-15 | catálogo semilla | Sin UI | Post-MVP |
+| P-17 | Catálogo y límite | RF-03, RF-08 | `/componentes` | Parcial | Fusionado en P-27 |
+| P-18 | Usuarios y roles | RF-01, RF-02 | — | No impl. | Post-MVP |
+| P-19 | Bitácora inalterable | RF-11, RF-20 | `/bitacora` | Impl. | R-01 lee; R-04 escribe |
+| P-20 | Notificaciones | RF-12, RF-19 | `/notificaciones` · P7 | Impl. | In-app, sin push |
+| P-21 | Estados globales | RNF-08, INT-01 | `ui/plantillas` | Parcial | Estado, no pantalla |
+| P-22 | Confirmación crítica | RF-09 | `DialogoDeConfirmacion` | Impl. | Usada al aprobar, rechazar y cerrar |
+| P-23 | Panel de máquinas y riesgo | RF-03, RF-06 | `/maquinas` · P2 | Impl. | Sustituye P-14 |
+| P-24 | Alta/edición de máquina | RF-03, RF-14 | `/maquinas` (formulario) | Parcial | Alta sí, edición no |
+| P-25 | Historial de máquina | RF-21 | `/historial` | Impl. | ID nuevo |
+| P-26 | Informe técnico | RF-22 | `/informe` | Impl. | ID nuevo |
+| P-27 | Componentes y repuestos | RF-23 | `/componentes` | Parcial | Absorbe P-17 |
+
+Las fichas P1…P7 que siguen usan el alias antiguo; su equivalencia está en la tabla. Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-13 (fuera del MVP), RF-18 (CSV sin UI). RF-15 se cumple por catálogo semilla y RF-19 se manifiesta como notificación en P-20.
 
 Cada ficha indica el rol, los requisitos de la Matriz y los elementos de arriba abajo. Los datos de ejemplo son ficticios: PYME «Metalmecánica del Bajío S.A. de C.V.»; máquinas «Torno CNC 03», «Prensa hidráulica 02», «Fresadora 05»; usuarios «Marco Díaz» (técnico), «Laura Ríos» (jefa de mantenimiento), «Iván Soto» (compras); repuesto «Rodamiento 6205-2RS», $1,250.00 MXN; causa «Desgaste del rodamiento del husillo».
 
@@ -413,15 +451,16 @@ Estado propio: vacío «No tienes notificaciones».
 | RF-01 | P1; estado «Sesión vencida» (apartado 7) |
 | RF-02 | Cabecera del cajón (3.3); P2 |
 | RF-03, RF-06 | P2 (puntaje contra umbral, «actualizado hace X min») |
-| RF-05 | P3 |
+| RF-05 | P-04/P-05/P-06: cierre con hora fin y confirmación; R-01 corrige por API (`/corregir/`); bitácora por cierre y corrección |
 | RF-07, RNF-07 | P5/Alerta (estados de diagnóstico, «Incompleto», «Reintentar») |
 | RF-08, RF-09 | P5/Alerta (límite de monto), P5 |
-| RF-10 | P6 (fuera del alcance 30-nov: RF-25 recortado, Matriz §9.2; ADR 0033) |
+| RF-25 (antes RF-10, duplicado) | P-14 retirado; sustituido por el panel P-23 (Matriz §9.2; ADR 0033) |
 | RF-11 | P3 (detalle), P5 (bitácora); la bitácora nunca se edita |
 | RF-12 | Campana y P7 (3.2): lista real, badge con `/sin-leer/`; sin push (ADR 0036) |
 | RF-20, RF-21 | Bitácora e historial implementados: R-04 escribe, R-01 lee; historial filtra por máquina (Matriz §9.5) |
 | RF-22 | Informe Markdown visible en app con nota técnica de la bitácora (ADR 0039) |
-| RF-23 | Componentes implementados (crear/desactivar R-01); edición y pantalla de Repuestos siguen fuera |
+| RF-23 | P-27: crear, listar y desactivar implementados (R-01); editar sigue fuera en la app aunque el backend lo permite (ADR 0034) |
+| RNF-10 / RNF-11 / RNF-12 (`.docx`, nunca definidos) | Se retiran: RNF-10 → RF-08 (límite de monto); RNF-11 → INT-01 (objetivos táctiles); RNF-12 → INT-03/RF-13 (offline, fuera del MVP). ADR-0041 |
 | RF-13 (fuera del alcance 30-nov; Matriz §9.3; servidor 501) | P3 (estados sin conexión), cajón «Pendientes de envío»; diseño objetivo, no implementado |
 | RNF-03 | Navegación por rol (3.2): Administrador (R-01) y Técnico (R-04), D-33 |
 | RNF-08 | Esqueletos de carga (apartados 5 y 7); no verificable en 30-nov (Matriz §9.3) |
@@ -434,7 +473,7 @@ Estado propio: vacío «No tienes notificaciones».
 
 | # | Supuesto | Dónde afecta |
 |---|---|---|
-| S-1 | R-04 no tiene barra inferior ni acceso a alertas, aunque la Matriz le permite verlas | 3.2 |
+| S-1 | (corregido el 28-nov) R-04 tenía un solo destino y sin barra inferior; el código tiene cinco y el objetivo es tres: Paros, Historial e Informe | 3.2; ADR-0041 |
 | S-2 | Causa del paro obligatoria | P3 |
 | S-3 | Cantidad del borrador editable | P5 |
 | S-4 | «Apariencia» (claro, oscuro, sistema) en el cajón | 3.3, 11 |

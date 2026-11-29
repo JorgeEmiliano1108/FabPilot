@@ -36,7 +36,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | Modo de producción | `pruebas/seguridad/modo_de_produccion.sh` (también en `ci-local.sh`) | Lee los Quadlet: ninguno activa `MODO=desarrollo` ni `PERSISTENCIA`/`ADAPTADORES` con `memoria`; no necesita Podman |
 | Secreto de NIM | `pruebas/seguridad/p_s13_secretos_nim.sh` | La API key de E-01 vive solo en el Podman secret `nim_api_key` y se lee por archivo (ADR 0028) |
 | Contratos congelados | `pruebas/contratos_congelados.sh` | Verifica el SHA-256 de los cuatro OpenAPI; falla si hay deriva (Matriz §9.4) |
-| App Flutter | `cd app && flutter test` | Flutter 3.47.4 / Dart 3.13.3: 153 pruebas en verde (base cifrada, migraciones, sincronización y navegación) |
+| App Flutter | `cd app && flutter test` | Flutter 3.47.4 / Dart 3.13.3: 196 pruebas en verde el 28-nov (base cifrada, migraciones, navegación, cierre de paro y confirmaciones) |
 
 ## 2. Entornos y redes
 
@@ -80,7 +80,7 @@ Los pasos 3 a 7 se redactaron a partir de los scripts y archivos Quadlet; **no s
 
 **Reproducción local.** `pruebas/ci-local.sh` ejecuta con Podman las etapas del CI que se pueden correr sin GitHub: `nucleo`, `arquitectura`, `servicios` y `contratos` (por defecto), `app` si Flutter está instalado y, con `--seguridad`, Semgrep, gitleaks, Trivy con las versiones de `ci.yml` sobre las seis imágenes y sobre `app/pubspec.lock`, y `pip-audit` de los `uv.lock` (descargan imágenes y reglas de la red; Semgrep con `--config auto` envía métricas, igual que el CI). `--solo etapa[,etapa]` ejecuta solo las indicadas. Termina en 0 únicamente si **todas las etapas ejecutadas** pasan; las omitidas se listan aparte y no cuentan como paso. Usa `--security-opt label=disable` en los montajes para no reetiquetar el repo con SELinux.
 
-**Evidencia del 30-nov** (`sprint-review-2026-11-30.md`): núcleo 396 passed; ms-predicción 86; ms-agentes 161; ms-telemetría 102; simulador 5; contratos congelados 4 sin deriva; app 153 pruebas y APK debug compilado.
+**Evidencia del 30-nov** (`sprint-review-2026-11-30.md`): núcleo 483 passed; ms-predicción 101; ms-agentes 161; ms-telemetría 102; simulador 5; contratos congelados 4 sin deriva; app 196 pruebas y APK release firmado.
 
 El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas etapas. **Todavía no se ejecutó en un runner**; los comandos de Semgrep, gitleaks y Trivy y las versiones fijadas deben validarse en la primera corrida. El job `python` ejecuta la suite completa del núcleo: `aplicaciones.alertas` ya existe, `test_alertas_internas.py` corre sin marca `xfail` y el núcleo registró 396 pruebas en verde el 30-nov. El código de seguridad de los servicios no se edita en cada uno: se genera desde `libs/seguridad_servicio/` y `--comprobar` falla si una copia difiere (S2, ADR 0023). Las acciones de GitHub van fijadas por **SHA completo** con su etiqueta al lado (por ejemplo `actions/checkout@3d3c42e5… # v7.0.1`), y `pruebas/seguridad/acciones_por_sha.sh` falla si alguna vuelve a quedar por etiqueta o rama (DT-09). Cada trabajo tiene `timeout-minutes`. El escaneo por calendario vive aparte, en `.github/workflows/seguridad-programada.yml`: lunes 06:17 UTC y bajo demanda, repite Semgrep, gitleaks, `pip-audit`, Trivy sobre `app/` y Trivy sobre las seis imágenes (DT-40, DT-41); también corre en local con `pruebas/ci-local.sh --seguridad`. Etapas mínimas, que corresponden a pruebas de la Matriz:
 
@@ -88,7 +88,7 @@ El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas
 |---|---|---|---|
 | Unitarias e integración Python | `pruebas/ejecutar_nucleo.sh`, `ejecutar_servicio.sh` ×4 | P-U*, P-I*, P-A*, P-S02…S08 | alguna falla |
 | Arquitectura | `pruebas/ejecutar_arquitectura.sh`: `import-linter` y prueba negativa P-U06 por servicio | P-U06, RNF-02, CQ-09, TL-4 | el dominio importa algo prohibido o un puerto importa un tipo de la tecnología |
-| App | `flutter analyze`, `flutter test` | 153 pruebas de la app; RF-13 fuera de alcance (Matriz §9.3) | falla o hay avisos |
+| App | `flutter analyze`, `flutter test` | 196 pruebas de la app; RF-13 fuera de alcance (Matriz §9.3) | falla o hay avisos |
 | Análisis estático | Semgrep | P-S11, RNF-04 | hallazgo crítico o alto |
 | Dependencias | `pip-audit`, auditoría de Dart | P-S11, A03:2025 | vulnerabilidad crítica o alta |
 | Imágenes | Trivy sobre cada imagen | P-S11, A08:2025 | hallazgo crítico o alto |
