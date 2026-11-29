@@ -1,0 +1,15 @@
+{
+  "correo": "tecnico@demo.fabpilot.mx",
+  "maquinas": 2,
+  "alertas": 7,
+  "paros": 3,
+  "borradores": null,
+  "bitacora": null,
+  "componentes": 1,
+  "notificaciones": 7,
+  "paros_con_marcador": [],
+  "perfiles_de_roles": {
+    "/borradores/": 403,
+    "/bitacora/": 403
+  }
+}
