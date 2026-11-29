@@ -33,18 +33,19 @@ class PantallaAlerta extends ConsumerWidget {
       alReintentar: () => ref.invalidate(alertasProvider),
       constructor: (alerta) {
         final diag = alerta.diagnostico;
-        final sinEvidencia = diag?.estado == 'sin_evidencia_suficiente';
-        final explicacion = sinEvidencia
-            ? t.sinEvidenciaDetalle
-            : (diag?.causaProbable ?? '');
+        final estadoDiagnostico = estadoDeDiagnostico(diag?.estado);
+        final explicacion = switch (estadoDiagnostico) {
+          EstadoDeDominio.sinEvidencia => t.sinEvidenciaDetalle,
+          EstadoDeDominio.enProceso => t.diagnosticoPendiente,
+          _ => diag?.causaProbable ?? '',
+        };
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${t.maquina} ${alerta.maquinaId}', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            alerta.maquinaNombre.isEmpty ? '${t.maquina} ${alerta.maquinaId}' : alerta.maquinaNombre,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: Tokens.e3),
-          ChipDeEstado(estado: switch (diag?.estado) {
-            'sin_evidencia_suficiente' => EstadoDeDominio.sinEvidencia,
-            'incompleto' => EstadoDeDominio.incompleto,
-            _ => EstadoDeDominio.completo,
-          }),
+          ChipDeEstado(estado: estadoDiagnostico),
           const SizedBox(height: Tokens.e4),
           Text(explicacion, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: Tokens.e4),

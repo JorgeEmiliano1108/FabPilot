@@ -24,6 +24,8 @@ class RepoFalso extends RepositorioApi {
 
   final parosCreados = <Map<String, Object>>[];
   final decisiones = <(int, bool)>[];
+  final parosCerrados = <int>[];
+  bool diagnosticoNulo = false;
 
   @override
   Future<List<MaquinaPanel>> panel() async => [
@@ -33,8 +35,10 @@ class RepoFalso extends RepositorioApi {
   @override
   Future<List<AlertaItem>> alertas() async => [
         AlertaItem(
-          id: 42, maquinaId: 7, puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
-          diagnostico: const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste en husillo', idsCitados: ['L-20481', 'P-318']),
+          id: 42, maquinaId: 7, maquinaNombre: 'Torno CNC 03', puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
+          diagnostico: diagnosticoNulo
+              ? null
+              : const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste en husillo', idsCitados: ['L-20481', 'P-318']),
         ),
       ];
 
@@ -50,7 +54,16 @@ class RepoFalso extends RepositorioApi {
   Future<List<ParoItem>> paros({int? maquinaId}) async => [
         ParoItem(id: 1, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 9), fin: DateTime.utc(2026, 11, 25, 10),
             tipo: 'no_planificado', causa: 'Ruido en husillo'),
+        ParoItem(id: 2, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 11), fin: null,
+            tipo: 'no_planificado', causa: 'Atasco en husillo'),
       ];
+
+  @override
+  Future<ParoItem> cerrarParo(int id, DateTime fin) async {
+    parosCerrados.add(id);
+    return ParoItem(id: id, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 11), fin: fin,
+        tipo: 'no_planificado', causa: 'Atasco en husillo');
+  }
 
   @override
   Future<void> crearParo({required int maquina, required DateTime inicio, DateTime? fin, required String tipo, required String causa}) async =>
@@ -107,6 +120,24 @@ void main() {
     expect(c.read(sesionProvider).rol, Rol.r01);
   });
 
+  testWidgets('P5/Alerta: muestra el nombre de la Máquina, no su identificador (UX-02)', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.text('Torno CNC 03'), findsOneWidget);
+    expect(find.text('Máquina 7'), findsNothing);
+  });
+
+  testWidgets('P10: un diagnóstico ausente se muestra En proceso, nunca Completo', (t) async {
+    final repo = RepoFalso()..diagnosticoNulo = true;
+    final c = await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
+    expect(find.text('Completo'), findsNothing);
+    expect(c.read(sesionProvider).rol, Rol.r01);
+  });
+
   testWidgets('P5: R-01 aprueba el Borrador y la decisión llega al repositorio', (t) async {
     final repo = RepoFalso();
     await montarConRepo(t, Rol.r01, repo);
@@ -116,7 +147,38 @@ void main() {
     expect(find.text('Aprobar'), findsOneWidget);
     await t.tap(find.text('Aprobar'));
     await t.pumpAndSettle();
+    expect(find.text('Confirmar aprobación'), findsOneWidget);
+    expect(repo.decisiones, isEmpty);
+    await t.tap(find.text('Aprobar orden'));
+    await t.pumpAndSettle();
     expect(repo.decisiones, [(3, true)]);
+  });
+
+  testWidgets('P5: cancelar la confirmación no envía la decisión', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Rechazar'));
+    await t.pumpAndSettle();
+    expect(find.text('Confirmar rechazo'), findsOneWidget);
+    await t.tap(find.text('Cancelar'));
+    await t.pumpAndSettle();
+    expect(repo.decisiones, isEmpty);
+  });
+
+  testWidgets('P5: cerrar un paro abierto pide confirmación y llega al repositorio', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r04, repo);
+    GoRouterAyuda.de(t).go('/paros');
+    await t.pumpAndSettle();
+    expect(find.text('Cerrar paro'), findsOneWidget);
+    await t.tap(find.text('Cerrar paro'));
+    await t.pumpAndSettle();
+    expect(find.text('El paro quedará cerrado y la acción se registrará en la bitácora.'), findsOneWidget);
+    await t.tap(find.text('Cerrar paro').last);
+    await t.pumpAndSettle();
+    expect(repo.parosCerrados, [2]);
   });
 
   testWidgets('P3 registra un Paro en línea por la API real del repositorio', (t) async {

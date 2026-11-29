@@ -50,8 +50,15 @@ class Tokens {
 /// marca, Medio triángulo, Alto octágono (`report_outlined`). Antes Alto era `error_outline`, un círculo igual que Bajo.
 @immutable
 class ColoresDeRiesgo extends ThemeExtension<ColoresDeRiesgo> {
-  const ColoresDeRiesgo({required this.bajo, required this.medio, required this.alto});
-  final EstiloDeRiesgo bajo, medio, alto;
+  const ColoresDeRiesgo({
+    required this.bajo,
+    required this.medio,
+    required this.alto,
+    this.sinDato = const EstiloDeRiesgo(
+      fondo: Color(0xFFF7F9FC), texto: Color(0xFF444B55), borde: Color(0xFF6B7480), icono: Icons.help_outline,
+    ),
+  });
+  final EstiloDeRiesgo bajo, medio, alto, sinDato;
 
   static const claro = ColoresDeRiesgo(
     bajo: EstiloDeRiesgo(fondo: Color(0xFFE3F4E8), texto: Color(0xFF17692F), borde: Color(0xFF2E8B4A), icono: Icons.check_circle_outline),
@@ -65,8 +72,10 @@ class ColoresDeRiesgo extends ThemeExtension<ColoresDeRiesgo> {
   );
 
   @override
-  ColoresDeRiesgo copyWith({EstiloDeRiesgo? bajo, EstiloDeRiesgo? medio, EstiloDeRiesgo? alto}) =>
-      ColoresDeRiesgo(bajo: bajo ?? this.bajo, medio: medio ?? this.medio, alto: alto ?? this.alto);
+  ColoresDeRiesgo copyWith({EstiloDeRiesgo? bajo, EstiloDeRiesgo? medio, EstiloDeRiesgo? alto, EstiloDeRiesgo? sinDato}) =>
+      ColoresDeRiesgo(
+        bajo: bajo ?? this.bajo, medio: medio ?? this.medio, alto: alto ?? this.alto, sinDato: sinDato ?? this.sinDato,
+      );
 
   @override
   ColoresDeRiesgo lerp(ThemeExtension<ColoresDeRiesgo>? other, double t) => t < 0.5 ? this : (other as ColoresDeRiesgo? ?? this);

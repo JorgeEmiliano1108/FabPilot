@@ -33,6 +33,13 @@ class RepositorioApi {
     });
   }
 
+  /// RF-05: cierra un paro abierto con la hora de fin; el servidor valida, escribe bitácora y devuelve 409 si ya estaba cerrado.
+  Future<ParoItem> cerrarParo(int id, DateTime fin) async => ParoItem.fromJson(
+        Map<String, dynamic>.from(await _api.patch('/api/v1/paros/$id/cerrar/', {
+          'fin': fin.toUtc().toIso8601String(),
+        }) as Map),
+      );
+
   Future<List<BorradorItem>> borradores() async => _lista(await _api.get('/api/v1/borradores/'), BorradorItem.fromJson);
 
   Future<void> decidirBorrador(int id, {required bool aprobar}) =>

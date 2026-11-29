@@ -5,6 +5,8 @@ import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
+import '../../../nucleo/datos/modelos.dart';
+import '../../../nucleo/red/cliente_api.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
@@ -27,6 +29,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
   String _tipo = 'no_planificado';
   String? _errorMaquina;
   bool _enviando = false;
+  int? _cerrando;
   final _causa = TextEditingController();
 
   @override
@@ -58,10 +61,47 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
         _maquinaNombre = null;
         _enviando = false;
       });
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.accesoFallido)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+    }
+  }
+
+  /// RF-05: cierra un paro abierto. La hora de fin va precargada con «ahora» y siempre se confirma (DESIGN §8, P-05).
+  Future<void> _cerrar(ParoItem paro) async {
+    final t = Textos.of(context);
+    final fin = DateTime.now();
+    final nombre = (ref.read(panelProvider).value ?? const <MaquinaPanel>[])
+            .where((m) => m.id == paro.maquinaId)
+            .map((m) => m.nombre)
+            .firstOrNull ??
+        '${t.maquina} ${paro.maquinaId}';
+    final confirmado = await mostrarConfirmacion(
+      context,
+      titulo: t.cerrarParoTitulo,
+      resumen: [nombre, '${t.horaFin}: ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(fin))}'],
+      consecuencia: t.cerrarParoConsecuencia,
+      confirmar: t.cerrarParo,
+    );
+    if (!confirmado || !mounted) return;
+    setState(() => _cerrando = paro.id);
+    try {
+      await ref.read(repositorioApiProvider).cerrarParo(paro.id, fin);
+      if (!mounted) return;
+      ref.invalidate(parosProvider);
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorCerrarParo)));
+    } finally {
+      if (mounted) setState(() => _cerrando = null);
     }
   }
 
@@ -116,7 +156,13 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
             padding: const EdgeInsets.all(Tokens.margenLateral),
             child: Column(children: [
               for (final p in paros)
-                Padding(padding: const EdgeInsets.only(bottom: Tokens.e3), child: TarjetaDeParo(paro: p)),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Tokens.e3),
+                  child: TarjetaDeParo(
+                    paro: p,
+                    alCerrar: p.fin == null && _cerrando == null ? () => _cerrar(p) : null,
+                  ),
+                ),
             ]),
           ),
         ),

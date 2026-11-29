@@ -7,13 +7,23 @@ import 'icono_de_riesgo.dart';
 /// Estados de dominio de DESIGN.md §6: un único chip para toda la app. Los textos son los del glosario (`CONTEXT.md`): «Pendiente de
 /// envío» y «Borrador», nunca «Orden».
 enum EstadoDeDominio {
-  riesgoBajo, riesgoMedio, riesgoAlto,
+  riesgoBajo, riesgoMedio, riesgoAlto, sinDato,
   abierto, cerrado, pendienteDeEnvio, sincronizado, errorDeEnvio,
   enProceso, completo, incompleto, sinEvidencia,
   borrador, aprobado, rechazado,
 }
 
 enum _Tono { riesgo, neutro, error }
+
+/// RF-07 / DESIGN §6: un diagnóstico ausente NO es «Completo». Mientras no haya resultado, se muestra «En proceso».
+EstadoDeDominio estadoDeDiagnostico(String? estado) => switch (estado) {
+      null => EstadoDeDominio.enProceso,
+      'en_proceso' => EstadoDeDominio.enProceso,
+      'sin_evidencia_suficiente' => EstadoDeDominio.sinEvidencia,
+      'incompleto' => EstadoDeDominio.incompleto,
+      'completo' => EstadoDeDominio.completo,
+      _ => EstadoDeDominio.enProceso,
+    };
 
 /// Chip de estado: icono + texto, al menos 32 dp de alto. El color acompaña, nunca es la única señal.
 class ChipDeEstado extends StatelessWidget {
@@ -35,6 +45,7 @@ class ChipDeEstado extends StatelessWidget {
         EstadoDeDominio.riesgoBajo => t.riesgoBajo,
         EstadoDeDominio.riesgoMedio => t.riesgoMedio,
         EstadoDeDominio.riesgoAlto => t.riesgoAlto,
+        EstadoDeDominio.sinDato => t.sinDato,
         EstadoDeDominio.abierto => t.estadoAbierto,
         EstadoDeDominio.cerrado => t.estadoCerrado,
         EstadoDeDominio.pendienteDeEnvio => t.estadoPendienteDeEnviar,
@@ -60,6 +71,7 @@ class ChipDeEstado extends StatelessWidget {
         EstadoDeDominio.completo => Icons.task_alt,
         EstadoDeDominio.incompleto => Icons.error_outline,
         EstadoDeDominio.sinEvidencia => Icons.help_outline,
+        EstadoDeDominio.sinDato => Icons.help_outline,
         EstadoDeDominio.borrador => Icons.edit_note,
         EstadoDeDominio.aprobado => Icons.verified_outlined,
         EstadoDeDominio.rechazado => Icons.block,

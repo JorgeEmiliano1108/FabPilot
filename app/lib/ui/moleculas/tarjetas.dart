@@ -39,6 +39,7 @@ class TarjetaDeMaquina extends StatelessWidget {
               NivelDeRiesgo.alto => EstadoDeDominio.riesgoAlto,
               NivelDeRiesgo.medio => EstadoDeDominio.riesgoMedio,
               NivelDeRiesgo.bajo => EstadoDeDominio.riesgoBajo,
+              NivelDeRiesgo.sinDato => EstadoDeDominio.sinDato,
             }),
           ])),
           const Icon(Icons.chevron_right),
@@ -65,11 +66,7 @@ class TarjetaDeAlerta extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('${t.tituloAlerta} · ${t.maquina} ${alerta.maquinaId}', style: Theme.of(context).textTheme.titleMedium)),
-            ChipDeEstado(estado: switch (diag?.estado) {
-              'sin_evidencia_suficiente' => EstadoDeDominio.sinEvidencia,
-              'incompleto' => EstadoDeDominio.incompleto,
-              _ => EstadoDeDominio.completo,
-            }),
+            ChipDeEstado(estado: estadoDeDiagnostico(diag?.estado)),
           ]),
           const SizedBox(height: Tokens.e2),
           Text('${alerta.puntaje.toStringAsFixed(2)} / ${alerta.umbral.toStringAsFixed(2)}',
@@ -120,8 +117,10 @@ class TarjetaDeBorrador extends StatelessWidget {
 }
 
 class TarjetaDeParo extends StatelessWidget {
-  const TarjetaDeParo({super.key, required this.paro});
+  const TarjetaDeParo({super.key, required this.paro, this.alCerrar});
   final ParoItem paro;
+  /// RF-05: acción para cerrar un paro abierto; ausente cuando el paro ya tiene fin.
+  final VoidCallback? alCerrar;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +135,10 @@ class TarjetaDeParo extends StatelessWidget {
         const SizedBox(height: Tokens.e2),
         Text('${paro.inicio.toLocal().toString().substring(0, 16)} · ${paro.tipo}',
             style: Theme.of(context).textTheme.bodyMedium),
+        if (paro.fin == null && alCerrar != null) ...[
+          const SizedBox(height: Tokens.e3),
+          BotonSecundario(texto: Textos.of(context).cerrarParo, alPulsar: alCerrar!),
+        ],
       ]),
     );
   }
