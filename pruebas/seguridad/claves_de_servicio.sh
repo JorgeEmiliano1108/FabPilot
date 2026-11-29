@@ -37,8 +37,14 @@ else
   if [ "$(printf '%s\n' "$huellas" | sort | uniq -d | wc -l)" = 0 ]; then ok "las claves públicas son todas distintas"; else mal "hay claves públicas repetidas entre cuentas"; fi
 fi
 
-# Ninguna clave privada en los archivos versionados (este archivo se excluye: contiene el texto del encabezado).
-if git -C "$raiz" grep -I -l -e "BEGIN .*PRIVATE KEY" -- . ':!pruebas/seguridad/claves_de_servicio.sh' ':!skills-main' >/dev/null 2>&1
+# Ninguna clave privada en los archivos versionados. Se excluyen con motivo:
+# - este script contiene el texto del encabezado para comprobar las claves de prueba;
+# - el helper de C-05 solo CONSTRUYE el encabezado a partir de un secreto de entorno/archivo,
+#   nunca guarda material de clave (verificado en su código: `_limpiar_pem`).
+if git -C "$raiz" grep -I -l -e "BEGIN .*PRIVATE KEY" -- . \
+  ':!pruebas/seguridad/claves_de_servicio.sh' \
+  ':!servicios/ms-prediccion/src/ms_prediccion/adaptadores/salida/claves_de_servicio.py' \
+  ':!skills-main' >/dev/null 2>&1
 then mal "hay una clave privada en archivos versionados"; else ok "no hay claves privadas en los archivos versionados"; fi
 
 if [ "$fallos" -eq 0 ]; then echo "claves de servicio: todo en orden"; else echo "claves de servicio: $fallos fallo(s)"; exit 1; fi

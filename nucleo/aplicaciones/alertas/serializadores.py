@@ -26,8 +26,10 @@ class DiagnosticoSerializador(serializers.ModelSerializer):
 
 class AlertaSerializador(serializers.ModelSerializer):
     diagnostico = DiagnosticoSerializador(read_only=True)
+    # UX-02: la app muestra el nombre de la Máquina, no su identificador. Viene de la FK, nunca del cliente.
+    maquina_nombre = serializers.CharField(source="maquina.nombre", read_only=True)
 
     class Meta:
         model = Alerta
-        fields = ["id", "maquina", "puntaje", "umbral", "creada_en", "diagnostico"]
+        fields = ["id", "maquina", "maquina_nombre", "puntaje", "umbral", "creada_en", "diagnostico"]
         read_only_fields = fields

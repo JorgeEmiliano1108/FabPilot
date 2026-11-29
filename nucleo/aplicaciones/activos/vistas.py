@@ -53,9 +53,11 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
     def panel(self, request):
         """ADR 0033: una fila por Máquina de la PYME con su nivel de riesgo actual.
 
-        El riesgo se deriva de la última Alerta (C-03 ya la tiene). La última lectura
-        en tiempo real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01
-        montada en el contenedor de Django: se declara no verificable en la Matriz.
+        El riesgo se deriva de la última Alerta (C-03 ya la tiene). Sin Alerta no hay
+        evaluación: el nivel es `sin_dato` y nunca `bajo`, para no confundir ausencia de
+        información con riesgo bajo (CONTEXT.md, DESIGN §6). La última lectura en tiempo
+        real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01 montada en
+        el contenedor de Django: se declara no verificable en la Matriz.
         """
         pyme = request.user.pyme
         maquinas = Maquina.objects.de(pyme).order_by("nombre")
@@ -63,7 +65,7 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         for maquina in maquinas:
             alerta = Alerta.objects.de(pyme).filter(maquina=maquina).order_by("-creada_en").first()
             if alerta is None:
-                nivel = "bajo"
+                nivel = "sin_dato"
             elif alerta.puntaje > alerta.umbral:
                 nivel = "alto"
             elif alerta.puntaje > alerta.umbral * Decimal("0.75"):

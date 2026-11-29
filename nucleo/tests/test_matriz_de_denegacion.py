@@ -59,6 +59,11 @@ RUTAS: dict[str, dict] = {
     # Alcance final del MVP (T16/T17): observabilidad, panel, bitácora técnica e informe.
     "api/v1/^paros/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/", "roles": roles_que("Consultar historial de una máquina (RF-21)")},
     "api/v1/^paros/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/999999/", "roles": roles_que("Registrar un paro")},
+    # RF-05: cerrar un paro abierto lo puede hacer quien lo registra; corregir uno cerrado, solo R-01.
+    "api/v1/^paros/(?P<pk>[^/.]+)/cerrar/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/cerrar/",
+                                              "cuerpo": {"fin": "2026-11-30T12:00:00Z"}, "roles": roles_que("Registrar un paro")},
+    "api/v1/^paros/(?P<pk>[^/.]+)/corregir/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/corregir/",
+                                                "cuerpo": {"causa": "Corrección"}, "roles": roles_que("Corregir un paro ya cerrado")},
     "api/v1/^alertas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/", "roles": roles_que("Ver alertas y diagnósticos")},
     "api/v1/^diagnosticos/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/diagnosticos/", "roles": roles_que("Ver alertas y diagnósticos")},
     # Bandeja de notificaciones: acciones explícitas en Matriz §6.1 (RF-12/RF-19).
@@ -120,7 +125,11 @@ def test_una_ruta_nueva_sin_clasificar_hace_fallar_el_control():
 def llamar(cliente, ruta, maquina):
     r = RUTAS[ruta]
     url = r["url"].format(maquina=maquina.pk)
-    return cliente.get(url) if r["metodo"] == "GET" else cliente.post(url, r.get("cuerpo"), format="json")
+    if r["metodo"] == "GET":
+        return cliente.get(url)
+    if r["metodo"] == "PATCH":
+        return cliente.patch(url, r.get("cuerpo"), format="json")
+    return cliente.post(url, r.get("cuerpo"), format="json")
 
 
 def con_rol(rol, crear_usuario, cliente_de, pyme):
