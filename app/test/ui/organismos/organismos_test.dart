@@ -33,7 +33,7 @@ void main() {
 
   testWidgets('pinta el nombre, el título, los dos campos con su ayuda', (t) async {
     await montarComponente(t, campos(), tam: tam);
-    expect(find.text('Mantenimiento predictivo'), findsOneWidget);
+    expect(find.text('FabPilot'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Correo electrónico'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Contraseña'), findsOneWidget);
     expect(find.text('¿Problemas para entrar? Contacta a tu administrador.'), findsOneWidget);

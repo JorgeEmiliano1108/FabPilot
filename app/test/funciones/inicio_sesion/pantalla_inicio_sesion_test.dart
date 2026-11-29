@@ -28,7 +28,7 @@ String rutaActual(WidgetTester t) => GoRouter.of(t.element(find.byType(Scaffold)
 void main() {
   testWidgets('muestra el nombre de la app, correo con teclado de correo y autocompletado, contraseña oculta y la ayuda', (t) async {
     await montarSinSesion(t, servicio: ServicioFalso());
-    expect(find.text('Mantenimiento predictivo'), findsOneWidget);
+    expect(find.text('FabPilot'), findsOneWidget);
     final correo = t.widget<TextField>(campo('Correo electrónico'));
     expect(correo.keyboardType, TextInputType.emailAddress);
     expect(correo.autofillHints, contains(AutofillHints.email));

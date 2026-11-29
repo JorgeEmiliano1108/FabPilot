@@ -10,7 +10,7 @@ class TextosEs extends Textos {
   TextosEs([String locale = 'es']) : super(locale);
 
   @override
-  String get nombreApp => 'Mantenimiento predictivo';
+  String get nombreApp => 'FabPilot';
 
   @override
   String pantallaEnConstruccion(int sprint) {
