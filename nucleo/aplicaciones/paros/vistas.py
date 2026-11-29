@@ -13,9 +13,16 @@ from nucleo_comun.errores import Conflicto
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
+from aplicaciones.bitacora.models import Entrada
+
 from . import importar, importacion
 from .models import Paro
-from .serializadores import LoteParosSerializador, ParoSerializador
+from .serializadores import (
+    CerrarParoSerializador,
+    CorregirParoSerializador,
+    LoteParosSerializador,
+    ParoSerializador,
+)
 
 
 class ArchivoNoProcesable(APIException):
@@ -60,10 +67,12 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
         "sincronizar": {Rol.TECNICO},
         "importar": {Rol.ADMIN},
         "list": {Rol.ADMIN, Rol.TECNICO},   # RF-21: historial por máquina
+        "cerrar": {Rol.ADMIN, Rol.TECNICO}, # RF-05: cerrar un paro abierto (UC-02)
+        "corregir": {Rol.ADMIN},            # RF-05: solo el Administrador corrige un paro cerrado
     }
 
     def get_serializer_class(self):
-        if self.action in ("create", "list", "retrieve"):
+        if self.action in ("create", "list", "retrieve", "cerrar", "corregir"):
             return ParoSerializador
         return LoteParosSerializador
 
@@ -110,6 +119,62 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
                 "tipo": p.tipo, "causa": p.causa,
             } for p in filas],
         })
+
+    def _bitacora(self, paro, accion):
+        """RF-11: cada cierre o corrección deja una entrada de solo inserción con referencia al paro."""
+        Entrada.objects.create(
+            pyme=self.request.user.pyme,
+            actor_tipo=Entrada.ActorTipo.PERSONA,
+            usuario=self.request.user,
+            cuenta_servicio="",
+            maquina=paro.maquina,
+            accion=accion[:120],
+            referencia=f"paro:{paro.pk}",
+        )
+
+    @extend_schema(
+        request=CerrarParoSerializador,
+        responses={200: ParoSerializador, 409: OpenApiResponse(description="El paro ya está cerrado."),
+                   422: OpenApiResponse(description="El fin no es posterior al inicio.")},
+    )
+    @action(detail=True, methods=["patch"], url_path="cerrar")
+    def cerrar(self, request, pk=None):
+        """RF-05: el Técnico o el Administrador cierran un paro abierto con una hora de fin válida."""
+        paro = self.get_object()
+        if paro.fin is not None:
+            raise Conflicto("El paro ya está cerrado; solo el Administrador puede corregirlo.")
+        serializador = CerrarParoSerializador(data=request.data)
+        serializador.is_valid(raise_exception=True)
+        fin = serializador.validated_data["fin"]
+        if fin <= paro.inicio:
+            return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        paro.fin = fin
+        paro.save(update_fields=["fin"])
+        self._bitacora(paro, f"Cerró el paro {paro.pk} de {paro.maquina.nombre}")
+        return Response(self.get_serializer(paro).data)
+
+    @extend_schema(
+        request=CorregirParoSerializador,
+        responses={200: ParoSerializador, 409: OpenApiResponse(description="El paro está abierto y no se puede corregir."),
+                   422: OpenApiResponse(description="Datos de corrección inválidos.")},
+    )
+    @action(detail=True, methods=["patch"], url_path="corregir")
+    def corregir(self, request, pk=None):
+        """RF-05: solo el Administrador corrige fin, tipo o causa de un paro ya cerrado."""
+        paro = self.get_object()
+        if paro.fin is None:
+            raise Conflicto("El paro está abierto; ciérralo antes de corregirlo.")
+        serializador = CorregirParoSerializador(data=request.data)
+        serializador.is_valid(raise_exception=True)
+        datos = dict(serializador.validated_data)
+        fin = datos.get("fin", paro.fin)
+        if fin <= paro.inicio:
+            return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        for campo, valor in datos.items():
+            setattr(paro, campo, valor)
+        paro.save(update_fields=list(datos))
+        self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}")
+        return Response(self.get_serializer(paro).data)
 
     @action(detail=False, methods=["post"], url_path="sincronizar")
     def sincronizar(self, request):

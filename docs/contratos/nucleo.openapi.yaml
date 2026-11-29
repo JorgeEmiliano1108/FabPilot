@@ -640,9 +640,11 @@ paths:
       description: |-
         ADR 0033: una fila por Máquina de la PYME con su nivel de riesgo actual.
 
-        El riesgo se deriva de la última Alerta (C-03 ya la tiene). La última lectura
-        en tiempo real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01
-        montada en el contenedor de Django: se declara no verificable en la Matriz.
+        El riesgo se deriva de la última Alerta (C-03 ya la tiene). Sin Alerta no hay
+        evaluación: el nivel es `sin_dato` y nunca `bajo`, para no confundir ausencia de
+        información con riesgo bajo (CONTEXT.md, DESIGN §6). La última lectura en tiempo
+        real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01 montada en
+        el contenedor de Django: se declara no verificable en la Matriz.
       tags:
       - maquinas
       security:
@@ -770,6 +772,80 @@ paths:
               schema:
                 $ref: '#/components/schemas/ParoSerializador'
           description: ''
+  /api/v1/paros/{id}/cerrar/:
+    patch:
+      operationId: paros_cerrar_partial_update
+      description: 'RF-05: el Técnico o el Administrador cierran un paro abierto con
+        una hora de fin válida.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - paros
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCerrarParoSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCerrarParoSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCerrarParoSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParoSerializador'
+          description: ''
+        '409':
+          description: El paro ya está cerrado.
+        '422':
+          description: El fin no es posterior al inicio.
+  /api/v1/paros/{id}/corregir/:
+    patch:
+      operationId: paros_corregir_partial_update
+      description: 'RF-05: solo el Administrador corrige fin, tipo o causa de un paro
+        ya cerrado.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - paros
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCorregirParoSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCorregirParoSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCorregirParoSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParoSerializador'
+          description: ''
+        '409':
+          description: El paro está abierto y no se puede corregir.
+        '422':
+          description: Datos de corrección inválidos.
   /api/v1/paros/importar/:
     post:
       operationId: paros_importar_create
@@ -1014,6 +1090,9 @@ components:
         maquina:
           type: integer
           readOnly: true
+        maquina_nombre:
+          type: string
+          readOnly: true
         puntaje:
           type: string
           format: decimal
@@ -1037,6 +1116,7 @@ components:
       - diagnostico
       - id
       - maquina
+      - maquina_nombre
       - puntaje
       - umbral
     BorradorSerializador:
@@ -1371,7 +1451,7 @@ components:
           format: date-time
           nullable: true
         tipo:
-          $ref: '#/components/schemas/ParoSerializadorTipoEnum'
+          $ref: '#/components/schemas/TipoB9cEnum'
         causa:
           type: string
           maxLength: 200
@@ -1381,14 +1461,13 @@ components:
       - inicio
       - maquina
       - tipo
-    ParoSerializadorTipoEnum:
-      enum:
-      - planificado
-      - no_planificado
-      type: string
-      description: |-
-        * `planificado` - Planificado
-        * `no_planificado` - No planificado
+    PatchedCerrarParoSerializador:
+      type: object
+      description: 'RF-05: cerrar un paro abierto solo requiere la hora de fin.'
+      properties:
+        fin:
+          type: string
+          format: date-time
     PatchedComponenteSerializador:
       type: object
       properties:
@@ -1426,6 +1505,19 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedCorregirParoSerializador:
+      type: object
+      description: 'RF-05: el Administrador corrige un paro ya cerrado. Nunca cambia
+        máquina, inicio ni PYME.'
+      properties:
+        fin:
+          type: string
+          format: date-time
+        tipo:
+          $ref: '#/components/schemas/TipoB9cEnum'
+        causa:
+          type: string
+          maxLength: 200
     PatchedRepuestoSerializador:
       type: object
       properties:
@@ -1555,6 +1647,14 @@ components:
       - importadas
       - nuevas
       - ya_existentes
+    TipoB9cEnum:
+      enum:
+      - planificado
+      - no_planificado
+      type: string
+      description: |-
+        * `planificado` - Planificado
+        * `no_planificado` - No planificado
     TokenBlacklist:
       type: object
       properties:
