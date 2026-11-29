@@ -58,6 +58,8 @@ class ClienteApi {
 
   Future<dynamic> get(String ruta) => _enviar('GET', ruta);
   Future<dynamic> post(String ruta, Object cuerpo) => _enviar('POST', ruta, cuerpo);
+  /// RF-05: cerrar y corregir un paro usa PATCH sobre el recurso de la PYME del token.
+  Future<dynamic> patch(String ruta, Object cuerpo) => _enviar('PATCH', ruta, cuerpo);
 
   /// Descarga un recurso no JSON (el informe técnico Markdown de C-03). Mismo token, mismo proxy.
   Future<String> getTexto(String ruta) async => (await _enviar('GET', ruta, null, false, true)) as String;

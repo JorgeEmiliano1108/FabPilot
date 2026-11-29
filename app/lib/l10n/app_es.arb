@@ -218,5 +218,22 @@
   },
   "fechaInvalida": "Escribe la fecha como AAAA-MM-DD.",
   "umbralInvalido": "El umbral debe estar entre 0 y 1.",
-  "errorGuardar": "No pudimos guardar. Inténtalo de nuevo."
+  "errorGuardar": "No pudimos guardar. Inténtalo de nuevo.",
+  "cerrarParoTitulo": "Cerrar paro",
+  "horaFin": "Hora de fin",
+  "finPosteriorInicio": "La hora de fin debe ser posterior a la de inicio.",
+  "cerrarParoConsecuencia": "El paro quedará cerrado y la acción se registrará en la bitácora.",
+  "paroYaCerrado": "Este paro ya está cerrado.",
+  "errorCerrarParo": "No pudimos cerrar el paro. Inténtalo de nuevo.",
+  "confirmarAprobacionTitulo": "Confirmar aprobación",
+  "confirmarRechazoTitulo": "Confirmar rechazo",
+  "confirmarAprobar": "Aprobar orden",
+  "confirmarRechazar": "Rechazar borrador",
+  "confirmarAprobacionConsecuencia": "La orden quedará aprobada con tu nombre. Esta acción no se puede deshacer.",
+  "confirmarRechazoConsecuencia": "El borrador quedará rechazado y la decisión se registrará en la bitácora.",
+  "motivoRechazo": "Motivo del rechazo (opcional)",
+  "sinDato": "Sin dato",
+  "riesgoSinDatoSemantica": "Nivel de riesgo sin dato",
+  "enProceso": "En proceso",
+  "diagnosticoPendiente": "El diagnóstico aún no está listo."
 }

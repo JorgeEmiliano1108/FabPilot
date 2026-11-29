@@ -36,9 +36,11 @@ class DiagnosticoItem {
 }
 
 class AlertaItem {
-  const AlertaItem({required this.id, required this.maquinaId, required this.puntaje, required this.umbral, required this.creadaEn, this.diagnostico});
+  const AlertaItem({required this.id, required this.maquinaId, this.maquinaNombre = '', required this.puntaje, required this.umbral, required this.creadaEn, this.diagnostico});
   final int id;
   final int maquinaId;
+  /// Nombre de la Máquina (UX-02). Puede faltar en un servidor anterior; la pantalla cae al identificador.
+  final String maquinaNombre;
   final double puntaje;
   final double umbral;
   final DateTime creadaEn;
@@ -46,6 +48,7 @@ class AlertaItem {
 
   factory AlertaItem.fromJson(Map<String, dynamic> j) => AlertaItem(
         id: j['id'] as int, maquinaId: j['maquina'] as int,
+        maquinaNombre: (j['maquina_nombre'] ?? '').toString(),
         puntaje: double.parse(j['puntaje'].toString()), umbral: double.parse(j['umbral'].toString()),
         creadaEn: DateTime.parse(j['creada_en'] as String),
         diagnostico: j['diagnostico'] is Map ? DiagnosticoItem.fromJson(Map<String, dynamic>.from(j['diagnostico'] as Map)) : null,

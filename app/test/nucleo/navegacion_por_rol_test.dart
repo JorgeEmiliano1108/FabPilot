@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mantenimiento_predictivo/nucleo/navegacion/cascaron.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
 
@@ -11,24 +10,22 @@ List<String> etiquetasDeBarra(WidgetTester t) =>
 
 void main() {
   group('DESIGN §3.2: barra inferior, campana y pantalla inicial por rol', () {
-    testWidgets('R-04: inicia en Paros, ve Máquinas y el resto de su barra, sin campana', (t) async {
+    testWidgets('R-04: inicia en Paros y ve solo tres destinos principales, sin campana', (t) async {
       await montar(t, Rol.r04);
-      expect(etiquetasDeBarra(t), [
-        'Máquinas', 'Paros', 'Bitácora técnica', 'Historial de la máquina', 'Informe técnico',
-      ]);
+      expect(etiquetasDeBarra(t), ['Paros', 'Historial de la máquina', 'Informe técnico']);
       expect(find.byIcon(Icons.notifications_outlined), findsNothing);
       expect(find.text('Paros'), findsWidgets);
     });
 
-    testWidgets('R-02: destinos del Administrador y campana', (t) async {
+    testWidgets('R-02: cinco destinos del Administrador y campana', (t) async {
       await montar(t, Rol.r02);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica', 'Historial de la máquina', 'Informe técnico']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
-    testWidgets('R-01 (Administrador, D-33): destinos del Administrador y campana', (t) async {
+    testWidgets('R-01 (Administrador, D-33): cinco destinos y campana', (t) async {
       await montar(t, Rol.r01);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica', 'Historial de la máquina', 'Informe técnico']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componentes', 'Bitácora técnica']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
@@ -127,19 +124,23 @@ void main() {
       expect(find.text('Cerrar sesión'), findsOneWidget);
     });
 
-    testWidgets('«Pendientes de enviar» solo aparece para R-04 (RF-13)', (t) async {
-      final c = await montar(t, Rol.r04);
-      c.read(pendientesDeEnvioProvider.notifier).fijar(3);
+    testWidgets('el cajón del Técnico ofrece los destinos secundarios y no invita a RF-13', (t) async {
+      await montar(t, Rol.r04);
       await t.tap(find.byTooltip('Abrir menú'));
       await t.pumpAndSettle();
-      expect(find.text('Pendientes de enviar (3)'), findsOneWidget);
+      expect(find.text('Máquinas'), findsWidgets);
+      expect(find.text('Bitácora técnica'), findsWidgets);
+      expect(find.textContaining('Pendientes de enviar'), findsNothing);
     });
 
-    testWidgets('R-02 no ve «Pendientes de enviar»', (t) async {
-      await montar(t, Rol.r02);
+    testWidgets('el cajón del Administrador ofrece Historial e Informe sin repetir los principales', (t) async {
+      await montar(t, Rol.r01);
       await t.tap(find.byTooltip('Abrir menú'));
       await t.pumpAndSettle();
-      expect(find.textContaining('Pendientes de enviar'), findsNothing);
+      expect(find.text('Historial de la máquina'), findsOneWidget);
+      expect(find.text('Informe técnico'), findsOneWidget);
+      // Los destinos principales están en la barra, no se repiten dentro del cajón.
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('Borradores')), findsNothing);
     });
 
     testWidgets('cerrar sesión regresa al inicio de sesión', (t) async {

@@ -41,8 +41,10 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
       final texto = await ref.read(repositorioApiProvider).informe(_maquinaId!);
       if (!mounted) return;
       setState(() => _markdown = texto);
+    } on ErrorDelServidor catch (e) {
+      if (contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(e.detalle)));
     } catch (_) {
-      if (contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(t.accesoFallido)));
+      if (contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
     } finally {
       if (mounted) setState(() => _cargando = false);
     }

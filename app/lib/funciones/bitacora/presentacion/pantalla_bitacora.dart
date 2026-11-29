@@ -7,6 +7,7 @@ import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
+import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/sesion/rol.dart';
 import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
@@ -46,10 +47,14 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
       _accion.clear();
       setState(() => _enviando = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.guardado)));
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.accesoFallido)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
     }
   }
 

@@ -420,6 +420,62 @@ class TextosEs extends Textos {
 
   @override
   String get errorGuardar => 'No pudimos guardar. Inténtalo de nuevo.';
+
+  @override
+  String get cerrarParoTitulo => 'Cerrar paro';
+
+  @override
+  String get horaFin => 'Hora de fin';
+
+  @override
+  String get finPosteriorInicio =>
+      'La hora de fin debe ser posterior a la de inicio.';
+
+  @override
+  String get cerrarParoConsecuencia =>
+      'El paro quedará cerrado y la acción se registrará en la bitácora.';
+
+  @override
+  String get paroYaCerrado => 'Este paro ya está cerrado.';
+
+  @override
+  String get errorCerrarParo =>
+      'No pudimos cerrar el paro. Inténtalo de nuevo.';
+
+  @override
+  String get confirmarAprobacionTitulo => 'Confirmar aprobación';
+
+  @override
+  String get confirmarRechazoTitulo => 'Confirmar rechazo';
+
+  @override
+  String get confirmarAprobar => 'Aprobar orden';
+
+  @override
+  String get confirmarRechazar => 'Rechazar borrador';
+
+  @override
+  String get confirmarAprobacionConsecuencia =>
+      'La orden quedará aprobada con tu nombre. Esta acción no se puede deshacer.';
+
+  @override
+  String get confirmarRechazoConsecuencia =>
+      'El borrador quedará rechazado y la decisión se registrará en la bitácora.';
+
+  @override
+  String get motivoRechazo => 'Motivo del rechazo (opcional)';
+
+  @override
+  String get sinDato => 'Sin dato';
+
+  @override
+  String get riesgoSinDatoSemantica => 'Nivel de riesgo sin dato';
+
+  @override
+  String get enProceso => 'En proceso';
+
+  @override
+  String get diagnosticoPendiente => 'El diagnóstico aún no está listo.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

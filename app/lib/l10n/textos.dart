@@ -851,6 +851,108 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No pudimos guardar. Inténtalo de nuevo.'**
   String get errorGuardar;
+
+  /// No description provided for @cerrarParoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar paro'**
+  String get cerrarParoTitulo;
+
+  /// No description provided for @horaFin.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora de fin'**
+  String get horaFin;
+
+  /// No description provided for @finPosteriorInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'La hora de fin debe ser posterior a la de inicio.'**
+  String get finPosteriorInicio;
+
+  /// No description provided for @cerrarParoConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'El paro quedará cerrado y la acción se registrará en la bitácora.'**
+  String get cerrarParoConsecuencia;
+
+  /// No description provided for @paroYaCerrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Este paro ya está cerrado.'**
+  String get paroYaCerrado;
+
+  /// No description provided for @errorCerrarParo.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cerrar el paro. Inténtalo de nuevo.'**
+  String get errorCerrarParo;
+
+  /// No description provided for @confirmarAprobacionTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar aprobación'**
+  String get confirmarAprobacionTitulo;
+
+  /// No description provided for @confirmarRechazoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar rechazo'**
+  String get confirmarRechazoTitulo;
+
+  /// No description provided for @confirmarAprobar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar orden'**
+  String get confirmarAprobar;
+
+  /// No description provided for @confirmarRechazar.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazar borrador'**
+  String get confirmarRechazar;
+
+  /// No description provided for @confirmarAprobacionConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden quedará aprobada con tu nombre. Esta acción no se puede deshacer.'**
+  String get confirmarAprobacionConsecuencia;
+
+  /// No description provided for @confirmarRechazoConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'El borrador quedará rechazado y la decisión se registrará en la bitácora.'**
+  String get confirmarRechazoConsecuencia;
+
+  /// No description provided for @motivoRechazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Motivo del rechazo (opcional)'**
+  String get motivoRechazo;
+
+  /// No description provided for @sinDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin dato'**
+  String get sinDato;
+
+  /// No description provided for @riesgoSinDatoSemantica.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel de riesgo sin dato'**
+  String get riesgoSinDatoSemantica;
+
+  /// No description provided for @enProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'En proceso'**
+  String get enProceso;
+
+  /// No description provided for @diagnosticoPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'El diagnóstico aún no está listo.'**
+  String get diagnosticoPendiente;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

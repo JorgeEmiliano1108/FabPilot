@@ -64,6 +64,24 @@ void main() {
         expect(find.bySemanticsLabel(e), findsOneWidget);
       }
     });
+
+    test('un nivel desconocido nunca se inventa como Bajo', () {
+      expect(nivelDeRiesgoDesde('bajo'), NivelDeRiesgo.bajo);
+      expect(nivelDeRiesgoDesde('medio'), NivelDeRiesgo.medio);
+      expect(nivelDeRiesgoDesde('alto'), NivelDeRiesgo.alto);
+      expect(nivelDeRiesgoDesde('otro'), NivelDeRiesgo.sinDato);
+      expect(nivelDeRiesgoDesde(''), NivelDeRiesgo.sinDato);
+    });
+
+    testWidgets('Sin dato usa tono neutro y etiqueta para el lector', (t) async {
+      await montarComponente(t, const Column(children: [
+        IconoDeRiesgo(nivel: NivelDeRiesgo.sinDato),
+        ChipDeEstado(estado: EstadoDeDominio.sinDato),
+      ]));
+      expect(t.widget<Icon>(find.byType(Icon).first).icon, Icons.help_outline);
+      expect(find.text('Sin dato'), findsOneWidget);
+      expect(find.bySemanticsLabel('Nivel de riesgo sin dato'), findsOneWidget);
+    });
   });
 
   group('ChipDeEstado (DESIGN.md §6)', () {

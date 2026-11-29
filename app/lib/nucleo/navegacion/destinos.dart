@@ -30,14 +30,28 @@ enum Destino {
       };
 }
 
-const _admin = [Destino.maquinas, Destino.paros, Destino.borradores, Destino.componentes, Destino.bitacora, Destino.historial, Destino.informe];
-const _tecnico = [Destino.maquinas, Destino.paros, Destino.bitacora, Destino.historial, Destino.informe];
+/// Barra inferior / riel: objetivo de DESIGN §3.2 (5 para R-01, 3 para R-04). El resto vive en el cajón.
+const _admin = [Destino.maquinas, Destino.paros, Destino.borradores, Destino.componentes, Destino.bitacora];
+const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
+
+/// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
+/// Nunca se repite un destino principal en el cajón.
+const _secundariosAdmin = [Destino.historial, Destino.informe];
+const _secundariosTecnico = [Destino.maquinas, Destino.bitacora];
 
 const destinosPorRol = <Rol, List<Destino>>{
   Rol.r01: _admin,
   Rol.r02: _admin,
   Rol.r03: _admin,
   Rol.r04: _tecnico,
+  Rol.r05: [],
+};
+
+const destinosSecundariosPorRol = <Rol, List<Destino>>{
+  Rol.r01: _secundariosAdmin,
+  Rol.r02: _secundariosAdmin,
+  Rol.r03: _secundariosAdmin,
+  Rol.r04: _secundariosTecnico,
   Rol.r05: [],
 };
 

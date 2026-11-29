@@ -5,6 +5,7 @@ import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
+import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/sesion/rol.dart';
 import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
@@ -53,10 +54,14 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
         _enviando = false;
         _formulario = false;
       });
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.accesoFallido)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
     }
   }
 
