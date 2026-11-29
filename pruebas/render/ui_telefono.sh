@@ -3,15 +3,16 @@
 # El APK instalado es la del despliegue; NO se instala una build nueva.
 # Credenciales SOLO por entorno (never versionadas):
 #   FABPILOT_CORREO=admin@demo.fabpilot.mx FABPILOT_CLAVE=... bash pruebas/render/ui_telefono.sh
-# Opciones: --dispositivo <id> | --registrar | --sin-limpiar
+# Opciones: --dispositivo <id> | --instalar | --registrar | --sin-limpiar
 # "--registrar" crea UN paro desde la app con marcador de prueba y lo verifica por API.
 #              Solo válido con un R-04 (el R-01 aterriza en Máquinas, no en Paros).
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
-dispositivo="ZY22FWT7TP"; registrar=0; limpiar=1
+dispositivo="ZY22FWT7TP"; registrar=0; limpiar=1; instalar=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dispositivo) dispositivo="${2:?}"; shift ;;
+    --instalar) instalar=1 ;;
     --registrar) registrar=1 ;;
     --sin-limpiar) limpiar=0 ;;
     -h|--ayuda) sed -n '2,7p' "$0"; exit 0 ;;
@@ -37,6 +38,11 @@ curl -sS -m 90 -o /dev/null -w 'HTTP %{http_code}\n' https://fabpilot-demo.onren
 decir "1. Estado ANTES (solo lectura)"
 $api | tee "$salida/00_antes.json"
 
+if [ "$instalar" = 1 ]; then
+  apk="$raiz/app/build/app/outputs/flutter-apk/app-release.apk"
+  [ -f "$apk" ] || { echo "Falta $apk: compila primero con flutter build apk --release" >&2; exit 1; }
+  adb -s "$dispositivo" install -r "$apk" >/dev/null || { echo "No se pudo instalar la APK" >&2; exit 1; }
+fi
 if [ "$limpiar" = 1 ]; then
   adb -s "$dispositivo" shell pm clear mx.fabpilot.mantenimiento_predictivo >/dev/null
 fi
