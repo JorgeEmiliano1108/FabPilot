@@ -16,6 +16,7 @@ from aplicaciones.activos.models import Maquina
 from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia, EstadoDiagnostico, TipoEvidencia
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.componentes.models import Componente, Repuesto
+from aplicaciones.notificaciones.models import Notificacion
 from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
@@ -94,6 +95,19 @@ class Command(BaseCommand):
             defaults={"pyme": pyme, "maquina": maquinas[0], "repuesto": repuesto,
                       "cantidad": 1, "monto": "1850.00", "creado_por_tipo": "persona",
                       "creado_por": str(admin.pk)})
+        # Dataset curado (2026-11-29): una notificación por tipo para que la campana
+        # muestre tanto una Alerta como un Mantenimiento sugerido (RF-12 y RF-19).
+        if not Notificacion.objects.de(pyme).filter(tipo=Notificacion.Tipo.ALERTA).exists():
+            Notificacion.objects.create(
+                pyme=pyme, tipo=Notificacion.Tipo.ALERTA,
+                titulo="Alerta en Torno CNC 03 (simulación)",
+                cuerpo="La máquina superó su umbral de riesgo.", referencia_id=f"alerta:{alerta.pk}")
+        if not Notificacion.objects.de(pyme).filter(tipo=Notificacion.Tipo.MANTENIMIENTO).exists():
+            Notificacion.objects.create(
+                pyme=pyme, tipo=Notificacion.Tipo.MANTENIMIENTO,
+                titulo="Mantenimiento sugerido (simulación)",
+                cuerpo="Revisión por intervalo desde la fecha de compra.", referencia_id="maquina:7:mantenimiento")
+
         Entrada.objects.de(pyme).get_or_create(
             accion="Revisión inicial de la demo",
             defaults={"pyme": pyme, "actor_tipo": Entrada.ActorTipo.PERSONA, "usuario": tecnico,

@@ -20,7 +20,13 @@ cd /app/nucleo
 python manage.py migrate --noinput
 # Demo (ADR 0040): solo si DEMO_CLAVE existe en el entorno. Idempotente; antes de notificaciones
 # para que las máquinas sembradas existan cuando se generen los avisos de mantenimiento.
-python manage.py sembrar_demo || echo "AVISO: no se pudo sembrar la demo" >&2
+# LIMPIAR_DEMO=true se usa UN deploy para borrar el crecimiento acumulado y re-sembrar el
+# conjunto curado; después se retira y el arranque solo re-siembra sin borrar nada.
+if [ "${LIMPIAR_DEMO:-false}" = "true" ]; then
+  python manage.py limpiar_demo || echo "AVISO: no se pudo restablecer la demo" >&2
+else
+  python manage.py sembrar_demo || echo "AVISO: no se pudo sembrar la demo" >&2
+fi
 if ! python manage.py generar_notificaciones_mantenimiento; then
   echo "AVISO: no se generaron Notificaciones de Mantenimiento sugerido; la campana puede estar vacía" >&2
 fi
