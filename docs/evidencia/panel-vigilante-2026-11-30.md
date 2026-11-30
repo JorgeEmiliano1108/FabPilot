@@ -52,6 +52,12 @@ Las cuatro capturas están en `docs/evidencia/panel-vigilante-2026-11-30/`.
 - En Render, los componentes internos aparecen como **caídos** porque el núcleo no alcanza sus rutas de salud desde el contenedor; la base de datos aparece operativa. Es una señal real del entorno de despliegue, no un dato inventado.
 - Sigue sin verificar el cifrado local en dispositivo (P-S14) y la evaluación de inyección con el modelo real; tampoco hay todavía una corrida completa del CI de GitHub en verde.
 
-## 7. Skills de `skills-main/` usadas
+## 7. Cuentas y base local (actualización)
+
+- `GET /api/observacion/v1/usuarios/` devuelve, solo a R-05, las tres cuentas reales: `admin@demo.fabpilot.mx` (R-01), `tecnico@demo.fabpilot.mx` (R-04) y `vigilante@demo.fabpilot.mx` (R-05). No devuelve contraseñas ni claves. R-01 y R-04 reciben 403.
+- Al arrancar, `depurar_usuarios_demo` elimina cuentas demo sobrantes y falla cerrado si aparece una cuenta no demo; Render sigue arriba aunque falle la limpieza.
+- RF-13 sigue fuera del MVP: `app.dart` ya no abre la base local al arrancar. El esquema cifrado y sus pruebas se conservan para cuando entre en alcance.
+
+## 8. Skills de `skills-main/` usadas
 
 `zoom-out` (mapa de módulos antes de tocar), `grill-with-docs` (roles y términos), `improve-codebase-architecture` (un módulo dueño de la observabilidad), `tdd` (una prueba por comportamiento), `diagnose` (lazo pantalla → bitácora → API) y `to-issues` (rebanadas, sin publicar issues).

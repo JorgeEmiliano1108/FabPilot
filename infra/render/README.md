@@ -94,3 +94,5 @@ Solo gunicorn escucha en público.
 ## Límites
 
 Plan Free = 0.1 CPU / 512 MB. Un worker gunicorn. Sin SSH. DB Free expira 30 días después de creada. Si el servicio duerme tras 15 min, la primera petición tarda ~1 min; mantener ping a `/api/v1/salud`.
+
+La app tolera ese arranque: ante el primer timeout (10 s) reintenta una vez con 90 s de margen y dice «El servidor está despertando» en vez de «No hay conexión» (`app/lib/nucleo/red/cliente_api.dart`, ADR 0040). Los fallos de red, timeout y TLS se clasifican por separado; `FalloDeRed` es la interfaz común para quien solo debe fallar cerrado. `pruebas/render/ui_telefono.sh` precalienta con `curl -m 180` y por eso **no cubre** el arranque en frío; usa `pruebas/render/ui_telefono_frio.sh` para reproducirlo en el teléfono.
