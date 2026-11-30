@@ -1067,6 +1067,12 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Caído'**
   String get caido;
+
+  /// No description provided for @estadoComponentesCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Componentes'**
+  String get estadoComponentesCompacto;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -254,5 +254,6 @@
   "datosDeEjemplo": "Vista de ejemplo. No son datos reales.",
   "operativo": "Operativo",
   "degradado": "Degradado",
-  "caido": "Caído"
+  "caido": "Caído",
+  "estadoComponentesCompacto": "Componentes"
 }

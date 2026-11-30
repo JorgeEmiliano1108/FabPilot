@@ -16,5 +16,6 @@
   "sinBitacora": "Sin entradas registradas.",
   "operativo": "Operativo",
   "degradado": "Degradado",
-  "caido": "Caído"
+  "caido": "Caído",
+  "estadoComponentesCompacto": "Componentes"
 }
