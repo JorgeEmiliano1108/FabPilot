@@ -94,7 +94,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
       ]),
       Padding(padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),
         child: SegmentedButton<int>(segments: [
-          ButtonSegment(value: 0, label: Text(t.estadoComponentes), icon: const Icon(Icons.monitor_heart_outlined)),
+          ButtonSegment(value: 0, label: Text(t.estadoComponentesCompacto), icon: const Icon(Icons.monitor_heart_outlined)),
           ButtonSegment(value: 1, label: Text(t.tituloBitacora), icon: const Icon(Icons.list_alt_outlined)),
           ButtonSegment(value: 2, label: Text(t.altas), icon: const Icon(Icons.add_circle_outline)),
         ], selected: {_pestana}, onSelectionChanged: (s) => setState(() => _pestana = s.first))),

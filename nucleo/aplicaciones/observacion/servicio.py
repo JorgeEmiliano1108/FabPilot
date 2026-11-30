@@ -8,10 +8,10 @@ import urllib.request
 
 COMPONENTES = (
     ("Base de datos", None),
-    ("Núcleo Django", "http://127.0.0.1:8000/api/v1/salud"),
-    ("Telemetría", "http://ms-telemetria:8000/v1/salud"),
-    ("Predicción", "http://ms-prediccion:8000/v1/salud"),
-    ("Agentes", "http://ms-agentes:8000/v1/salud"),
+    ("Núcleo Django", "/api/v1/salud"),
+    ("Telemetría", "/salud"),
+    ("Predicción", "/salud"),
+    ("Agentes", "/salud"),
 )
 
 
@@ -29,7 +29,7 @@ def estado_de_la_aplicacion() -> list[dict]:
             continue
         url = desde_entorno.get(nombre, "").rstrip("/") + ruta
         try:
-            with urllib.request.urlopen(url, timeout=1.0) as respuesta:
+            with urllib.request.urlopen(url, timeout=3.0) as respuesta:
                 estado = "operativo" if respuesta.status == 200 else "degradado"
                 detalle = f"HTTP {respuesta.status}"
         except Exception:

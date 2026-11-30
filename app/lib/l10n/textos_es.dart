@@ -533,6 +533,9 @@ class TextosEs extends Textos {
 
   @override
   String get caido => 'Caído';
+
+  @override
+  String get estadoComponentesCompacto => 'Componentes';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
@@ -589,4 +592,7 @@ class TextosEsMx extends TextosEs {
 
   @override
   String get caido => 'Caído';
+
+  @override
+  String get estadoComponentesCompacto => 'Componentes';
 }
