@@ -257,5 +257,12 @@
   "operativo": "Operativo",
   "degradado": "Degradado",
   "caido": "Caído",
-  "estadoComponentesCompacto": "Componentes"
+  "estadoComponentesCompacto": "Componentes",
+  "eventos": "Eventos",
+  "comprobar": "Comprobar",
+  "sinEventos": "Sin eventos recientes",
+  "estadoSinDatos": "Sin datos recientes",
+  "trazasAsistente": "Trazas del Asistente",
+  "sinTrazas": "Sin ejecuciones registradas",
+  "ejecuciones": "Ejecuciones"
 }

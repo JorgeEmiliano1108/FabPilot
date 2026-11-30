@@ -7,6 +7,20 @@ class InmutableError(Exception):
     """La bitácora de plataforma es de solo inserción."""
 
 
+class EventoDeComponente(models.Model):
+    """Últimos estados y eventos de la plataforma. Retención corta y sin datos personales."""
+
+    componente = models.CharField(max_length=40)
+    nivel = models.CharField(max_length=10, default="info")
+    mensaje = models.CharField(max_length=200)
+    solicitud = models.CharField(max_length=64, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "observacion_evento_componente"
+        ordering = ["-creado"]
+
+
 class EntradaDePlataforma(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     accion = models.CharField(max_length=120)

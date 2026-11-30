@@ -94,6 +94,23 @@ class RepositorioApi {
         Map<String, dynamic>.from(await _api.post('/api/v1/notificaciones/$id/leer/', {}) as Map),
       );
 
+  Future<Map<String, dynamic>> trazasDelAsistente() async {
+    final datos = await _api.get('/api/observacion/v1/trazas/') as Map<String, dynamic>;
+    return {
+      'trazas': (datos['trazas'] as List<dynamic>).map((x) => TrazaAsistente.fromJson(Map<String, dynamic>.from(x as Map))).toList(),
+      'resumen': Map<String, dynamic>.from(datos['resumen'] as Map),
+    };
+  }
+
+  Future<List<EventoDeComponente>> eventosDeLaPlataforma({String? componente}) async {
+    final sufijo = componente == null ? '' : '?componente=${Uri.encodeComponent(componente)}';
+    return _lista((await _api.get('/api/observacion/v1/eventos/$sufijo'))['eventos'], EventoDeComponente.fromJson);
+  }
+
+  /// Comprueba un componente sin modificar datos: solo lectura.
+  Future<EventoDeComponente> comprobarComponente(String componente) async => EventoDeComponente.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/observacion/v1/comprobar/', {'componente': componente}) as Map));
+
   /// R-05: panel operativo. Solo salud y bitácoras de plataforma, nunca datos de negocio.
   Future<List<ComponenteSalud>> componentesDeLaPlataforma() async => _lista(
         (await _api.get('/api/observacion/v1/componentes/'))['componentes'], ComponenteSalud.fromJson);

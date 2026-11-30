@@ -15,7 +15,7 @@ COMPONENTES = (
 )
 
 
-def estado_de_la_aplicacion() -> list[dict]:
+def estado_de_la_aplicacion(solicitud: str = "") -> list[dict]:
     desde_entorno = {
         "Núcleo Django": os.environ.get("URL_NUCLEO", "http://127.0.0.1:8000"),
         "Telemetría": os.environ.get("URL_TELEMETRIA", "http://ms-telemetria:8000"),
@@ -33,6 +33,16 @@ def estado_de_la_aplicacion() -> list[dict]:
                 estado = "operativo" if respuesta.status == 200 else "degradado"
                 detalle = f"HTTP {respuesta.status}"
         except Exception:
-            estado, detalle = "caido", "sin respuesta"
-        resultados.append({"nombre": nombre, "estado": estado, "detalle": detalle[:80]})
+            # No confundir "no pudimos medirlo" con "está averiado" (fail-closed sin falsos negativos).
+            estado, detalle = "sin_datos", "sin respuesta desde el núcleo"
+        resultados.append({"nombre": nombre, "estado": estado, "detalle": detalle[:80], "solicitud": solicitud})
     return resultados
+
+
+def comprobar_componente(nombre: str, solicitud: str = "") -> dict:
+    """Prueba de solo lectura para un componente; no cambia datos de negocio."""
+    permitidos = {nombre_componente for nombre_componente, _ in COMPONENTES}
+    if nombre not in permitidos:
+        return {"componente": nombre, "nombre": nombre, "estado": "sin_datos", "detalle": "componente desconocido", "solicitud": solicitud}
+    estado = next(e for e in estado_de_la_aplicacion(solicitud) if e["nombre"] == nombre)
+    return {**estado, "componente": nombre}

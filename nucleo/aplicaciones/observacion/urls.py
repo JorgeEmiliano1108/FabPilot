@@ -1,10 +1,14 @@
 from django.urls import path
 
-from .vistas import BitacoraVista, ComponentesVista, MaquinaVista, PymeVista, UsuarioVista, UsuariosVista
+from .vistas import (BitacoraVista, ComprobarVista, ComponentesVista, EventosVista, MaquinaVista,
+                     PymeVista, TrazasVista, UsuarioVista, UsuariosVista)
 
 urlpatterns = [
     path("componentes/", ComponentesVista.as_view()),
     path("bitacora/", BitacoraVista.as_view()),
+    path("eventos/", EventosVista.as_view()),
+    path("trazas/", TrazasVista.as_view()),
+    path("comprobar/", ComprobarVista.as_view()),
     path("pymes/", PymeVista.as_view()),
     path("usuarios/", UsuarioVista.as_view()),
     path("usuarios/listado/", UsuariosVista.as_view()),

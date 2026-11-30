@@ -139,6 +139,48 @@ class MaquinaCreada {
       );
 }
 
+/// R-05: ejecución del Asistente de IA, con su identificador y estado.
+class TrazaAsistente {
+  const TrazaAsistente({required this.id, required this.estado, required this.traza, required this.causa,
+    required this.evidencias, required this.creado});
+  final int id;
+  final String estado;
+  final String traza;
+  final String causa;
+  final int evidencias;
+  final String creado;
+
+  factory TrazaAsistente.fromJson(Map<String, dynamic> j) => TrazaAsistente(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        estado: (j['estado'] ?? '').toString(), traza: (j['traza'] ?? '').toString(),
+        causa: (j['causa'] ?? '').toString(), evidencias: int.tryParse((j['evidencias'] ?? '0').toString()) ?? 0,
+        creado: (j['creado'] ?? '').toString(),
+      );
+}
+
+/// R-05: evento o resultado de comprobación de un componente.
+class EventoDeComponente {
+  const EventoDeComponente({required this.componente, required this.nivel, required this.mensaje,
+    this.solicitud = '', this.creado = '', this.estado = '', this.nombre = ''});
+  final String componente;
+  final String nivel;
+  final String mensaje;
+  final String solicitud;
+  final String creado;
+  final String estado;
+  final String nombre;
+
+  factory EventoDeComponente.fromJson(Map<String, dynamic> j) => EventoDeComponente(
+        componente: (j['componente'] ?? '').toString(),
+        nivel: (j['nivel'] ?? '').toString(),
+        mensaje: (j['mensaje'] ?? '').toString(),
+        solicitud: (j['solicitud'] ?? '').toString(),
+        creado: (j['creado'] ?? '').toString(),
+        estado: (j['estado'] ?? '').toString(),
+        nombre: (j['nombre'] ?? '').toString(),
+      );
+}
+
 /// R-05: salud de un componente de la plataforma. Sin datos de negocio.
 class ComponenteSalud {
   const ComponenteSalud({required this.nombre, required this.estado, required this.detalle});
