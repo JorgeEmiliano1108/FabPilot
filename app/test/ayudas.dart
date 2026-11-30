@@ -80,7 +80,7 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol, {Size tam = const Size
   final falso = servicio ?? ServicioFalso();
   // Las pruebas de widgets no abren la base cifrada (necesita el almacén seguro del sistema); eso lo cubre test/datos.
   final c = ProviderContainer(overrides: [
-    repositorioLocalProvider.overrideWith((ref) async => null),
+    repositorioLocalProvider.overrideWith((ref) => throw StateError('La base local no debe abrirse al arrancar (RF-13 fuera del MVP)')),
     repositorioApiProvider.overrideWithValue(RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(falso),
   ]);
@@ -104,7 +104,7 @@ Future<ProviderContainer> montarSinSesion(WidgetTester t,
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final c = ProviderContainer(overrides: [
-    repositorioLocalProvider.overrideWith((ref) async => null),
+    repositorioLocalProvider.overrideWith((ref) => throw StateError('La base local no debe abrirse al arrancar (RF-13 fuera del MVP)')),
     repositorioApiProvider.overrideWithValue(RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(servicio),
     if (ahora != null) relojProvider.overrideWithValue(() => ahora),

@@ -1,0 +1,25 @@
+"""Deja solo las cuentas demo permitidas. Falla cerrado si aparece una cuenta no demo."""
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+PERMITIDOS = {
+    "tecnico@demo.fabpilot.mx",
+    "admin@demo.fabpilot.mx",
+    "vigilante@demo.fabpilot.mx",
+}
+
+
+class Command(BaseCommand):
+    help = "Elimina cuentas demo sobrantes; no toca cuentas reales"
+
+    @transaction.atomic
+    def handle(self, *args, **opciones):
+        usuarios = get_user_model().objects.all()
+        externos = [u.email for u in usuarios if not u.email.endswith("@demo.fabpilot.mx")]
+        if externos:
+            raise CommandError(f"hay cuentas no demo; no se borra nada: {', '.join(sorted(externos))}")
+        sobrantes = [u for u in usuarios if u.email not in PERMITIDOS]
+        for usuario in sobrantes:
+            usuario.delete()
+        self.stdout.write(f"cuentas eliminadas: {len(sobrantes)}; restantes: {len(PERMITIDOS)}")

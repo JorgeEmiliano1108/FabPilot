@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,16 +18,18 @@ h.Response respuesta(String cuerpo, int estado, {Map<String, String> cabeceras =
 
 /// PL-22, PL-23, PL-24, DT-50, DT-51, RF-01, MASVS-AUTH: acceso, reautenticación y cierre de sesión contra el servidor (simulado).
 class Servidor {
-  Servidor({this.contrasena = 'correcta', this.rol = 'R-02', this.bloqueado = false, this.sinRed = false});
+  Servidor({this.contrasena = 'correcta', this.rol = 'R-02', this.bloqueado = false, this.sinRed = false, this.tiempoAgotado = false});
   final String contrasena;
   final String rol;
   final bool bloqueado;
   bool sinRed;
+  bool tiempoAgotado;
   final peticiones = <h.Request>[];
   final cuerpos = <Map<String, dynamic>>[];
 
   Future<h.Response> responder(h.Request p) async {
     if (sinRed) throw const SocketException('sin red');
+    if (tiempoAgotado) throw TimeoutException('servidor frío');
     peticiones.add(p);
     final cuerpo = p.body.isEmpty ? <String, dynamic>{} : jsonDecode(p.body) as Map<String, dynamic>;
     cuerpos.add(cuerpo);
@@ -142,6 +145,13 @@ void main() {
       nuevo();
       b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
       b.servidor.sinRed = true;
+      expect(await b.servicio.reautenticar('correcta'), isFalse);
+    });
+
+    test('servidor que no responde o TLS no confiable: false, nunca true', () async {
+      nuevo();
+      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
+      b.servidor.tiempoAgotado = true;
       expect(await b.servicio.reautenticar('correcta'), isFalse);
     });
   });

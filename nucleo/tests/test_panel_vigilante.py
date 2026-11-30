@@ -17,6 +17,20 @@ def test_solo_el_vigilante_ve_el_panel(vigilante, crear_usuario, cliente_de, pym
     assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-panel@prueba.mx")).get(BASE + "componentes/").status_code == 403
 
 
+def test_el_vigilante_puede_listar_usuarios_y_sin_campos_secretos(vigilante, crear_usuario, pyme_a):
+    crear_usuario(Rol.ADMIN, pyme_a, email="dueno-listado@prueba.mx")
+    crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-listado@prueba.mx")
+
+    respuesta = vigilante.get(BASE + "usuarios/")
+
+    assert respuesta.status_code == 200
+    usuarios = respuesta.json()["usuarios"]
+    correos = {u["correo"] for u in usuarios}
+    assert {"vigilante@prueba.mx", "dueno-listado@prueba.mx", "tecnico-listado@prueba.mx"} <= correos
+    assert all(set(u) == {"correo", "rol", "pyme", "activo", "creado"} for u in usuarios)
+    assert "password" not in respuesta.content.decode()
+
+
 def test_el_vigilante_crea_pyme_usuario_y_maquina_con_bitacora(vigilante):
     pyme = vigilante.post(BASE + "pymes/", {"nombre": "PYME Nueva", "limite_monto": "1000.00"}, format="json")
     assert pyme.status_code == 201, pyme.content

@@ -32,6 +32,8 @@ cd /app/nucleo
 python manage.py migrate --noinput
 # R-05: el Vigilante de la demo nace con la misma clave de demo (secreto del dashboard).
 python manage.py crear_vigilante
+# R-05: deja solo técnico, admin de la PYME y vigilante; falla cerrado si hay una cuenta no demo.
+python manage.py depurar_usuarios_demo || echo "AVISO: no se pudieron depurar los usuarios demo" >&2
 # Demo (ADR 0040): solo si DEMO_CLAVE existe en el entorno. Idempotente; antes de notificaciones
 # para que las máquinas sembradas existan cuando se generen los avisos de mantenimiento.
 # `--si-crecio` decide por conteos reales, sin depender de variables del dashboard:

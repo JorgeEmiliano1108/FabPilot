@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show SocketException;
+import 'dart:io' show SocketException, TlsException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as h;
@@ -12,7 +12,19 @@ import 'rutas_de_auth.dart';
 /// URL del proxy C-02. Solo configuración de build; usuario nunca la elige.
 const urlDelProxy = String.fromEnvironment('API_URL', defaultValue: 'https://10.0.2.2:8443');
 
-class SinConexion implements Exception {}
+/// Base de los fallos de transporte. Quien solo necesita fallar cerrado captura esta
+/// interfaz sin enumerar causas; quien informa al usuario elige el mensaje según la causa.
+abstract class FalloDeRed implements Exception {}
+
+/// No hay ruta hasta el servidor (DNS, red, conexión rechazada).
+class SinConexion implements FalloDeRed {}
+
+/// El servidor no respondió a tiempo. Con Render Free suele significar arranque en frío,
+/// no falta de internet: por eso se reintenta una vez antes de declararlo.
+class TiempoAgotado implements FalloDeRed {}
+
+/// TLS falló: certificado no confiable o fecha del teléfono desfasada. No es falta de red.
+class ErrorDeCertificado implements FalloDeRed {}
 
 class SesionVencida implements Exception {}
 
@@ -39,11 +51,15 @@ class ConexionNotifier extends Notifier<bool> {
 final conexionProvider = NotifierProvider<ConexionNotifier, bool>(ConexionNotifier.new);
 
 class ClienteApi {
-  ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, h.Client? cliente}) : _http = cliente ?? h.Client();
+  ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, this.timeout = const Duration(seconds: 10), this.timeoutLargo = const Duration(seconds: 90), h.Client? cliente}) : _http = cliente ?? h.Client();
   final String base;
   final AlmacenDeTokens tokens;
   final void Function() alVencerSesion;
   final void Function(bool enLinea) alCambiarConexion;
+  /// Margen normal. Render Free duerme tras 15 min y el primer arranque tarda ~90 s (ADR 0040).
+  final Duration timeout;
+  /// Margen del segundo intento, cuando el servidor puede estar despertando.
+  final Duration timeoutLargo;
   final h.Client _http;
 
   /// Refresh en vuelo (S8a). El servidor rota el refresh en cada uso, así que dos peticiones que reciben 401 a la vez no pueden
@@ -57,12 +73,12 @@ class ClienteApi {
   }
 
   Future<dynamic> get(String ruta) => _enviar('GET', ruta);
-  Future<dynamic> post(String ruta, Object cuerpo) => _enviar('POST', ruta, cuerpo);
+  Future<dynamic> post(String ruta, Object cuerpo) => _enviar('POST', ruta, cuerpo: cuerpo);
   /// RF-05: cerrar y corregir un paro usa PATCH sobre el recurso de la PYME del token.
-  Future<dynamic> patch(String ruta, Object cuerpo) => _enviar('PATCH', ruta, cuerpo);
+  Future<dynamic> patch(String ruta, Object cuerpo) => _enviar('PATCH', ruta, cuerpo: cuerpo);
 
   /// Descarga un recurso no JSON (el informe técnico Markdown de C-03). Mismo token, mismo proxy.
-  Future<String> getTexto(String ruta) async => (await _enviar('GET', ruta, null, false, true)) as String;
+  Future<String> getTexto(String ruta) async => (await _enviar('GET', ruta, texto: true)) as String;
 
   /// Pide un acceso nuevo con el refresh guardado. Devuelve el acceso nuevo o `null` si el servidor ya no acepta el refresh
   /// (en ese caso borra los tokens: no se deja una credencial muerta). Sin red, lanza [SinConexion] y conserva los tokens.
@@ -77,13 +93,14 @@ class ClienteApi {
       ..body = jsonEncode({'refresh': refresco});
     h.Response r;
     try {
-      r = await h.Response.fromStream(await _http.send(peticion).timeout(const Duration(seconds: 10)));
+      r = await h.Response.fromStream(await _http.send(peticion).timeout(timeout));
     } on SocketException {
       alCambiarConexion(false);
       throw SinConexion();
     } on TimeoutException {
-      alCambiarConexion(false);
-      throw SinConexion();
+      throw TiempoAgotado();
+    } on TlsException {
+      throw ErrorDeCertificado();
     } on h.ClientException {
       alCambiarConexion(false);
       throw SinConexion();
@@ -102,7 +119,7 @@ class ClienteApi {
     return acceso;
   }
 
-  Future<dynamic> _enviar(String metodo, String ruta, [Object? cuerpo, bool reintentado = false, bool texto = false]) async {
+  Future<dynamic> _enviar(String metodo, String ruta, {Object? cuerpo, bool reintentado = false, bool texto = false, bool reintentoFrio = false}) async {
     final acceso = await tokens.leerAcceso();
     final peticion = h.Request(metodo, _uri(ruta))
       ..headers['Content-Type'] = 'application/json'
@@ -111,13 +128,18 @@ class ClienteApi {
     if (cuerpo != null) peticion.body = jsonEncode(cuerpo);
     h.Response r;
     try {
-      r = await h.Response.fromStream(await _http.send(peticion).timeout(const Duration(seconds: 10)));
+      r = await h.Response.fromStream(await _http.send(peticion).timeout(reintentoFrio ? timeoutLargo : timeout));
     } on SocketException {
       alCambiarConexion(false);
       throw SinConexion();
     } on TimeoutException {
-      alCambiarConexion(false);
-      throw SinConexion();
+      // El plan Free duerme tras 15 min: el primer arranque puede tardar ~90 s (ADR 0040).
+      // Un timeout no prueba que el teléfono esté sin red, así que se reintenta una vez con más margen.
+      if (!reintentoFrio) return _enviar(metodo, ruta, cuerpo: cuerpo, reintentado: reintentado, texto: texto, reintentoFrio: true);
+      throw TiempoAgotado();
+    } on TlsException {
+      // Certificado no confiable o reloj desfasado: hay red, pero no se puede verificar el servidor.
+      throw ErrorDeCertificado();
     } on h.ClientException {
       alCambiarConexion(false);
       throw SinConexion();
@@ -125,7 +147,7 @@ class ClienteApi {
     alCambiarConexion(true);
     if (r.statusCode == 401 && !RutasDeAuth.deSesion.contains(ruta)) {
       // RF-01: se intenta refrescar una vez sin perder lo que la persona hacía; si el refresh no vale, se pide reautenticar.
-      if (!reintentado && await _refrescar() != null) return _enviar(metodo, ruta, cuerpo, true, texto);
+      if (!reintentado && await _refrescar() != null) return _enviar(metodo, ruta, cuerpo: cuerpo, reintentado: true, texto: texto, reintentoFrio: reintentoFrio);
       alVencerSesion();
       throw SesionVencida();
     }

@@ -263,6 +263,14 @@ class TextosEs extends Textos {
       'No hay conexión. Revisa tu red e inténtalo de nuevo.';
 
   @override
+  String get servidorDespertando =>
+      'El servidor está despertando. Espera un momento e inténtalo de nuevo.';
+
+  @override
+  String get servidorNoVerificado =>
+      'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.';
+
+  @override
   String get accesoFallido => 'No pudimos iniciar sesión. Inténtalo de nuevo.';
 
   @override

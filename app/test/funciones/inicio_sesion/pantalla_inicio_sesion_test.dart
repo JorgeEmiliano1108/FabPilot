@@ -107,6 +107,14 @@ void main() {
     expect(find.textContaining('Internal'), findsNothing);
   });
 
+  testWidgets('timeout al iniciar sesión: dice que el servidor está despertando, no que no hay red', (t) async {
+    final s = ServicioFalso()..errorAlIniciar = TiempoAgotado();
+    await montarSinSesion(t, servicio: s);
+    await acceder(t);
+    expect(find.text('El servidor está despertando. Espera un momento e inténtalo de nuevo.'), findsOneWidget);
+    expect(find.text('No hay conexión. Revisa tu red e inténtalo de nuevo.'), findsNothing);
+  });
+
   testWidgets('mientras se envía, el botón no responde a un segundo toque y anuncia que está en curso', (t) async {
     final s = ServicioFalso()..esperaAlIniciar = Completer<void>();
     await montarSinSesion(t, servicio: s);

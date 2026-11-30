@@ -16,6 +16,8 @@ String mensajeDeAcceso(Textos t, Object error, DateTime ahora) => switch (error)
       CuentaBloqueada(:final espera) when espera != null => t.cuentaBloqueadaHasta(_hora(ahora.add(espera))),
       CuentaBloqueada() => t.cuentaBloqueada,
       SinConexion() => t.accesoSinConexion,
+      TiempoAgotado() => t.servidorDespertando,
+      ErrorDeCertificado() => t.servidorNoVerificado,
       _ => t.accesoFallido,
     };
 
