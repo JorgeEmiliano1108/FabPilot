@@ -546,6 +546,18 @@ abstract class Textos {
   /// **'No hay conexión. Revisa tu red e inténtalo de nuevo.'**
   String get accesoSinConexion;
 
+  /// No description provided for @servidorDespertando.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor está despertando. Espera un momento e inténtalo de nuevo.'**
+  String get servidorDespertando;
+
+  /// No description provided for @servidorNoVerificado.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.'**
+  String get servidorNoVerificado;
+
   /// No description provided for @accesoFallido.
   ///
   /// In es, this message translates to:

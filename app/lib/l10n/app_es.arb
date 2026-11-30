@@ -147,6 +147,8 @@
   "cuentaBloqueadaHasta": "Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las {hora}.",
   "cuentaBloqueada": "Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.",
   "accesoSinConexion": "No hay conexión. Revisa tu red e inténtalo de nuevo.",
+  "servidorDespertando": "El servidor está despertando. Espera un momento e inténtalo de nuevo.",
+  "servidorNoVerificado": "No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.",
   "accesoFallido": "No pudimos iniciar sesión. Inténtalo de nuevo.",
   "@cuentaBloqueadaHasta": {
     "placeholders": {

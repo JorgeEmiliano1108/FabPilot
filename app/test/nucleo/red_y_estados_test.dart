@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as h;
 import 'package:http/testing.dart';
 import 'package:mantenimiento_predictivo/l10n/textos.dart';
+import 'package:mantenimiento_predictivo/nucleo/estados/async.dart';
+import 'package:mantenimiento_predictivo/nucleo/estados/estado_de_pantalla.dart' as estado;
 import 'package:mantenimiento_predictivo/nucleo/estados/estados.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
@@ -88,6 +90,38 @@ void main() {
       expect(r.conexion, [false, true]);
     });
 
+    test('arranque en frío: un timeout se reintenta una vez con más margen y la petición entra', () async {
+      final r = Registro();
+      var intentos = 0;
+      final c = cliente(MockClient((_) async {
+        intentos++;
+        if (intentos == 1) throw TimeoutException('servidor frío');
+        return h.Response('{"estado":"ok"}', 200);
+      }), r);
+      expect(await c.get('/api/v1/salud'), {'estado': 'ok'});
+      expect(intentos, 2);
+    });
+
+    test('timeout tras el reintento: TiempoAgotado, no SinConexion', () async {
+      final c = cliente(MockClient((_) async => throw TimeoutException('servidor frío')), Registro());
+      await expectLater(c.get('/api/v1/salud'), throwsA(isA<TiempoAgotado>()));
+    });
+
+    test('TLS no confiable: ErrorDeCertificado, no SinConexion', () async {
+      final c = cliente(MockClient((_) async => throw HandshakeException('certificado')), Registro());
+      await expectLater(c.get('/api/v1/salud'), throwsA(isA<ErrorDeCertificado>()));
+    });
+
+    test('estado de pantalla: timeout y TLS no se disfrazan de «sin conexión»', () {
+      final lento = estadoDesdeAsync<int>(AsyncValue.error(TiempoAgotado(), StackTrace.empty));
+      expect(lento, isA<estado.ErrorDePantalla<int>>());
+      expect((lento as estado.ErrorDePantalla<int>).mensaje, 'El servidor está despertando. Espera un momento e inténtalo de nuevo.');
+
+      final tls = estadoDesdeAsync<int>(AsyncValue.error(ErrorDeCertificado(), StackTrace.empty));
+      expect(tls, isA<estado.ErrorDePantalla<int>>());
+      expect((tls as estado.ErrorDePantalla<int>).mensaje, 'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.');
+    });
+
     test('un error del servidor expone su texto humano y nunca el código en el mensaje', () async {
       final c = cliente(MockClient((_) async => h.Response('{"detalle":"No tienes permiso para esto."}', 403)), Registro());
       try {
@@ -163,6 +197,17 @@ void main() {
         return json('{"detalle":"vencido"}', 401);
       }), Registro(), almacen: almacen);
       await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<SinConexion>()));
+      expect(await almacen.leerAcceso(), 'acceso-1');
+      expect(await almacen.leerRefresco(), 'r');
+    });
+
+    test('timeout al refrescar: TiempoAgotado y los tokens se conservan para reintentar', () async {
+      final almacen = AlmacenEnMemoria();
+      final c = cliente(MockClient((p) async {
+        if (p.url.path == '/api/v1/auth/refresh/') throw TimeoutException('servidor frío');
+        return json('{"detalle":"vencido"}', 401);
+      }), Registro(), almacen: almacen);
+      await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<TiempoAgotado>()));
       expect(await almacen.leerAcceso(), 'acceso-1');
       expect(await almacen.leerRefresco(), 'r');
     });

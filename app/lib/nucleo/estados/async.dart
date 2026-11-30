@@ -21,6 +21,8 @@ EstadoDePantalla<T> estadoDesdeAsync<T>(AsyncValue<T> valor) {
 String _mensaje(Object e) => switch (e) {
       api.ErrorDelServidor(:final detalle) => detalle.isEmpty ? 'No pudimos cargar la información.' : detalle,
       api.SinConexion() => 'No hay conexión. Revisa tu red e inténtalo de nuevo.',
+      api.TiempoAgotado() => 'El servidor está despertando. Espera un momento e inténtalo de nuevo.',
+      api.ErrorDeCertificado() => 'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.',
       api.SesionVencida() => 'Tu sesión venció. Vuelve a entrar para continuar.',
       _ => 'No pudimos cargar la información. Inténtalo de nuevo.',
     };

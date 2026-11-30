@@ -76,7 +76,8 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
       return false;
     } on CuentaBloqueada {
       return false;
-    } on SinConexion {
+    } on FalloDeRed {
+      // DT-50: sin red, con timeout o con TLS inválido la verificación no procede (falla cerrada).
       return false;
     }
   }
