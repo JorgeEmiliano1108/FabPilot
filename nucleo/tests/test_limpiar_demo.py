@@ -69,6 +69,25 @@ def test_falla_cerrado_sin_la_bandera_de_demo(demo, monkeypatch):
 
 
 @pytest.mark.django_db
+def test_arranque_estable_no_reinicia_la_demo(demo):
+    call_command("limpiar_demo", si_crecio=True, verbosity=0)
+    assert Alerta.objects.de(demo).count() == 1
+    assert Notificacion.objects.de(demo).count() == 2
+    assert not Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").exists()
+
+
+@pytest.mark.django_db
+def test_arranque_con_crecimiento_si_reinicia_la_demo(demo):
+    maquina = Alerta.objects.de(demo).first().maquina
+    Alerta.objects.de(demo).create(pyme=demo, maquina=maquina, puntaje=Decimal("1.00"), umbral=Decimal("0.70"))
+
+    call_command("limpiar_demo", si_crecio=True, verbosity=0)
+
+    assert Alerta.objects.de(demo).count() == 1
+    assert Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").exists()
+
+
+@pytest.mark.django_db
 def test_restablecer_dos_veces_no_duplica(demo):
     call_command("limpiar_demo", verbosity=0)
     call_command("limpiar_demo", verbosity=0)

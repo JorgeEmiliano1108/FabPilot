@@ -34,9 +34,6 @@ services:
       # Se desactiva: el conjunto curado lo siembra `sembrar_demo` de forma idempotente.
       - key: SIMULAR_DEMO
         value: "false"
-      # Se fija en TRUE para un deploy de limpieza y se retira después de verificar.
-      - key: LIMPIAR_DEMO
-        value: "true"
       # Render no publica el `host` de Postgres como propiedad referenciable, pero sí la URL interna.
       # El núcleo deriva HOST/PUERTO/BD/USUARIO/CLAVE de DATABASE_URL (los DB_* siguen sirviendo a Podman).
       - key: DATABASE_URL

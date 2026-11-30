@@ -27,16 +27,35 @@ from .sembrar_demo import EMAIL_ADMIN, PYME_NOMBRE
 class Command(BaseCommand):
     help = "Borra los datos acumulados de la demo y re-siembra el conjunto curado. Solo SIMULAR_DEMO=true."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--si-crecio", action="store_true",
+            help="Solo restablece si hay más Alertas o Notificaciones que el conjunto curado; si no, vuelve a sembrar.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **opciones):
-        if os.environ.get("SIMULAR_DEMO") != "true" or not os.environ.get("DEMO_CLAVE"):
-            raise CommandError("limpiar_demo: requiere SIMULAR_DEMO=true y DEMO_CLAVE (falla cerrado).")
+        if not os.environ.get("DEMO_CLAVE"):
+            raise CommandError("limpiar_demo: requiere DEMO_CLAVE (falla cerrado).")
+        solo_si_crecio = bool(opciones.get("si_crecio"))
+        if not solo_si_crecio and os.environ.get("SIMULAR_DEMO") != "true":
+            raise CommandError("limpiar_demo: requiere SIMULAR_DEMO=true para un restablecimiento explícito.")
         pyme = Pyme.objects.filter(pk=1, nombre=PYME_NOMBRE).first()
         if pyme is None:
             raise CommandError("limpiar_demo: la PYME 1 no es la demo; no se borra nada.")
         correos = set(Usuario.objects.filter(pyme=pyme).values_list("email", flat=True))
         if not correos or not all(c.endswith("@demo.fabpilot.mx") for c in correos):
             raise CommandError("limpiar_demo: hay usuarios no-demo en la PYME 1; no se borra nada.")
+
+        if solo_si_crecio:
+            alertas = Alerta.objects.de(pyme).count()
+            notificaciones = Notificacion.objects.de(pyme).count()
+            if alertas <= 1 and notificaciones <= 2:
+                call_command("sembrar_demo")
+                self.stdout.write(json.dumps({
+                    "evento": "demo_estable", "pyme_id": pyme.pk,
+                    "alertas": alertas, "notificaciones": notificaciones}, sort_keys=True))
+                return
 
         conteos = {}
         # Orden por dependencias de FK: nadie queda huérfano y nada ajeno se toca.
