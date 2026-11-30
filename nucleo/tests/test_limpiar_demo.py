@@ -1,0 +1,77 @@
+"""El restablecimiento de la demo es seguro: solo PYME demo, orden FK y sin crecimiento."""
+from decimal import Decimal
+
+import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+from aplicaciones.alertas.models import Alerta
+from aplicaciones.bitacora.models import Entrada
+from aplicaciones.cuentas.models import Usuario
+from aplicaciones.notificaciones.models import Notificacion
+from aplicaciones.ordenes.models import Aprobacion, Borrador
+from aplicaciones.pymes.models import Pyme
+
+
+@pytest.fixture
+def demo(monkeypatch):
+    Usuario.objects.all().delete()
+    Pyme.objects.all().delete()
+    monkeypatch.setenv("SIMULAR_DEMO", "true")
+    monkeypatch.setenv("DEMO_CLAVE", "clave-demo-solo-pruebas")
+    call_command("sembrar_demo", verbosity=0)
+    return Pyme.objects.get(pk=1)
+
+
+@pytest.mark.django_db
+def test_el_restablecimiento_borra_el_crecimiento_y_deja_un_solo_juego(demo):
+    maquina = Alerta.objects.de(demo).first().maquina
+    Alerta.objects.de(demo).create(pyme=demo, maquina=maquina, puntaje=Decimal("1.00"), umbral=Decimal("0.70"))
+    Notificacion.objects.de(demo).create(pyme=demo, tipo="alerta", titulo="Extra", cuerpo="Crecimiento")
+
+    call_command("limpiar_demo", verbosity=0)
+
+    assert Alerta.objects.de(demo).count() == 1
+    assert Alerta.objects.de(demo).first().diagnostico.estado == "completo"
+    assert Notificacion.objects.de(demo).count() == 2
+    assert Borrador.objects.de(demo).count() == 1
+    assert Borrador.objects.de(demo).first().estado == "pendiente"
+    assert Aprobacion.objects.de(demo).count() == 0
+    assert Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").exists()
+
+
+@pytest.mark.django_db
+def test_el_dataset_curado_cubre_las_interacciones_de_la_demo(demo):
+    tipos = {n.tipo for n in Notificacion.objects.de(demo)}
+    assert tipos == {"alerta", "mantenimiento"}
+    assert all(not n.leida for n in Notificacion.objects.de(demo))
+    assert Borrador.objects.de(demo).first().estado == "pendiente"
+    assert Borrador.objects.de(demo).first().monto <= demo.limite_monto
+
+
+@pytest.mark.django_db
+def test_el_restablecimiento_no_toca_otra_pyme(demo):
+    otra = Pyme.objects.create(pk=2, nombre="PYME ajena a la demo", limite_monto=Decimal("1000.00"))
+    Notificacion.objects.create(pyme=otra, tipo="alerta", titulo="Ajena", cuerpo="No borrar")
+
+    call_command("limpiar_demo", verbosity=0)
+
+    assert Notificacion.objects.de(otra).count() == 1
+    assert Pyme.objects.filter(pk=2).exists()
+
+
+@pytest.mark.django_db
+def test_falla_cerrado_sin_la_bandera_de_demo(demo, monkeypatch):
+    monkeypatch.delenv("SIMULAR_DEMO", raising=False)
+    with pytest.raises(CommandError):
+        call_command("limpiar_demo", verbosity=0)
+    assert Alerta.objects.de(demo).count() == 1
+
+
+@pytest.mark.django_db
+def test_restablecer_dos_veces_no_duplica(demo):
+    call_command("limpiar_demo", verbosity=0)
+    call_command("limpiar_demo", verbosity=0)
+    assert Alerta.objects.de(demo).count() == 1
+    assert Borrador.objects.de(demo).count() == 1
+    assert Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").count() == 1
