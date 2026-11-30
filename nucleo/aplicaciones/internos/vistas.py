@@ -26,6 +26,7 @@ from aplicaciones.notificaciones.models import Notificacion
 from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
+from aplicaciones.cuentas.models import Usuario
 
 from .autenticacion import PermisoDeServicio, TokenDeServicio
 
@@ -173,6 +174,27 @@ class BuscadorFichasVista(APIView):
                          "fecha_verificacion": c.fecha_verificacion.isoformat() if c.fecha_verificacion else None}
                         for c in componentes],
         })
+
+
+class PersonasDeLaPymeVista(APIView):
+    """RNF-06: los nombres de la PYME del token, para enmascararlos antes de enviar datos al Asistente.
+
+    Solo SA-02 con alcance `personas:leer`. Nunca devuelve correos ni datos de otra PYME.
+    """
+
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-02"}
+    alcance = "personas:leer"
+
+    @extend_schema(responses={200: None}, summary="Nombres de la PYME para enmascarar (RNF-06)")
+    def get(self, request):
+        nombres = (Usuario.objects
+                   .filter(pyme_id=pyme_de(request), is_active=True)
+                   .exclude(nombre="")
+                   .values_list("nombre", flat=True)
+                   .order_by("nombre")[:200])
+        return Response({"nombres": sorted(set(nombres))})
 
 
 class CrearBorradorSerializador(serializers.Serializer):

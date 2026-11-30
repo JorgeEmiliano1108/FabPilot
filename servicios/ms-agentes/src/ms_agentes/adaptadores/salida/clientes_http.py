@@ -56,6 +56,12 @@ class ClienteNucleo(_Base):
         r.raise_for_status()
         return [Repuesto(**x) for x in r.json()["repuestos"]]
 
+    def nombres(self, pyme_id: int) -> frozenset[str]:
+        """RNF-06: nombres de la PYME para enmascararlos antes de enviar datos a NIM o a la traza."""
+        r = self._http.get("/api/interno/v1/personas/", headers=self._cab("personas:leer", pyme_id))
+        r.raise_for_status()
+        return frozenset(r.json()["nombres"])
+
     def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int, traza_id: str = "") -> str:
         r = self._http.post("/api/interno/v1/borradores/",
                             json={"alerta_id": alerta_id, "repuesto_id": repuesto_id,

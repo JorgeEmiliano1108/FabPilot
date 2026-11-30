@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .controlador import ControlDeEjecucion
 from .errores import CitaInventada, LimiteExcedido
 from .modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
-from .privacidad import enmascarar
+from .privacidad import enmascarar, enmascarar_texto
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
     from ..puertos.salida import EjecutorDeGrafo, Trazador
@@ -31,6 +31,10 @@ class EjecutarDiagnostico:
         except Exception:  # el proveedor falló, no está configurado, etc.: nunca una orden a medias (A10:2025)
             registro.exception("Falló la ejecución de agentes")
             resultado = ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.INCOMPLETO), pasos=control.pasos, traza_id=traza_id, motivo_de_corte="error al ejecutar")
+        # RNF-06: la respuesta al núcleo (y de ahí a la app) no puede traer nombres de personas.
+        causa = resultado.diagnostico.causa_probable
+        if causa:
+            resultado.diagnostico.causa_probable = enmascarar_texto(causa, self._nombres(contexto.pyme_id))
         self._trazar(contexto, resultado, herramientas.llamadas)
         return resultado
 

@@ -1,6 +1,8 @@
 import re
 from dataclasses import asdict
 
+from django.db import transaction
+
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_field
 from rest_framework import mixins, serializers, status
@@ -141,16 +143,19 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
     def cerrar(self, request, pk=None):
         """RF-05: el Técnico o el Administrador cierran un paro abierto con una hora de fin válida."""
         paro = self.get_object()
-        if paro.fin is not None:
-            raise Conflicto("El paro ya está cerrado; solo el Administrador puede corregirlo.")
         serializador = CerrarParoSerializador(data=request.data)
         serializador.is_valid(raise_exception=True)
         fin = serializador.validated_data["fin"]
-        if fin <= paro.inicio:
-            return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
-        paro.fin = fin
-        paro.save(update_fields=["fin"])
-        self._bitacora(paro, f"Cerró el paro {paro.pk} de {paro.maquina.nombre}")
+        with transaction.atomic():
+            # Bloqueo de fila: dos cierres simultáneos no pueden duplicar la entrada de Bitácora.
+            paro = Paro.objects.de(self.request.user.pyme).select_for_update().get(pk=paro.pk)
+            if paro.fin is not None:
+                raise Conflicto("El paro ya está cerrado; solo el Administrador puede corregirlo.")
+            if fin <= paro.inicio:
+                return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            paro.fin = fin
+            paro.save(update_fields=["fin"])
+            self._bitacora(paro, f"Cerró el paro {paro.pk} de {paro.maquina.nombre}")
         return Response(self.get_serializer(paro).data)
 
     @extend_schema(
@@ -162,18 +167,20 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
     def corregir(self, request, pk=None):
         """RF-05: solo el Administrador corrige fin, tipo o causa de un paro ya cerrado."""
         paro = self.get_object()
-        if paro.fin is None:
-            raise Conflicto("El paro está abierto; ciérralo antes de corregirlo.")
         serializador = CorregirParoSerializador(data=request.data)
         serializador.is_valid(raise_exception=True)
         datos = dict(serializador.validated_data)
-        fin = datos.get("fin", paro.fin)
-        if fin <= paro.inicio:
-            return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
-        for campo, valor in datos.items():
-            setattr(paro, campo, valor)
-        paro.save(update_fields=list(datos))
-        self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}")
+        with transaction.atomic():
+            paro = Paro.objects.de(self.request.user.pyme).select_for_update().get(pk=paro.pk)
+            if paro.fin is None:
+                raise Conflicto("El paro está abierto; ciérralo antes de corregirlo.")
+            fin = datos.get("fin", paro.fin)
+            if fin <= paro.inicio:
+                return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            for campo, valor in datos.items():
+                setattr(paro, campo, valor)
+            paro.save(update_fields=list(datos))
+            self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}")
         return Response(self.get_serializer(paro).data)
 
     @action(detail=False, methods=["post"], url_path="sincronizar")

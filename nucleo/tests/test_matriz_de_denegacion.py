@@ -56,6 +56,7 @@ RUTAS: dict[str, dict] = {
     "api/interno/v1/repuestos/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/repuestos/"},
     "api/interno/v1/fichas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/fichas/?marca=Haas&modelo=VF-2"},
     "api/interno/v1/borradores/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/borradores/", "cuerpo": {}},
+    "api/interno/v1/personas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/personas/"},
     # Alcance final del MVP (T16/T17): observabilidad, panel, bitácora técnica e informe.
     "api/v1/^paros/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/", "roles": roles_que("Consultar historial de una máquina (RF-21)")},
     "api/v1/^paros/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/999999/", "roles": roles_que("Registrar un paro")},

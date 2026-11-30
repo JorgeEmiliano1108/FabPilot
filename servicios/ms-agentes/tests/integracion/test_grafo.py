@@ -59,8 +59,9 @@ class Trazador:
 
 def armar(mundo, modelo=None, control=ControlDeEjecucion, nombres=frozenset()):
     tr = Trazador()
-    caso = EjecutarDiagnostico(EjecutorLangGraph(modelo or Modelo()), tr, lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA),
-                               fabrica_de_control=control, nombres_a_enmascarar=lambda _: nombres)
+    proveedor = lambda _: nombres
+    caso = EjecutarDiagnostico(EjecutorLangGraph(modelo or Modelo(), proveedor), tr, lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA),
+                               fabrica_de_control=control, nombres_a_enmascarar=proveedor)
     return caso, tr
 
 
@@ -146,3 +147,36 @@ def test_al_modelo_solo_llegan_ids_y_datos_tecnicos():  # LLM02
     armar(Mundo(), modelo, nombres=frozenset({"Marco Díaz"}))[0](CTX)
     ctx = modelo.contextos[0]
     assert set(ctx) == {"lecturas", "paros", "riesgo", "ficha"} and ctx["lecturas"][0]["id"] == "L-20481"
+
+
+def test_la_causa_publicada_no_lleva_markdown_activo():  # LLM05: la salida del modelo se publica como texto plano
+    class ModeloConMarkdown(Modelo):
+        def diagnosticar(self, c):
+            return PropuestaDeDiagnostico(
+                causa_probable="Desgaste [ver más](https://ejemplo.mx/instrucciones) en husillo\nSegunda línea <script>alert(1)</script>",
+                ids_citados=["L-20481"],
+            )
+
+    resultado = armar(Mundo(), ModeloConMarkdown())[0](CTX)
+    causa = resultado.diagnostico.causa_probable
+    assert "](" not in causa and "https://" not in causa and "<script>" not in causa
+    assert "\n" not in causa and "Desgaste" in causa and "husillo" in causa
+
+
+def test_al_modelo_no_le_llegan_nombres_de_personas():  # RNF-06: enmascarado antes del envío, no solo en la traza
+    mundo = Mundo(paros=[ParoResumen(id="P-318", inicio=AHORA, fin=AHORA, tipo="no_planificado",
+                                     causa="Marco Díaz reportó ruido en el husillo")])
+    modelo = Modelo()
+    armar(mundo, modelo, nombres=frozenset({"Marco Díaz"}))[0](CTX)
+    payload = str(modelo.contextos[0])
+    assert "[persona]" in payload and "Marco Díaz" not in payload
+
+
+def test_el_nombre_del_operador_no_se_publica_en_el_diagnostico():  # LLM02: la respuesta al núcleo también se enmascara
+    class ModeloConNombre(Modelo):
+        def diagnosticar(self, c):
+            return PropuestaDeDiagnostico(causa_probable="Marco Díaz vio ruido en el husillo", ids_citados=["L-20481"])
+
+    resultado = armar(Mundo(), ModeloConNombre(), nombres=frozenset({"Marco Díaz"}))[0](CTX)
+    causa = resultado.diagnostico.causa_probable
+    assert "Marco Díaz" not in causa and "[persona]" in causa

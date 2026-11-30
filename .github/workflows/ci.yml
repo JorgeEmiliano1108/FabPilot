@@ -1,4 +1,6 @@
-# CI de FabPilot. Etapas de docs/arquitectura/devops.md §5. NO se ha ejecutado: validar en la primera corrida.
+# CI de FabPilot. Etapas de docs/arquitectura/devops.md §5. Ejecutado desde el 2026-11-04: 19 corridas
+# (15 fallidas, 4 canceladas) hasta el 2026-11-30; la última fallaba en gitleaks, corregido con 4 huellas
+# exactas en .gitleaksignore. Falta una corrida completa en verde (DT-01).
 # Debe equivaler a pruebas/ci-local.sh: lo comprueba pruebas/seguridad/paridad_ci.sh (AU-1, DT-55).
 # Las acciones de GitHub van fijadas por SHA completo (lo comprueba pruebas/seguridad/acciones_por_sha.sh, DT-09); las herramientas por
 # versión y las imágenes de Podman se construyen con los scripts del repositorio. El escaneo por calendario vive en seguridad-programada.yml.
