@@ -81,7 +81,8 @@ class ClienteApi {
   Future<String> getTexto(String ruta) async => (await _enviar('GET', ruta, texto: true)) as String;
 
   /// Pide un acceso nuevo con el refresh guardado. Devuelve el acceso nuevo o `null` si el servidor ya no acepta el refresh
-  /// (en ese caso borra los tokens: no se deja una credencial muerta). Sin red, lanza [SinConexion] y conserva los tokens.
+  /// (en ese caso borra los tokens: no se deja una credencial muerta). Ante un [FalloDeRed] conserva los tokens
+  /// para reintentar; sin red [SinConexion], timeout [TiempoAgotado] y TLS [ErrorDeCertificado].
   Future<String?> _refrescar() => _refrescoEnVuelo ??= _hacerRefresco().whenComplete(() => _refrescoEnVuelo = null);
 
   Future<String?> _hacerRefresco() async {
