@@ -37,6 +37,19 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  testWidgets('una alta muestra mensaje claro y limpia los campos', (t) async {
+    await montar(t, Rol.r05);
+    await t.tap(find.text('Altas'));
+    await t.pumpAndSettle();
+    final campo = find.byType(TextField).first;
+    await t.enterText(campo, 'PYME de prueba');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nuevo componente'));
+    await t.pumpAndSettle();
+    expect(find.text('Guardado.'), findsOneWidget);
+    expect(find.text('PYME de prueba'), findsNothing);
+  });
+
   testWidgets('los roles de PYME no pueden abrir el panel', (t) async {
     for (final (rol, inicio) in [(Rol.r01, '/maquinas'), (Rol.r04, '/paros')]) {
       await montar(t, rol);

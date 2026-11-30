@@ -546,6 +546,9 @@ class TextosEsMx extends TextosEs {
   String get sinBitacora => 'Sin entradas registradas.';
 
   @override
+  String get guardado => 'Guardado.';
+
+  @override
   String get tituloPanel => 'Panel operativo';
 
   @override
