@@ -20,13 +20,9 @@ cd /app/nucleo
 python manage.py migrate --noinput
 # Demo (ADR 0040): solo si DEMO_CLAVE existe en el entorno. Idempotente; antes de notificaciones
 # para que las máquinas sembradas existan cuando se generen los avisos de mantenimiento.
-# LIMPIAR_DEMO=true se usa UN deploy para borrar el crecimiento acumulado y re-sembrar el
-# conjunto curado; después se retira y el arranque solo re-siembra sin borrar nada.
-if [ "${LIMPIAR_DEMO:-false}" = "true" ]; then
-  python manage.py limpiar_demo || echo "AVISO: no se pudo restablecer la demo" >&2
-else
-  python manage.py sembrar_demo || echo "AVISO: no se pudo sembrar la demo" >&2
-fi
+# `--si-crecio` decide por conteos reales, sin depender de variables del dashboard:
+# si el sembrador dejó Alertas de más, restablece; si no, solo re-siembra sin borrar nada.
+python manage.py limpiar_demo --si-crecio || echo "AVISO: no se pudo preparar la demo" >&2
 if ! python manage.py generar_notificaciones_mantenimiento; then
   echo "AVISO: no se generaron Notificaciones de Mantenimiento sugerido; la campana puede estar vacía" >&2
 fi
@@ -45,10 +41,9 @@ GUNICORN_PID=$!
 /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
   --factory --host 127.0.0.1 --port 8002 --no-server-header &
 
-# El sembrador vive dentro del contenedor: es el único sitio donde 8001/8002 son alcanzables.
-if [ "${SIMULAR_DEMO:-false}" = "true" ]; then
-  sleep 5
-  /app/sembrar-demo.sh --semilla 42 || echo "AVISO: el sembrador no completó la simulación" >&2
-fi
+# El sembrador de C-05 NO corre en Render (ADR-0040 enmendada): guardaba su idempotencia
+# en /tmp y creaba una Alerta por reinicio. La evidencia viva queda en la suite local de
+# `ms_prediccion`; Render muestra el conjunto curado sembrado por C-03.
+# `/app/sembrar-demo.sh` sigue disponible para ejecución manual/local.
 
 wait "$GUNICORN_PID"
