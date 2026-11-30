@@ -5,7 +5,7 @@ Requires=postgres-telemetria.service
 
 [Container]
 ContainerName=ms-telemetria
-Image=localhost/fabpilot-ms-telemetria:dev
+Image=sha256:1bc67ea6e8ae980c7ef2ff6e42d734bd21a5050bebc24d1ffc4c3b06102a1dcd
 Network=app.network
 Network=datos-telemetria.network
 User=10001
@@ -30,6 +30,8 @@ HealthInterval=15s
 HealthStartPeriod=15s
 
 [Service]
+MemoryMax=1G
+TasksMax=200
 Restart=on-failure
 
 [Install]

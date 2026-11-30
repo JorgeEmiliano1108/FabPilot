@@ -25,4 +25,9 @@ ACCIONES = {
     'Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)': frozenset(['R-01']),
     'Ver el panel de componentes por PYME': frozenset(['R-01', 'R-04']),
     'Ver datos de negocio de cualquier PYME': frozenset([]),
+    'Ver el panel operativo de la aplicación': frozenset(['R-05']),
+    'Crear usuarios y PYMES de la plataforma': frozenset(['R-05']),
+    'Registrar máquinas de cualquier PYME (alta del Vigilante)': frozenset(['R-05']),
+    'Leer la bitácora de la plataforma': frozenset(['R-05']),
+    'Ver la interfaz del técnico en modo solo lectura': frozenset(['R-05']),
 }

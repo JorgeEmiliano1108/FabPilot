@@ -46,6 +46,7 @@ urlpatterns = [
     path("api/v1/", include(router.urls)),
     path("api/v1/informes/tecnico/", InformeTecnicoVista.as_view()),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
+    path("api/observacion/v1/", include("aplicaciones.observacion.urls")),
 ]
 if settings.ADMIN_HABILITADO:
     urlpatterns += [path("api/admin/", admin.site.urls)]

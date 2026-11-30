@@ -6,4 +6,4 @@ from django.db import models
 class Rol(models.TextChoices):
     ADMIN = "R-01", "Administrador de la PYME"
     TECNICO = "R-04", "Técnico"
-    OPERADOR_PLATAFORMA = "R-05", "Operador de plataforma"
+    OPERADOR_PLATAFORMA = "R-05", "Vigilante de la aplicación"

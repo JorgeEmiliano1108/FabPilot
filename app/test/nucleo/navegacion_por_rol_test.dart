@@ -19,13 +19,13 @@ void main() {
 
     testWidgets('R-02: cinco destinos del Administrador y campana', (t) async {
       await montar(t, Rol.r02);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componente', 'Bitácora']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Administrar', 'Bitácora']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
     testWidgets('R-01 (Administrador, D-33): cinco destinos y campana', (t) async {
       await montar(t, Rol.r01);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Componente', 'Bitácora']);
+      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Administrar', 'Bitácora']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 

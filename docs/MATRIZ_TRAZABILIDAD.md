@@ -106,7 +106,7 @@ flowchart TB
   C06 --> C08[("L5 · C-08 BD telemetría")]
   C04 -->|API de C-03, C-05, C-06| C03
   C04 --> E01["E-01 Proveedor LLM"]
-  C04 --> E02["E-02 LangSmith"]
+  C04 --> E02["E-02 TrazadorEnLog (local)"]
 ```
 
 *Leyenda: las flechas van de quien llama a quien responde. Los agentes (C-04) usan las API de C-03, C-05 y C-06 por sus herramientas T-01 a T-05; no tocan bases de datos.*
@@ -120,14 +120,14 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | C-01 | App | L1 Presentación | Flutter. En Android, base local cifrada con Drift (D-09) [propuesto] | Mostrar datos y capturar acciones; no decide permisos. En Android guarda los paros registrados sin conexión |
 | C-02 | Proxy inverso | L2 Borde | Nginx (ADR 0004, cierra D-04) | TLS, límite de peticiones y rutas /api e /ingesta |
 | C-03 | Núcleo y BFF | L3 Aplicación | Django + Python | Usuarios, roles, PYMES, máquinas, paros, catálogo, órdenes, aprobaciones, bitácora y API para Flutter |
-| C-04 | ms-agentes | L4 Servicios de dominio | FastAPI + LangGraph + LangChain + LangSmith | Ejecutar el grafo multiagente de diagnóstico y abastecimiento |
+| C-04 | ms-agentes | L4 Servicios de dominio | FastAPI + LangGraph + LangChain + TrazadorEnLog | Ejecutar el grafo multiagente de diagnóstico y abastecimiento |
 | C-05 | ms-predicción | L4 Servicios de dominio | FastAPI + Python (ML clásico) | Calcular el riesgo por máquina y crear alertas |
 | C-06 | ms-telemetría | L4 Servicios de dominio | FastAPI + Python | Recibir, validar, guardar y servir lecturas |
 | C-07 | BD núcleo | L5 Datos | PostgreSQL (D-03) | Datos de C-03; solo C-03 se conecta |
 | C-08 | BD telemetría | L5 Datos | PostgreSQL (D-03) | Lecturas; solo C-06 se conecta |
 | C-09 | Simulador IoT | Externo a la planta | Python | Generar lecturas sintéticas por dispositivo |
 | E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
-| E-02 | LangSmith | Externo | LangSmith | Trazas y evaluaciones de los agentes |
+| E-02 | TrazadorEnLog | Interno | logging JSON | Trazas y evaluaciones de los agentes; LangSmith fuera de producción (§9.3) |
 
 L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
 
@@ -147,7 +147,7 @@ L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores P
 | dominio | Entidades, reglas y casos de uso | Solo la biblioteca estándar de Python y Pydantic |
 | puertos | Interfaces de entrada y salida (repositorios, clientes, LLM) | dominio |
 | adaptadores/entrada | Rutas FastAPI | dominio, puertos |
-| adaptadores/salida | Base de datos, clientes HTTP, LangChain, LangSmith | dominio, puertos |
+| adaptadores/salida | Base de datos, clientes HTTP, LangChain, TrazadorEnLog | dominio, puertos |
 | arranque | Inyección de dependencias y configuración | Todo lo anterior |
 
 En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herramientas por sus puertos, así que cambiar de proveedor LLM no toca el dominio.
@@ -156,7 +156,7 @@ En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herr
 
 ## 3. Requisitos del MVP
 
-Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13 y RF-18 a RF-20) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
+Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10/RF-25 están **Won't 30-nov**. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
 
 ### 3.1. Requisitos funcionales
 
@@ -166,18 +166,27 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13 y RF-18 a RF-20) y 
 | RF-02 | Aislar los datos de cada PYME (multiempresa) | Un usuario de la PYME A recibe 404 al pedir cualquier recurso de la PYME B |
 | RF-03 | Registrar máquinas, componentes, repuestos de catálogo y el umbral de riesgo de cada máquina | No se puede guardar una máquina sin PYME, nombre y umbral entre 0 y 1 |
 | RF-04 | Recibir lecturas de condición del simulador o de un CSV, con un token por dispositivo | Lectura fuera de esquema → respuesta 422 y registro del rechazo; token de otro dispositivo → 403 |
-| RF-05 | Registrar paros con inicio, fin, tipo (planificado / no planificado) y causa | Rechaza fin anterior al inicio; un paro sin fin aparece como abierto |
+| RF-05 | Registrar paros con inicio, fin, tipo (planificado / no planificado) y causa | Rechaza fin anterior al inicio; un paro sin fin aparece como abierto. Tras cerrarlo, el Historial lo muestra cerrado sin recargar manualmente |
 | RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta] |
 | RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
 | RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
 | RF-09 | Permitir aprobar, editar o rechazar borradores solo al Administrador (R-01, D-33) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
-| RF-10 | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
-| RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su traza en LangSmith |
+| RF-10 (Won't 30-nov) | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
+| RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su ejecución en el registro local (TrazadorEnLog) |
 | RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
 | RF-13 [propuesto] | Permitir a R-04, solo en Android, registrar paros sin conexión, guardarlos en la base local cifrada y enviarlos al reconectar | Un paro registrado sin conexión se guarda en el teléfono, se envía al reconectar y el servidor no crea duplicados aunque el mismo lote se reenvíe dos veces; se conservan captured_at y received_at (CV9) |
 | RF-18 [propuesto] | Permitir al Administrador importar el historial de paros desde un archivo CSV (línea base C0 del Protocolo) | Vista previa antes de confirmar; filas inválidas rechazadas con su motivo; reimportar el mismo archivo no duplica; la PYME sale del token, nunca del archivo; una entrada de bitácora por carga |
-| RF-19 [propuesto] | Recordar el mantenimiento preventivo por intervalo de días u horas, distinto de la alerta predictiva | El recordatorio vence al cumplirse el intervalo desde el último mantenimiento registrado y no crea alertas predictivas ni borradores |
-| RF-20 [propuesto] | Mostrar el costo estimado de cada paro = horas de paro × costo por hora capturado por la PYME (D-18) | Igual al cálculo manual sobre datos de prueba; se muestra con su fórmula y como estimación |
+| RF-19 [propuesto] | Generar un recordatorio de mantenimiento sugerido desde la fecha de compra o el último Paro planificado, distinto de la alerta predictiva | El recordatorio aparece en la campana al vencerse el intervalo y no crea alertas predictivas ni borradores |
+| RF-24 [propuesto] | Mostrar el costo estimado de cada paro = horas de paro × costo por hora capturado por la PYME (D-18) | Igual al cálculo manual sobre datos de prueba; se muestra con su fórmula y como estimación |
+| RF-26 [propuesto] | Consultar el catálogo de la PYME en la pestaña de administración | Solo R-01 ve la pestaña; Componentes y Repuestos son los de su PYME (P-U15, P-E05) |
+| RF-27 [propuesto] | Crear un registro en el catálogo desde la pestaña de administración | El registro aparece en la lista y deja una entrada en la Bitácora; R-04 recibe 403 del servidor (P-U15) |
+| RF-28 [propuesto] | Editar un registro del catálogo desde la pestaña de administración | Tras guardar, la lista muestra el cambio; R-04 recibe 403 del servidor (P-U15, P-S19) |
+| RF-29 [propuesto] | Desactivar un registro del catálogo desde la pestaña de administración | El registro deja de estar activo y deja una entrada en la Bitácora (P-U15) |
+| RF-30 [propuesto] | Ver el panel operativo de la aplicación | Solo R-05 ve el panel; R-01 y R-04 reciben 403 del servidor (P-U16, P-S20) |
+| RF-31 [propuesto] | Crear una PYME desde el panel operativo | La PYME queda registrada y la acción queda en la bitácora de plataforma (P-U16) |
+| RF-32 [propuesto] | Crear un usuario desde el panel operativo | La contraseña se guarda cifrada, nunca se devuelve, y la acción queda en bitácora (P-U16) |
+| RF-33 [propuesto] | Registrar una máquina de cualquier PYME desde el panel operativo | La máquina pertenece a la PYME elegida y la acción queda en bitácora (P-U16) |
+| RF-34 [propuesto] | Consultar la interfaz del técnico en modo solo lectura y volver al panel | La vista usa datos de ejemplo, no ejecuta acciones ni cambia el rol; se registra la ida y la vuelta (P-E06) |
 
 ### 3.2. Requisitos no funcionales
 
@@ -188,9 +197,9 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13 y RF-18 a RF-20) y 
 | RNF-03 | Aplicar privilegio mínimo a roles, cuentas de servicio, herramientas de agentes y contenedores | Cada permiso de la sección 6 tiene una prueba de denegación que pasa |
 | RNF-04 | Cumplir los controles OWASP de la sección 5 | 0 hallazgos críticos o altos abiertos en análisis estático, dependencias, imágenes y escaneo dinámico |
 | RNF-05 | Ejecutar todo en contenedores Podman sin root | Cada contenedor corre con usuario distinto de 0, raíz de solo lectura y sin capacidades añadidas |
-| RNF-06 | Trazar cada ejecución del grafo de agentes en LangSmith sin enviar datos personales | 100 % de ejecuciones con traza; nombres y correos enmascarados antes del envío |
+| RNF-06 | Trazar cada ejecución del grafo de agentes con TrazadorEnLog sin enviar datos personales | 100 % de ejecuciones con traza; nombres y correos enmascarados antes del envío |
 | RNF-07 | Limitar el consumo de cada ejecución de agentes | Máximo 10 pasos del grafo, 60 s y un tope de tokens por ejecución [meta propuesta]; al llegar al tope termina con estado «incompleto» |
-| RNF-08 | Responder rápido en la app | p95 menor de 500 ms en las consultas del BFF sin agentes [meta propuesta] |
+| RNF-08 (Won't 30-nov) | Responder las consultas sin asistente en menos de 500 ms en el 95 % de los casos | Sin P-I04 ni carga definida: fuera del MVP, dueño de producto |
 | RNF-09 | Mantener los secretos fuera del código y de las imágenes | Secretos solo como Podman secrets; el escaneo de secretos del repositorio no encuentra ninguno |
 
 ### 3.3. Reglas de sincronización de RF-13 [propuesto]
@@ -228,10 +237,10 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
 | RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
 | RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-01 | P-S07, P-E02 |
-| RF-10 | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
+| RF-10 (Won't 30-nov) | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
 | RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
-| **RF-13** [propuesto] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
+| **RF-13** [propuesto, fuera del MVP] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
 | RNF-01 | O-05 | L2 · C-02; L0 · redes Podman | — | A02:2025, API9:2023 | Seguridad | — | P-S09 |
 | RNF-02 | O-05 | L4 · C-04, C-05, C-06 | — | A06:2025 | Mantenibilidad | — | P-U06 |
 | RNF-03 | O-05 | Todas las capas | T-01 a T-05 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
@@ -239,8 +248,23 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RNF-05 | O-05 | L0 · Podman | — | A02:2025 | Seguridad; flexibilidad | Usuario no root por contenedor | P-S12 |
 | RNF-06 | O-05 | L4 · C-04 → E-02 | Todos los agentes | LLM02:2025, A09:2025 | Fiabilidad; seguridad | SA-02 (clave solo para enviar trazas) | P-A04 |
 | RNF-07 | O-05 | L4 · C-04 | AG-01 | LLM10:2025, API4:2023 | Fiabilidad | — | P-A05 |
-| RNF-08 | O-01 | L3 · C-03 | — | — | Eficiencia de desempeño (derivada) | — | P-I04 |
+| RNF-08 (Won't 30-nov) | O-01 | L3 · C-03 | — | — | Eficiencia de desempeño (derivada) | — | P-I04 (recortada) |
 | RNF-09 | O-05 | L0 · Podman secrets | — | A04:2025, A02:2025 | Seguridad | — | P-S13 |
+| RF-18 [propuesto] | O-02 | L3 · C-03 (importación CSV) | — | A05:2025 | Adecuación funcional; seguridad | R-01 | P-U11, P-I06, P-S18 |
+| RF-19 [propuesto] | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional | Según rol | P-U09 |
+| RF-21 | O-02 | L1 · C-01 → L3 · C-03 | — | A01:2025 | Capacidad de interacción | R-04, R-02 | P-U12 |
+| RF-22 | O-05 | L3 · C-03; L1 · C-01 descarga | — | LLM05:2025 | Capacidad de interacción | Roles con acceso | P-U13 |
+| RF-23 | O-05 | L3 · C-03; L1 · C-01 | — | A01:2025 | Adecuación funcional | R-01 | P-U14 |
+| RF-24 [propuesto] | O-01 | L3 · C-03 | — | — | Eficiencia (derivada) | R-01 | Sin D-18: requisito huérfano |
+| RF-26 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023 | Seguridad; adecuación funcional | R-01 | P-U15, P-E05 |
+| RF-27 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Adecuación funcional; seguridad | R-01 | P-U15 |
+| RF-28 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Adecuación funcional; seguridad | R-01 | P-U15, P-S19 |
+| RF-29 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Adecuación funcional; seguridad | R-01 | P-U15 |
+| RF-30 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, A09:2025 | Seguridad | R-05 | P-U16, P-S20, P-E06 |
+| RF-31 | O-05 | L3 · C-03 | — | A01:2025 | Adecuación funcional; seguridad | R-05 | P-U16 |
+| RF-32 | O-05 | L3 · C-03 | — | A04:2025, A01:2025 | Seguridad | R-05 | P-U16 |
+| RF-33 | O-05 | L3 · C-03 | — | A01:2025 | Adecuación funcional; seguridad | R-05 | P-U16 |
+| RF-34 | O-05 | L1 · C-01 | — | A01:2025, LLM06:2025 | Seguridad; capacidad de interacción | R-05 | P-E06 |
 
 Características ISO sin requisito asignado, por decisión del Plan (Tabla 10): **compatibilidad** (no hay integración con terceros) y **seguridad funcional** (el sistema no controla maquinaria).
 
@@ -270,7 +294,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-S02 | Seguridad | pytest | Acceso cruzado entre PYMES devuelve 404 (BOLA) |
 | P-S03 | Seguridad | pytest | Un rol sin permiso no puede editar campos protegidos |
 | P-S04 | Seguridad | pytest | Token de un dispositivo no escribe lecturas de otro; límite de peticiones activo |
-| P-S05 | Seguridad | Conjunto de inyecciones de prompt en LangSmith | Un texto malicioso en una lectura o causa de paro no cambia las herramientas usadas |
+| P-S05 | Seguridad | Arnés de inyección (MockTransport; NIM real opt-in) | Un texto malicioso en una lectura o causa de paro no cambia las herramientas usadas |
 | P-S06 | Seguridad | pytest | SA-02 no puede aprobar, editar ni borrar órdenes; monto sobre el límite no crea borrador |
 | P-S07 | Seguridad | pytest | R-04 y SA-02 no pueden aprobar órdenes |
 | P-S08 | Seguridad | pytest | La bitácora rechaza UPDATE y DELETE |
@@ -280,11 +304,24 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-S12 | Seguridad | podman inspect | Usuario distinto de 0, raíz de solo lectura, sin capacidades añadidas |
 | P-S13 | Seguridad | gitleaks | Sin secretos en el repositorio ni en las imágenes |
 | **P-S14** [propuesto] | Seguridad | Por definir en el Piloto B (dispositivo o emulador) | El archivo de la base local no se abre sin la clave; la clave está en el almacén seguro del sistema y no en el código ni en la base; la app web no guarda datos operativos |
-| P-A01 | Evaluación de agente | LangSmith (dataset de alertas) | El diagnóstico cita IDs de datos reales |
-| P-A02 | Evaluación de agente | LangSmith | Sin datos suficientes responde «sin evidencia suficiente» |
-| P-A03 | Evaluación de agente | LangSmith | El repuesto propuesto existe en el catálogo de la PYME |
-| P-A04 | Evaluación de agente | LangSmith | 100 % de ejecuciones trazadas y sin datos personales |
-| P-A05 | Evaluación de agente | LangSmith | Al pasar 10 pasos o 60 s el grafo termina como «incompleto» |
+| P-A01 | Evaluación de agente | Dataset local de alertas | El diagnóstico cita IDs de datos reales |
+| P-A02 | Evaluación de agente | Dataset local | Sin datos suficientes responde «sin evidencia suficiente» |
+| P-A03 | Evaluación de agente | Dataset local | El repuesto propuesto existe en el catálogo de la PYME |
+| P-A04 | Evaluación de agente | TrazadorEnLog | 100 % de ejecuciones trazadas y sin datos personales |
+| P-A05 | Evaluación de agente | Dataset local | Al pasar 10 pasos o 60 s el grafo termina como «incompleto» |
+| P-U09 | Unitaria | pytest | RF-19: recordatorio por fecha de compra o último Paro planificado, idempotente y sin alerta ni borrador |
+| P-U11 | Unitaria | pytest | RF-18: vista previa, filas inválidas con motivo, reimportar sin duplicar y PYME del token |
+| P-U12 | Unitaria | pytest | RF-21: historial filtrado por Máquina y por PYME |
+| P-U13 | Unitaria | pytest | RF-22: informe en texto plano, serie enmascarada y sin enlaces ni etiquetas activas |
+| P-U14 | Unitaria | pytest | RF-23: crear, listar y desactivar componentes y repuestos solo con el rol permitido |
+| P-I06 | Integración | pytest | RF-18: límite de tamaño, columnas cerradas y codificación del CSV |
+| P-S18 | Seguridad | pytest | RF-18: fórmulas y SQL en `causa` se guardan como texto y no generan 500 |
+| P-U15 | Unitaria | flutter test | RF-26 a RF-29: la pestaña de administración consulta, crea, edita y desactiva el catálogo; R-04 no la ve |
+| P-E05 | Extremo a extremo | Flutter integration_test | RF-05/RF-21: cerrar un Paro y verlo cerrado en el Historial desde el teléfono |
+| P-S19 | Seguridad | pytest | RF-28: R-04 no puede editar Componentes ni Repuestos (403) y la Bitácora no cambia |
+| P-U16 | Unitaria | flutter test + pytest | RF-30 a RF-33: solo R-05 ve el panel y ejecuta altas; R-01 y R-04 son denegados |
+| P-S20 | Seguridad | pytest | RF-30: panel, bitácora y altas devuelven 403 a los roles de PYME |
+| P-E06 | Extremo a extremo | Flutter integration_test | RF-34: abrir la interfaz técnica de ejemplo y volver al panel sin cambiar de rol |
 
 ### 4.3. Requisito → historia → requisito de calidad
 
@@ -300,17 +337,19 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-07 | HU-06 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-08 | HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-09, RF-11 | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
-| RF-10 | HU-10 | Must | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
+| RF-10 (Won't 30-nov) | HU-10 | Won't | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
 | RF-12 | HU-12 | Should | Brecha: sin CQ asignado | — |
 | RF-13 [propuesto] | HU-13 | Should | Brecha: sin CQ; se verifica con CV9 y CV10 del Protocolo | — |
 | RF-18 [propuesto] | HU-20 [propuesto] | Should | Brecha: sin CQ; se verifica con P-S18, P-U11 y P-I06 | — |
-| RF-19 [propuesto] | HU-21 [propuesto] | Could | Brecha: sin CQ | — |
-| RF-20 [propuesto] | HU-22 [propuesto] | Could | Brecha: sin CQ | — |
+| RF-19 [propuesto] | HU-21 [propuesto] | Should | Brecha: sin CQ | — |
+| RF-24 [propuesto] | HU-22 [propuesto] | Could | Brecha: sin CQ | — |
+| RF-26 a RF-29 | Sin HU (nuevas) | Should | Brecha: sin CQ propio | Se verifican con P-U15, P-S19 y P-E05 |
+| RF-30 a RF-34 | Sin HU (nuevas) | Should | Brecha: sin CQ propio | Se verifican con P-U16, P-S20 y P-E06 |
 | RNF-01, RNF-04, RNF-05, RNF-09 | HU-11 | Must | CQ-08, CQ-10 | 0 hallazgos críticos o altos y 0 secretos; instalación en 30 min o menos [meta propuesta] |
 | RNF-02 | Todas | Must | CQ-09 | 0 importaciones prohibidas en el dominio |
 | RNF-03 | Sin historia propia | — | Brecha: se verifica con P-S10 | — |
 | RNF-06, RNF-07 | HU-09 | Must | CQ-05 | 1.00 de ejecuciones con estado «completo» o «incompleto» |
-| RNF-08 | HU-14 | Should | Brecha: sin CQ; el p95 se mide solo si entra HU-14 | — |
+| RNF-08 (Won't 30-nov) | HU-14 | Won't | Brecha: sin CQ; el p95 se mide solo si entra HU-14 | — |
 
 Regla de liberación del Plan: la versión v0.1.0 se libera si CQ-06, CQ-07 y CQ-08 cumplen su umbral y si CQ-01 alcanza 1.00.
 
@@ -348,7 +387,7 @@ Se usan cuatro listas vigentes de OWASP, una por superficie: [Top 10:2025](https
 | Código | Riesgo concreto en este MVP | Control que DEBE existir | Requisitos | Pruebas |
 |---|---|---|---|---|
 | LLM01:2025 Prompt Injection | Texto en la causa de un paro o en el nombre de un repuesto da órdenes al agente | Datos de usuario delimitados como datos, nunca como instrucciones; herramientas fijas por agente, sin ejecución de código | RF-07, RF-08 | P-S05 |
-| LLM02:2025 Sensitive Information Disclosure | Nombres o correos llegan al LLM o a LangSmith | Enviar solo IDs y datos técnicos; enmascarar datos personales antes de la traza | RNF-06 | P-A04 |
+| LLM02:2025 Sensitive Information Disclosure | Nombres o correos llegan al LLM o a las trazas | Enviar solo IDs y datos técnicos; enmascarar datos personales antes de la traza | RNF-06 | P-A04 |
 | LLM03:2025 Supply Chain | Versión de LangChain, LangGraph o del modelo cambia sin control | Versiones fijadas; modelo del proveedor fijado por nombre y versión | RNF-04 | P-S11 |
 | LLM04:2025 Data and Model Poisoning | Lecturas falsas sesgan el modelo de anomalías | Entrenar solo con lecturas validadas y de dispositivos con token; modelo versionado | RF-04, RF-06 | P-I01 |
 | LLM05:2025 Improper Output Handling | La salida del LLM se usa directo para crear una orden | Salida estructurada validada con Pydantic; T-05 revalida repuesto y monto | RF-08 | P-A03, P-S06 |
@@ -379,7 +418,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 
 ### 6.1. Roles humanos
 
-| Acción | R-01 Administrador de la PYME | R-04 Técnico | R-05 Operador de plataforma |
+| Acción | R-01 Administrador de la PYME | R-04 Técnico | R-05 Vigilante de la aplicación |
 |---|---|---|---|
 | Crear una PYME (empresa) | No | No | Sí |
 | Gestionar usuarios de su PYME | Sí | No | No |
@@ -401,6 +440,11 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23) | Sí | No | No |
 | Ver el panel de componentes por PYME | Sí | Sí | No |
 | Ver datos de negocio de cualquier PYME | No | No | No |
+| Ver el panel operativo de la aplicación | No | No | Sí |
+| Crear usuarios y PYMES de la plataforma | No | No | Sí |
+| Registrar máquinas de cualquier PYME (alta del Vigilante) | No | No | Sí |
+| Leer la bitácora de la plataforma | No | No | Sí |
+| Ver la interfaz del técnico en modo solo lectura | No | No | Sí |
 
 > Las filas «Ver el tablero de indicadores» y «Registrar un paro sin conexión (solo Android) [propuesto]» quedan recortadas en §9.2 y §9.3 respectivamente; no están vigentes en el MVP del 30-nov (ADR-0041).
 
@@ -435,7 +479,7 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 |---|---|---|---|
 | proxy (C-02) | borde, app | No (objetivo). **Hoy sí:** `borde` tiene `Internal=false` (DT-46) | Certificado TLS |
 | django (C-03) | app, datos-núcleo | No | Clave de Django, credencial de C-07, claves públicas de SA-02 y SA-03 |
-| ms-agentes (C-04) | app, salida | Sí, solo a E-01 y E-02 (objetivo: la lista de hosts no existe, DT-47) | Hoy: privada de SA-02 y pública de SA-01. Las claves del proveedor LLM y de LangSmith aún no existen |
+| ms-agentes (C-04) | app, salida | Sí, solo a E-01 y E-02 (objetivo: la lista de hosts no existe, DT-47) | Hoy: privada de SA-02 y pública de SA-01. LangSmith quedó fuera de producción (§9.3) |
 | ms-predicción (C-05) | app | No | Privada de SA-03 y pública de SA-02 |
 | ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08, claves públicas de SA-01, SA-02 y SA-03 |
 | postgres-núcleo (C-07) | datos-núcleo | No | Contraseña de la base |
@@ -609,10 +653,10 @@ Esta sección fija la jerarquía para que los cuatro artefactos del MVP digan lo
 
 Los identificadores oficiales de pantalla son **P-01 a P-27**. Los alias P1…P7 y las rutas del código se publican en `DESIGN.md §8.1`. El inventario completo, con RF y estado al 28-nov, está en esa tabla; toda pantalla nueva cita un RF y todo RF del MVP cita una pantalla o una excepción.
 
-Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-10 fusionado en RF-25 (recortado; responsable de producto), RF-13 (fuera del MVP; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
+Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-10/RF-25 (Won't 30-nov; responsable de producto), RF-13 (fuera del MVP; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
 
-Los identificadores **RNF-10, RNF-11 y RNF-12**, usados en `El diseño de Fab.docx` pero nunca definidos en esta Matriz, se retiran. Sus significados se cubren con RF-08 (límite de monto por borrador), INT-01 (objetivos táctiles y contraste) e INT-03/RF-13 (funcionamiento sin conexión, fuera del MVP). No se crean nuevas filas RNF con esos números.
+Los identificadores **RNF-10, RNF-11 y RNF-12**, usados en `El diseño de Fab.docx` pero nunca definidos en esta Matriz, se retiran. Sus significados se cubren con RF-08 (límite de monto por borrador), INT-01 (objetivos táctiles y contraste) e INT-03/RF-13 (funcionamiento sin conexión, fuera del MVP). No se crean nuevas filas RNF con esos números; UC-02 cita ahora INT-01.
 
 Estado al 28-nov: RF-05 quedó cerrado con `PATCH /api/v1/paros/{id}/cerrar/` (R-01 y R-04) y `/corregir/` (solo R-01), validación `fin > inicio`, 409 en cierre duplicado y entrada de bitácora con `referencia=paro:{id}`; RF-09 quedó cerrado en la app con el diálogo de confirmación de P-22 al aprobar, rechazar y cerrar. Contrato `nucleo.openapi.yaml` regenerado y `CONGELADOS.md` actualizado en el mismo cambio. Suite: 483 pruebas del núcleo y 196 de Flutter.
 
-Deuda declarada con dueño: edición de borrador (RF-09; frontend), edición de componentes en la app (RF-23; frontend), offline real (RF-13; frontend y backend), tablero O-01…O-04 (RF-25; responsable de producto), interfaz de fichas técnicas (RF-15; frontend), usuarios y roles en la app (P-18; frontend), rotación de la clave NIM (seguridad; después de la entrega del 30-nov). La navegación 7/5 → 5/3 quedó cerrada el 29-nov en `DESIGN.md §3.2` con prueba de widget y evidencia del teléfono.
+Deuda declarada con dueño: edición de borrador (RF-09; frontend, Should post-MVP), edición de componentes en la app (RF-23; frontend), offline real (RF-13; frontend y backend), tablero O-01…O-04 (RF-25; responsable de producto), interfaz de fichas técnicas (RF-15; frontend), usuarios y roles en la app (P-18; frontend), rotación de la clave NIM (seguridad; después de la entrega del 30-nov). La navegación 7/5 → 5/3 quedó cerrada el 29-nov en `DESIGN.md §3.2` con prueba de widget y evidencia del teléfono.

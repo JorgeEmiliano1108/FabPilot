@@ -8,6 +8,7 @@ from datetime import datetime
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from ...correlacion import cabecera_de_correlacion
 from ...dominio.modelos import ComponenteDeFicha, FichaTecnica, LecturaResumen, ParoResumen, Repuesto, Riesgo
 from .token_servicio import emitir
 
@@ -18,7 +19,7 @@ class _Base:
         self._clave = privada_sa02
 
     def _cab(self, scope: str, pyme_id: int) -> dict:
-        return {"Authorization": f"Bearer {emitir('SA-02', self._clave, scope, pyme_id)}"}
+        return {"Authorization": f"Bearer {emitir('SA-02', self._clave, scope, pyme_id)}", **cabecera_de_correlacion()}
 
 
 class ClienteTelemetria(_Base):

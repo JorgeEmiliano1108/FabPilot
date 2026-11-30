@@ -34,6 +34,10 @@ class RepositorioVacio extends RepositorioApi {
   @override Future<List<ComponenteItem>> componentes() async => const [];
   @override Future<List<EntradaBitacoraItem>> bitacora() async => const [];
   @override Future<List<Notificacion>> notificaciones() async => const [];
+  @override Future<List<ComponenteSalud>> componentesDeLaPlataforma() async => [
+        const ComponenteSalud(nombre: 'Núcleo Django', estado: 'operativo', detalle: 'HTTP 200'),
+      ];
+  @override Future<List<EntradaPlataforma>> bitacoraDeLaPlataforma() async => const [];
   @override Future<int> notificacionesSinLeer() async => 0;
   @override Future<String> informe(int maquinaId) async => '';
 }

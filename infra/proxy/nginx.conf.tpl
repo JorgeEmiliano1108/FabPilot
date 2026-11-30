@@ -17,6 +17,7 @@ http {
   # Límite de peticiones (API4:2023). Valores [meta propuesta]; ajustar con datos reales.
   limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
   limit_req_zone $binary_remote_addr zone=ingesta:10m rate=50r/s;
+  limit_conn_zone $binary_remote_addr zone=conn:10m;
   limit_req_status 429;
 
   server {
@@ -25,6 +26,16 @@ http {
     ssl_certificate     /run/secrets/tls.crt;
     ssl_certificate_key /run/secrets/tls.key;
     ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers on;
+    ssl_session_tickets off;
+    ssl_session_cache shared:SSL:10m;
+    # Tiempos cortos y tope de conexiones por IP (DT-65). No se abre el puerto 80: RNF-01 manda solo 443.
+    client_header_timeout 10s;
+    client_body_timeout 10s;
+    send_timeout 10s;
+    keepalive_timeout 10s;
+    limit_conn conn 20;
 
     # Cabeceras de seguridad (AU-4, DT-06; A02:2025). `always` las pone también en 404 y 5xx. El proxy es la única fuente: las que el destino
     # (Django) ya trae se descartan con proxy_hide_header para no duplicarlas ni contradecirlas. La CSP es la más estricta porque la API solo

@@ -28,6 +28,14 @@ def entrar(email, password=MALA):
     return APIClient().post(ACCESO, {"email": email, "password": password}, format="json")
 
 
+def test_la_respuesta_y_el_evento_llevan_el_id_de_la_solicitud(crear_usuario, pyme_a, eventos):
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    r = APIClient().post(ACCESO, {"email": u.email, "password": MALA}, format="json", HTTP_X_REQUEST_ID="abc-123")
+    assert r.headers["X-Request-ID"] == "abc-123"
+    [e] = eventos()
+    assert e["solicitud"] == "abc-123"
+
+
 def test_un_acceso_fallido_se_registra_una_vez_con_la_huella_y_sin_datos_personales(crear_usuario, pyme_a, eventos, caplog):
     u = crear_usuario(Rol.TECNICO, pyme_a)
     assert entrar(u.email).status_code == 401

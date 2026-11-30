@@ -58,6 +58,22 @@ class RepositorioApi {
 
   Future<void> desactivarComponente(int id) => _api.post('/api/v1/componentes/$id/desactivar/', {});
 
+  /// RF-26 a RF-29: CRUD del catálogo desde la pestaña de administración. El servidor decide el rol.
+  Future<void> editarComponente(int id, {required String nombre, required String tipo, required String fuente}) =>
+      _api.patch('/api/v1/componentes/$id/', {'nombre': nombre, 'tipo': tipo, 'fuente': fuente});
+
+  Future<List<ComponenteItem>> repuestos() async => _lista(await _api.get('/api/v1/repuestos/'), ComponenteItem.fromJson);
+
+  Future<ComponenteItem> crearRepuesto({required String nombre, required String tipo, required String fuente}) async =>
+      ComponenteItem.fromJson(Map<String, dynamic>.from(await _api.post('/api/v1/repuestos/', {
+            'nombre': nombre, 'tipo': tipo, 'fuente': fuente,
+          }) as Map));
+
+  Future<void> editarRepuesto(int id, {required String nombre, required String tipo, required String fuente}) =>
+      _api.patch('/api/v1/repuestos/$id/', {'nombre': nombre, 'tipo': tipo, 'fuente': fuente});
+
+  Future<void> desactivarRepuesto(int id) => _api.post('/api/v1/repuestos/$id/desactivar/', {});
+
   Future<List<EntradaBitacoraItem>> bitacora() async =>
       _lista(await _api.get('/api/v1/bitacora/'), EntradaBitacoraItem.fromJson);
 
@@ -77,6 +93,27 @@ class RepositorioApi {
   Future<Notificacion> marcarNotificacionLeida(int id) async => Notificacion.fromJson(
         Map<String, dynamic>.from(await _api.post('/api/v1/notificaciones/$id/leer/', {}) as Map),
       );
+
+  /// R-05: panel operativo. Solo salud y bitácoras de plataforma, nunca datos de negocio.
+  Future<List<ComponenteSalud>> componentesDeLaPlataforma() async => _lista(
+        (await _api.get('/api/observacion/v1/componentes/'))['componentes'], ComponenteSalud.fromJson);
+
+  Future<List<EntradaPlataforma>> bitacoraDeLaPlataforma() async => _lista(
+        (await _api.get('/api/observacion/v1/bitacora/'))['entradas'], EntradaPlataforma.fromJson);
+
+  Future<int> crearPyme({required String nombre, required String limiteMonto}) async => int.tryParse(
+        (await _api.post('/api/observacion/v1/pymes/', {'nombre': nombre, 'limite_monto': limiteMonto}))['id'].toString()) ?? 0;
+
+  Future<int> crearUsuarioPlataforma({required String email, required String password, required String nombre, required String rol, int? pyme}) async =>
+      int.tryParse((await _api.post('/api/observacion/v1/usuarios/', {
+            'email': email, 'password': password, 'nombre': nombre, 'rol': rol,
+            'pyme': ?pyme,
+          }))['id'].toString()) ?? 0;
+
+  Future<int> crearMaquinaPlataforma({required int pyme, required String nombre, required String umbral}) async =>
+      int.tryParse((await _api.post('/api/observacion/v1/maquinas/', {
+            'pyme': pyme, 'nombre': nombre, 'umbral': umbral,
+          }))['id'].toString()) ?? 0;
 
   Future<MaquinaCreada> crearMaquina({
     required String nombre, required String numeroSerie, required String marca,

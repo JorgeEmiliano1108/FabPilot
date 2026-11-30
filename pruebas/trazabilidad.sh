@@ -1,0 +1,31 @@
+#!/bin/bash
+# Ingeniería de requisitos: todo RF/RNF de §3 debe tener fila en §4.1 y una prueba en §4.2.
+# Los huérfanos declarados (RF-13, RF-16, RF-17, RF-24) deben decirlo explícitamente en §4.1.
+set -uo pipefail
+raiz="$(cd "$(dirname "$0")/.." && pwd)"
+matriz="${MATRIZ:-$raiz/docs/MATRIZ_TRAZABILIDAD.md}"
+catalogo="${CATALOGO:-$raiz/docs/MATRIZ_TRAZABILIDAD.md}"
+fallos=0
+ids=$(awk '/^### 3\.1/,/^### 3\.3/' "$matriz" | grep -oE '^\| (RF|RNF)-[0-9]+' | sed 's/^| //' | sort -u)
+s41=$(awk '/^### 4\.1/,/^### 4\.2/' "$matriz" | sed 's/\*\*//g')
+s42=$(awk '/^### 4\.2/,/^### 4\.3/' "$catalogo")
+[ -n "$ids" ] || { echo "FALLA  no se encontraron requisitos en §3"; exit 1; }
+for id in $ids; do
+  fila=$(grep -F "| $id" <<< "$s41" | head -1)
+  if [ -z "$fila" ]; then
+    echo "FALLA  $id no tiene fila en §4.1"; fallos=$((fallos + 1)); continue
+  fi
+  case "$fila" in
+    *huérfano*|*'fuera del MVP'*) echo "OK     $id: huérfano declarado en §4.1"; continue ;;
+  esac
+  pruebas=$(grep -oE 'P-[A-Z][0-9]+' <<< "$fila" | sort -u)
+  if [ -z "$pruebas" ]; then
+    echo "FALLA  $id no nombra ninguna prueba en §4.1"; fallos=$((fallos + 1)); continue
+  fi
+  for p in $pruebas; do
+    if grep -qF "| $p |" <<< "$s42"; then :; else
+      echo "FALLA  $p de $id no está en el catálogo §4.2"; fallos=$((fallos + 1))
+    fi
+  done
+done
+if [ "$fallos" -eq 0 ]; then echo "trazabilidad: todo en orden ($(echo "$ids" | wc -l) requisitos)"; else echo "trazabilidad: $fallos fallo(s)"; exit 1; fi

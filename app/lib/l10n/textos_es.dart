@@ -305,7 +305,7 @@ class TextosEs extends Textos {
   String get sinComponentes => 'No hay componentes en el catálogo de tu PYME.';
 
   @override
-  String get sinBitacora => 'No hay entradas en la bitácora de esta máquina.';
+  String get sinBitacora => 'Sin entradas registradas.';
 
   @override
   String get aprobar => 'Aprobar';
@@ -375,7 +375,7 @@ class TextosEs extends Textos {
   String get sinInforme => 'Elige una máquina y descarga el informe técnico.';
 
   @override
-  String get tituloPanel => 'Panel de componentes';
+  String get tituloPanel => 'Panel operativo';
 
   @override
   String get evidenciaCitada => 'Evidencia citada';
@@ -488,9 +488,105 @@ class TextosEs extends Textos {
 
   @override
   String get diagnosticoPendiente => 'El diagnóstico aún no está listo.';
+
+  @override
+  String get tituloAdministrar => 'Administrar';
+
+  @override
+  String get editar => 'Editar';
+
+  @override
+  String get tituloRepuestos => 'Repuestos';
+
+  @override
+  String get estadoComponentes => 'Estado de los componentes';
+
+  @override
+  String get bitacoraPlataforma => 'Bitácora de la plataforma';
+
+  @override
+  String get altas => 'Altas';
+
+  @override
+  String get nuevaPyme => 'Nueva PYME';
+
+  @override
+  String get nuevoUsuario => 'Nuevo usuario';
+
+  @override
+  String get nuevaMaquina => 'Nueva máquina';
+
+  @override
+  String get interfazTecnico => 'Interfaz técnico';
+
+  @override
+  String get volverAlPanel => 'Volver al panel';
+
+  @override
+  String get datosDeEjemplo => 'Vista de ejemplo. No son datos reales.';
+
+  @override
+  String get operativo => 'Operativo';
+
+  @override
+  String get degradado => 'Degradado';
+
+  @override
+  String get caido => 'Caído';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
 class TextosEsMx extends TextosEs {
   TextosEsMx() : super('es_MX');
+
+  @override
+  String get sinBitacora => 'Sin entradas registradas.';
+
+  @override
+  String get tituloPanel => 'Panel operativo';
+
+  @override
+  String get tituloAdministrar => 'Administrar';
+
+  @override
+  String get editar => 'Editar';
+
+  @override
+  String get tituloRepuestos => 'Repuestos';
+
+  @override
+  String get estadoComponentes => 'Estado de los componentes';
+
+  @override
+  String get bitacoraPlataforma => 'Bitácora de la plataforma';
+
+  @override
+  String get altas => 'Altas';
+
+  @override
+  String get nuevaPyme => 'Nueva PYME';
+
+  @override
+  String get nuevoUsuario => 'Nuevo usuario';
+
+  @override
+  String get nuevaMaquina => 'Nueva máquina';
+
+  @override
+  String get interfazTecnico => 'Interfaz técnico';
+
+  @override
+  String get volverAlPanel => 'Volver al panel';
+
+  @override
+  String get datosDeEjemplo => 'Vista de ejemplo. No son datos reales.';
+
+  @override
+  String get operativo => 'Operativo';
+
+  @override
+  String get degradado => 'Degradado';
+
+  @override
+  String get caido => 'Caído';
 }

@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 
 from rest_framework.throttling import BaseThrottle
 
+from .correlacion import campo_de_correlacion
+
 seguridad = logging.getLogger("seguridad")
 
 
@@ -24,7 +26,7 @@ class FormatoJson(logging.Formatter):
 
 
 def evento(nombre: str, nivel: int = logging.WARNING, **campos) -> None:
-    seguridad.log(nivel, nombre, extra={"campos": {"evento": nombre, **campos}})
+    seguridad.log(nivel, nombre, extra={"campos": {"evento": nombre, **campo_de_correlacion(), **campos}})
 
 
 def marcar(excepcion, nombre: str, **campos):

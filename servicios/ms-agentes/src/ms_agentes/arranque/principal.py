@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException as HTTPException
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
+from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.catalogo_semilla import BuscadorCatalogoSemilla
 from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
@@ -83,6 +84,7 @@ def crear_app() -> FastAPI:
 
 def montar(ejecutar, claves: dict) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.middleware("http")(middleware_de_correlacion)
     app.include_router(crear_router(ejecutar, verificador_de_servicio(claves)))
     app.add_exception_handler(HTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())

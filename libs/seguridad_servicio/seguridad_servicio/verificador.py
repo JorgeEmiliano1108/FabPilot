@@ -7,6 +7,8 @@ import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, Request
 
+from .correlacion import campo_de_correlacion
+
 registro = logging.getLogger("seguridad")
 AUTENTICACION = {"WWW-Authenticate": "Bearer"}
 MENSAJE_DE_SERVICIO = "Credenciales de servicio no válidas."
@@ -45,6 +47,7 @@ def registrar_denegacion(request: Request, exc: HTTPException) -> None:
         return
     datos = {"evento": getattr(exc, "evento", "solicitud_denegada"), "estado": exc.status_code, "metodo": request.method,
              "ruta": request.url.path, "ip": request.client.host if request.client else None}
+    datos.update(campo_de_correlacion())
     if hasattr(exc, "kid"):
         datos["kid"] = exc.kid
     registro.warning(json.dumps(datos, ensure_ascii=False))

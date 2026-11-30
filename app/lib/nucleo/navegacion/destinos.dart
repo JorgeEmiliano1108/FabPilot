@@ -11,9 +11,11 @@ enum Destino {
   paros('/paros', Icons.build_circle_outlined, Icons.build_circle),
   borradores('/borradores', Icons.description_outlined, Icons.description),
   componentes('/componentes', Icons.settings_outlined, Icons.settings),
+  administrar('/administrar', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings),
   bitacora('/bitacora', Icons.history_toggle_off_outlined, Icons.history_toggle_off),
   historial('/historial', Icons.history_outlined, Icons.history),
-  informe('/informe', Icons.description_outlined, Icons.description);
+  informe('/informe', Icons.description_outlined, Icons.description),
+  panel('/panel', Icons.monitor_heart_outlined, Icons.monitor_heart);
 
   const Destino(this.ruta, this.icono, this.iconoActivo);
   final String ruta;
@@ -24,9 +26,11 @@ enum Destino {
         Destino.paros => t.tituloParos,
         Destino.borradores => t.tituloBorradores,
         Destino.componentes => t.tituloComponentes,
+        Destino.administrar => t.tituloAdministrar,
         Destino.bitacora => t.tituloBitacora,
         Destino.historial => t.tituloHistorial,
         Destino.informe => t.tituloInforme,
+        Destino.panel => t.tituloPanel,
       };
 
   /// La barra inferior de 3–5 destinos no tiene espacio para los nombres largos: a 1080 px
@@ -37,14 +41,16 @@ enum Destino {
         Destino.paros => t.tituloParos,
         Destino.borradores => t.tituloBorradores,
         Destino.componentes => t.tituloComponenteCompacto,
+        Destino.administrar => t.tituloAdministrar,
         Destino.bitacora => t.tituloBitacoraCompacto,
         Destino.historial => t.tituloHistorialCompacto,
         Destino.informe => t.tituloInformeCompacto,
+        Destino.panel => t.tituloPanel,
       };
 }
 
 /// Barra inferior / riel: objetivo de DESIGN §3.2 (5 para R-01, 3 para R-04). El resto vive en el cajón.
-const _admin = [Destino.maquinas, Destino.paros, Destino.borradores, Destino.componentes, Destino.bitacora];
+const _admin = [Destino.maquinas, Destino.paros, Destino.borradores, Destino.administrar, Destino.bitacora];
 const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
@@ -52,12 +58,14 @@ const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
 const _secundariosAdmin = [Destino.historial, Destino.informe];
 const _secundariosTecnico = [Destino.maquinas, Destino.bitacora];
 
+const _vigilante = [Destino.panel];
+
 const destinosPorRol = <Rol, List<Destino>>{
   Rol.r01: _admin,
   Rol.r02: _admin,
   Rol.r03: _admin,
   Rol.r04: _tecnico,
-  Rol.r05: [],
+  Rol.r05: _vigilante,
 };
 
 const destinosSecundariosPorRol = <Rol, List<Destino>>{
@@ -73,7 +81,7 @@ const pantallaInicialPorRol = <Rol, String>{
   Rol.r02: '/maquinas',
   Rol.r03: '/maquinas',
   Rol.r04: '/paros',
-  Rol.r05: '/sin-acceso',
+  Rol.r05: '/panel',
 };
 
 /// La campana (P7) la ve el Administrador (RF-12), fuera del corte pero sin romper la navegación.
@@ -86,9 +94,11 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/borradores': {Rol.r01, Rol.r02, Rol.r03},
   '/alerta': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/componentes': {Rol.r01, Rol.r02, Rol.r03},
+  '/administrar': {Rol.r01, Rol.r02, Rol.r03},
   '/bitacora': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/historial': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/informe': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/panel': {Rol.r05},
   '/notificaciones': {Rol.r01, Rol.r02, Rol.r03},
 };
 

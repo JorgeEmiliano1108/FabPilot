@@ -1,3 +1,20 @@
 {
-  "@@locale": "es_MX"
+  "@@locale": "es_MX",
+  "tituloAdministrar": "Administrar",
+  "editar": "Editar",
+  "tituloRepuestos": "Repuestos",
+  "tituloPanel": "Panel operativo",
+  "estadoComponentes": "Estado de los componentes",
+  "bitacoraPlataforma": "Bitácora de la plataforma",
+  "altas": "Altas",
+  "nuevaPyme": "Nueva PYME",
+  "nuevoUsuario": "Nuevo usuario",
+  "nuevaMaquina": "Nueva máquina",
+  "interfazTecnico": "Interfaz técnico",
+  "volverAlPanel": "Volver al panel",
+  "datosDeEjemplo": "Vista de ejemplo. No son datos reales.",
+  "sinBitacora": "Sin entradas registradas.",
+  "operativo": "Operativo",
+  "degradado": "Degradado",
+  "caido": "Caído"
 }

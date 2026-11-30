@@ -4,7 +4,7 @@ After=ms-telemetria.service
 
 [Container]
 ContainerName=ms-prediccion
-Image=localhost/fabpilot-ms-prediccion:dev
+Image=sha256:8ed0c99175fcf1da6fc5f04c7993bfc49cd770db9d0265783e6536103906ddae
 Network=app.network
 User=10001
 ReadOnly=true
@@ -23,6 +23,8 @@ HealthInterval=15s
 HealthStartPeriod=15s
 
 [Service]
+MemoryMax=1G
+TasksMax=200
 Restart=on-failure
 
 [Install]

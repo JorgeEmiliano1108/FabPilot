@@ -20,6 +20,12 @@ def test_una_peticion_sin_token_se_registra_una_vez(eventos, cliente):
     assert e["evento"] == "solicitud_denegada" and e["estado"] == 401 and e["metodo"] == "POST" and e["ruta"] == "/v1/diagnosticos" and "kid" not in e
 
 
+def test_el_evento_lleva_el_identificador_de_la_solicitud(eventos, cliente):
+    cliente.post(URL, json=CUERPO, headers={"X-Request-ID": "abc-123"})
+    [e] = eventos()
+    assert e["solicitud"] == "abc-123"
+
+
 def test_un_token_rechazado_se_registra_con_el_kid_recortado_y_sin_el_token(eventos, caplog, cliente):
     rechazado = cliente.post(URL, json=CUERPO, headers=cab(kid="K" * 100))
     assert rechazado.status_code == 401

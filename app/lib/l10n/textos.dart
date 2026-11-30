@@ -633,7 +633,7 @@ abstract class Textos {
   /// No description provided for @sinBitacora.
   ///
   /// In es, this message translates to:
-  /// **'No hay entradas en la bitácora de esta máquina.'**
+  /// **'Sin entradas registradas.'**
   String get sinBitacora;
 
   /// No description provided for @aprobar.
@@ -771,7 +771,7 @@ abstract class Textos {
   /// No description provided for @tituloPanel.
   ///
   /// In es, this message translates to:
-  /// **'Panel de componentes'**
+  /// **'Panel operativo'**
   String get tituloPanel;
 
   /// No description provided for @evidenciaCitada.
@@ -977,6 +977,96 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'El diagnóstico aún no está listo.'**
   String get diagnosticoPendiente;
+
+  /// No description provided for @tituloAdministrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrar'**
+  String get tituloAdministrar;
+
+  /// No description provided for @editar.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get editar;
+
+  /// No description provided for @tituloRepuestos.
+  ///
+  /// In es, this message translates to:
+  /// **'Repuestos'**
+  String get tituloRepuestos;
+
+  /// No description provided for @estadoComponentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado de los componentes'**
+  String get estadoComponentes;
+
+  /// No description provided for @bitacoraPlataforma.
+  ///
+  /// In es, this message translates to:
+  /// **'Bitácora de la plataforma'**
+  String get bitacoraPlataforma;
+
+  /// No description provided for @altas.
+  ///
+  /// In es, this message translates to:
+  /// **'Altas'**
+  String get altas;
+
+  /// No description provided for @nuevaPyme.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva PYME'**
+  String get nuevaPyme;
+
+  /// No description provided for @nuevoUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo usuario'**
+  String get nuevoUsuario;
+
+  /// No description provided for @nuevaMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva máquina'**
+  String get nuevaMaquina;
+
+  /// No description provided for @interfazTecnico.
+  ///
+  /// In es, this message translates to:
+  /// **'Interfaz técnico'**
+  String get interfazTecnico;
+
+  /// No description provided for @volverAlPanel.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al panel'**
+  String get volverAlPanel;
+
+  /// No description provided for @datosDeEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'Vista de ejemplo. No son datos reales.'**
+  String get datosDeEjemplo;
+
+  /// No description provided for @operativo.
+  ///
+  /// In es, this message translates to:
+  /// **'Operativo'**
+  String get operativo;
+
+  /// No description provided for @degradado.
+  ///
+  /// In es, this message translates to:
+  /// **'Degradado'**
+  String get degradado;
+
+  /// No description provided for @caido.
+  ///
+  /// In es, this message translates to:
+  /// **'Caído'**
+  String get caido;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

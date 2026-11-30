@@ -9,6 +9,7 @@ from datetime import datetime
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from ...correlacion import cabecera_de_correlacion, campo_de_correlacion
 from ...dominio.modelos import LecturaResumen, PuntajeDeRiesgo
 from .claves_de_servicio import clave_privada
 from .token_servicio import emitir
@@ -16,7 +17,7 @@ from .token_servicio import emitir
 
 def _registrar_fallo(alerta_id: int, motivo: str, estado: int | None = None) -> None:
     """Traza de seguridad: ids, motivo y estado HTTP. Nunca token, clave, cabeceras ni cuerpo de error."""
-    evento = {"evento": "diagnostico_no_solicitado", "motivo": motivo, "alerta_id": alerta_id}
+    evento = {"evento": "diagnostico_no_solicitado", "motivo": motivo, "alerta_id": alerta_id, **campo_de_correlacion()}
     if estado is not None:
         evento["estado"] = estado
     logging.getLogger("seguridad").warning(json.dumps(evento, ensure_ascii=False, sort_keys=True))
@@ -29,7 +30,7 @@ class ClienteTelemetria:
 
     def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id, "desde": desde.isoformat(), "hasta": hasta.isoformat()},
-                           headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id)}"})
+                           headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id)}", **cabecera_de_correlacion()})
         r.raise_for_status()
         return [LecturaResumen(id=x["id"], marca_de_tiempo=x["marca_de_tiempo"], valores=x["valores"]) for x in r.json()]
 
@@ -45,11 +46,11 @@ class ClienteAlertasNucleo:
             if clave is None:
                 logging.getLogger("seguridad").warning(json.dumps({
                     "evento": "alerta_no_creada", "motivo": "sin_token",
-                    "pyme_id": puntaje.pyme_id, "maquina_id": puntaje.maquina_id,
+                    "pyme_id": puntaje.pyme_id, "maquina_id": puntaje.maquina_id, **campo_de_correlacion(),
                 }, sort_keys=True))
                 return None
             r = self._http.post("/api/interno/v1/alertas/", json={"maquina_id": puntaje.maquina_id, "puntaje": puntaje.valor, "umbral": puntaje.umbral},
-                                headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id)}"})
+                                headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id)}", **cabecera_de_correlacion()})
             r.raise_for_status()
             try:
                 id_alerta = r.json().get("id")
@@ -85,7 +86,7 @@ class ClienteDiagnosticosC04:
                 return None
             token = emitir("SA-01", clave, "diagnosticos:iniciar", pyme_id)
             r = self._http.post(self.RUTA, json={"pyme_id": pyme_id, "maquina_id": maquina_id, "alerta_id": alerta_id},
-                                headers={"Authorization": f"Bearer {token}"})
+                                headers={"Authorization": f"Bearer {token}", **cabecera_de_correlacion()})
             if not 200 <= r.status_code < 300:
                 _registrar_fallo(alerta_id, "respuesta_no_2xx", r.status_code)
                 return None
