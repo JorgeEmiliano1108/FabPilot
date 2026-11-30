@@ -95,7 +95,7 @@ class TrazasVista(_VistaDelVigilante):
         diagnosticos = Diagnostico.objects.sin_filtro_de_pyme().order_by("-creado_en")[:20]
         items = [{
             "id": d.pk, "estado": d.estado, "traza": d.traza_id,
-            "causa": _enmascarar(d.causa_probable or ""), "evidencias": len(d.evidencia_set.all()),
+            "causa": _enmascarar(d.causa_probable or ""), "evidencias": d.evidencia_set.sin_filtro_de_pyme().count(),
             "creado": d.creado_en.isoformat(),
         } for d in diagnosticos]
         resumen = {estado: Diagnostico.objects.sin_filtro_de_pyme().filter(estado=estado).count()

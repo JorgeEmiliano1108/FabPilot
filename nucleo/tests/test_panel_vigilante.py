@@ -38,12 +38,23 @@ def test_el_vigilante_ve_eventos_recientes_y_enmascarados(vigilante):
     assert "@" not in r.content.decode()
 
 
-def test_el_vigilante_ve_trazas_y_conteo_por_estado(vigilante):
+def test_el_vigilante_ve_trazas_y_conteo_por_estado(vigilante, pyme_a):
+    from decimal import Decimal
+
+    from aplicaciones.activos.models import Maquina
+    from aplicaciones.alertas.models import Alerta, Diagnostico
+
+    maquina = Maquina.objects.create(pyme=pyme_a, nombre="M trazas", umbral=Decimal("0.50"))
+    alerta = Alerta.objects.create(pyme=maquina.pyme, maquina=maquina, puntaje=Decimal("0.80"), umbral=Decimal("0.50"))
+    Diagnostico.objects.create(pyme=maquina.pyme, alerta=alerta, causa_probable="Revisar correo@ejemplo.mx", traza_id="traza-1")
+
     r = vigilante.get(BASE + "trazas/")
     assert r.status_code == 200
     datos = r.json()
     assert set(datos) == {"trazas", "resumen"}
     assert set(datos["resumen"]) == {"completo", "incompleto", "sin_evidencia_suficiente"}
+    assert datos["trazas"][0]["traza"] == "traza-1"
+    assert "@" not in r.content.decode()
 
 
 def test_el_vigilante_puede_comprobar_un_componente_sin_escribir_datos(vigilante):
