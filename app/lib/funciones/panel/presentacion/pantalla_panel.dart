@@ -59,8 +59,13 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
       }
       ref.invalidate(bitacoraPlataformaProvider);
       if (!mounted) return;
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.crearComponente)));
+      setState(() {
+        _enviando = false;
+        for (final campo in _campos) {
+          campo.clear();
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.guardado)));
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
       setState(() => _enviando = false);

@@ -38,6 +38,7 @@ class RepositorioVacio extends RepositorioApi {
         const ComponenteSalud(nombre: 'Núcleo Django', estado: 'operativo', detalle: 'HTTP 200'),
       ];
   @override Future<List<EntradaPlataforma>> bitacoraDeLaPlataforma() async => const [];
+  @override Future<int> crearPyme({required String nombre, required String limiteMonto}) async => 1;
   @override Future<int> notificacionesSinLeer() async => 0;
   @override Future<String> informe(int maquinaId) async => '';
 }

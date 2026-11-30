@@ -17,5 +17,6 @@
   "operativo": "Operativo",
   "degradado": "Degradado",
   "caido": "Caído",
-  "estadoComponentesCompacto": "Componentes"
+  "estadoComponentesCompacto": "Componentes",
+  "guardado": "Guardado."
 }
