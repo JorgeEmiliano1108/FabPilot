@@ -17,6 +17,41 @@ def test_solo_el_vigilante_ve_el_panel(vigilante, crear_usuario, cliente_de, pym
     assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-panel@prueba.mx")).get(BASE + "componentes/").status_code == 403
 
 
+def test_un_componente_sin_respuesta_dice_sin_datos_y_no_caido(vigilante, monkeypatch):
+    import aplicaciones.observacion.servicio as servicio
+
+    def sin_red(*args, **kwargs):
+        raise OSError("sin red")
+
+    monkeypatch.setattr(servicio.urllib.request, "urlopen", sin_red)
+    estados = vigilante.get(BASE + "componentes/").json()["componentes"]
+    assert all(c["estado"] == "sin_datos" for c in estados if c["nombre"] != "Base de datos")
+    assert all(c["estado"] != "caido" for c in estados)
+
+
+def test_el_vigilante_ve_eventos_recientes_y_enmascarados(vigilante):
+    r = vigilante.get(BASE + "eventos/")
+    assert r.status_code == 200
+    eventos = r.json()["eventos"]
+    assert isinstance(eventos, list)
+    assert all(set(e) == {"componente", "nivel", "mensaje", "solicitud", "creado"} for e in eventos)
+    assert "@" not in r.content.decode()
+
+
+def test_el_vigilante_ve_trazas_y_conteo_por_estado(vigilante):
+    r = vigilante.get(BASE + "trazas/")
+    assert r.status_code == 200
+    datos = r.json()
+    assert set(datos) == {"trazas", "resumen"}
+    assert set(datos["resumen"]) == {"completo", "incompleto", "sin_evidencia_suficiente"}
+
+
+def test_el_vigilante_puede_comprobar_un_componente_sin_escribir_datos(vigilante):
+    r = vigilante.post(BASE + "comprobar/", {"componente": "Núcleo Django"}, format="json")
+    assert r.status_code == 200
+    assert r.json()["componente"] == "Núcleo Django"
+
+
 def test_el_vigilante_puede_listar_usuarios_y_sin_campos_secretos(vigilante, crear_usuario, pyme_a):
     crear_usuario(Rol.ADMIN, pyme_a, email="dueno-listado@prueba.mx")
     crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-listado@prueba.mx")

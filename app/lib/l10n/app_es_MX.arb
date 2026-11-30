@@ -18,5 +18,12 @@
   "degradado": "Degradado",
   "caido": "Caído",
   "estadoComponentesCompacto": "Componentes",
-  "guardado": "Guardado."
+  "guardado": "Guardado.",
+  "eventos": "Eventos",
+  "comprobar": "Comprobar",
+  "sinEventos": "Sin eventos recientes",
+  "estadoSinDatos": "Sin datos recientes",
+  "trazasAsistente": "Trazas del Asistente",
+  "sinTrazas": "Sin ejecuciones registradas",
+  "ejecuciones": "Ejecuciones"
 }

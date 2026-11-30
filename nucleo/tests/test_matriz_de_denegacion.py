@@ -68,6 +68,12 @@ RUTAS: dict[str, dict] = {
                                      "cuerpo": {}, "roles": frozenset({"R-05"})},
     "api/observacion/v1/usuarios/listado/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/usuarios/listado/",
                                              "roles": frozenset({"R-05"})},
+    "api/observacion/v1/eventos/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/eventos/",
+                                     "roles": frozenset({"R-05"})},
+    "api/observacion/v1/trazas/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/trazas/",
+                                    "roles": frozenset({"R-05"})},
+    "api/observacion/v1/comprobar/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/comprobar/",
+                                       "cuerpo": {"componente": "Núcleo Django"}, "roles": frozenset({"R-05"})},
     "api/observacion/v1/maquinas/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/maquinas/",
                                      "cuerpo": {}, "roles": frozenset({"R-05"})},
     # Alcance final del MVP (T16/T17): observabilidad, panel, bitácora técnica e informe.

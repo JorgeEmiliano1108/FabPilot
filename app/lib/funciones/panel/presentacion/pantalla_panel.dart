@@ -13,6 +13,9 @@ import '../../../ui/plantillas/plantillas.dart';
 
 final componentesPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentesDeLaPlataforma());
 final bitacoraPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).bitacoraDeLaPlataforma());
+final eventosPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).eventosDeLaPlataforma());
+final trazasAsistenteProvider = FutureProvider<List<TrazaAsistente>>((ref) async =>
+    (await ref.watch(repositorioApiProvider).trazasDelAsistente())['trazas'] as List<TrazaAsistente>);
 
 /// R-05: panel operativo del Vigilante (ADR 0042). Solo salud, bitácoras y altas.
 class PantallaPanel extends ConsumerStatefulWidget {
@@ -39,8 +42,30 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
   IconData _icono(String estado) => switch (estado) {
         'operativo' => Icons.check_circle_outline,
         'degradado' => Icons.warning_amber_outlined,
-        _ => Icons.error_outline,
+        _ => Icons.help_outline,
       };
+
+  String _etiqueta(Textos t, String estado) => switch (estado) {
+        'operativo' => t.operativo,
+        'degradado' => t.degradado,
+        _ => t.estadoSinDatos,
+      };
+
+  Future<void> _comprobar(String nombre) async {
+    final t = Textos.of(context);
+    try {
+      await ref.read(repositorioApiProvider).comprobarComponente(nombre);
+      if (!mounted) return;
+      ref.invalidate(componentesPlataformaProvider);
+      ref.invalidate(eventosPlataformaProvider);
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+    }
+  }
 
   Future<void> _guardar() async {
     final t = Textos.of(context);
@@ -102,6 +127,8 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
           ButtonSegment(value: 0, label: Text(t.estadoComponentesCompacto), icon: const Icon(Icons.monitor_heart_outlined)),
           ButtonSegment(value: 1, label: Text(t.tituloBitacora), icon: const Icon(Icons.list_alt_outlined)),
           ButtonSegment(value: 2, label: Text(t.altas), icon: const Icon(Icons.add_circle_outline)),
+          ButtonSegment(value: 3, label: Text(t.eventos), icon: const Icon(Icons.event_note_outlined)),
+          ButtonSegment(value: 4, label: Text(t.ejecuciones), icon: const Icon(Icons.timeline_outlined)),
         ], selected: {_pestana}, onSelectionChanged: (s) => setState(() => _pestana = s.first))),
       Expanded(child: switch (_pestana) {
         0 => PlantillaDeLista(
@@ -111,7 +138,9 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
             constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
               for (final c in items) ListTile(
                 leading: Icon(_icono(c.estado)), title: Text(c.nombre),
-                subtitle: Text('${c.estado} · ${c.detalle}'),
+                subtitle: Text('${_etiqueta(t, c.estado)} · ${c.detalle}'),
+                trailing: IconButton(tooltip: t.comprobar, icon: const Icon(Icons.refresh_outlined),
+                  onPressed: () => _comprobar(c.nombre)),
               ),
             ]))),
         1 => PlantillaDeLista(
@@ -121,7 +150,24 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
             constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
               for (final e in items) ListTile(title: Text(e.accion), subtitle: Text('${e.referencia} · ${e.actor} · ${e.creado}')),
             ]))),
-        _ => PlantillaDeFormulario(
+        3 => PlantillaDeLista(
+            estado: estadoDesdeAsync(ref.watch(eventosPlataformaProvider)),
+            mensajeVacio: t.sinEventos, iconoVacio: Icons.event_note_outlined,
+            alReintentar: () => ref.invalidate(eventosPlataformaProvider),
+            constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
+              for (final e in items) ListTile(title: Text(e.mensaje), subtitle: Text('${e.componente} · ${e.creado}')),
+            ]))),
+        4 => PlantillaDeLista(
+            estado: estadoDesdeAsync(ref.watch(trazasAsistenteProvider)),
+            mensajeVacio: t.sinTrazas, iconoVacio: Icons.timeline_outlined,
+            alReintentar: () => ref.invalidate(trazasAsistenteProvider),
+            constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
+              for (final traza in items) ListTile(
+                title: Text(traza.estado),
+                subtitle: Text('${traza.causa} · ${traza.evidencias} evidencias · ${traza.creado}'),
+              ),
+            ]))),
+        2 => PlantillaDeFormulario(
             enviando: _enviando,
             accion: t.crearComponente,
             alEnviar: _guardar,
@@ -133,6 +179,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
                 onChanged: _enviando ? null : (v) => setState(() => _alta = v ?? 0)),
               ..._camposDelAlta(t),
             ]),
+        _ => const SizedBox.shrink(),
       }),
     ]);
   }

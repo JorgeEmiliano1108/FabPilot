@@ -1085,6 +1085,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Componentes'**
   String get estadoComponentesCompacto;
+
+  /// No description provided for @eventos.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos'**
+  String get eventos;
+
+  /// No description provided for @comprobar.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobar'**
+  String get comprobar;
+
+  /// No description provided for @sinEventos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin eventos recientes'**
+  String get sinEventos;
+
+  /// No description provided for @estadoSinDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos recientes'**
+  String get estadoSinDatos;
+
+  /// No description provided for @trazasAsistente.
+  ///
+  /// In es, this message translates to:
+  /// **'Trazas del Asistente'**
+  String get trazasAsistente;
+
+  /// No description provided for @sinTrazas.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin ejecuciones registradas'**
+  String get sinTrazas;
+
+  /// No description provided for @ejecuciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Ejecuciones'**
+  String get ejecuciones;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

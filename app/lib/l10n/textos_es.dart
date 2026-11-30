@@ -544,6 +544,27 @@ class TextosEs extends Textos {
 
   @override
   String get estadoComponentesCompacto => 'Componentes';
+
+  @override
+  String get eventos => 'Eventos';
+
+  @override
+  String get comprobar => 'Comprobar';
+
+  @override
+  String get sinEventos => 'Sin eventos recientes';
+
+  @override
+  String get estadoSinDatos => 'Sin datos recientes';
+
+  @override
+  String get trazasAsistente => 'Trazas del Asistente';
+
+  @override
+  String get sinTrazas => 'Sin ejecuciones registradas';
+
+  @override
+  String get ejecuciones => 'Ejecuciones';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
@@ -606,4 +627,25 @@ class TextosEsMx extends TextosEs {
 
   @override
   String get estadoComponentesCompacto => 'Componentes';
+
+  @override
+  String get eventos => 'Eventos';
+
+  @override
+  String get comprobar => 'Comprobar';
+
+  @override
+  String get sinEventos => 'Sin eventos recientes';
+
+  @override
+  String get estadoSinDatos => 'Sin datos recientes';
+
+  @override
+  String get trazasAsistente => 'Trazas del Asistente';
+
+  @override
+  String get sinTrazas => 'Sin ejecuciones registradas';
+
+  @override
+  String get ejecuciones => 'Ejecuciones';
 }
