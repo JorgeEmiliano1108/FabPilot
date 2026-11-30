@@ -42,6 +42,17 @@ def test_la_clave_http_entrega_los_adaptadores_actuales_sin_conectar(monkeypatch
     assert isinstance(a.modelo, ModeloNim) and isinstance(a.trazador, TrazadorEnLog)
 
 
+def test_el_arranque_http_expone_un_proveedor_de_nombres_de_la_pyme(monkeypatch):
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
+    monkeypatch.setenv("NIM_API_KEY", "clave-de-prueba")
+    monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
+    monkeypatch.setattr(ClienteNucleo, "nombres", lambda self, pyme_id: frozenset({"Marco Díaz"}))
+
+    a = crear_adaptadores("http")
+
+    assert a.nombres(1) == frozenset({"Marco Díaz"})
+
+
 def test_una_clave_desconocida_falla_nombrando_las_validas():
     with pytest.raises(RuntimeError, match="http.*memoria|memoria.*http"):
         crear_adaptadores("autogen")

@@ -9,7 +9,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; PIP_AUDIT=2.10.1
 command -v uv >/dev/null && command -v uvx >/dev/null || { echo "FALLA  hace falta uv (uv y uvx en el PATH)"; exit 1; }
-carpetas=(${AUDITAR_CARPETAS:-nucleo servicios/ms-telemetria servicios/ms-prediccion servicios/ms-agentes})
+carpetas=(${AUDITAR_CARPETAS:-nucleo servicios/ms-telemetria servicios/ms-prediccion servicios/ms-agentes libs/seguridad_servicio})
 d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; fallos=0
 for c in "${carpetas[@]}"; do
   dir="$c"; [ -d "$dir" ] || dir="$raiz/$c"

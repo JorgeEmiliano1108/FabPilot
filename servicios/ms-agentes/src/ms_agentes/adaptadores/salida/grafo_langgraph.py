@@ -13,6 +13,7 @@ from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
 from ...dominio.privacidad import enmascarar
+from ...dominio.texto_publico import sanear_para_mostrar
 
 MAX_CAUSA = 200  # el texto libre de un paro se recorta antes de llegar al modelo
 
@@ -29,7 +30,7 @@ class Estado(TypedDict, total=False):
     omitido_por_limite: bool
 
 
-def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] = frozenset()) -> dict:
+def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] | None = None) -> dict:
     """Solo IDs y datos técnicos (LLM02). El texto de usuario va dentro de «datos» y nunca como instrucción (LLM01).
 
     RNF-06: nombres, correos, teléfonos y `numero_serie` se enmascaran ANTES de
@@ -42,7 +43,7 @@ def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] = frozenset()) 
         "ficha": ({"marca": estado["ficha"].marca, "modelo": estado["ficha"].modelo,
                    "componentes": [{"id": f"C-{c.id}", "nombre": c.nombre} for c in estado["ficha"].componentes]}
                   if estado.get("ficha") else None),
-    }, nombres)
+    }, nombres or frozenset())
 
 
 # Alias conservado para las pruebas y los adaptadores que ya usaban el nombre privado.
@@ -50,18 +51,19 @@ _datos_para_el_modelo = datos_para_el_modelo
 
 
 class EjecutorLangGraph:
-    def __init__(self, modelo, nombres: frozenset[str] = frozenset()):
+    def __init__(self, modelo, nombres_a_enmascarar=None):
         self._modelo = modelo
-        self._nombres = nombres
+        # Proveedor por PYME: los nombres se leen de C-03 en cada ejecución, nunca se fijan al arrancar.
+        self._proveedor = nombres_a_enmascarar or (lambda pyme_id: frozenset())
 
     def ejecutar(self, contexto: ContextoDeAlerta, herramientas: HerramientasDeAlerta, control: ControlDeEjecucion, traza_id: str) -> ResultadoDeEjecucion:
-        grafo = self._construir(herramientas, control)
+        grafo = self._construir(herramientas, control, self._proveedor(contexto.pyme_id))
         final = grafo.invoke({}, config={"recursion_limit": MAX_PASOS * 2 + 5})  # el tope real lo impone el dominio, no LangGraph
         diag = final.get("diagnostico") or Diagnostico(estado=EstadoDiagnostico.INCOMPLETO)
         return ResultadoDeEjecucion(diagnostico=diag, borrador_id=final.get("borrador_id"), pasos=control.pasos, traza_id=traza_id,
                                     borrador_omitido_por_limite=bool(final.get("omitido_por_limite")))
 
-    def _construir(self, herr: HerramientasDeAlerta, control: ControlDeEjecucion):
+    def _construir(self, herr: HerramientasDeAlerta, control: ControlDeEjecucion, nombres: frozenset[str]):
         modelo = self._modelo
 
         def supervisor(e: Estado) -> Estado:  # AG-01: sin herramientas; solo decide quién sigue
@@ -90,21 +92,21 @@ class EjecutorLangGraph:
             parcial: Estado = {"riesgo": riesgo, "paros": paros}
             if not e["lecturas"] and not paros:  # RF-07: sin datos no se inventa una causa
                 return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
-            propuesta = modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, self._nombres))
+            propuesta = modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, nombres))
             control.registrar_tokens(modelo.tokens_ultima_llamada)
             validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
             if e.get("ficha"):
                 validos |= {f"C-{c.id}" for c in e["ficha"].componentes}
             if not set(propuesta.ids_citados) <= validos:  # LLM09: solo se cita lo que las herramientas devolvieron
                 raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
-            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.COMPLETO, causa_probable=propuesta.causa_probable, evidencia=sorted(propuesta.ids_citados))}
+            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.COMPLETO, causa_probable=sanear_para_mostrar(propuesta.causa_probable), evidencia=sorted(propuesta.ids_citados))}
 
         def abastecimiento(e: Estado) -> Estado:  # AG-04: T-04, T-05
             control.registrar_paso()
             candidatos = herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
             if not candidatos:
                 return {"abastecimiento_hecho": True}
-            propuesta = modelo.elegir_repuesto(datos_para_el_modelo(e, self._nombres), candidatos)
+            propuesta = modelo.elegir_repuesto(datos_para_el_modelo(e, nombres), candidatos)
             control.registrar_tokens(modelo.tokens_ultima_llamada)
             if propuesta is None:
                 return {"abastecimiento_hecho": True}

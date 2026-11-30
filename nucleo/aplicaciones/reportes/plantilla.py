@@ -9,11 +9,26 @@ from datetime import datetime, timezone
 
 
 CORREO = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+_ENLACE = re.compile(r"\[[^\]]*\]\([^)]*\)")
+_ETIQUETA = re.compile(r"<[^>]*>")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def _sin_correos(texto: str) -> str:
     """El informe se descarga y se comparte fuera de la app: ningún correo sale en él."""
     return CORREO.sub("[correo omitido]", texto)
+
+
+def _plano(texto: str | None) -> str:
+    """Defensa en profundidad (LLM05): el texto libre se publica como texto plano.
+
+    El Asistente de IA ya sanea su salida en C-04; aquí se repite la regla para los
+    datos que puedan venir de otra fuente (bitácora, paros, datos sembrados).
+    """
+    limpio = _ENLACE.sub("", texto or "")
+    limpio = _ETIQUETA.sub("", limpio)
+    limpio = _CONTROL.sub(" ", limpio)
+    return _sin_correos(" ".join(limpio.split()))
 
 
 def enmascarar_serie(numero_serie: str | None) -> str:
@@ -40,23 +55,23 @@ def generar(*, pyme, maquina, alertas, diagnosticos, paros, entradas) -> str:
         lineas.append("Sin alertas registradas para esta máquina.")
     for alerta in alertas:
         diag = next((d for d in diagnosticos if d.alerta_id == alerta.pk), None)
-        causa = diag.causa_probable if diag else "sin diagnóstico"
+        causa = _plano(diag.causa_probable) if diag else "sin diagnóstico"
         lineas.append(f"- {alerta.creada_en.isoformat(timespec='seconds')} · riesgo {alerta.puntaje} / umbral {alerta.umbral} · {causa}")
     lineas += ["", "## Paros", ""]
     if not paros:
         lineas.append("Sin paros registrados.")
     for paro in paros:
         fin = paro.fin.isoformat(timespec="seconds") if paro.fin else "abierto"
-        lineas.append(f"- {paro.inicio.isoformat(timespec='seconds')} → {fin} · {paro.tipo} · {paro.causa}")
+        lineas.append(f"- {paro.inicio.isoformat(timespec='seconds')} → {fin} · {paro.tipo} · {_plano(paro.causa)}")
     propias = [e for e in entradas if getattr(e, "maquina_id", None) == maquina.pk]
     lineas += ["", "## Bitácora técnica", ""]
     if not propias:
         lineas.append("Sin entradas.")
     for entrada in propias:
-        lineas.append(f"- {entrada.creado.isoformat(timespec='seconds')} · {_sin_correos(entrada.accion)}")
+        lineas.append(f"- {entrada.creado.isoformat(timespec='seconds')} · {_plano(entrada.accion)}")
 
     mas_reciente = max(propias, key=lambda e: e.creado, default=None)
-    nota = _sin_correos(mas_reciente.accion) if mas_reciente else "Sin nota registrada"
+    nota = _plano(mas_reciente.accion) if mas_reciente else "Sin nota registrada"
     lineas += ["", "## Nota técnica del técnico", "", nota]
 
     lineas += ["", "---", "", "Datos sintéticos del simulador. No extrapolables a planta real.", ""]

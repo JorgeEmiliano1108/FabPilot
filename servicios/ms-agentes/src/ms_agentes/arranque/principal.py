@@ -27,6 +27,7 @@ class Adaptadores(NamedTuple):
     modelo: object        # E-01
     trazador: object      # E-02
     fichas: object        # T-06 (ADR 0030)
+    nombres: object       # RNF-06: proveedor de nombres de la PYME para enmascarar
 
 
 def _sobre_http() -> Adaptadores:
@@ -44,13 +45,14 @@ def _sobre_http() -> Adaptadores:
         ModeloNim(api_key=leer("NIM_API_KEY", obligatorio=True)),
         trazador,
         BuscadorCatalogoSemilla(nucleo),
+        nucleo.nombres,
     )
 
 
 def _en_memoria() -> Adaptadores:
     return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
                        memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria(),
-                       None)
+                       None, lambda pyme_id: frozenset())
 
 
 ADAPTADORES = {"http": _sobre_http, "memoria": _en_memoria}
@@ -68,8 +70,9 @@ def crear_adaptadores(clave: str) -> Adaptadores:
 def construir_ejecutor() -> EjecutarDiagnostico:
     a = crear_adaptadores(leer("ADAPTADORES", "http"))
     return EjecutarDiagnostico(
-        EjecutorLangGraph(a.modelo), a.trazador,
+        EjecutorLangGraph(a.modelo, a.nombres), a.trazador,
         lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, fichas=a.fichas),
+        nombres_a_enmascarar=a.nombres,
     )
 
 

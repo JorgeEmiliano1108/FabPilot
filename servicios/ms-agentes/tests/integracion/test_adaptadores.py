@@ -50,6 +50,21 @@ def test_t03_t04_t05_usan_el_alcance_correcto_y_la_pyme_del_contexto():
     assert {d["scope"] for d in vistos} == {"paros:leer", "catalogo:leer", "borradores:crear"}
 
 
+def test_los_nombres_se_piden_con_sa02_y_alcance_personas():
+    vistos = []
+
+    def m(req):
+        vistos.append((req.url.path, jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])))
+        return httpx.Response(200, json={"nombres": ["Ana López", "Marco Díaz"]})
+
+    nombres = ClienteNucleo("http://x", CLAVE, http(m)).nombres(1)
+
+    assert nombres == frozenset({"Ana López", "Marco Díaz"})
+    ruta, token = vistos[0]
+    assert ruta == "/api/interno/v1/personas/"
+    assert (token["sub"], token["scope"], token["pyme"]) == ("SA-02", "personas:leer", 1)
+
+
 def test_trazador_langsmith_envia_solo_lo_que_recibe():
     enviado = {}
 
