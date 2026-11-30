@@ -9,7 +9,7 @@ import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/presentacion/pantalla_maquinas.dart';
-import '../../paros/presentacion/pantalla_paros.dart';
+import '../../paros/datos/paros_notifier.dart';
 
 /// RF-21: historial de una Máquina, paginado por C-03. El servidor decide el filtro (RF-02).
 class PantallaHistorial extends ConsumerStatefulWidget {
@@ -51,7 +51,7 @@ class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
           estado: estado,
           mensajeVacio: t.sinParos,
           iconoVacio: Icons.history_outlined,
-          alReintentar: () => ref.invalidate(parosProvider),
+          alReintentar: () => ref.read(parosProvider.notifier).refrescar(),
           constructor: (paros) => Padding(
             padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),
             child: Column(children: [

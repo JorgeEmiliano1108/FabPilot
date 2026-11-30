@@ -69,6 +69,9 @@ AGENTS.md
 Modelfile.opencode
 Plan_Desarrollo_FabPilot_v4.docx
 
+# SBOM generado: se publica como artefacto de CI, no se versiona
+/sbom/
+
 # Informes de construcción de Android (la plantilla Flutter solo ignora /build/ bajo app/)
 app/android/build/
 
@@ -78,3 +81,6 @@ app/android/build/
 
 # Red de prueba local generada por pruebas/e2e/preparar.sh: nunca entra en la APK ni en el repo
 app/android/app/src/debug/res/
+
+# Credencial local de pruebas E2E: nunca versionar; se pasa por entorno FABPILOT_CLAVE
+pruebas/e2e/.clave.local

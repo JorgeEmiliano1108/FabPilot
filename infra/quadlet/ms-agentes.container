@@ -4,7 +4,7 @@ After=ms-telemetria.service ms-prediccion.service
 
 [Container]
 ContainerName=ms-agentes
-Image=localhost/fabpilot-ms-agentes:dev
+Image=sha256:da1704c1655defedf576d1b2a6afd827a7a4271d032aa1b954f254b9ae213ff3
 # Único contenedor con red de salida (Matriz §6.4, ADR 0009).
 Network=app.network
 Network=salida.network
@@ -29,6 +29,8 @@ HealthInterval=15s
 HealthStartPeriod=20s
 
 [Service]
+MemoryMax=1G
+TasksMax=200
 Restart=on-failure
 
 [Install]

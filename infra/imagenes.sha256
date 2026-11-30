@@ -1,0 +1,10 @@
+# Línea base de imágenes propias (A08:2025, DT-09). Actualizar SOLO en cada release,
+# después de `infra/scripts/construir.sh ...` y de verificar Trivy; no en cada commit.
+# `pruebas/seguridad/imagenes_por_digest.sh` falla si una unidad usa `:dev` o si el
+# digest no está construido localmente.
+proxy sha256:88117385638d906f8b113d2de2d967f6feb0782e6326564cea07cc524cf710a3
+nucleo sha256:b0f442ca51e1e19bf42a7bb4602b0e5b536914c013636eac79b0810c301dcc2b
+ms-telemetria sha256:1bc67ea6e8ae980c7ef2ff6e42d734bd21a5050bebc24d1ffc4c3b06102a1dcd
+ms-prediccion sha256:8ed0c99175fcf1da6fc5f04c7993bfc49cd770db9d0265783e6536103906ddae
+ms-agentes sha256:da1704c1655defedf576d1b2a6afd827a7a4271d032aa1b954f254b9ae213ff3
+simulador sha256:c730506a88af6a5da0126f68d317c4528a3209b65af796e13430ee14f6a6ee33

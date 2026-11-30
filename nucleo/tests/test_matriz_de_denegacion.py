@@ -57,6 +57,17 @@ RUTAS: dict[str, dict] = {
     "api/interno/v1/fichas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/fichas/?marca=Haas&modelo=VF-2"},
     "api/interno/v1/borradores/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/borradores/", "cuerpo": {}},
     "api/interno/v1/personas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/personas/"},
+    # Panel del Vigilante (R-05): fuera de la PYME, con denegación explícita para los otros roles.
+    "api/observacion/v1/componentes/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/componentes/",
+                                        "roles": frozenset({"R-05"})},
+    "api/observacion/v1/bitacora/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/bitacora/",
+                                     "roles": frozenset({"R-05"})},
+    "api/observacion/v1/pymes/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/pymes/",
+                                  "cuerpo": {"nombre": "Matriz", "limite_monto": "100.00"}, "roles": frozenset({"R-05"})},
+    "api/observacion/v1/usuarios/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/usuarios/",
+                                     "cuerpo": {}, "roles": frozenset({"R-05"})},
+    "api/observacion/v1/maquinas/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/maquinas/",
+                                     "cuerpo": {}, "roles": frozenset({"R-05"})},
     # Alcance final del MVP (T16/T17): observabilidad, panel, bitácora técnica e informe.
     "api/v1/^paros/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/", "roles": roles_que("Consultar historial de una máquina (RF-21)")},
     "api/v1/^paros/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/999999/", "roles": roles_que("Registrar un paro")},
@@ -83,8 +94,20 @@ RUTAS: dict[str, dict] = {
                                  "roles": roles_que("Generar y descargar informe técnico (RF-22)")},
     "api/v1/^alertas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/999999/", "roles": roles_que("Ver alertas y diagnósticos")},
     "api/v1/^diagnosticos/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/diagnosticos/999999/", "roles": roles_que("Ver alertas y diagnósticos")},
-    "api/v1/^componentes/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/999999/", "roles": roles_que("Ver el panel de componentes por PYME")},
-    "api/v1/^repuestos/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/999999/", "roles": roles_que("Ver el panel de componentes por PYME")},
+    "api/v1/^componentes/(?P<pk>[^/.]+)/$": {
+        "tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/999999/",
+        "roles": roles_que("Ver el panel de componentes por PYME"),
+        "metodos": {"GET": roles_que("Ver el panel de componentes por PYME"),
+                    "PUT": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)"),
+                    "PATCH": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    },
+    "api/v1/^repuestos/(?P<pk>[^/.]+)/$": {
+        "tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/999999/",
+        "roles": roles_que("Ver el panel de componentes por PYME"),
+        "metodos": {"GET": roles_que("Ver el panel de componentes por PYME"),
+                    "PUT": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)"),
+                    "PATCH": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    },
     "api/v1/^componentes/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/componentes/999999/desactivar/",
                                                         "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
     "api/v1/^repuestos/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/repuestos/999999/desactivar/",
@@ -123,13 +146,22 @@ def test_una_ruta_nueva_sin_clasificar_hace_fallar_el_control():
     assert "api/v1/nueva/" in sin_clasificar(patrones, RUTAS)
 
 
-def llamar(cliente, ruta, maquina):
+def test_los_verbos_de_escritura_del_catalogo_estan_clasificados():
+    """PUT y PATCH existen en los viewsets (UpdateModelMixin) y hoy no tienen denegación probada."""
+    for ruta in ("api/v1/^componentes/(?P<pk>[^/.]+)/$", "api/v1/^repuestos/(?P<pk>[^/.]+)/$"):
+        assert {"PUT", "PATCH"} <= set(RUTAS[ruta].get("metodos", {}))
+
+
+def llamar(cliente, ruta, maquina, metodo=None):
     r = RUTAS[ruta]
+    metodo = metodo or r["metodo"]
     url = r["url"].format(maquina=maquina.pk)
-    if r["metodo"] == "GET":
+    if metodo == "GET":
         return cliente.get(url)
-    if r["metodo"] == "PATCH":
+    if metodo == "PATCH":
         return cliente.patch(url, r.get("cuerpo"), format="json")
+    if metodo == "PUT":
+        return cliente.put(url, r.get("cuerpo"), format="json")
     return cliente.post(url, r.get("cuerpo"), format="json")
 
 
@@ -141,15 +173,31 @@ def con_rol(rol, crear_usuario, cliente_de, pyme):
 POR_ROL = [k for k, v in RUTAS.items() if v["tipo"] == ROL]
 
 
-@pytest.mark.parametrize("ruta", POR_ROL)
-def test_sin_credenciales_toda_ruta_por_rol_es_401(ruta, db, maquina_a):
-    assert llamar(APIClient(), ruta, maquina_a).status_code == 401
+def pares():
+    """(ruta, verbo) de cada entrada; las rutas con varios verbos declaran `metodos`."""
+    for k, v in RUTAS.items():
+        if "metodos" in v:
+            for metodo in v["metodos"]:
+                yield k, metodo
+        else:
+            yield k, v["metodo"]
 
 
-@pytest.mark.parametrize("ruta,rol", [(k, r) for k in POR_ROL for r in Rol], ids=lambda x: x.value if isinstance(x, Rol) else x)
-def test_matriz_de_denegacion_por_ruta_y_rol(ruta, rol, crear_usuario, cliente_de, pyme_a, maquina_a):
-    codigo = llamar(con_rol(rol, crear_usuario, cliente_de, pyme_a), ruta, maquina_a).status_code
-    if rol.value in RUTAS[ruta]["roles"]:
+def roles_de(ruta, metodo):
+    r = RUTAS[ruta]
+    return r.get("metodos", {}).get(metodo, r.get("roles", frozenset()))
+
+
+@pytest.mark.parametrize("ruta,metodo", [(k, m) for k, m in pares() if RUTAS[k]["tipo"] == ROL])
+def test_sin_credenciales_toda_ruta_por_rol_es_401(ruta, metodo, db, maquina_a):
+    assert llamar(APIClient(), ruta, maquina_a, metodo).status_code == 401
+
+
+@pytest.mark.parametrize("ruta,metodo,rol", [(k, m, r) for k, m in pares() if RUTAS[k]["tipo"] == ROL for r in Rol],
+                         ids=lambda x: x.value if isinstance(x, Rol) else x)
+def test_matriz_de_denegacion_por_ruta_y_rol(ruta, metodo, rol, crear_usuario, cliente_de, pyme_a, maquina_a):
+    codigo = llamar(con_rol(rol, crear_usuario, cliente_de, pyme_a), ruta, maquina_a, metodo).status_code
+    if rol.value in roles_de(ruta, metodo):
         assert codigo not in (401, 403), f"{rol.value} debería poder usar {ruta} según §6.1, pero recibió {codigo}"
     else:
         assert codigo == 403, f"{rol.value} no debería poder usar {ruta} según §6.1, pero recibió {codigo}"

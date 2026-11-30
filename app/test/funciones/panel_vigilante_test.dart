@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+
+import '../ayudas.dart';
+
+List<String> etiquetasDeBarra(WidgetTester t) =>
+    t.widgetList<NavigationDestination>(find.byType(NavigationDestination)).map((d) => d.label).toList();
+
+void main() {
+  testWidgets('R-05 inicia en el panel, ve un destino y los componentes', (t) async {
+    await montar(t, Rol.r05);
+    expect(etiquetasDeBarra(t), isEmpty);  // un solo destino: no hay barra inferior
+    expect(find.text('Panel operativo'), findsWidgets);
+    expect(find.text('Núcleo Django'), findsOneWidget);
+    expect(find.byTooltip('Interfaz técnico'), findsOneWidget);
+  });
+
+  testWidgets('la interfaz técnica es de ejemplo y vuelve al panel sin cambiar de rol', (t) async {
+    await montar(t, Rol.r05);
+    await t.tap(find.byTooltip('Interfaz técnico'));
+    await t.pumpAndSettle();
+    expect(find.text('Vista de ejemplo. No son datos reales.'), findsOneWidget);
+    expect(find.byTooltip('Cerrar paro'), findsNothing);
+    await t.tap(find.text('Volver al panel'));
+    await t.pumpAndSettle();
+    expect(find.text('Panel operativo'), findsWidgets);
+    expect(GoRouterAyuda.de(t).state.uri.path, '/panel');
+  });
+
+  testWidgets('la vista de ejemplo conserva acciones legibles y sin controles de escritura', (t) async {
+    await montar(t, Rol.r05, tam: const Size(360, 640));
+    await t.tap(find.byTooltip('Interfaz técnico'));
+    await t.pumpAndSettle();
+    expect(find.text('Volver al panel'), findsOneWidget);
+    expect(find.byTooltip('Registrar paro de línea'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('los roles de PYME no pueden abrir el panel', (t) async {
+    for (final (rol, inicio) in [(Rol.r01, '/maquinas'), (Rol.r04, '/paros')]) {
+      await montar(t, rol);
+      GoRouterAyuda.de(t).go('/panel');
+      await t.pumpAndSettle();
+      expect(GoRouterAyuda.de(t).state.uri.path, inicio);
+      expect(find.text('Panel operativo'), findsNothing);
+    }
+  });
+}

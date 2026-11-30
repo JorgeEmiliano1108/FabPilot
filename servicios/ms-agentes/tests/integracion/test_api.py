@@ -38,6 +38,25 @@ def test_sin_token_es_401(cliente):
     assert cliente.post(URL, json=CUERPO).status_code == 401
 
 
+def test_la_respuesta_devuelve_el_identificador_de_la_solicitud(cliente):
+    r = cliente.get("/v1/salud", headers={"X-Request-ID": "abc-123"})
+    assert r.headers["X-Request-ID"] == "abc-123"
+
+
+def test_el_identificador_llega_al_proceso_interno():
+    from ms_agentes.correlacion import cabecera_de_correlacion
+
+    vistos = []
+
+    def ejecutar(ctx):
+        vistos.append(cabecera_de_correlacion())
+        return ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE), pasos=4, traza_id="t")
+
+    c = TestClient(montar(ejecutar, CLAVES), raise_server_exceptions=False)
+    r = c.post(URL, json=CUERPO, headers={**cab(), "X-Request-ID": "abc-123"})
+    assert r.status_code == 200 and vistos == [{"X-Request-ID": "abc-123"}]
+
+
 # ADR 0006 v2 / A-1: solo EdDSA, con la pública que indica `kid` y con `sub` igual a `kid`. Ninguno ejecuta el diagnóstico.
 RECHAZADOS = {
     "firmado por otra cuenta con kid de SA-01": lambda: cab(clave=PARES["SA-02"]),

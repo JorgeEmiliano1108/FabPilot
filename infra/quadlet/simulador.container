@@ -4,7 +4,7 @@ After=proxy.service
 
 [Container]
 ContainerName=simulador
-Image=localhost/fabpilot-simulador:dev
+Image=sha256:c730506a88af6a5da0126f68d317c4528a3209b65af796e13430ee14f6a6ee33
 Network=borde.network
 User=10001
 ReadOnly=true
@@ -16,6 +16,8 @@ Secret=token_sim_01,type=mount,target=/run/secrets/token
 Exec=--url https://proxy:8443 --dispositivo sim-01 --token-archivo /run/secrets/token --semilla 42 --muestras 20 --degradar-desde 10 --inseguro-dev
 
 [Service]
+MemoryMax=512M
+TasksMax=100
 Type=oneshot
 RemainAfterExit=no
 Restart=no

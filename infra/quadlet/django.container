@@ -5,7 +5,7 @@ Requires=postgres-nucleo.service
 
 [Container]
 ContainerName=django
-Image=localhost/fabpilot-nucleo:dev
+Image=sha256:b0f442ca51e1e19bf42a7bb4602b0e5b536914c013636eac79b0810c301dcc2b
 Network=app.network
 Network=datos-nucleo.network
 User=10001
@@ -31,6 +31,8 @@ HealthInterval=15s
 HealthStartPeriod=20s
 
 [Service]
+MemoryMax=1G
+TasksMax=200
 Restart=on-failure
 
 [Install]

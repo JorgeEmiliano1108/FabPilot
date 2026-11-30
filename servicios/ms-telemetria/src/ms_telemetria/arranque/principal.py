@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_de_validacion, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
+from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.repositorios import RegistroDeRechazosSQL, RepositorioDispositivosSQL, RepositorioLecturasSQL
 from ..dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema
@@ -48,6 +49,7 @@ def crear_app(motor=None, claves: dict | None = None) -> FastAPI:
 def montar(recibir, consultar, registrar_rechazo, claves: dict) -> FastAPI:
     # Sin /docs ni /openapi.json públicos (API9:2023): el contrato se genera a docs/contratos/.
     app = FastAPI(title="C-06 ms-telemetría", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.middleware("http")(middleware_de_correlacion)
     app.include_router(crear_router(recibir, consultar, verificador_de_servicio(claves)))
     app.add_exception_handler(RequestValidationError, manejador_de_validacion(registrar_rechazo))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())

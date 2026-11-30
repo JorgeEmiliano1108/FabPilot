@@ -139,6 +139,36 @@ class MaquinaCreada {
       );
 }
 
+/// R-05: salud de un componente de la plataforma. Sin datos de negocio.
+class ComponenteSalud {
+  const ComponenteSalud({required this.nombre, required this.estado, required this.detalle});
+  final String nombre;
+  final String estado; // operativo | degradado | caido
+  final String detalle;
+
+  factory ComponenteSalud.fromJson(Map<String, dynamic> j) => ComponenteSalud(
+        nombre: (j['nombre'] ?? '').toString(),
+        estado: (j['estado'] ?? 'caido').toString(),
+        detalle: (j['detalle'] ?? '').toString(),
+      );
+}
+
+/// R-05: entrada de la bitácora de plataforma, ya enmascarada en el servidor.
+class EntradaPlataforma {
+  const EntradaPlataforma({required this.accion, required this.referencia, required this.actor, required this.creado});
+  final String accion;
+  final String referencia;
+  final String actor;
+  final String creado;
+
+  factory EntradaPlataforma.fromJson(Map<String, dynamic> j) => EntradaPlataforma(
+        accion: (j['accion'] ?? '').toString(),
+        referencia: (j['referencia'] ?? '').toString(),
+        actor: (j['actor'] ?? '').toString(),
+        creado: (j['creado'] ?? '').toString(),
+      );
+}
+
 class EntradaBitacoraItem {
   const EntradaBitacoraItem({required this.id, this.maquinaId, required this.accion, required this.creado});
   final int id;

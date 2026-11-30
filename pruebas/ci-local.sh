@@ -76,6 +76,7 @@ etapa modo         pruebas/seguridad/modo_de_produccion.sh
 etapa acciones     pruebas/seguridad/acciones_por_sha.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
+etapa trazabilidad pruebas/trazabilidad.sh
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
 if [ "$SEGURIDAD" = 1 ]; then
   etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
@@ -85,8 +86,13 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa dartapp pruebas/seguridad/auditoria_dart.sh
   etapa base pruebas/seguridad/base_de_imagenes.sh
   etapa proxy pruebas/seguridad/cabeceras_del_proxy.sh
+  etapa digests pruebas/seguridad/imagenes_por_digest.sh
+  etapa sbom pruebas/seguridad/sbom.sh
+  etapa secretosproceso pruebas/seguridad/secretos_por_proceso.sh
+  etapa limites pruebas/seguridad/limites_de_recursos.sh
+  etapa tls pruebas/seguridad/hardening_tls.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"

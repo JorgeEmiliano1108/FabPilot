@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",
+    "aplicaciones.observacion",
     "aplicaciones.ordenes",
     "aplicaciones.reportes",
     "aplicaciones.notificaciones",
@@ -41,6 +42,7 @@ AUTH_USER_MODEL = "cuentas.Usuario"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "nucleo_comun.correlacion.CorrelacionMiddleware",  # DT-07: X-Request-ID de extremo a extremo
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -100,6 +102,14 @@ STATIC_ROOT = BASE_DIR / "estaticos"
 # Detrás del proxy C-02 (TLS termina allí).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+# A02:2025 / DT-05: Render no tiene el proxy Nginx, así que Django también emite HSTS.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = False  # solo después de confirmar que no hay subdominios HTTP
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 

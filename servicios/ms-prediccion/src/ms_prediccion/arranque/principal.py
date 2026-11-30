@@ -4,6 +4,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
+from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteDiagnosticosC04, ClienteTelemetria
 from ..adaptadores.salida.modelo_red import ModeloRedNeuronal
@@ -60,6 +61,7 @@ def crear_app() -> FastAPI:
 
 def montar(consultar_riesgo, claves: dict) -> FastAPI:
     app = FastAPI(title="C-05 ms-predicción", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.middleware("http")(middleware_de_correlacion)
     app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves)))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())

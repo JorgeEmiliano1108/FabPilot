@@ -38,7 +38,9 @@ def destinos() -> dict[Path, str]:
     generados: dict[Path, str] = {}
     for servicio, cfg in SERVICIOS.items():
         src = RAIZ / "servicios" / servicio / "src" / cfg["paquete"]
-        generados[src / "adaptadores" / "entrada" / "seguridad.py"] = CABECERA + fuente("verificador.py")
+        verificador = fuente("verificador.py").replace("from .correlacion import", "from ...correlacion import")
+        generados[src / "adaptadores" / "entrada" / "seguridad.py"] = CABECERA + verificador
+        generados[src / "correlacion.py"] = CABECERA + fuente("correlacion.py")
 
         config = fuente("config.py")
         if "PERFIL = {}\n" not in config:

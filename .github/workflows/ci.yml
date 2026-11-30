@@ -48,6 +48,8 @@ jobs:
         run: pruebas/seguridad/paridad_ci.sh
       - name: La matriz de acceso de las pruebas coincide con la Matriz §6.1 (PL-14a)
         run: pruebas/permisos/generar_matriz_de_acceso.py --comprobar
+      - name: Trazabilidad requisito → prueba (ERS)
+        run: pruebas/trazabilidad.sh
 
   app:
     runs-on: ubuntu-latest
@@ -105,6 +107,23 @@ jobs:
         run: pruebas/seguridad/base_de_imagenes.sh
       - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
         run: pruebas/seguridad/cabeceras_del_proxy.sh
+      - name: Imágenes propias fijadas por digest (A08, DT-09)
+        run: pruebas/seguridad/imagenes_por_digest.sh
+        env:
+          SOLO_CONFIGURACION: "1"
+      - name: SBOM CycloneDX de imágenes y app (A03)
+        run: pruebas/seguridad/sbom.sh
+      - name: Publicar SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-cyclonedx
+          path: sbom/*.cdx.json
+      - name: Claves privadas separadas por proceso en Render (A02)
+        run: pruebas/seguridad/secretos_por_proceso.sh
+      - name: Límites de memoria y tareas (API4)
+        run: pruebas/seguridad/limites_de_recursos.sh
+      - name: Hardening TLS del proxy (DT-65)
+        run: pruebas/seguridad/hardening_tls.sh
       - name: Contratos sin cambios sin documentar
         run: |
           infra/scripts/contrato.sh && infra/scripts/contratos-servicios.sh

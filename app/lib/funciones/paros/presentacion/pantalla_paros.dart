@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/paros_notifier.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/red/cliente_api.dart';
@@ -11,8 +11,6 @@ import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/presentacion/pantalla_maquinas.dart';
-
-final parosProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).paros());
 
 /// P3 · Paros: listado del historial y registro en línea. La acción de planta usa unbotón de 56 dp (DESIGN §5).
 class PantallaParos extends ConsumerStatefulWidget {
@@ -49,11 +47,10 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     }
     setState(() => _enviando = true);
     try {
-      await ref.read(repositorioApiProvider).crearParo(
+      await ref.read(parosProvider.notifier).crear(
             maquina: _maquinaId!, inicio: DateTime.now(), tipo: _tipo, causa: causa,
           );
       if (!mounted) return;
-      ref.invalidate(parosProvider);
       setState(() {
         _formulario = false;
         _causa.clear();
@@ -91,9 +88,8 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     if (!confirmado || !mounted) return;
     setState(() => _cerrando = paro.id);
     try {
-      await ref.read(repositorioApiProvider).cerrarParo(paro.id, fin);
+      await ref.read(parosProvider.notifier).cerrar(paro.id, fin);
       if (!mounted) return;
-      ref.invalidate(parosProvider);
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
@@ -151,7 +147,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
           estado: estadoDesdeAsync(ref.watch(parosProvider)),
           mensajeVacio: t.sinParos,
           iconoVacio: Icons.build_circle_outlined,
-          alReintentar: () => ref.invalidate(parosProvider),
+          alReintentar: () => ref.read(parosProvider.notifier).refrescar(),
           constructor: (paros) => Padding(
             padding: const EdgeInsets.all(Tokens.margenLateral),
             child: Column(children: [
