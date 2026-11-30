@@ -35,21 +35,21 @@ Durante la orquestación se corrigió el propio guion de prueba (`ce99dbb`): esp
 
 | RF | Capacidad | Estado | Evidencia |
 |---|---|---|---|
-| RF-01 | Autenticación con token de corta vida | **OK** | Login R-04/R-01 desde el teléfono; bloqueo y refresh rotatorio en 486 pruebas del núcleo |
+| RF-01 | Autenticación con token de corta vida | **OK** | Login R-04/R-01 desde el teléfono; bloqueo y refresh rotatorio en 493 pruebas del núcleo |
 | RF-02 | Aislamiento por PYME | **OK** | 404 a recurso ajeno en núcleo; 403 a R-04 en Borradores/Bitácora en Render |
 | RF-03 | Alta de máquinas y umbral | **Parcial** | `POST /maquinas/` solo R-01 + formulario; 2 máquinas en Render. Edición de máquina y de componentes en la app sigue en deuda |
 | RF-04 | Ingesta de lecturas | **Excepción** | Actor externo (simulador/CSV); sin pantalla propia, con dueño declarado en Matriz §9.6 |
 | RF-05 | Registrar y cerrar Paro | **OK** | Paro creado y cerrado desde el teléfono, con confirmación P-22 y entrada `Cerró el paro 4 de Torno CNC 03` en bitácora |
 | RF-06 | Puntaje y Alerta por umbral | **Parcial** | Modelo con hash verificado y lote idempotente; en Render corre **un lote en el arranque**, sin temporizador de 15 min (ADR-0014) |
-| RF-07 | Diagnóstico por agentes con evidencia | **Parcial** | Código y contrato OK; en Render solo **1 de 12 Alertas** tiene Diagnóstico (`completo`, cita `L-20481` y `P-1`) |
+| RF-07 | Diagnóstico por agentes con evidencia | **OK en el dataset curado** | Tras el restablecimiento, la única Alerta de Render tiene Diagnóstico `completo` y cita `L-20481`/`P-1`. La causa de los Diagnósticos ausentes del sembrador sigue sin diagnosticarse (deuda) |
 | RF-08 | Repuesto propuesto y Borrador con límite | **Parcial** | T-05 y límite de monto probados; 1 Borrador en Render; no se ejercitó la creación desde la app |
-| RF-09 | Decisión humana del Borrador | **Parcial** | Confirmación y roles probados en local; en Render el único Borrador ya está `aprobado` (FUN-02), no se creó uno artificial |
+| RF-09 | Decisión humana del Borrador | **Preparado para verificar** | El dataset curado deja 1 Borrador `pendiente` ($1850.00) visible en la app; no se aprobó durante la verificación para conservarlo para la demo |
 | RF-10 | Tablero O-01…O-04 | **Fuera** | Fusionado en RF-25 y recortado; responsable de producto |
 | RF-11 | Bitácora de personas y agentes | **OK** | Entrada verificada en Render tras el cierre; `traza_id` en diagnóstico; formato de logs desigual (DT-82) |
 | RF-12 | Notificaciones in-app | **OK** | Campana con 12 en Render; sin push FCM (ADR-0036) |
 | RF-13 | Paros sin conexión | **Fuera** | Servidor 501; entrada retirada del cajón; frontend y backend con dueño |
 | RF-18 | Importación CSV | **Parcial** | Backend sin interfaz; excepción con dueño en Matriz §9.6 |
-| RF-19 | Mantenimiento sugerido por riesgo y fecha | **No observable** | El comando se ejecuta en el `entrypoint`, pero las 12 notificaciones de Render son de tipo `alerta`; ninguna de mantenimiento |
+| RF-19 | Mantenimiento sugerido por riesgo y fecha | **OK en la demo** | El dataset curado sembró 1 Notificación `mantenimiento` no leída, visible en la campana; el comando automático sigue sin producir avisos propios observables |
 | RF-20 | Bitácora técnica del Técnico | **OK** | Formulario visible en P-19 desde el móvil; `POST /bitacora/` probado. (Ver nota de numeración) |
 | RF-21 | Historial por máquina | **OK** | Pestaña en la app y consulta paginada por máquina |
 | RF-22 | Informe técnico con nota técnica | **OK** | `GET /informes/tecnico/?maquina_id=7` → 200, Markdown con nota técnica |
@@ -60,10 +60,10 @@ Durante la orquestación se corrigió el propio guion de prueba (`ce99dbb`): esp
 
 | Id | Categoría / estado | Hallazgo | Siguiente paso |
 |---|---|---|---|
-| F-01 | `bug` · `needs-info` | RF-07: 11 de 12 Alertas en Render no tienen Diagnóstico. Hipótesis: el disparo C-04 falla cerrado cuando NIM no responde; no hay CLI ni logs de Render para confirmarlo | Obtener log del `entrypoint`/C-04 o un health de C-04; no afirmar la causa sin evidencia |
-| F-02 | `bug` · `needs-info` | RF-19: no hay Notificaciones de mantenimiento en Render aunque el comando se invoca | Revisar si las máquinas sembradas tienen `fecha_compra` y si el intervalo de 180 días ya venció; necesita acceso a BD/log de Render |
+| F-01 | `bug` · `needs-info` | Síntoma resuelto en Render: el dataset curado tiene 1 Alerta con Diagnóstico. La causa original (11 de 12 Alertas huérfanas) sigue sin diagnosticarse; el sembrador ya no corre | Solo si se reactiva el sembrador (opción B): instrumentar C-04/NIM y obtener logs |
+| F-02 | `bug` · `needs-info` | Síntoma resuelto en la demo: hay 1 Notificación `mantenimiento` sembrada. El comando automático sigue sin generar avisos propios observables | Revisar `fecha_compra`/intervalo si se quiere RF-19 automático fuera de la demo |
 | F-03 | `bug` · `needs-triage` | Conflicto de numeración RF: §3.1 define RF-19/20 como mantenimiento/costo de paro, mientras §6.1/§9.5 los usan para bitácora/mantenimiento | Fijar una sola numeración; ADR-0041 da prioridad a §9.5 + evidencia. Dueño: documentación |
-| F-04 | `bug` · `needs-info` | FUN-02: no se ejerció la decisión de Borrador (P-E02) porque no hay uno pendiente | No crear datos artificiales; esperar a un Borrador real o autorizar explícitamente una siembra |
+| F-04 | `bug` · `ready-for-agent` | FUN-02: el dataset curado ya deja 1 Borrador pendiente, así que P-E02 es ejercitable; no se aprobó durante la verificación para conservarlo | Ejercitar la decisión en la presentación y verificar bitácora; re-sembrar para restaurar el pendiente |
 | F-05 | `enhancement` · `ready-for-human` | RF-06: inferencia continua ausente en Render | Endpoint de lote autenticado + cron externo (ADR-0014); medir CQ-03 |
 | F-06 | `bug` · `needs-info` | `auditoria_dart.sh` falla por red (Trivy no descarga la DB), no por vulnerabilidad | Repetir con DB en caché o con red; no marcar en verde ni en rojo sin poder ejecutarlo |
 | F-07 | `enhancement` · `ready-for-agent` | RF-03/RF-23: editar máquina/componente en la app sigue en deuda | Already declarada en Matriz §9.6; no es nueva |

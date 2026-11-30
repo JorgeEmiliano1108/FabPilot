@@ -30,4 +30,20 @@
 
 ## Verificación tras un segundo reinicio
 
-(se completa después del siguiente deploy)
+Tras un nuevo deploy (commit `f6a501e`) los conteos **no crecieron**: 1 Alerta con Diagnóstico, 2 Notificaciones (`alerta` + `mantenimiento`), 1 Borrador `pendiente`, 1 Paro abierto, 4 entradas de bitácora. El arranque solo volvió a sembrar (`demo_estable`).
+
+## Verificación desde el teléfono
+
+| Comprobación | Captura | Resultado |
+|---|---|---|
+| R-04: un solo Paro abierto y 3 destinos | `dataset-curado-render/tecnico-paros-unico.png` | OK |
+| R-01: 2 máquinas (`alto` y `sin_dato`) y campana con badge 2 | `dataset-curado-render/admin-maquinas-badge-2.png` | OK |
+| R-01: Borrador `pendiente` con Aprobar/Rechazar (P-E02 ya es ejercitable) | `dataset-curado-render/admin-borrador-pendiente.png` | OK |
+| R-01: Notificaciones de ambos tipos, sin leer | `dataset-curado-render/admin-notificaciones-tipos.png` | OK |
+
+No se aprobó el Borrador: queda pendiente para la presentación al asesor.
+
+## Deuda que queda registrada
+
+- La causa de que C-04 no produjera Diagnóstico para las Alertas del sembrador **no quedó diagnosticada** (sin logs de Render): el síntoma desapareció porque el sembrador ya no corre. Si se reactiva (opción B), hay que instrumentar C-04/NIM antes.
+- El comando `generar_notificaciones_mantenimiento` sigue sin producir avisos propios observables; la Notificación de mantenimiento de la demo la crea `sembrar_demo`.
