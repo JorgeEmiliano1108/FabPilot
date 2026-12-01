@@ -18,7 +18,8 @@ from rest_framework.views import APIView
 
 from aplicaciones.activos.models import Maquina
 from aplicaciones.componentes.models import Componente, FichaDeModelo
-from aplicaciones.alertas.models import Alerta
+from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia, EstadoDiagnostico, TipoEvidencia
+from aplicaciones.alertas.evidencia import referencias_verificables
 from aplicaciones.alertas.serializadores import AlertaInternaSerializador
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.componentes.models import Repuesto
@@ -260,3 +261,60 @@ class ConflictoDeBorrador(APIException):
     status_code = 409
     default_detail = "Esa Alerta ya originó un Borrador."
     default_code = "borrador_duplicado"
+
+
+class EvidenciaInternaSerializador(serializers.Serializer):
+    referencia = serializers.CharField(max_length=64)
+    tipo = serializers.ChoiceField(choices=TipoEvidencia.choices)
+    resumen = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+    fecha = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
+
+
+class DiagnosticoInternoSerializador(serializers.Serializer):
+    alerta_id = serializers.IntegerField(min_value=1)
+    maquina_id = serializers.IntegerField(min_value=1)
+    estado = serializers.ChoiceField(choices=EstadoDiagnostico.choices)
+    causa_probable = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+    traza_id = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
+    evidencia = serializers.ListField(child=EvidenciaInternaSerializador(), required=False, default=[])
+
+
+class DiagnosticoInternoVista(APIView):
+    """C-04 persiste su resultado en C-03 (Matriz §6.2). Nunca aprueba ni envía nada (LLM06:2025)."""
+
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-02"}
+    alcance = "diagnosticos:crear"
+
+    @extend_schema(request=DiagnosticoInternoSerializador, responses={201: None, 200: None, 404: None, 422: None},
+                   summary="Persistir el Diagnóstico del Asistente de IA")
+    def post(self, request):
+        esquema = DiagnosticoInternoSerializador(data=request.data)
+        if not esquema.is_valid():
+            raise SolicitudInvalida()
+        datos = esquema.validated_data
+        pyme_id = pyme_de(request)
+        alerta = get_object_or_404(Alerta.objects.de(pyme_id), pk=datos["alerta_id"])
+        if alerta.maquina_id != datos["maquina_id"]:
+            raise SolicitudInvalida("La Alerta no pertenece a esa Máquina.")
+        if not referencias_verificables(pyme_id, alerta.maquina_id, datos["evidencia"]):
+            raise SolicitudInvalida("Hay evidencia citada que no se puede verificar para esa PYME y Máquina.")
+
+        with transaction.atomic():
+            diagnostico, creado = Diagnostico.objects.de(pyme_id).get_or_create(
+                alerta=alerta,
+                defaults={
+                    "pyme_id": pyme_id,
+                    "estado": datos["estado"],
+                    "causa_probable": datos["causa_probable"],
+                    "traza_id": datos["traza_id"],
+                },
+            )
+            if creado:
+                for cita in datos["evidencia"]:
+                    Evidencia.objects.de(pyme_id).create(
+                        pyme_id=pyme_id, diagnostico=diagnostico, tipo=cita["tipo"],
+                        referencia=cita["referencia"], resumen=cita.get("resumen", ""), fecha=cita.get("fecha", ""),
+                    )
+        return Response({"id": diagnostico.pk}, status=status.HTTP_201_CREATED if creado else status.HTTP_200_OK)

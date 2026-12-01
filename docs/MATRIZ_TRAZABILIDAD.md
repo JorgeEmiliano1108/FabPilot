@@ -453,7 +453,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Cuenta | La usa | Puede | No puede |
 |---|---|---|---|
 | SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
-| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-05; salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
+| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-06; persistir su Diagnóstico en C-03 con `diagnosticos:crear` (ADR 0043); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
 | SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
@@ -470,6 +470,8 @@ Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDA
 | T-03 leer_historial_paros | AG-03 Diagnóstico | C-03 | Lectura | Solo la máquina de la alerta; últimos 12 meses [meta propuesta] |
 | T-04 buscar_repuesto | AG-04 Abastecimiento | C-03 | Lectura | Solo el catálogo de la PYME de la alerta |
 | T-05 crear_borrador_orden | AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
+| T-06 consultar_ficha | AG-05 Conocimiento | C-03 | Lectura | Solo fichas aprobadas de la PYME y el modelo de la Máquina (ADR 0030/0031) |
+| — persistir Diagnóstico | C-04 → C-03 | C-03 | Escritura | No es herramienta del modelo: la PYME sale del token, idempotente por Alerta, evidencia verificada y enmascarada (ADR 0043) |
 
 ### 6.4. Contenedores Podman
 

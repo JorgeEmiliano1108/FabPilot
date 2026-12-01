@@ -59,6 +59,35 @@ paths:
           description: No response body
         '404':
           description: No response body
+  /api/interno/v1/diagnosticos/:
+    post:
+      operationId: api_interno_v1_diagnosticos_create
+      description: C-04 persiste su resultado en C-03 (Matriz §6.2). Nunca aprueba
+        ni envía nada (LLM06:2025).
+      summary: Persistir el Diagnóstico del Asistente de IA
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticoInternoSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DiagnosticoInternoSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DiagnosticoInternoSerializador'
+        required: true
+      responses:
+        '201':
+          description: No response body
+        '200':
+          description: No response body
+        '404':
+          description: No response body
+        '422':
+          description: No response body
   /api/interno/v1/fichas/:
     get:
       operationId: api_interno_v1_fichas_retrieve
@@ -1516,6 +1545,34 @@ components:
       - alerta_id
       - cantidad
       - repuesto_id
+    DiagnosticoInternoSerializador:
+      type: object
+      properties:
+        alerta_id:
+          type: integer
+          minimum: 1
+        maquina_id:
+          type: integer
+          minimum: 1
+        estado:
+          $ref: '#/components/schemas/Estado14cEnum'
+        causa_probable:
+          type: string
+          default: ''
+          maxLength: 300
+        traza_id:
+          type: string
+          default: ''
+          maxLength: 64
+        evidencia:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenciaInternaSerializador'
+          default: []
+      required:
+      - alerta_id
+      - estado
+      - maquina_id
     DiagnosticoSerializador:
       type: object
       properties:
@@ -1527,7 +1584,7 @@ components:
           readOnly: true
         estado:
           allOf:
-          - $ref: '#/components/schemas/DiagnosticoSerializadorEstadoEnum'
+          - $ref: '#/components/schemas/Estado14cEnum'
           readOnly: true
         causa_probable:
           type: string
@@ -1536,7 +1593,14 @@ components:
           type: string
           readOnly: true
         evidencia:
-          type: string
+          type: array
+          items:
+            type: string
+          readOnly: true
+        evidencia_detalle:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenciaResumenSerializador'
           readOnly: true
         creado_en:
           type: string
@@ -1548,18 +1612,9 @@ components:
       - creado_en
       - estado
       - evidencia
+      - evidencia_detalle
       - id
       - traza_id
-    DiagnosticoSerializadorEstadoEnum:
-      enum:
-      - completo
-      - incompleto
-      - sin_evidencia_suficiente
-      type: string
-      description: |-
-        * `completo` - Completo
-        * `incompleto` - Incompleto
-        * `sin_evidencia_suficiente` - Sin evidencia suficiente
     EntradaSerializador:
       type: object
       properties:
@@ -1579,6 +1634,63 @@ components:
       - accion
       - creado
       - id
+    Estado14cEnum:
+      enum:
+      - completo
+      - incompleto
+      - sin_evidencia_suficiente
+      type: string
+      description: |-
+        * `completo` - Completo
+        * `incompleto` - Incompleto
+        * `sin_evidencia_suficiente` - Sin evidencia suficiente
+    EvidenciaInternaSerializador:
+      type: object
+      properties:
+        referencia:
+          type: string
+          maxLength: 64
+        tipo:
+          $ref: '#/components/schemas/EvidenciaInternaSerializadorTipoEnum'
+        resumen:
+          type: string
+          default: ''
+          maxLength: 300
+        fecha:
+          type: string
+          default: ''
+          maxLength: 32
+      required:
+      - referencia
+      - tipo
+    EvidenciaInternaSerializadorTipoEnum:
+      enum:
+      - lectura
+      - paro
+      - ficha
+      - componente
+      type: string
+      description: |-
+        * `lectura` - Lectura
+        * `paro` - Paro
+        * `ficha` - Ficha
+        * `componente` - Componente
+    EvidenciaResumenSerializador:
+      type: object
+      properties:
+        referencia:
+          type: string
+        tipo:
+          type: string
+        resumen:
+          type: string
+        fecha:
+          type: string
+      required:
+      - fecha
+      - referencia
+      - resumen
+      - tipo
     FichaDeModeloSerializador:
       type: object
       description: Ficha curada de un modelo. `markdown` es derivado y no se acepta

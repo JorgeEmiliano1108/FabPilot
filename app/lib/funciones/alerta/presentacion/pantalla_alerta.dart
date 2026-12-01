@@ -58,7 +58,17 @@ class PantallaAlerta extends ConsumerWidget {
           if (diag != null && diag.idsCitados.isNotEmpty) ...[
             Text(t.evidenciaCitada, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: Tokens.e2),
-            for (final id in diag.idsCitados) FilaDeEvidencia(titulo: id, detalle: t.evidenciaCitadaDetalle),
+            if (diag.evidenciaDetalle.isEmpty)
+              for (final id in diag.idsCitados)
+                FilaDeEvidencia(titulo: id, detalle: t.evidenciaCitadaDetalle)
+            else
+              for (final cita in diag.evidenciaDetalle)
+                FilaDeEvidencia(
+                  titulo: cita.resumen.isEmpty ? cita.referencia : cita.resumen,
+                  detalle: cita.fecha.isEmpty
+                      ? '${cita.referencia} · ${t.evidenciaCitadaDetalle}'
+                      : '${cita.referencia} · ${cita.fecha}',
+                ),
           ],
         ]);
       },

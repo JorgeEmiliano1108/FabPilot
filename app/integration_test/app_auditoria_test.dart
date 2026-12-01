@@ -36,6 +36,11 @@ class _RepoAuditoria extends RepositorioVacio {
           diagnostico: const DiagnosticoItem(
             id: 1, estado: 'completo', causaProbable: 'Desgaste del rodamiento del husillo',
             trazaId: 'traza-auditoria', idsCitados: ['L-20481', 'P-318', 'F-12'],
+            evidenciaDetalle: [
+              EvidenciaItem(referencia: 'L-20481', tipo: 'lectura', resumen: 'Temperatura 82 °C', fecha: '2026-11-30T10:00:00'),
+              EvidenciaItem(referencia: 'P-318', tipo: 'paro', resumen: 'Ruido en husillo', fecha: '2026-11-29T09:00:00'),
+              EvidenciaItem(referencia: 'F-12', tipo: 'ficha', resumen: 'Haas VF-2'),
+            ],
           ),
           // Dato hostil: el modelo del app nunca debe mostrarlo (RNF-06 / ADR 0032).
           ficha: const FichaTecnicaItem(
@@ -91,9 +96,12 @@ void main() {
     expect(find.text('Mecanizado de acero'), findsOneWidget);
     expect(find.text('2026-11-10'), findsOneWidget);
     expect(find.text('No calculable sin horómetro'), findsOneWidget);
-    expect(find.text('L-20481'), findsOneWidget);
-    expect(find.text('P-318'), findsOneWidget);
-    expect(find.text('F-12'), findsOneWidget);
+    expect(find.text('Temperatura 82 °C'), findsOneWidget, reason: 'S11: resumen legible');
+    expect(find.text('Ruido en husillo'), findsOneWidget);
+    expect(find.text('Haas VF-2'), findsOneWidget);
+    await t.tap(find.text('Temperatura 82 °C'));
+    await t.pumpAndSettle();
+    expect(find.text('L-20481 · 2026-11-30T10:00:00'), findsOneWidget, reason: 'el ID sigue disponible para trazabilidad');
     expect(find.textContaining(RegExp(r'SER-SECRETO|numero_serie|Bearer|token')), findsNothing,
         reason: 'RNF-06: ningún dato sensible en pantalla');
   });

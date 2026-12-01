@@ -66,6 +66,8 @@ class Evidencia(models.Model):
     diagnostico = models.ForeignKey(Diagnostico, on_delete=models.PROTECT, related_name="evidencia_set")
     tipo = models.CharField(max_length=16, choices=TipoEvidencia.choices)
     referencia = models.CharField(max_length=64)  # «L-20481», «P-318», «F-12», «C-7»
+    resumen = models.CharField(max_length=300, blank=True)  # foto ya enmascarada de lo que vio el agente
+    fecha = models.CharField(max_length=32, blank=True)  # ISO de la lectura/paro/ficha, sin inventar horas
     creado_en = models.DateTimeField(auto_now_add=True)
 
     objects = PymeManager()

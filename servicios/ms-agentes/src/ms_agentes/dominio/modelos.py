@@ -87,10 +87,20 @@ class PropuestaDeRepuesto(BaseModel):
     cantidad: int = Field(ge=1)
 
 
+class EvidenciaCita(BaseModel):
+    """Foto de lo que vio el agente: legible, acotada y ya enmascarada (RF-07, RNF-06)."""
+
+    referencia: str
+    tipo: str  # lectura | paro | ficha | componente
+    resumen: str = ""
+    fecha: str = ""
+
+
 class Diagnostico(BaseModel):
     estado: EstadoDiagnostico
     causa_probable: str | None = None
     evidencia: list[str] = []
+    evidencia_detalle: list[EvidenciaCita] = []
 
 
 class ResultadoDeEjecucion(BaseModel):

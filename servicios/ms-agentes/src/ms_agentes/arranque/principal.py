@@ -29,6 +29,7 @@ class Adaptadores(NamedTuple):
     trazador: object      # E-02
     fichas: object        # T-06 (ADR 0030)
     nombres: object       # RNF-06: proveedor de nombres de la PYME para enmascarar
+    registro: object      # persistencia del Diagnóstico en C-03 con SA-02
 
 
 def _sobre_http() -> Adaptadores:
@@ -47,13 +48,14 @@ def _sobre_http() -> Adaptadores:
         trazador,
         BuscadorCatalogoSemilla(nucleo),
         nucleo.nombres,
+        nucleo,
     )
 
 
 def _en_memoria() -> Adaptadores:
     return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
                        memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria(),
-                       None, lambda pyme_id: frozenset())
+                       None, lambda pyme_id: frozenset(), memoria.RegistroDeDiagnosticosMemoria())
 
 
 ADAPTADORES = {"http": _sobre_http, "memoria": _en_memoria}
@@ -73,7 +75,7 @@ def construir_ejecutor() -> EjecutarDiagnostico:
     return EjecutarDiagnostico(
         EjecutorLangGraph(a.modelo, a.nombres), a.trazador,
         lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, fichas=a.fichas),
-        nombres_a_enmascarar=a.nombres,
+        registro=a.registro, nombres_a_enmascarar=a.nombres,
     )
 
 

@@ -9,7 +9,7 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion
-from ...dominio.modelos import ComponenteDeFicha, FichaTecnica, LecturaResumen, ParoResumen, Repuesto, Riesgo
+from ...dominio.modelos import ComponenteDeFicha, Diagnostico, FichaTecnica, LecturaResumen, ParoResumen, Repuesto, Riesgo
 from .token_servicio import emitir
 
 
@@ -70,6 +70,23 @@ class ClienteNucleo(_Base):
                             headers=self._cab("borradores:crear", pyme_id))
         r.raise_for_status()
         return str(r.json()["id"])
+
+    def guardar_diagnostico(self, *, pyme_id: int, maquina_id: int, alerta_id: int,
+                            diagnostico: Diagnostico, traza_id: str) -> int:
+        """Entrega el resultado a C-03 con SA-02; nunca aprueba ni envía nada (LLM06:2025)."""
+        r = self._http.post(
+            "/api/interno/v1/diagnosticos/",
+            json={
+                "alerta_id": alerta_id, "maquina_id": maquina_id,
+                "estado": diagnostico.estado.value,
+                "causa_probable": diagnostico.causa_probable or "",
+                "traza_id": traza_id,
+                "evidencia": [cita.model_dump() for cita in diagnostico.evidencia_detalle],
+            },
+            headers=self._cab("diagnosticos:crear", pyme_id),
+        )
+        r.raise_for_status()
+        return r.status_code
 
     def buscar_ficha(self, pyme_id: int, marca: str, modelo: str) -> FichaTecnica | None:
         r = self._http.get("/api/interno/v1/fichas/", params={"marca": marca, "modelo": modelo},

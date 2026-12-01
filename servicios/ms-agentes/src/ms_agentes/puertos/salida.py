@@ -3,7 +3,7 @@ from typing import Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
-from ..dominio.modelos import ContextoDeAlerta, FichaTecnica, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
+from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
 
 
 class LectorDeLecturas(Protocol):      # T-01 → C-06
@@ -39,6 +39,10 @@ class ModeloDeLenguaje(Protocol):      # E-01
 
 class EjecutorDeGrafo(Protocol):
     def ejecutar(self, contexto: ContextoDeAlerta, herramientas: HerramientasDeAlerta, control: ControlDeEjecucion, traza_id: str) -> ResultadoDeEjecucion: ...
+
+
+class RegistroDeDiagnosticos(Protocol):  # salida hacia C-03, con token SA-02
+    def guardar(self, *, pyme_id: int, maquina_id: int, alerta_id: int, diagnostico: Diagnostico, traza_id: str) -> None: ...
 
 
 class Trazador(Protocol):              # E-02

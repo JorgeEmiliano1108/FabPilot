@@ -1,7 +1,9 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from aplicaciones.componentes.models import FichaDeModelo
 
+from .evidencia import detalles_para
 from .models import Alerta, Diagnostico, Evidencia
 
 
@@ -13,17 +15,31 @@ class AlertaInternaSerializador(serializers.Serializer):
     umbral = serializers.FloatField(required=False)  # se acepta pero nunca se usa
 
 
+class EvidenciaResumenSerializador(serializers.Serializer):
+    referencia = serializers.CharField()
+    tipo = serializers.CharField()
+    resumen = serializers.CharField()
+    fecha = serializers.CharField()
+
+
 class DiagnosticoSerializador(serializers.ModelSerializer):
     # RF-07: la Evidencia se cita por ID y viaja con el Diagnóstico (no como sub-recurso).
     evidencia = serializers.SerializerMethodField()
+    # S11: campo aditivo; `evidencia` no cambia para no romper contrato ni trazabilidad.
+    evidencia_detalle = serializers.SerializerMethodField()
 
     class Meta:
         model = Diagnostico
-        fields = ["id", "alerta", "estado", "causa_probable", "traza_id", "evidencia", "creado_en"]
+        fields = ["id", "alerta", "estado", "causa_probable", "traza_id", "evidencia", "evidencia_detalle", "creado_en"]
         read_only_fields = fields
 
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_evidencia(self, objeto):
         return list(Evidencia.objects.de(objeto.pyme).filter(diagnostico=objeto).values_list("referencia", flat=True))
+
+    @extend_schema_field(EvidenciaResumenSerializador(many=True))
+    def get_evidencia_detalle(self, objeto):
+        return detalles_para(objeto)
 
 
 class FichaDeModeloResumenSerializador(serializers.Serializer):
