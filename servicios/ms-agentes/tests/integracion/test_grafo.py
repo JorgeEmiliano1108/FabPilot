@@ -58,9 +58,12 @@ class Trazador:
 
 
 def armar(mundo, modelo=None, control=ControlDeEjecucion, nombres=frozenset()):
+    from ms_agentes.adaptadores.salida import memoria
+
     tr = Trazador()
     proveedor = lambda _: nombres
     caso = EjecutarDiagnostico(EjecutorLangGraph(modelo or Modelo(), proveedor), tr, lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA),
+                               registro=memoria.RegistroDeDiagnosticosMemoria(),
                                fabrica_de_control=control, nombres_a_enmascarar=proveedor)
     return caso, tr
 

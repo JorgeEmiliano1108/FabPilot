@@ -9,14 +9,15 @@ from .modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, Resultado
 from .privacidad import enmascarar, enmascarar_texto
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
-    from ..puertos.salida import EjecutorDeGrafo, Trazador
+    from ..puertos.salida import EjecutorDeGrafo, RegistroDeDiagnosticos, Trazador
 
 registro = logging.getLogger(__name__)
 
 
 class EjecutarDiagnostico:
-    def __init__(self, ejecutor: "EjecutorDeGrafo", trazador: "Trazador", fabrica_de_herramientas, fabrica_de_control=ControlDeEjecucion, nombres_a_enmascarar=lambda pyme_id: frozenset()):
+    def __init__(self, ejecutor: "EjecutorDeGrafo", trazador: "Trazador", fabrica_de_herramientas, *, registro: "RegistroDeDiagnosticos", fabrica_de_control=ControlDeEjecucion, nombres_a_enmascarar=lambda pyme_id: frozenset()):
         self._ejecutor, self._trazador, self._herramientas, self._control, self._nombres = ejecutor, trazador, fabrica_de_herramientas, fabrica_de_control, nombres_a_enmascarar
+        self._registro = registro
 
     def __call__(self, contexto: ContextoDeAlerta) -> ResultadoDeEjecucion:
         traza_id = uuid.uuid4().hex
@@ -35,6 +36,13 @@ class EjecutarDiagnostico:
         causa = resultado.diagnostico.causa_probable
         if causa:
             resultado.diagnostico.causa_probable = enmascarar_texto(causa, self._nombres(contexto.pyme_id))
+        try:
+            self._registro.guardar(
+                pyme_id=contexto.pyme_id, maquina_id=contexto.maquina_id, alerta_id=contexto.alerta_id,
+                diagnostico=resultado.diagnostico, traza_id=resultado.traza_id,
+            )
+        except Exception:
+            registro.exception("diagnostico_no_persistido: no se pudo entregar el diagnóstico a C-03")
         self._trazar(contexto, resultado, herramientas.llamadas)
         return resultado
 

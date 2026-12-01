@@ -85,6 +85,15 @@ class ModeloDeLenguajeMemoria:  # E-01
         return PropuestaDeRepuesto(repuesto_id=candidatos[0].id, cantidad=1) if candidatos else None
 
 
+class RegistroDeDiagnosticosMemoria:  # salida hacia C-03
+    def __init__(self):
+        self.guardados: list[dict] = []
+
+    def guardar(self, *, pyme_id, maquina_id, alerta_id, diagnostico, traza_id):
+        self.guardados.append(dict(pyme_id=pyme_id, maquina_id=maquina_id, alerta_id=alerta_id,
+                                   diagnostico=diagnostico, traza_id=traza_id))
+
+
 class TrazadorMemoria:  # E-02
     def __init__(self):
         self.trazas: list[dict] = []

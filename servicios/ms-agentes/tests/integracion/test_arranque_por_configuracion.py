@@ -65,7 +65,8 @@ def test_el_mismo_dominio_diagnostica_con_todos_los_adaptadores_de_memoria(en_de
     a.paros.sembrar(1, 7, ParoResumen(id="P-318", inicio=AHORA - timedelta(days=10), fin=None, tipo="no_planificado", causa="Ruido en husillo"))
     a.repuestos.sembrar(1, Repuesto(id=5, nombre="Rodamiento 6205-2RS", precio=1250.0))
     ejecutar = EjecutarDiagnostico(EjecutorLangGraph(a.modelo), a.trazador,
-                                   lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, ahora=lambda: AHORA))
+                                   lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, ahora=lambda: AHORA),
+                                   registro=a.registro)
 
     resultado = ejecutar(ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42))
 
