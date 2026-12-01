@@ -1127,6 +1127,60 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Ejecuciones'**
   String get ejecuciones;
+
+  /// No description provided for @fichaDelModelo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ficha del modelo'**
+  String get fichaDelModelo;
+
+  /// No description provided for @usoPrevisto.
+  ///
+  /// In es, this message translates to:
+  /// **'Uso previsto'**
+  String get usoPrevisto;
+
+  /// No description provided for @mantenimientoRecomendado.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento recomendado'**
+  String get mantenimientoRecomendado;
+
+  /// No description provided for @sinFichaAprobada.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay una ficha aprobada para esta máquina.'**
+  String get sinFichaAprobada;
+
+  /// No description provided for @tarea.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarea'**
+  String get tarea;
+
+  /// No description provided for @cadaCuanto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada cuánto'**
+  String get cadaCuanto;
+
+  /// No description provided for @proxima.
+  ///
+  /// In es, this message translates to:
+  /// **'Próxima'**
+  String get proxima;
+
+  /// No description provided for @verComo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo'**
+  String get verComo;
+
+  /// No description provided for @conocimientoAprobado.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisado por el Administrador · Fuente citada'**
+  String get conocimientoAprobado;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -116,8 +116,15 @@ class FabricaMemoria:
             def buscar(self, marca, modelo, pyme_id):
                 if pyme_id != 1:
                     return None
-                return FichaTecnica(marca=marca, modelo=modelo, componentes=[ComponenteDeFicha(id=7, nombre="Husillo", tipo="mecanico")],
-                                    fuentes=[{"fuente": "Catálogo semilla", "url_oficial": "https://ejemplo.mx", "fecha_verificacion": "2026-11-23"}])
+                return FichaTecnica(
+                    id=12, marca=marca, modelo=modelo,
+                    componentes=[ComponenteDeFicha(id=7, nombre="Husillo", tipo="mecanico")],
+                    fuentes=[{"fuente": "Manual fabricante", "url_oficial": "https://ejemplo.mx", "fecha_verificacion": "2026-11-23"}],
+                    uso_previsto="Mecanizado de acero",
+                    mantenimiento=[{"tarea": "Cambio de aceite", "como": "Drenar y cargar", "cada_cuanto": "6 meses",
+                                    "meses": 6, "fuente": "Manual fabricante"}],
+                    markdown="# Ficha de modelo\n\nUso previsto: mecanizado de acero.",
+                )
         return Fichas()
 
     def modelo(self):

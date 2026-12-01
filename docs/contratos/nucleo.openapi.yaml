@@ -90,6 +90,19 @@ paths:
           description: No response body
         '422':
           description: No response body
+  /api/interno/v1/personas/:
+    get:
+      operationId: api_interno_v1_personas_retrieve
+      description: |-
+        RNF-06: los nombres de la PYME del token, para enmascararlos antes de enviar datos al Asistente.
+
+        Solo SA-02 con alcance `personas:leer`. Nunca devuelve correos ni datos de otra PYME.
+      summary: Nombres de la PYME para enmascarar (RNF-06)
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/interno/v1/repuestos/:
     get:
       operationId: api_interno_v1_repuestos_retrieve
@@ -98,6 +111,112 @@ paths:
       summary: Buscar Repuestos del catálogo (T-04)
       tags:
       - api
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/bitacora/:
+    get:
+      operationId: api_observacion_v1_bitacora_retrieve
+      summary: Bitácora de acciones del Vigilante
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/componentes/:
+    get:
+      operationId: api_observacion_v1_componentes_retrieve
+      summary: Estado de los componentes de la plataforma
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/comprobar/:
+    post:
+      operationId: api_observacion_v1_comprobar_create
+      summary: Comprobar un componente (solo lectura)
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/eventos/:
+    get:
+      operationId: api_observacion_v1_eventos_retrieve
+      summary: Últimos eventos de los componentes
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/maquinas/:
+    post:
+      operationId: api_observacion_v1_maquinas_create
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/pymes/:
+    post:
+      operationId: api_observacion_v1_pymes_create
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/trazas/:
+    get:
+      operationId: api_observacion_v1_trazas_retrieve
+      summary: Últimas ejecuciones del Asistente y conteo por estado
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/usuarios/:
+    get:
+      operationId: api_observacion_v1_usuarios_retrieve
+      description: 'Mismo listado que UsuariosVista: GET consulta, POST da de alta.'
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_observacion_v1_usuarios_create
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/usuarios/listado/:
+    get:
+      operationId: api_observacion_v1_usuarios_listado_retrieve
+      summary: Listar usuarios de la plataforma (solo R-05)
+      tags:
+      - api
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -561,6 +680,166 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DiagnosticoSerializador'
+          description: ''
+  /api/v1/fichas-modelo/:
+    get:
+      operationId: fichas_modelo_list
+      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      tags:
+      - fichas-modelo
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FichaDeModeloSerializador'
+          description: ''
+    post:
+      operationId: fichas_modelo_create
+      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      tags:
+      - fichas-modelo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FichaDeModeloSerializador'
+          description: ''
+  /api/v1/fichas-modelo/{id}/:
+    get:
+      operationId: fichas_modelo_retrieve
+      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - fichas-modelo
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FichaDeModeloSerializador'
+          description: ''
+    put:
+      operationId: fichas_modelo_update
+      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - fichas-modelo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FichaDeModeloSerializador'
+          description: ''
+    patch:
+      operationId: fichas_modelo_partial_update
+      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - fichas-modelo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFichaDeModeloSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFichaDeModeloSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFichaDeModeloSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FichaDeModeloSerializador'
+          description: ''
+  /api/v1/fichas-modelo/{id}/desactivar/:
+    post:
+      operationId: fichas_modelo_desactivar_create
+      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - fichas-modelo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FichaDeModeloSerializador'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
   /api/v1/informes/tecnico/:
     get:
@@ -1111,9 +1390,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/DiagnosticoSerializador'
           readOnly: true
+        ficha:
+          type: string
+          readOnly: true
       required:
       - creada_en
       - diagnostico
+      - ficha
       - id
       - maquina
       - maquina_nombre
@@ -1296,6 +1579,69 @@ components:
       - accion
       - creado
       - id
+    FichaDeModeloSerializador:
+      type: object
+      description: Ficha curada de un modelo. `markdown` es derivado y no se acepta
+        del cliente.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 150
+        marca:
+          type: string
+          maxLength: 80
+        modelo:
+          type: string
+          maxLength: 80
+        uso_previsto:
+          type: string
+        mantenimiento:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        markdown:
+          type: string
+          readOnly: true
+        vigencia_hasta:
+          type: string
+          format: date
+          nullable: true
+        activo:
+          type: boolean
+        fuente:
+          type: string
+          maxLength: 200
+        url_oficial:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        fecha_verificacion:
+          type: string
+          format: date
+          nullable: true
+        aprobado:
+          type: boolean
+        aprobado_por:
+          type: integer
+          readOnly: true
+        aprobado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aprobado_en
+      - aprobado_por
+      - id
+      - marca
+      - markdown
+      - modelo
     ImportacionSerializador:
       type: object
       description: 'Solo describe la petición en el contrato: el cuerpo se lee a mano
@@ -1518,6 +1864,62 @@ components:
         causa:
           type: string
           maxLength: 200
+    PatchedFichaDeModeloSerializador:
+      type: object
+      description: Ficha curada de un modelo. `markdown` es derivado y no se acepta
+        del cliente.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 150
+        marca:
+          type: string
+          maxLength: 80
+        modelo:
+          type: string
+          maxLength: 80
+        uso_previsto:
+          type: string
+        mantenimiento:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        markdown:
+          type: string
+          readOnly: true
+        vigencia_hasta:
+          type: string
+          format: date
+          nullable: true
+        activo:
+          type: boolean
+        fuente:
+          type: string
+          maxLength: 200
+        url_oficial:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        fecha_verificacion:
+          type: string
+          format: date
+          nullable: true
+        aprobado:
+          type: boolean
+        aprobado_por:
+          type: integer
+          readOnly: true
+        aprobado_en:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedRepuestoSerializador:
       type: object
       properties:

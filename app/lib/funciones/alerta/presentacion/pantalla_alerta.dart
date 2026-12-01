@@ -49,6 +49,10 @@ class PantallaAlerta extends ConsumerWidget {
           const SizedBox(height: Tokens.e4),
           Text(explicacion, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: Tokens.e4),
+          if (alerta.ficha != null) ...[
+            TarjetaDeFicha(ficha: alerta.ficha!),
+            const SizedBox(height: Tokens.e4),
+          ],
           if (diag == null || diag.idsCitados.isEmpty)
             Text(t.evidenciaVacia, style: Theme.of(context).textTheme.titleMedium),
           if (diag != null && diag.idsCitados.isNotEmpty) ...[

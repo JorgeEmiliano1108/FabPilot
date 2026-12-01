@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from aplicaciones.componentes.models import FichaDeModelo
+
 from .models import Alerta, Diagnostico, Evidencia
 
 
@@ -24,12 +26,43 @@ class DiagnosticoSerializador(serializers.ModelSerializer):
         return list(Evidencia.objects.de(objeto.pyme).filter(diagnostico=objeto).values_list("referencia", flat=True))
 
 
+class FichaDeModeloResumenSerializador(serializers.Serializer):
+    """Ficha aprobada que la app muestra como conocimiento de la Máquina."""
+
+    id = serializers.IntegerField()
+    nombre = serializers.CharField()
+    marca = serializers.CharField()
+    modelo = serializers.CharField()
+    uso_previsto = serializers.CharField()
+    mantenimiento = serializers.ListField(child=serializers.DictField())
+    markdown = serializers.CharField()
+
+
 class AlertaSerializador(serializers.ModelSerializer):
     diagnostico = DiagnosticoSerializador(read_only=True)
     # UX-02: la app muestra el nombre de la Máquina, no su identificador. Viene de la FK, nunca del cliente.
     maquina_nombre = serializers.CharField(source="maquina.nombre", read_only=True)
+    ficha = serializers.SerializerMethodField()
 
     class Meta:
         model = Alerta
-        fields = ["id", "maquina", "maquina_nombre", "puntaje", "umbral", "creada_en", "diagnostico"]
+        fields = ["id", "maquina", "maquina_nombre", "puntaje", "umbral", "creada_en", "diagnostico", "ficha"]
         read_only_fields = fields
+
+    def get_ficha(self, objeto):
+        maquina = objeto.maquina
+        ficha = (FichaDeModelo.objects.de(objeto.pyme)
+                 .filter(marca__iexact=maquina.marca, modelo__iexact=maquina.modelo,
+                         aprobado=True, activo=True)
+                 .order_by("-fecha_verificacion", "-pk")
+                 .first())
+        if ficha is None:
+            return None
+        from aplicaciones.componentes.render import fecha_proxima, render_ficha_de_maquina
+        datos = FichaDeModeloResumenSerializador(ficha).data
+        datos["mantenimiento"] = [
+            {**fila, "proxima": fecha_proxima(maquina.fecha_compra, fila.get("meses"))}
+            for fila in datos["mantenimiento"]
+        ]
+        datos["markdown"] = render_ficha_de_maquina(ficha, maquina)
+        return datos

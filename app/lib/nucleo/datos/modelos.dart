@@ -35,8 +35,48 @@ class DiagnosticoItem {
       );
 }
 
+class MantenimientoItem {
+  const MantenimientoItem({required this.tarea, required this.como, required this.cadaCuanto, this.proxima = ''});
+  final String tarea;
+  final String como;
+  final String cadaCuanto;
+  /// Fecha calculada por el servidor solo para intervalos de calendario.
+  final String proxima;
+
+  factory MantenimientoItem.fromJson(Map<String, dynamic> j) => MantenimientoItem(
+        tarea: (j['tarea'] ?? '').toString(),
+        como: (j['como'] ?? '').toString(),
+        cadaCuanto: (j['cada_cuanto'] ?? '').toString(),
+        proxima: (j['proxima'] ?? '').toString(),
+      );
+}
+
+class FichaTecnicaItem {
+  const FichaTecnicaItem({required this.id, required this.nombre, required this.marca, required this.modelo,
+                          required this.usoPrevisto, required this.mantenimiento, required this.markdown});
+  final int id;
+  final String nombre;
+  final String marca;
+  final String modelo;
+  final String usoPrevisto;
+  final List<MantenimientoItem> mantenimiento;
+  final String markdown;
+
+  factory FichaTecnicaItem.fromJson(Map<String, dynamic> j) => FichaTecnicaItem(
+        id: j['id'] as int,
+        nombre: (j['nombre'] ?? '').toString(),
+        marca: (j['marca'] ?? '').toString(),
+        modelo: (j['modelo'] ?? '').toString(),
+        usoPrevisto: (j['uso_previsto'] ?? '').toString(),
+        mantenimiento: (j['mantenimiento'] as List<dynamic>? ?? [])
+            .map((x) => MantenimientoItem.fromJson(Map<String, dynamic>.from(x as Map)))
+            .toList(),
+        markdown: (j['markdown'] ?? '').toString(),
+      );
+}
+
 class AlertaItem {
-  const AlertaItem({required this.id, required this.maquinaId, this.maquinaNombre = '', required this.puntaje, required this.umbral, required this.creadaEn, this.diagnostico});
+  const AlertaItem({required this.id, required this.maquinaId, this.maquinaNombre = '', required this.puntaje, required this.umbral, required this.creadaEn, this.diagnostico, this.ficha});
   final int id;
   final int maquinaId;
   /// Nombre de la Máquina (UX-02). Puede faltar en un servidor anterior; la pantalla cae al identificador.
@@ -45,6 +85,8 @@ class AlertaItem {
   final double umbral;
   final DateTime creadaEn;
   final DiagnosticoItem? diagnostico;
+  /// Ficha de modelo aprobada por R-01; null si aún no hay conocimiento curado.
+  final FichaTecnicaItem? ficha;
 
   factory AlertaItem.fromJson(Map<String, dynamic> j) => AlertaItem(
         id: j['id'] as int, maquinaId: j['maquina'] as int,
@@ -52,6 +94,7 @@ class AlertaItem {
         puntaje: double.parse(j['puntaje'].toString()), umbral: double.parse(j['umbral'].toString()),
         creadaEn: DateTime.parse(j['creada_en'] as String),
         diagnostico: j['diagnostico'] is Map ? DiagnosticoItem.fromJson(Map<String, dynamic>.from(j['diagnostico'] as Map)) : null,
+        ficha: j['ficha'] is Map ? FichaTecnicaItem.fromJson(Map<String, dynamic>.from(j['ficha'] as Map)) : null,
       );
 }
 

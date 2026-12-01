@@ -81,6 +81,56 @@ class TarjetaDeAlerta extends StatelessWidget {
   }
 }
 
+/// RF-15/RF-16: ficha curada y aprobada por R-01. Solo lectura, con lenguaje de planta.
+class TarjetaDeFicha extends StatelessWidget {
+  const TarjetaDeFicha({super.key, required this.ficha});
+  final FichaTecnicaItem ficha;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t.fichaDelModelo, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Tokens.e2),
+        Text(ficha.nombre.isEmpty ? '${ficha.marca} ${ficha.modelo}'.trim() : ficha.nombre,
+            style: Theme.of(context).textTheme.bodyLarge),
+        if (ficha.usoPrevisto.isNotEmpty) ...[
+          const SizedBox(height: Tokens.e3),
+          Text(t.usoPrevisto, style: Theme.of(context).textTheme.labelLarge),
+          Text(ficha.usoPrevisto, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+        const SizedBox(height: Tokens.e3),
+        Text(t.mantenimientoRecomendado, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: Tokens.e2),
+        if (ficha.mantenimiento.isEmpty)
+          Text(t.sinDato, style: Theme.of(context).textTheme.bodyMedium)
+        else
+          Table(
+            columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(2), 2: FlexColumnWidth(2)},
+            children: [
+              TableRow(children: [
+                Text(t.tarea, style: Theme.of(context).textTheme.labelMedium),
+                Text(t.cadaCuanto, style: Theme.of(context).textTheme.labelMedium),
+                Text(t.proxima, style: Theme.of(context).textTheme.labelMedium),
+              ]),
+              for (final item in ficha.mantenimiento)
+                TableRow(children: [
+                  Padding(padding: const EdgeInsets.only(top: Tokens.e1, right: Tokens.e1), child: Text(item.tarea)),
+                  Padding(padding: const EdgeInsets.only(top: Tokens.e1, right: Tokens.e1), child: Text(item.cadaCuanto)),
+                  Padding(padding: const EdgeInsets.only(top: Tokens.e1), child: Text(item.proxima.isEmpty ? t.sinDato : item.proxima)),
+                ]),
+            ],
+          ),
+        const SizedBox(height: Tokens.e3),
+        Text(t.conocimientoAprobado, style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    );
+  }
+}
+
 class TarjetaDeBorrador extends StatelessWidget {
   const TarjetaDeBorrador({super.key, required this.borrador, this.alAprobar, this.alRechazar});
   final BorradorItem borrador;

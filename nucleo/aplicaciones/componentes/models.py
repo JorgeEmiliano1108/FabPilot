@@ -10,6 +10,8 @@ from django.utils import timezone
 
 from nucleo_comun.pyme import PymeManager
 
+from .render import render_ficha_de_modelo
+
 
 class DatosDeFicha(models.Model):
     """Campos compartidos por cualquier entrada del catálogo semilla."""
@@ -61,3 +63,35 @@ class Repuesto(DatosDeFicha):
 
     def __str__(self):
         return self.nombre
+
+
+class FichaDeModelo(DatosDeFicha):
+    """RF-15/RF-16 (ADR 0030): conocimiento curado y aprobado de un modelo de Máquina.
+
+    No es scraping: la carga la hace R-01 desde un manual o catálogo. Solo las
+    fichas aprobadas llegan al Asistente de IA. `mantenimiento` es una lista de
+    objetos con `tarea`, `como`, `cada_cuanto`, `meses` opcional y `fuente`.
+    """
+
+    pyme = models.ForeignKey("pymes.Pyme", on_delete=models.PROTECT, related_name="fichas_modelo")
+    nombre = models.CharField(max_length=150, blank=True)
+    marca = models.CharField(max_length=80)
+    modelo = models.CharField(max_length=80)
+    uso_previsto = models.TextField(blank=True)
+    mantenimiento = models.JSONField(default=list, blank=True)
+    markdown = models.TextField(blank=True, editable=False)
+    vigencia_hasta = models.DateField(null=True, blank=True)
+    activo = models.BooleanField(default=True)
+
+    objects = PymeManager()
+
+    class Meta:
+        db_table = "componentes_fichademodelo"
+        constraints = [models.UniqueConstraint(fields=["pyme", "marca", "modelo"], name="ficha_modelo_unica_por_pyme")]
+
+    def __str__(self):
+        return self.nombre or f"{self.marca} {self.modelo}".strip()
+
+    def save(self, *args, **kwargs):
+        self.markdown = render_ficha_de_modelo(self)
+        super().save(*args, **kwargs)

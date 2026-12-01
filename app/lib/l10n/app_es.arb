@@ -264,5 +264,14 @@
   "estadoSinDatos": "Sin datos recientes",
   "trazasAsistente": "Trazas del Asistente",
   "sinTrazas": "Sin ejecuciones registradas",
-  "ejecuciones": "Ejecuciones"
+  "ejecuciones": "Ejecuciones",
+  "fichaDelModelo": "Ficha del modelo",
+  "usoPrevisto": "Uso previsto",
+  "mantenimientoRecomendado": "Mantenimiento recomendado",
+  "sinFichaAprobada": "Aún no hay una ficha aprobada para esta máquina.",
+  "tarea": "Tarea",
+  "cadaCuanto": "Cada cuánto",
+  "proxima": "Próxima",
+  "verComo": "Cómo",
+  "conocimientoAprobado": "Revisado por el Administrador · Fuente citada"
 }

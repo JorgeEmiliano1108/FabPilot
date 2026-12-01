@@ -40,9 +40,14 @@ def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] | None = None) 
         "lecturas": [{"id": x.id, "valores": x.valores} for x in estado.get("lecturas", [])],
         "paros": [{"id": p.id, "tipo": p.tipo, "causa": p.causa[:MAX_CAUSA]} for p in estado.get("paros", [])],
         "riesgo": estado["riesgo"].model_dump() if estado.get("riesgo") else None,
-        "ficha": ({"marca": estado["ficha"].marca, "modelo": estado["ficha"].modelo,
-                   "componentes": [{"id": f"C-{c.id}", "nombre": c.nombre} for c in estado["ficha"].componentes]}
-                  if estado.get("ficha") else None),
+        "ficha": ({
+                      "id": f"F-{estado['ficha'].id}" if estado["ficha"].id else None,
+                      "marca": estado["ficha"].marca,
+                      "modelo": estado["ficha"].modelo,
+                      "uso_previsto": estado["ficha"].uso_previsto[:300],
+                      "mantenimiento": estado["ficha"].mantenimiento[:10],
+                      "componentes": [{"id": f"C-{c.id}", "nombre": c.nombre} for c in estado["ficha"].componentes],
+                  } if estado.get("ficha") else None),
     }, nombres or frozenset())
 
 
@@ -97,6 +102,8 @@ class EjecutorLangGraph:
             validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
             if e.get("ficha"):
                 validos |= {f"C-{c.id}" for c in e["ficha"].componentes}
+                if e["ficha"].id:
+                    validos.add(f"F-{e['ficha'].id}")
             if not set(propuesta.ids_citados) <= validos:  # LLM09: solo se cita lo que las herramientas devolvieron
                 raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
             return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.COMPLETO, causa_probable=sanear_para_mostrar(propuesta.causa_probable), evidencia=sorted(propuesta.ids_citados))}

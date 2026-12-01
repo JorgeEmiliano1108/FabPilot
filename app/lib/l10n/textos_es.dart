@@ -565,6 +565,35 @@ class TextosEs extends Textos {
 
   @override
   String get ejecuciones => 'Ejecuciones';
+
+  @override
+  String get fichaDelModelo => 'Ficha del modelo';
+
+  @override
+  String get usoPrevisto => 'Uso previsto';
+
+  @override
+  String get mantenimientoRecomendado => 'Mantenimiento recomendado';
+
+  @override
+  String get sinFichaAprobada =>
+      'Aún no hay una ficha aprobada para esta máquina.';
+
+  @override
+  String get tarea => 'Tarea';
+
+  @override
+  String get cadaCuanto => 'Cada cuánto';
+
+  @override
+  String get proxima => 'Próxima';
+
+  @override
+  String get verComo => 'Cómo';
+
+  @override
+  String get conocimientoAprobado =>
+      'Revisado por el Administrador · Fuente citada';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

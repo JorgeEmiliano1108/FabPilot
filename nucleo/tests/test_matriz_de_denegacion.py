@@ -98,6 +98,7 @@ RUTAS: dict[str, dict] = {
                            "roles": roles_que("Escribir bitácora técnica por máquina (RF-20)")},
     "api/v1/^componentes/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/", "roles": roles_que("Ver el panel de componentes por PYME")},
     "api/v1/^repuestos/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/", "roles": roles_que("Ver el panel de componentes por PYME")},
+    "api/v1/^fichas-modelo/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/fichas-modelo/", "roles": roles_que("Ver el panel de componentes por PYME")},
     "api/v1/informes/tecnico/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/informes/tecnico/?maquina_id=999999",
                                  "roles": roles_que("Generar y descargar informe técnico (RF-22)")},
     "api/v1/^alertas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/999999/", "roles": roles_que("Ver alertas y diagnósticos")},
@@ -116,10 +117,19 @@ RUTAS: dict[str, dict] = {
                     "PUT": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)"),
                     "PATCH": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
     },
+    "api/v1/^fichas-modelo/(?P<pk>[^/.]+)/$": {
+        "tipo": ROL, "metodo": "GET", "url": "/api/v1/fichas-modelo/999999/",
+        "roles": roles_que("Ver el panel de componentes por PYME"),
+        "metodos": {"GET": roles_que("Ver el panel de componentes por PYME"),
+                    "PUT": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)"),
+                    "PATCH": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    },
     "api/v1/^componentes/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/componentes/999999/desactivar/",
                                                         "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
     "api/v1/^repuestos/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/repuestos/999999/desactivar/",
                                                        "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    "api/v1/^fichas-modelo/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/fichas-modelo/999999/desactivar/",
+                                                           "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
 }
 
 
