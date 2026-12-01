@@ -79,7 +79,11 @@ class ClienteNucleo(_Base):
         r.raise_for_status()
         d = r.json()
         return FichaTecnica(
+            id=d.get("ficha_id"),
             marca=d["marca"], modelo=d["modelo"],
             componentes=[ComponenteDeFicha(**c) for c in d["componentes"]],
             fuentes=d.get("fuentes", []),
+            uso_previsto=str(d.get("uso_previsto") or "")[:500],
+            mantenimiento=list(d.get("mantenimiento") or [])[:20],
+            markdown=str(d.get("markdown") or "")[:4000],
         )

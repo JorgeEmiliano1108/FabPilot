@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from aplicaciones.activos.models import Maquina
-from aplicaciones.componentes.models import Componente
+from aplicaciones.componentes.models import Componente, FichaDeModelo
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.alertas.serializadores import AlertaInternaSerializador
 from aplicaciones.bitacora.models import Entrada
@@ -165,14 +165,27 @@ class BuscadorFichasVista(APIView):
         maquina = Maquina.objects.de(pyme_de(request)).filter(marca__icontains=marca, modelo__icontains=modelo).first()
         if maquina is None:
             raise NotFound("No hay ficha aprobada para esa marca y modelo.")
-        componentes = Componente.objects.de(pyme_de(request)).filter(aprobado=True, activo=True).order_by("nombre")
+        pyme = pyme_de(request)
+        ficha = (FichaDeModelo.objects.de(pyme)
+                 .filter(marca__iexact=maquina.marca, modelo__iexact=maquina.modelo,
+                         aprobado=True, activo=True)
+                 .order_by("-fecha_verificacion", "-pk")
+                 .first())
+        componentes = Componente.objects.de(pyme).filter(aprobado=True, activo=True).order_by("nombre")
         return Response({
             "marca": maquina.marca, "modelo": maquina.modelo,
             "numero_serie": "",  # RNF-06: nunca sale del núcleo hacia el Asistente de IA
+            "ficha_id": ficha.pk if ficha else None,
+            "uso_previsto": ficha.uso_previsto if ficha else "",
+            "mantenimiento": ficha.mantenimiento if ficha else [],
+            "markdown": ficha.markdown if ficha else "",
             "componentes": [{"id": c.pk, "nombre": c.nombre, "tipo": c.tipo} for c in componentes],
             "fuentes": [{"fuente": c.fuente, "url_oficial": c.url_oficial,
                          "fecha_verificacion": c.fecha_verificacion.isoformat() if c.fecha_verificacion else None}
-                        for c in componentes],
+                        for c in componentes]
+                       + ([{"fuente": ficha.fuente, "url_oficial": ficha.url_oficial,
+                            "fecha_verificacion": ficha.fecha_verificacion.isoformat() if ficha.fecha_verificacion else None}]
+                          if ficha else []),
         })
 
 

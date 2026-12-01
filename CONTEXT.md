@@ -80,6 +80,10 @@ _Avoid_: refacción, pieza, parte
 Importe máximo en MXN por borrador definido por la PYME.
 _Avoid_: umbral, tope
 
+**Ficha de modelo**:
+Contenido técnico curado de una marca y modelo (uso previsto y mantenimiento recomendado) que el Administrador (R-01) aprueba antes de que el Asistente de IA lo use. No es scraping.
+_Avoid_: manual scrapeado, documentación automática, wiki
+
 **Bitácora**:
 Registro de solo inserción de quién hizo qué y cuándo. La nota técnica más reciente se muestra dentro del Informe técnico.
 _Avoid_: historial, log, auditoría (en pantalla)
@@ -110,6 +114,7 @@ _Avoid_: suplantación, modo técnico, impersonación
 - Una **Alerta**, un **Borrador** y un **Mantenimiento sugerido** pueden originar una **Notificación** en la PYME
 - Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Administrador, R-01)
 - Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
+- Una **Ficha de modelo** se aprueba por **R-01** y puede ser citada como **Evidencia** por un **Diagnóstico**
 
 ## Example dialogue
 

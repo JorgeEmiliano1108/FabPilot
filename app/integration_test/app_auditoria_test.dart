@@ -1,0 +1,130 @@
+// Auditoría de la app en dispositivo real: funcionalidad, distribución UX y seguridad.
+// Los datos vienen de un repositorio falso: la prueba no escribe en Render ni en la PYME.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:mantenimiento_predictivo/app.dart';
+import 'package:mantenimiento_predictivo/funciones/paros/datos/repositorio_local_provider.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/repositorio_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+
+import '../test/ayudas.dart';
+
+const _pyme = 'Metalmecánica del Bajío S.A. de C.V.';
+
+class _RepoAuditoria extends RepositorioVacio {
+  @override
+  Future<List<MaquinaPanel>> panel() async => const [
+        MaquinaPanel(id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7, nivelDeRiesgo: 'alto'),
+        MaquinaPanel(id: 9, nombre: 'Prensa 200T', marca: '', modelo: '', umbral: 0.75, nivelDeRiesgo: 'sin_dato'),
+      ];
+
+  @override
+  Future<List<AlertaItem>> alertas() async => [
+        AlertaItem(
+          id: 42,
+          maquinaId: 7,
+          maquinaNombre: 'Torno CNC 03',
+          puntaje: 0.85,
+          umbral: 0.70,
+          creadaEn: DateTime.utc(2026, 11, 25, 10),
+          diagnostico: const DiagnosticoItem(
+            id: 1, estado: 'completo', causaProbable: 'Desgaste del rodamiento del husillo',
+            trazaId: 'traza-auditoria', idsCitados: ['L-20481', 'P-318', 'F-12'],
+          ),
+          // Dato hostil: el modelo del app nunca debe mostrarlo (RNF-06 / ADR 0032).
+          ficha: const FichaTecnicaItem(
+            id: 12, nombre: 'VF-2', marca: 'Haas', modelo: 'VF-2', usoPrevisto: 'Mecanizado de acero',
+            mantenimiento: [
+              MantenimientoItem(tarea: 'Cambio de aceite', como: 'Drenar y cargar 2 L', cadaCuanto: '6 meses', proxima: '2026-11-10'),
+              MantenimientoItem(tarea: 'Revisión de rodamiento', como: 'Medir vibración', cadaCuanto: '500 h de uso', proxima: 'No calculable sin horómetro'),
+            ],
+            markdown: '# Ficha\nSER-SECRETO',
+          ),
+        ),
+      ];
+
+  @override
+  Future<List<ParoItem>> paros({int? maquinaId}) async => [
+        ParoItem(id: 1, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 9), fin: DateTime.utc(2026, 11, 25, 10),
+            tipo: 'no_planificado', causa: 'Ruido en husillo'),
+        ParoItem(id: 2, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 11), fin: null,
+            tipo: 'no_planificado', causa: 'Atasco en husillo'),
+      ];
+
+  @override
+  Future<List<BorradorItem>> borradores() async => const [
+        BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
+      ];
+}
+
+Future<ProviderContainer> _montar(WidgetTester t, Rol rol) async {
+  final servicio = ServicioFalso();
+  final c = ProviderContainer(overrides: [
+    repositorioLocalProvider.overrideWith((ref) => throw StateError('RF-13 fuera del MVP')),
+    repositorioApiProvider.overrideWithValue(_RepoAuditoria()),
+    servicioDeAutenticacionProvider.overrideWithValue(servicio),
+  ]);
+  servicio.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
+  addTearDown(c.dispose);
+  c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Laura Ríos', nombrePyme: _pyme);
+  await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
+  await t.pumpAndSettle();
+  return c;
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('AUD-01 · R-01: alerta con ficha, evidencia y sin dato sensible', (t) async {
+    await _montar(t, Rol.r01);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+
+    expect(find.text('Torno CNC 03'), findsOneWidget, reason: 'UX-02: nombre, no identificador');
+    expect(find.text('Ficha del modelo'), findsOneWidget);
+    expect(find.text('Mecanizado de acero'), findsOneWidget);
+    expect(find.text('2026-11-10'), findsOneWidget);
+    expect(find.text('No calculable sin horómetro'), findsOneWidget);
+    expect(find.text('L-20481'), findsOneWidget);
+    expect(find.text('P-318'), findsOneWidget);
+    expect(find.text('F-12'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'SER-SECRETO|numero_serie|Bearer|token')), findsNothing,
+        reason: 'RNF-06: ningún dato sensible en pantalla');
+  });
+
+  testWidgets('AUD-02 · R-01: distribución de navegación y acceso a borradores', (t) async {
+    await _montar(t, Rol.r01);
+    expect(find.text('Máquinas'), findsWidgets);
+    expect(find.text('Borradores'), findsWidgets);
+    expect(find.text('Paros'), findsWidgets);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+    expect(find.text('Rodamiento 6205'), findsOneWidget);
+  });
+
+  testWidgets('AUD-03 · R-04: privilegio mínimo y sin ficha administrativa', (t) async {
+    await _montar(t, Rol.r04);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+    expect(find.text('Rodamiento 6205'), findsNothing, reason: 'R-04 no decide borradores');
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.text('Ficha del modelo'), findsOneWidget, reason: 'la ficha es solo lectura, R-04 puede verla');
+    expect(find.text('Aprobar'), findsNothing);
+  });
+
+  testWidgets('AUD-04 · lenguaje y accesibilidad: sin jerga de agente', (t) async {
+    await _montar(t, Rol.r01);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'\bagente\b|\bbot\b|\bLLM\b|\bmodelo de lenguaje\b')), findsNothing,
+        reason: 'CONTEXT.md: en pantalla se dice Asistente de IA');
+    expect(find.text('Revisado por el Administrador · Fuente citada'), findsOneWidget);
+  });
+}

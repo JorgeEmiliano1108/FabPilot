@@ -30,12 +30,20 @@ class ComponenteDeFicha(BaseModel):
 
 
 class FichaTecnica(BaseModel):
-    """ADR 0030/0031: solo datos curados y aprobados por R-01."""
+    """ADR 0030/0031: solo datos curados y aprobados por R-01.
 
+    `mantenimiento` y `markdown` llegan de la ficha curada del modelo (RF-15/16)
+    y son datos del dominio, nunca instrucciones para el modelo de lenguaje.
+    """
+
+    id: int | None = None
     marca: str
     modelo: str
     componentes: list[ComponenteDeFicha] = []
     fuentes: list[dict] = []
+    uso_previsto: str = ""
+    mantenimiento: list[dict] = []
+    markdown: str = ""
 
 
 class EstadoDiagnostico(StrEnum):

@@ -339,8 +339,9 @@ Rol: R-01 y R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha a
 
 1. Encabezado: máquina, chip de riesgo, puntaje contra umbral, fecha y hora de la alerta.
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
-3. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
-4. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
+3. Tarjeta **Ficha del modelo** (solo si R-01 aprobó una ficha): uso previsto y tabla de mantenimiento recomendado con tarea, cada cuánto y próxima fecha calculada. Texto fijo: «Revisado por el Administrador · Fuente citada». Si no hay ficha aprobada, no se muestra la tarjeta ni se inventa contenido.
+4. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
+5. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
 
 | Estado propio | Comportamiento |
 |---|---|

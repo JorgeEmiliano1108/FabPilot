@@ -1,7 +1,7 @@
 """Campos explícitos por rol (API3:2023). `numero_serie` nunca se expone aquí."""
 from rest_framework import serializers
 
-from .models import Componente, Repuesto
+from .models import Componente, FichaDeModelo, Repuesto
 
 
 class _FichaSerializador(serializers.ModelSerializer):
@@ -31,3 +31,39 @@ class RepuestoSerializador(_FichaSerializador):
         model = Repuesto
         fields = ["id", "nombre", "precio", "activo", "fuente", "url_oficial", "fecha_verificacion",
                   "aprobado", "aprobado_por", "aprobado_en"]
+
+
+class FichaDeModeloSerializador(_FichaSerializador):
+    """Ficha curada de un modelo. `markdown` es derivado y no se acepta del cliente."""
+
+    markdown = serializers.CharField(read_only=True)
+    mantenimiento = serializers.ListField(child=serializers.DictField(), required=False)
+
+    class Meta:
+        model = FichaDeModelo
+        fields = ["id", "nombre", "marca", "modelo", "uso_previsto", "mantenimiento", "markdown",
+                  "vigencia_hasta", "activo", "fuente", "url_oficial", "fecha_verificacion",
+                  "aprobado", "aprobado_por", "aprobado_en"]
+
+    def validate_uso_previsto(self, valor):
+        return str(valor)[:2000]
+
+    def validate_mantenimiento(self, valor):
+        for fila in valor:
+            for clave in ("tarea", "como", "cada_cuanto", "fuente"):
+                if clave in fila:
+                    fila[clave] = str(fila[clave])[:500]
+            if not str(fila.get("tarea", "")).strip():
+                raise serializers.ValidationError("Cada tarea de mantenimiento necesita un nombre.")
+            if not str(fila.get("cada_cuanto", "")).strip():
+                raise serializers.ValidationError("Cada tarea necesita indicar cada cuánto se hace.")
+            meses = fila.get("meses")
+            if meses is not None:
+                try:
+                    meses = int(meses)
+                except (TypeError, ValueError):
+                    raise serializers.ValidationError("`meses` debe ser un número entero.") from None
+                if meses < 1:
+                    raise serializers.ValidationError("`meses` debe ser mayor que cero.")
+                fila["meses"] = meses
+        return valor

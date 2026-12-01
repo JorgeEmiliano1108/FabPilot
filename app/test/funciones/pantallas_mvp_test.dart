@@ -39,6 +39,13 @@ class RepoFalso extends RepositorioApi {
           diagnostico: diagnosticoNulo
               ? null
               : const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste en husillo', idsCitados: ['L-20481', 'P-318']),
+          ficha: const FichaTecnicaItem(
+            id: 12, nombre: 'VF-2', marca: 'Haas', modelo: 'VF-2', usoPrevisto: 'Mecanizado de acero',
+            mantenimiento: [
+              MantenimientoItem(tarea: 'Cambio de aceite', como: 'Drenar y cargar', cadaCuanto: '6 meses', proxima: '2026-11-10'),
+            ],
+            markdown: '# Ficha',
+          ),
         ),
       ];
 
@@ -118,6 +125,17 @@ void main() {
     expect(find.text('L-20481'), findsOneWidget);
     expect(find.text('P-318'), findsOneWidget);
     expect(c.read(sesionProvider).rol, Rol.r01);
+  });
+
+  testWidgets('P5/Alerta: muestra la ficha aprobada con uso previsto y próxima fecha', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.text('Ficha del modelo'), findsOneWidget);
+    expect(find.text('Mecanizado de acero'), findsOneWidget);
+    expect(find.text('Cambio de aceite'), findsOneWidget);
+    expect(find.text('2026-11-10'), findsOneWidget);
+    expect(find.text('Revisado por el Administrador · Fuente citada'), findsOneWidget);
   });
 
   testWidgets('P5/Alerta: muestra el nombre de la Máquina, no su identificador (UX-02)', (t) async {
