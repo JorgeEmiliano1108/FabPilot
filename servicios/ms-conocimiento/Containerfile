@@ -1,0 +1,20 @@
+FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS base
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/src
+WORKDIR /app
+
+FROM base AS construccion
+RUN pip install --no-cache-dir uv==0.13.6
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM construccion AS pruebas
+RUN uv sync --frozen --no-install-project
+COPY . .
+CMD ["pytest"]
+
+FROM base AS final
+USER 10001
+COPY --from=construccion /app/.venv /app/.venv
+COPY src ./src
+EXPOSE 8000
+CMD ["uvicorn", "ms_conocimiento.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]

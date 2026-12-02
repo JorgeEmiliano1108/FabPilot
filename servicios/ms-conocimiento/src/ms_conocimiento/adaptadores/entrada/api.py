@@ -1,0 +1,100 @@
+"""API interna de C-10. Solo SA-02, con alcances `conocimiento:leer` y `conocimiento:editar`."""
+import logging
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import JSONResponse
+
+from ..salida import repositorio
+from .seguridad import CuentaDeServicio, verificador_de_servicio
+
+registro = logging.getLogger(__name__)
+
+
+class Busqueda(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    marca: str
+    modelo: str
+    consulta: str
+    embedding: list[float] | None = None
+    top_k: int = 5
+
+
+class ManualNuevo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pyme_id: int
+    marca: str
+    modelo: str
+    fuente: str
+    url: str
+    hash_contenido: str
+    markdown: str
+
+
+class Decision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pyme_id: int
+
+
+def crear_router(verificar, repo=repositorio) -> APIRouter:
+    router = APIRouter(prefix="/v1")
+
+    def exigir(cuenta: CuentaDeServicio, alcance: str, pyme_id: int):
+        if cuenta.cuenta != "SA-02" or alcance not in cuenta.alcances or cuenta.pyme_id != pyme_id:
+            raise HTTPException(403, "No tienes permiso sobre este conocimiento.")
+
+    @router.get("/salud")
+    def salud():
+        return {"estado": "ok"}
+
+    @router.post("/buscar")
+    def buscar(cuerpo: Busqueda, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
+        exigir(cuenta, "conocimiento:leer", cuenta.pyme_id)
+        return repo.buscar(pyme_id=cuenta.pyme_id, marca=cuerpo.marca, modelo=cuerpo.modelo,
+                           consulta=cuerpo.consulta, embedding=cuerpo.embedding, top_k=cuerpo.top_k)
+
+    @router.get("/manuales")
+    def listar(cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
+        exigir(cuenta, "conocimiento:leer", cuenta.pyme_id)
+        return repo.listar(pyme_id=cuenta.pyme_id)
+
+    @router.post("/manuales", status_code=201)
+    def crear_manual(cuerpo: ManualNuevo, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
+        exigir(cuenta, "conocimiento:editar", cuerpo.pyme_id)
+        documento_id = repo.crear_documento(pyme_id=cuerpo.pyme_id, marca=cuerpo.marca, modelo=cuerpo.modelo,
+                                            fuente=cuerpo.fuente, url=cuerpo.url,
+                                            hash_contenido=cuerpo.hash_contenido, markdown=cuerpo.markdown)
+        repo.indexar(pyme_id=cuerpo.pyme_id, documento_id=documento_id, marca=cuerpo.marca, modelo=cuerpo.modelo,
+                     hash_contenido=cuerpo.hash_contenido, markdown=cuerpo.markdown)
+        return {"id": documento_id}
+
+    @router.post("/manuales/{documento_id}/aprobar")
+    def aprobar(documento_id: int, cuerpo: Decision, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
+        exigir(cuenta, "conocimiento:editar", cuerpo.pyme_id)
+        if not repo.aprobar(pyme_id=cuerpo.pyme_id, documento_id=documento_id):
+            raise HTTPException(404, "Ese Manual no existe en tu PYME.")
+        return {"id": documento_id, "aprobado": True}
+
+    @router.post("/manuales/{documento_id}/rechazar")
+    def rechazar(documento_id: int, cuerpo: Decision, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
+        exigir(cuenta, "conocimiento:editar", cuerpo.pyme_id)
+        if not repo.rechazar(pyme_id=cuerpo.pyme_id, documento_id=documento_id):
+            raise HTTPException(404, "Ese Manual no existe en tu PYME.")
+        return {"id": documento_id, "aprobado": False}
+
+    return router
+
+
+def crear_app(claves=None, repo=repositorio) -> FastAPI:
+    from ...arranque.config import claves_publicas
+
+    claves = claves if claves is not None else claves_publicas()
+    app = FastAPI(title="C-10 ms-conocimiento", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(crear_router(verificador_de_servicio(claves), repo))
+
+    async def manejador(_request, exc: StarletteHTTPException):
+        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code)
+    app.add_exception_handler(HTTPException, manejador)
+    return app

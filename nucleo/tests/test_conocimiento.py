@@ -1,6 +1,10 @@
 """F2.2 · Búsqueda de conocimiento para el Asistente de IA (ADR 0044): PYME del token y solo SA-02."""
+import jwt
+from cryptography.hazmat.primitives import serialization
 from rest_framework.test import APIClient
 
+from aplicaciones.conocimiento import repositorio
+from tests.claves import PARES
 from tests.claves import token as firmar
 
 URL = "/api/interno/v1/conocimiento/buscar/"
@@ -35,6 +39,22 @@ def test_sa02_busca_conocimiento_y_la_pyme_sale_del_token(monkeypatch):
     assert r.json() == [FRAGMENTO]
     assert vistos == [{"pyme_id": 1, "marca": "Haas", "modelo": "VF-2", "consulta": "aceite",
                        "embedding": None, "top_k": 5}]
+
+
+def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
+    pem = PARES["SA-02"].private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode()
+    monkeypatch.setattr(repositorio, "leer", lambda nombre, *a, **k: pem)
+
+    token = repositorio._token(7, "conocimiento:editar")
+    cabecera = jwt.get_unverified_header(token)
+    datos = jwt.decode(token, PARES["SA-02"].public_key(), algorithms=["EdDSA"])
+
+    assert cabecera["alg"] == "EdDSA" and cabecera["kid"] == "SA-02"
+    assert (datos["sub"], datos["pyme"], datos["scope"].split()) == ("SA-02", 7, ["conocimiento:editar"])
 
 
 def test_sin_alcance_o_otra_cuenta_no_puede_buscar(monkeypatch):

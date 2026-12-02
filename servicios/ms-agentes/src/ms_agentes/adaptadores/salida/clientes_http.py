@@ -43,6 +43,16 @@ class ClientePrediccion(_Base):
         return Riesgo(valor=d["valor"], umbral=d["umbral"])
 
 
+class ClienteConocimiento(_Base):
+    """C-10 extraído (ADR 0044): el buscador de T-07 ya no pasa por C-03."""
+
+    def buscar(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]:
+        r = self._http.post("/v1/buscar", json={"marca": marca, "modelo": modelo, "consulta": consulta},
+                            headers=self._cab("conocimiento:leer", pyme_id))
+        r.raise_for_status()
+        return [FragmentoDeConocimiento(**x) for x in r.json()]
+
+
 class ClienteNucleo(_Base):
     """T-03, T-04 y T-05: los únicos caminos de acción del Asistente de IA hacia C-03."""
 
@@ -97,16 +107,6 @@ class ClienteNucleo(_Base):
             headers=self._cab("diagnosticos:crear", pyme_id),
         )
         r.raise_for_status()
-
-    def buscar_conocimiento(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]:
-        """T-07: C-03 devuelve solo Fragmentos aprobados de la PYME del token."""
-        r = self._http.post(
-            "/api/interno/v1/conocimiento/buscar/",
-            json={"marca": marca, "modelo": modelo, "consulta": consulta},
-            headers=self._cab("conocimiento:leer", pyme_id),
-        )
-        r.raise_for_status()
-        return [FragmentoDeConocimiento(**x) for x in r.json()]
 
     def buscar_ficha(self, pyme_id: int, marca: str, modelo: str) -> FichaTecnica | None:
         r = self._http.get("/api/interno/v1/fichas/", params={"marca": marca, "modelo": modelo},

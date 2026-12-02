@@ -10,7 +10,7 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.catalogo_semilla import BuscadorCatalogoSemilla
-from ..adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
+from ..adaptadores.salida.clientes_http import ClienteConocimiento, ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_nim import ModeloNim
 from ..adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
@@ -48,7 +48,7 @@ def _sobre_http() -> Adaptadores:
         ModeloNim(api_key=leer("NIM_API_KEY", obligatorio=True)),
         trazador,
         BuscadorCatalogoSemilla(nucleo),
-        nucleo,
+        ClienteConocimiento(leer("URL_CONOCIMIENTO", "http://ms-conocimiento:8000"), clave),
         nucleo.nombres,
         nucleo,
     )

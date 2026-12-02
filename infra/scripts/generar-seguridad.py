@@ -21,6 +21,7 @@ SERVICIOS = {
                       "base_de_datos": {"usuario": "svc_telemetria", "host": "postgres-telemetria", "nombre": "telemetria"}},
     "ms-prediccion": {"paquete": "ms_prediccion", "emite": True, "entrantes": ("SA-02",), "base_de_datos": None},
     "ms-agentes": {"paquete": "ms_agentes", "emite": True, "entrantes": ("SA-01",), "base_de_datos": None},
+    "ms-conocimiento": {"paquete": "ms_conocimiento", "emite": False, "entrantes": ("SA-02",), "base_de_datos": None},
 }
 
 
