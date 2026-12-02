@@ -4,13 +4,13 @@ import json
 import httpx
 import jwt
 
-from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo
+from ms_agentes.adaptadores.salida.clientes_http import ClienteConocimiento
 from tests.claves import PARES
 
 
 def cliente(transport):
-    return ClienteNucleo("http://c03", PARES["SA-02"], httpx.Client(
-        base_url="http://c03", transport=transport, follow_redirects=False))
+    return ClienteConocimiento("http://c10", PARES["SA-02"], httpx.Client(
+        base_url="http://c10", transport=transport, follow_redirects=False))
 
 
 FRAGMENTO = {
@@ -26,11 +26,11 @@ def test_busca_fragmentos_con_sa02_y_sin_pyme_en_el_cuerpo():
     def manejador(req):
         token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"])
         assert (token["sub"], token["pyme"], token["scope"].split()) == ("SA-02", 1, ["conocimiento:leer"])
-        assert req.url.path == "/api/interno/v1/conocimiento/buscar/"
+        assert req.url.path == "/v1/buscar"
         vistos.append(json.loads(req.content))
         return httpx.Response(200, json=[FRAGMENTO])
 
-    fragmentos = cliente(httpx.MockTransport(manejador)).buscar_conocimiento(
+    fragmentos = cliente(httpx.MockTransport(manejador)).buscar(
         pyme_id=1, marca="Haas", modelo="VF-2", consulta="aceite")
 
     assert len(fragmentos) == 1
@@ -42,4 +42,4 @@ def test_busca_fragmentos_con_sa02_y_sin_pyme_en_el_cuerpo():
 def test_un_rechazo_de_c03_no_pasa_desapercibido():
     transport = httpx.MockTransport(lambda _: httpx.Response(403))
     with __import__("pytest").raises(httpx.HTTPStatusError):
-        cliente(transport).buscar_conocimiento(pyme_id=1, marca="Haas", modelo="VF-2", consulta="aceite")
+        cliente(transport).buscar(pyme_id=1, marca="Haas", modelo="VF-2", consulta="aceite")

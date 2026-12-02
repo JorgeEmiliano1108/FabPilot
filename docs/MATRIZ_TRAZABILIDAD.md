@@ -128,7 +128,7 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | C-09 | Simulador IoT | Externo a la planta | Python | Generar lecturas sintéticas por dispositivo |
 | E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
 | E-02 | TrazadorEnLog | Interno | logging JSON | Trazas y evaluaciones de los agentes; LangSmith fuera de producción (§9.3) |
-| C-10 | Conocimiento (módulo en C-03) | L4/L5 Datos | Django + pgvector local (ADR 0044) | Buscar Fragmentos aprobados por PYME, marca y modelo; indexar Manuales aprobados (post-MVP, F2) |
+| C-10 | ms-conocimiento | L4/L5 Datos | FastAPI + psycopg + pgvector local (ADR 0044/0049) | Buscar Fragmentos aprobados por PYME, marca y modelo; indexar Manuales aprobados |
 | C-11 | Manuales | L4 Servicios de dominio | Comando bajo demanda + revisión en C-03 (ADR 0045) | Obtener Markdown de una fuente permitida, con `robots.txt`, hash y aprobación de R-01 (post-MVP, F3) |
 | E-03 | Stripe sandbox | Externo | Checkout hospedado (ADR 0046) | Intención de pago solo tras aprobación humana; sin dinero real (post-MVP, F5) |
 
@@ -456,6 +456,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Cuenta | La usa | Puede | No puede |
 |---|---|---|---|
 | SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
+| SA-02 svc-agentes (C-03, solo conocimiento) | C-03 → C-10 | Firmar tokens con alcance `conocimiento:editar` para crear, aprobar y rechazar Manuales (ADR 0049) | Usar esa privada para `diagnosticos:*` ni para iniciar diagnósticos |
 | SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-07 (`conocimiento:leer`); persistir su Diagnóstico y su progreso en C-03 con `diagnosticos:crear` (ADR 0043/0048); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
@@ -492,7 +493,8 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 | ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08, claves públicas de SA-01, SA-02 y SA-03 |
 | postgres-núcleo (C-07) | datos-núcleo | No | Contraseña de la base |
 | postgres-telemetría (C-08) | datos-telemetría | No | Contraseña de la base |
-| postgres-conocimiento (C-10, F2) | datos-conocimiento | No | Contraseña de la base; extensión `vector` creada por el rol de migraciones |
+| postgres-conocimiento (C-10) | datos-conocimiento | No | Contraseña de la base; extensión `vector` creada por el rol de migraciones |
+| ms-conocimiento (C-10) | app, datos-conocimiento | No | Pública de SA-02 y credencial de la base del conocimiento |
 | simulador (C-09) | borde | No (objetivo). **Hoy sí:** `borde` tiene `Internal=false` (DT-46) | Token de dispositivo |
 
 ### 6.5. Datos locales en la app (solo Android) [propuesto]
@@ -594,7 +596,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-07 con metadatos y ficha citada (AG-05) | C-04 `grafo_langgraph.py` + T-06 + `BuscadorCatalogoSemilla` (T15) | `test_grafo.py`, `test_t06_buscador_de_fichas.py`, P-E04 |
 | RF-07 diagnóstico persistido y evidencia legible (S10/S11) | C-04 `RegistroDeDiagnosticos` → C-03 `/api/interno/v1/diagnosticos/` (ADR 0043) | `test_diagnostico_interno.py`, `test_evidencia_legible.py`, `test_persistencia_del_diagnostico.py`, AUD-01 |
 | RF-07 diagnóstico sin bloqueo y etapas visibles (F1) | C-04 `202` + segundo plano y C-03 Diagnóstico `en_proceso` con progreso (ADR 0048) | `test_diagnostico_asincrono.py`, `test_progreso_del_diagnostico.py`, widget de P-10, traza en logs |
-| RF-07 Manual aprobado citado por página (F2) | C-03 `/api/interno/v1/conocimiento/buscar/` sobre pgvector y T-07 en C-04 (ADR 0044/0045) | `test_conocimiento.py`, `test_buscador_de_conocimiento.py`, `test_conocimiento_en_el_grafo.py`, `pruebas/base_vectorial.sh`, AUD-01 |
+| RF-07 Manual aprobado citado por página (F2) | C-10 `ms-conocimiento` sobre pgvector, T-07 en C-04 y aprobación de R-01 en C-03 (ADR 0044/0045/0049) | `test_conocimiento.py`, `test_aprobacion_de_manual.py`, `test_buscador_de_conocimiento.py`, `test_conocimiento_en_el_grafo.py`, `servicios/ms-conocimiento/tests/`, `pruebas/base_vectorial.sh`, AUD-01 |
 | RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |
 | RF-20 bitácora técnica del Técnico | `POST /api/v1/bitacora/` (T17) | matriz de denegación, P-E04 |

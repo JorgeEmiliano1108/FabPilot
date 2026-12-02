@@ -8,6 +8,7 @@ from rest_framework.routers import SimpleRouter
 from aplicaciones.activos.vistas import MaquinaVista
 from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
 from aplicaciones.bitacora.vistas import BitacoraVista
+from aplicaciones.conocimiento.vistas_manual import ManualVista
 from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista, RepuestoVista
 from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
@@ -37,6 +38,7 @@ router.register("componentes", ComponenteVista, basename="componente")
 router.register("repuestos", RepuestoVista, basename="repuesto")
 router.register("fichas-modelo", FichaDeModeloVista, basename="fichademodelo")
 router.register("notificaciones", NotificacionVista, basename="notificacion")
+router.register("manuales", ManualVista, basename="manual")
 
 urlpatterns = [
     path("api/v1/salud", salud),
