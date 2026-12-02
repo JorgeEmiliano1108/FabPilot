@@ -507,6 +507,15 @@ class TextosEs extends Textos {
   String get diagnosticoEtapaGuardando => 'Guardando el diagnóstico…';
 
   @override
+  String get manualesParaRevisar => 'Manuales para revisar';
+
+  @override
+  String get verManual => 'Ver manual';
+
+  @override
+  String get sinManualesParaRevisar => 'No hay manuales pendientes de revisión.';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override

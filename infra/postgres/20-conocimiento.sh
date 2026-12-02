@@ -12,7 +12,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO :"svc";
 SQL
 
 psql -v ON_ERROR_STOP=1 --username postgres --dbname "$DB_NAME" \
-  -v esq="$DB_NAME" <<'SQL'
+  -v svc="$SVC_ROLE" -v esq="$DB_NAME" <<'SQL'
 CREATE TABLE IF NOT EXISTS :"esq".documento_de_conocimiento (
     id bigserial PRIMARY KEY,
     pyme_id integer NOT NULL,
@@ -41,4 +41,6 @@ CREATE TABLE IF NOT EXISTS :"esq".fragmento_de_conocimiento (
 CREATE INDEX IF NOT EXISTS fragmento_vector_idx ON :"esq".fragmento_de_conocimiento
   USING hnsw (embedding vector_cosine_ops) WHERE aprobado;
 CREATE INDEX IF NOT EXISTS fragmento_pyme_idx ON :"esq".fragmento_de_conocimiento (pyme_id, marca, modelo, aprobado);
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA :"esq" TO :"svc";
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA :"esq" TO :"svc";
 SQL

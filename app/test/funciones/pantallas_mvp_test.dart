@@ -28,6 +28,18 @@ class RepoFalso extends RepositorioApi {
   bool diagnosticoNulo = false;
   bool diagnosticoEnProceso = false;
   String etapaDiagnostico = '';
+  final decisionesDeManual = <(int, bool)>[];
+
+  @override
+  Future<List<ManualItem>> manuales() async => [
+        const ManualItem(id: 11, fuente: 'Manual Haas VF-2', marca: 'Haas', modelo: 'VF-2',
+            url: 'https://manuales.ejemplo.mx/haas/vf2', aprobado: false, markdown: '# Manual p.14\nCambiar aceite cada 500 h'),
+      ];
+
+  @override
+  Future<void> decidirManual(int id, {required bool aprobar}) async {
+    decisionesDeManual.add((id, aprobar));
+  }
 
   @override
   Future<List<MaquinaPanel>> panel() async => [
@@ -252,5 +264,25 @@ void main() {
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
     expect(find.text('Causa'), findsOneWidget);
+  });
+
+  testWidgets('P27: R-01 revisa un Manual pendiente y lo aprueba', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+
+    expect(find.text('Manuales para revisar'), findsOneWidget);
+    expect(find.textContaining('Manual Haas VF-2'), findsOneWidget);
+    await t.tap(find.text('Aprobar').last);
+    await t.pumpAndSettle();
+    expect(repo.decisionesDeManual, [(11, true)]);
+  });
+
+  testWidgets('P27: R-04 no ve la bandeja de Manuales', (t) async {
+    await montarConRepo(t, Rol.r04, RepoFalso());
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+    expect(find.text('Manuales para revisar'), findsNothing);
   });
 }

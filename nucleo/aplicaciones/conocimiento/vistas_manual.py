@@ -22,7 +22,7 @@ class ManualSerializador(serializers.Serializer):
 class ManualVista(viewsets.GenericViewSet):
     permission_classes = [RolPermitido]
     roles_por_accion = {
-        "list": {Rol.ADMIN}, "create": {Rol.ADMIN},
+        "list": {Rol.ADMIN}, "retrieve": {Rol.ADMIN}, "create": {Rol.ADMIN},
         "aprobar": {Rol.ADMIN}, "rechazar": {Rol.ADMIN},
     }
 
@@ -36,6 +36,12 @@ class ManualVista(viewsets.GenericViewSet):
 
     def list(self, request):
         return Response(repositorio.listar(pyme_id=request.user.pyme_id))
+
+    def retrieve(self, request, pk=None):
+        documento = repositorio.obtener(pyme_id=request.user.pyme_id, documento_id=int(pk))
+        if documento is None:
+            raise NotFound("Ese Manual no existe en tu PYME.")
+        return Response(documento)
 
     def create(self, request):
         esquema = ManualSerializador(data=request.data)

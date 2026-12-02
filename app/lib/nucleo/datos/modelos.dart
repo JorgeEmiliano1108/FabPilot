@@ -68,6 +68,27 @@ class DiagnosticoItem {
       );
 }
 
+/// F3: Manual pendiente de revisión por R-01; el Markdown se muestra antes de decidir.
+class ManualItem {
+  const ManualItem({required this.id, required this.fuente, required this.marca, required this.modelo,
+      required this.url, required this.aprobado, this.markdown = '', this.fechaVerificacion = ''});
+  final int id;
+  final String fuente;
+  final String marca;
+  final String modelo;
+  final String url;
+  final bool aprobado;
+  final String markdown;
+  final String fechaVerificacion;
+
+  factory ManualItem.fromJson(Map<String, dynamic> j) => ManualItem(
+        id: j['id'] as int, fuente: (j['fuente'] ?? '').toString(), marca: (j['marca'] ?? '').toString(),
+        modelo: (j['modelo'] ?? '').toString(), url: (j['url'] ?? '').toString(),
+        aprobado: j['aprobado'] as bool? ?? false, markdown: (j['markdown'] ?? '').toString(),
+        fechaVerificacion: (j['fecha_verificacion'] ?? '').toString(),
+      );
+}
+
 class MantenimientoItem {
   const MantenimientoItem({required this.tarea, required this.como, required this.cadaCuanto, this.proxima = ''});
   final String tarea;

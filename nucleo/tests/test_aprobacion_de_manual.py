@@ -85,6 +85,16 @@ def test_un_hash_nuevo_crea_otra_version_y_al_aprobarla_desindexa_la_anterior(cl
     assert [f["documento_id"] for f in encontrados] == [nueva]
 
 
+def test_r01_puede_previsualizar_el_markdown_antes_de_aprobar(cliente_de, crear_usuario, pyme_a):
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    documento_id = crear(cliente).json()["id"]
+
+    r = cliente.get(f"{URL}{documento_id}/")
+
+    assert r.status_code == 200 and "Cambiar aceite" in r.json()["markdown"]
+    assert r.json()["aprobado"] is False
+
+
 def test_r04_no_puede_aprobar_ni_crear(cliente_de, crear_usuario, pyme_a):
     cliente = cliente_de(crear_usuario("R-04", pyme_a))
     assert crear(cliente).status_code == 403

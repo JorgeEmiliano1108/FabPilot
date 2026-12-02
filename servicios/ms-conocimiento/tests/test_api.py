@@ -75,6 +75,14 @@ def test_listar_exige_leer_y_devuelve_los_de_la_pyme_del_token(cliente):
     assert cliente.get("/v1/manuales", headers=cab(scope="conocimiento:editar")).status_code == 403
 
 
+def test_detalle_devuelve_markdown_para_revisar(cliente):
+    cliente.repo.obtener = lambda *, pyme_id, documento_id: {"id": documento_id, "pyme_id": pyme_id,
+                                                             "markdown": "# Manual p.14"}
+    r = cliente.get("/v1/manuales/11", headers=cab())
+    assert r.status_code == 200 and r.json()["markdown"] == "# Manual p.14"
+    assert cliente.get("/v1/manuales/11", headers=cab(scope="conocimiento:editar")).status_code == 403
+
+
 def test_aprobar_exige_editar_y_usa_la_pyme_del_token(cliente):
     cuerpo = {"pyme_id": 1}
     assert cliente.post("/v1/manuales/11/aprobar", json=cuerpo, headers=cab()).status_code == 403

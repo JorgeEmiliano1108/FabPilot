@@ -1008,6 +1008,15 @@ abstract class Textos {
   /// **'Guardando el diagnóstico…'**
   String get diagnosticoEtapaGuardando;
 
+  /// Bandeja de Manuales pendientes de aprobación de R-01.
+  String get manualesParaRevisar;
+
+  /// Previsualización del Manual antes de decidir.
+  String get verManual;
+
+  /// Estado vacío de la bandeja de Manuales.
+  String get sinManualesParaRevisar;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:
