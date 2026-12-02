@@ -22,17 +22,23 @@ class MaquinaPanel {
 
 /// Foto legible de una Evidencia citada (RF-07/S11). El ID se conserva para trazabilidad.
 class EvidenciaItem {
-  const EvidenciaItem({required this.referencia, required this.tipo, this.resumen = '', this.fecha = ''});
+  const EvidenciaItem({required this.referencia, required this.tipo, this.resumen = '', this.fecha = '',
+      this.fuente = '', this.pagina});
   final String referencia;
   final String tipo;
   final String resumen;
   final String fecha;
+  /// F2: Manual aprobado del que sale la cita; vacío en lecturas y paros.
+  final String fuente;
+  final int? pagina;
 
   factory EvidenciaItem.fromJson(Map<String, dynamic> j) => EvidenciaItem(
         referencia: (j['referencia'] ?? '').toString(),
         tipo: (j['tipo'] ?? '').toString(),
         resumen: (j['resumen'] ?? '').toString(),
         fecha: (j['fecha'] ?? '').toString(),
+        fuente: (j['fuente'] ?? '').toString(),
+        pagina: j['pagina'] is int ? j['pagina'] as int : null,
       );
 }
 

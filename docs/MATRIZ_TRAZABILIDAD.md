@@ -456,7 +456,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Cuenta | La usa | Puede | No puede |
 |---|---|---|---|
 | SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
-| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-06; persistir su Diagnóstico y su progreso en C-03 con `diagnosticos:crear` (ADR 0043/0048); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
+| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-07 (`conocimiento:leer`); persistir su Diagnóstico y su progreso en C-03 con `diagnosticos:crear` (ADR 0043/0048); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
 | SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
@@ -594,6 +594,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-07 con metadatos y ficha citada (AG-05) | C-04 `grafo_langgraph.py` + T-06 + `BuscadorCatalogoSemilla` (T15) | `test_grafo.py`, `test_t06_buscador_de_fichas.py`, P-E04 |
 | RF-07 diagnóstico persistido y evidencia legible (S10/S11) | C-04 `RegistroDeDiagnosticos` → C-03 `/api/interno/v1/diagnosticos/` (ADR 0043) | `test_diagnostico_interno.py`, `test_evidencia_legible.py`, `test_persistencia_del_diagnostico.py`, AUD-01 |
 | RF-07 diagnóstico sin bloqueo y etapas visibles (F1) | C-04 `202` + segundo plano y C-03 Diagnóstico `en_proceso` con progreso (ADR 0048) | `test_diagnostico_asincrono.py`, `test_progreso_del_diagnostico.py`, widget de P-10, traza en logs |
+| RF-07 Manual aprobado citado por página (F2) | C-03 `/api/interno/v1/conocimiento/buscar/` sobre pgvector y T-07 en C-04 (ADR 0044/0045) | `test_conocimiento.py`, `test_buscador_de_conocimiento.py`, `test_conocimiento_en_el_grafo.py`, `pruebas/base_vectorial.sh`, AUD-01 |
 | RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |
 | RF-20 bitácora técnica del Técnico | `POST /api/v1/bitacora/` (T17) | matriz de denegación, P-E04 |

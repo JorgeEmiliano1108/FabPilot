@@ -18,7 +18,7 @@ def detalles_para(diagnostico) -> list[dict]:
         Evidencia.objects.de(diagnostico.pyme_id)
         .filter(diagnostico=diagnostico)
         .order_by("pk")
-        .values("referencia", "tipo", "resumen", "fecha")
+        .values("referencia", "tipo", "resumen", "fecha", "fuente", "pagina")
     )
 
 
@@ -29,6 +29,7 @@ PREFIJOS = {
     "C": TipoEvidencia.COMPONENTE,
 }
 REFERENCIA = re.compile(r"([LPFC])-(\d+)")
+REFERENCIA_MANUAL = re.compile(r"M-(\d+)#p(\d+)")
 
 
 def referencias_verificables(pyme_id: int, maquina_id: int, citas: list[dict]) -> bool:
@@ -37,6 +38,11 @@ def referencias_verificables(pyme_id: int, maquina_id: int, citas: list[dict]) -
     if maquina is None:
         return False
     for cita in citas:
+        if REFERENCIA_MANUAL.fullmatch(cita["referencia"]):
+            # C-03 entregó el Fragmento filtrado por PYME y `aprobado` (ADR 0044); igual que L-, se confía en T-07.
+            if cita["tipo"] != TipoEvidencia.MANUAL:
+                return False
+            continue
         coincidencia = REFERENCIA.fullmatch(cita["referencia"])
         if coincidencia is None or PREFIJOS[coincidencia[1]] != cita["tipo"]:
             return False

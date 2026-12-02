@@ -13,10 +13,23 @@ SQL
 
 psql -v ON_ERROR_STOP=1 --username postgres --dbname "$DB_NAME" \
   -v esq="$DB_NAME" <<'SQL'
+CREATE TABLE IF NOT EXISTS :"esq".documento_de_conocimiento (
+    id bigserial PRIMARY KEY,
+    pyme_id integer NOT NULL,
+    marca text NOT NULL DEFAULT '',
+    modelo text NOT NULL DEFAULT '',
+    fuente text NOT NULL DEFAULT '',
+    url text NOT NULL DEFAULT '',
+    fecha_verificacion date,
+    hash_contenido text NOT NULL DEFAULT '',
+    markdown text NOT NULL DEFAULT '',
+    aprobado boolean NOT NULL DEFAULT false,
+    activo boolean NOT NULL DEFAULT true
+);
 CREATE TABLE IF NOT EXISTS :"esq".fragmento_de_conocimiento (
     id bigserial PRIMARY KEY,
     pyme_id integer NOT NULL,
-    documento_id integer NOT NULL,
+    documento_id integer NOT NULL REFERENCES :"esq".documento_de_conocimiento(id),
     marca text NOT NULL DEFAULT '',
     modelo text NOT NULL DEFAULT '',
     pagina integer NOT NULL DEFAULT 0,

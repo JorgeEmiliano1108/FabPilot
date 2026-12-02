@@ -87,6 +87,20 @@ class PropuestaDeRepuesto(BaseModel):
     cantidad: int = Field(ge=1)
 
 
+class FragmentoDeConocimiento(BaseModel):
+    """F2: fragmento de un Manual aprobado, citado por documento y página (ADR 0044)."""
+
+    fragmento_id: int
+    documento_id: int
+    pagina: int
+    texto: str
+    fuente: str = ""
+    url: str = ""
+    fecha_verificacion: str = ""
+    hash_contenido: str = ""
+    aprobado: bool = True
+
+
 class EvidenciaCita(BaseModel):
     """Foto de lo que vio el agente: legible, acotada y ya enmascarada (RF-07, RNF-06)."""
 
@@ -94,6 +108,8 @@ class EvidenciaCita(BaseModel):
     tipo: str  # lectura | paro | ficha | componente
     resumen: str = ""
     fecha: str = ""
+    fuente: str = ""
+    pagina: int | None = None
 
 
 class Diagnostico(BaseModel):

@@ -106,6 +106,21 @@ def test_maquina_cruzada_y_referencia_inventada_se_rechazan(pyme_a, maquina_a, m
     assert not Diagnostico.objects.de(pyme_a).exists()
 
 
+def test_una_cita_de_manual_aprobado_se_puede_persistir(pyme_a, maquina_a):
+    alerta = crear_alerta(pyme_a, maquina_a)
+    r = cliente_de(pyme_a.pk).post("/api/interno/v1/diagnosticos/", {
+        "alerta_id": alerta.pk, "maquina_id": maquina_a.pk, "estado": "completo",
+        "causa_probable": "Cambio de aceite indicado en el manual", "traza_id": "m" * 32,
+        "evidencia": [{"referencia": "M-11#p14", "tipo": "manual", "resumen": "Cambiar aceite cada 500 h",
+                       "fecha": "2026-11-02", "fuente": "Manual Haas", "pagina": 14}],
+    }, format="json")
+
+    assert r.status_code == 201, r.content
+    cita = Evidencia.objects.de(pyme_a).get(diagnostico__alerta=alerta)
+    assert (cita.referencia, cita.tipo, cita.resumen, cita.fuente, cita.pagina) == (
+        "M-11#p14", "manual", "Cambiar aceite cada 500 h", "Manual Haas", 14)
+
+
 def test_reintentar_la_misma_alerta_no_duplica(pyme_a, maquina_a):
     alerta = crear_alerta(pyme_a, maquina_a)
     cuerpo = {

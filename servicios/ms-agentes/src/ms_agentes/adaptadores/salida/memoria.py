@@ -85,6 +85,11 @@ class ModeloDeLenguajeMemoria:  # E-01
         return PropuestaDeRepuesto(repuesto_id=candidatos[0].id, cantidad=1) if candidatos else None
 
 
+class BuscadorDeConocimientoMemoria:  # T-07: sin Manuales sembrados en desarrollo
+    def buscar(self, *, pyme_id, marca, modelo, consulta):
+        return []
+
+
 class RegistroDeDiagnosticosMemoria:  # salida hacia C-03
     def __init__(self):
         self.guardados: list[dict] = []

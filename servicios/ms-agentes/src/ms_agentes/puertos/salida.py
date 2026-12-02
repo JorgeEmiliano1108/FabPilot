@@ -3,7 +3,7 @@ from typing import Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
-from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
+from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
 
 
 class LectorDeLecturas(Protocol):      # T-01 → C-06
@@ -28,6 +28,10 @@ class CreadorDeBorradores(Protocol):   # T-05 → C-03. Solo crea borradores: no
 
 class BuscadorDeFichas(Protocol):  # T-06 → catálogo semilla aprobado (ADR 0030)
     def buscar(self, marca: str, modelo: str, pyme_id: int) -> FichaTecnica | None: ...
+
+
+class BuscadorDeConocimiento(Protocol):  # T-07 → C-10 en C-03, solo fragmentos aprobados (ADR 0044)
+    def buscar(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]: ...
 
 
 class ModeloDeLenguaje(Protocol):      # E-01

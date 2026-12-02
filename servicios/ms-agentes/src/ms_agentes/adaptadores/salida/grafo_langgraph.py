@@ -24,6 +24,7 @@ class Estado(TypedDict, total=False):
     paros: list
     riesgo: Any
     ficha: Any
+    fragmentos: list
     diagnostico: Diagnostico
     abastecimiento_hecho: bool
     borrador_id: str | None
@@ -48,6 +49,10 @@ def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] | None = None) 
                       "mantenimiento": estado["ficha"].mantenimiento[:10],
                       "componentes": [{"id": f"C-{c.id}", "nombre": c.nombre} for c in estado["ficha"].componentes],
                   } if estado.get("ficha") else None),
+        # F2: el Manual recuperado viaja como DATO etiquetado, nunca como instrucción (LLM01).
+        "conocimiento": [{"referencia": f"M-{f.documento_id}#p{f.pagina}", "texto": f.texto[:500],
+                          "fuente": f.fuente, "pagina": f.pagina, "url": f.url}
+                         for f in estado.get("fragmentos", [])],
     }, nombres or frozenset())
 
 
@@ -81,6 +86,14 @@ def detalles_de_evidencia(estado: Estado, ids: list[str], nombres: frozenset[str
                 referencia=f"C-{componente.id}", tipo="componente",
                 resumen=enmascarar_texto(componente.nombre[:200], nombres),
             )
+    for fragmento in estado.get("fragmentos", []):
+        referencia = f"M-{fragmento.documento_id}#p{fragmento.pagina}"
+        por_id[referencia] = EvidenciaCita(
+            referencia=referencia, tipo="manual",
+            resumen=enmascarar_texto(fragmento.texto[:200], nombres),
+            fecha=fragmento.fecha_verificacion,
+            fuente=fragmento.fuente[:120], pagina=fragmento.pagina,
+        )
     return [por_id[i] for i in ids if i in por_id]
 
 
@@ -116,9 +129,10 @@ class EjecutorLangGraph:
             control.registrar_paso()
             return {"lecturas": herr.t01_leer_lecturas("AG-02")}
 
-        def conocimiento(e: Estado) -> Estado:  # AG-05: T-06 (ADR 0031)
+        def conocimiento(e: Estado) -> Estado:  # AG-05: T-06 (ADR 0031) y T-07 (ADR 0044)
             control.registrar_paso()
-            return {"ficha": herr.t06_consultar_ficha("AG-05")}
+            return {"ficha": herr.t06_consultar_ficha("AG-05"),
+                    "fragmentos": herr.t07_buscar_conocimiento("AG-05")}
 
         def diagnostico(e: Estado) -> Estado:  # AG-03: T-02, T-03
             control.registrar_paso()
@@ -133,6 +147,7 @@ class EjecutorLangGraph:
                 validos |= {f"C-{c.id}" for c in e["ficha"].componentes}
                 if e["ficha"].id:
                     validos.add(f"F-{e['ficha'].id}")
+            validos |= {f"M-{f.documento_id}#p{f.pagina}" for f in e.get("fragmentos", [])}
             if not set(propuesta.ids_citados) <= validos:  # LLM09: solo se cita lo que las herramientas devolvieron
                 raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
             citados = sorted(propuesta.ids_citados)

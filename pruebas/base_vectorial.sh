@@ -42,8 +42,12 @@ sql(){ podman exec "$nombre" psql -U postgres -d conocimiento -v ON_ERROR_STOP=1
 [ "$(sql "SELECT count(*) FROM pg_extension WHERE extname='vector'")" = "1" ] || { echo "FALLA  sin extensión vector"; exit 1; }
 [ "$(sql "SELECT count(*) FROM pg_indexes WHERE indexname='fragmento_vector_idx' AND indexdef LIKE '%hnsw%'")" = "1" ] || { echo "FALLA  sin índice HNSW"; exit 1; }
 
-sql "INSERT INTO conocimiento.fragmento_de_conocimiento (pyme_id, documento_id, marca, modelo, pagina, texto, embedding, hash_contenido, aprobado)
-     SELECT 1, 11, 'Haas', 'VF-2', 14, 'Manual aprobado', ARRAY(SELECT 0.1::float4 FROM generate_series(1,1024))::vector, 'h1', true;
+sql "INSERT INTO conocimiento.documento_de_conocimiento (id, pyme_id, marca, modelo, fuente, url, hash_contenido, aprobado)
+     VALUES (11, 1, 'Haas', 'VF-2', 'Manual Haas', 'https://ejemplo.mx/11', 'h1', true),
+            (12, 2, 'Haas', 'VF-2', 'Manual Haas', 'https://ejemplo.mx/12', 'h2', true),
+            (13, 1, 'Haas', 'VF-2', 'Manual Haas', 'https://ejemplo.mx/13', 'h3', false);
+     INSERT INTO conocimiento.fragmento_de_conocimiento (pyme_id, documento_id, marca, modelo, pagina, texto, embedding, hash_contenido, aprobado)
+     SELECT 1, 11, 'Haas', 'VF-2', 14, 'Cambiar aceite cada 500 h', ARRAY(SELECT 0.1::float4 FROM generate_series(1,1024))::vector, 'h1', true;
      INSERT INTO conocimiento.fragmento_de_conocimiento (pyme_id, documento_id, marca, modelo, pagina, texto, embedding, hash_contenido, aprobado)
      SELECT 2, 12, 'Haas', 'VF-2', 9, 'Otra PYME', ARRAY(SELECT 0.1::float4 FROM generate_series(1,1024))::vector, 'h2', true;
      INSERT INTO conocimiento.fragmento_de_conocimiento (pyme_id, documento_id, marca, modelo, pagina, texto, embedding, hash_contenido, aprobado)
@@ -54,4 +58,10 @@ resultado=$(sql "SELECT documento_id FROM conocimiento.fragmento_de_conocimiento
   ORDER BY embedding <=> (ARRAY(SELECT 0.1::float4 FROM generate_series(1,1024))::vector) LIMIT 1;")
 [ "$resultado" = "11" ] || { echo "FALLA  filtro por PYME y aprobado: $resultado"; exit 1; }
 
-echo "base vectorial: todo en orden (extensión, HNSW, 1024 dimensiones y aislamiento por PYME)"
+ textual=$(sql "SELECT documento_id FROM conocimiento.fragmento_de_conocimiento f
+  JOIN conocimiento.documento_de_conocimiento d ON d.id=f.documento_id
+  WHERE f.pyme_id=1 AND f.marca='Haas' AND f.modelo='VF-2' AND f.aprobado AND d.aprobado
+  AND to_tsvector('spanish', f.texto) @@ plainto_tsquery('spanish', 'aceite') LIMIT 1;")
+[ "$textual" = "11" ] || { echo "FALLA  búsqueda textual: $textual"; exit 1; }
+
+echo "base vectorial: todo en orden (extensión, HNSW, 1024 dimensiones, textual y aislamiento por PYME)"
