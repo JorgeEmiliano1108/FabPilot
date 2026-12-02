@@ -48,7 +48,10 @@ class PantallaAlerta extends ConsumerWidget {
           ChipDeEstado(estado: estadoDiagnostico),
           const SizedBox(height: Tokens.e4),
           Text(explicacion, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: Tokens.e4),
+          const SizedBox(height: Tokens.e3),
+          if (estadoDiagnostico == EstadoDeDominio.enProceso && (diag?.etapa ?? '').isNotEmpty)
+            Text(_etapa(t, diag!.etapa), style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: Tokens.e3),
           if (alerta.ficha != null) ...[
             TarjetaDeFicha(ficha: alerta.ficha!),
             const SizedBox(height: Tokens.e4),
@@ -74,6 +77,13 @@ class PantallaAlerta extends ConsumerWidget {
       },
     );
   }
+
+  String _etapa(Textos t, String etapa) => switch (etapa) {
+        'leyendo_datos' => t.diagnosticoEtapaLeyendo,
+        'redactando' => t.diagnosticoEtapaRedactando,
+        'persistiendo' => t.diagnosticoEtapaGuardando,
+        _ => '',
+      };
 
   EstadoDePantalla<AlertaItem> _seleccion(AsyncValue<List<AlertaItem>> async, String? maquinaId) =>
       switch (estadoDesdeAsync(async)) {

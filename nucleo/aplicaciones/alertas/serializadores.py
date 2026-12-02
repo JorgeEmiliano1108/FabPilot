@@ -30,7 +30,7 @@ class DiagnosticoSerializador(serializers.ModelSerializer):
 
     class Meta:
         model = Diagnostico
-        fields = ["id", "alerta", "estado", "causa_probable", "traza_id", "evidencia", "evidencia_detalle", "creado_en"]
+        fields = ["id", "alerta", "estado", "etapa", "causa_probable", "traza_id", "evidencia", "evidencia_detalle", "creado_en"]
         read_only_fields = fields
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))

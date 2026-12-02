@@ -30,6 +30,22 @@ Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sis
 | 5 | Pensado para planta | Objetivos grandes, una mano, poco texto, mínimo de formularios | CQ-04 |
 | 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13 (fuera del alcance 30-nov, Matriz §9.3); guía p. 130 |
 | 7 | Accesible por defecto | WCAG 2.2 AA, TalkBack, texto escalable al 200 % | ISO 25010: capacidad de interacción |
+| 8 | La Decisión surge de las otras cinco mentes | una acción principal, vocabulario del glosario, estado visible y tono neutral | Whalen, *Design for How People Think* (ADR 0047) |
+
+### 1.1 Rejilla de las seis mentes (ADR 0047)
+
+Whalen describe seis procesos: **Vision, Wayfinding, Language, Memory, Decision, Emotion**. La Decisión aparece cuando los otros cinco funcionan; si el usuario no ve, no sabe dónde está, no entiende las palabras, no recuerda el patrón o está bloqueado emocionalmente, no decide bien. Se usa como rejilla de aceptación, no como pantalla nueva:
+
+| Mente | Cómo se verifica |
+|---|---|
+| Vision | Jerarquía causa → evidencia → ficha; contraste; nunca solo color |
+| Wayfinding | Título con la Máquina, flecha atrás y ruta desde la notificación |
+| Language | Solo términos de `CONTEXT.md`: «causa probable», «Borrador», «sin evidencia suficiente» |
+| Memory | El chip y la evidencia persisten al recargar; same pattern en todas las pantallas |
+| Decision | Una acción principal por pantalla; aprobar y rechazar pesan igual |
+| Emotion | Tono neutral en «sin evidencia» y «en proceso»; sin urgencia ni culpa |
+
+Wayfinding y Memory se cubren con widget tests; Vision, Language, Decision y Emotion se revisan en la prueba de usabilidad.
 
 ---
 
@@ -345,9 +361,9 @@ Rol: R-01 y R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha a
 
 | Estado propio | Comportamiento |
 |---|---|
-| En proceso | Indicador continuo y «Analizando la alerta… puede tardar hasta un minuto» |
+| En proceso | Indicador continuo y «Analizando la alerta… puede tardar hasta un minuto»; la etapa real del Servicio se muestra como texto («Leyendo datos», «Redactando la causa», «Guardando»). El Diagnóstico existe desde que se crea la Alerta, con estado En proceso (ADR 0048) |
 | Sin evidencia suficiente | «No hay datos suficientes para explicar esta alerta», tono neutral |
-| Incompleto | Mensaje claro y botón «Reintentar diagnóstico» |
+| Incompleto | Mensaje claro y botón «Reintentar diagnóstico»; el watchdog marca el estado tras 90 s si el Asistente no terminó |
 
 Sin botones de aprobación en esta pantalla.
 

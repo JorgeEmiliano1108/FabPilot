@@ -88,6 +88,35 @@ paths:
           description: No response body
         '422':
           description: No response body
+  /api/interno/v1/diagnosticos/progreso/:
+    post:
+      operationId: api_interno_v1_diagnosticos_progreso_create
+      description: 'F1: C-04 informa de etapas reales; nunca decide el estado final
+        (ADR 0048).'
+      summary: Informar de la etapa del Diagnóstico En proceso
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgresoDelDiagnosticoSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgresoDelDiagnosticoSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgresoDelDiagnosticoSerializador'
+        required: true
+      responses:
+        '200':
+          description: No response body
+        '404':
+          description: No response body
+        '409':
+          description: No response body
+        '422':
+          description: No response body
   /api/interno/v1/fichas/:
     get:
       operationId: api_interno_v1_fichas_retrieve
@@ -1555,7 +1584,7 @@ components:
           type: integer
           minimum: 1
         estado:
-          $ref: '#/components/schemas/Estado14cEnum'
+          $ref: '#/components/schemas/Estado43bEnum'
         causa_probable:
           type: string
           default: ''
@@ -1584,7 +1613,10 @@ components:
           readOnly: true
         estado:
           allOf:
-          - $ref: '#/components/schemas/Estado14cEnum'
+          - $ref: '#/components/schemas/Estado43bEnum'
+          readOnly: true
+        etapa:
+          type: string
           readOnly: true
         causa_probable:
           type: string
@@ -1611,6 +1643,7 @@ components:
       - causa_probable
       - creado_en
       - estado
+      - etapa
       - evidencia
       - evidencia_detalle
       - id
@@ -1634,16 +1667,28 @@ components:
       - accion
       - creado
       - id
-    Estado14cEnum:
+    Estado43bEnum:
       enum:
+      - en_proceso
       - completo
       - incompleto
       - sin_evidencia_suficiente
       type: string
       description: |-
+        * `en_proceso` - En proceso
         * `completo` - Completo
         * `incompleto` - Incompleto
         * `sin_evidencia_suficiente` - Sin evidencia suficiente
+    EtapaEnum:
+      enum:
+      - leyendo_datos
+      - redactando
+      - persistiendo
+      type: string
+      description: |-
+        * `leyendo_datos` - leyendo_datos
+        * `redactando` - redactando
+        * `persistiendo` - persistiendo
     EvidenciaInternaSerializador:
       type: object
       properties:
@@ -2089,6 +2134,25 @@ components:
       - nombre
       - pyme
       - rol
+    ProgresoDelDiagnosticoSerializador:
+      type: object
+      properties:
+        alerta_id:
+          type: integer
+          minimum: 1
+        maquina_id:
+          type: integer
+          minimum: 1
+        traza_id:
+          type: string
+          maxLength: 64
+        etapa:
+          $ref: '#/components/schemas/EtapaEnum'
+      required:
+      - alerta_id
+      - etapa
+      - maquina_id
+      - traza_id
     RepuestoSerializador:
       type: object
       properties:

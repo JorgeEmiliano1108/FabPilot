@@ -1,5 +1,5 @@
 """S2 / AU-2 / DT-54 (A09:2025): los 401 y 403 de las rutas de servicio se registran una vez, como una línea JSON en el logger `seguridad`,
-sin el token ni las cabeceras. Un token rechazado lleva su `kid` recortado a 40 caracteres (lo manda el cliente). Los 200 y los 404 no se registran."""
+sin el token ni las cabeceras. Un token rechazado lleva su `kid` recortado a 40 caracteres (lo manda el cliente). Los 2xx y los 404 no se registran."""
 import json
 import logging
 
@@ -40,7 +40,7 @@ def test_una_cuenta_sin_el_alcance_se_registra_como_403(eventos, cliente):
     assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["ruta"] == "/v1/diagnosticos"
 
 
-def test_un_200_y_un_404_no_son_eventos_de_seguridad(eventos, cliente):
-    assert cliente.post(URL, json=CUERPO, headers=cab()).status_code == 200
+def test_un_202_y_un_404_no_son_eventos_de_seguridad(eventos, cliente):
+    assert cliente.post(URL, json=CUERPO, headers=cab()).status_code == 202
     assert cliente.post("/v1/no-existe", json=CUERPO, headers=cab()).status_code == 404
     assert eventos() == []

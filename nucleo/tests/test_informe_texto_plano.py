@@ -24,3 +24,14 @@ def test_el_informe_no_publica_enlaces_ni_etiquetas_del_texto_libre():
 
     assert "](" not in informe and "https://" not in informe and "<script>" not in informe
     assert "Desgaste" in informe and "husillo" in informe and "Nota" in informe
+
+
+def test_un_diagnostico_en_proceso_no_se_muestra_vacio_en_el_informe():
+    maquina = SimpleNamespace(pk=1, nombre="Prensa 1", marca="Haas", modelo="VF-2", numero_serie="ABC123456")
+    pyme = SimpleNamespace(nombre="Metal Bajío")
+    alerta = SimpleNamespace(pk=9, creada_en=AHORA, puntaje=0.9, umbral=0.7)
+    diagnostico = SimpleNamespace(alerta_id=9, estado="en_proceso", causa_probable="")
+
+    informe = generar(pyme=pyme, maquina=maquina, alertas=[alerta], diagnosticos=[diagnostico], paros=[], entradas=[])
+
+    assert "en proceso" in informe

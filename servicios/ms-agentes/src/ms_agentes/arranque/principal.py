@@ -84,10 +84,10 @@ def crear_app() -> FastAPI:
     return montar(construir_ejecutor(), claves_publicas())
 
 
-def montar(ejecutar, claves: dict) -> FastAPI:
+def montar(ejecutar, claves: dict, lanzar=None) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
-    app.include_router(crear_router(ejecutar, verificador_de_servicio(claves)))
+    app.include_router(crear_router(ejecutar, verificador_de_servicio(claves), lanzar=lanzar))
     app.add_exception_handler(HTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

@@ -39,12 +39,14 @@ class EvidenciaItem {
 class DiagnosticoItem {
   const DiagnosticoItem({
     required this.id, required this.estado, required this.causaProbable,
-    this.trazaId = '', this.idsCitados = const [], this.evidenciaDetalle = const [],
+    this.trazaId = '', this.idsCitados = const [], this.evidenciaDetalle = const [], this.etapa = '',
   });
   final int id;
   final String estado;
   final String causaProbable;
   final String trazaId;
+  /// F1: etapa real informada por C-04; solo se muestra mientras está En proceso.
+  final String etapa;
   final List<String> idsCitados; // RF-07: Evidencia citada por su ID
   /// Campo aditivo del servidor: si falta, la pantalla cae a los IDs (servidor anterior).
   final List<EvidenciaItem> evidenciaDetalle;
@@ -52,6 +54,7 @@ class DiagnosticoItem {
   factory DiagnosticoItem.fromJson(Map<String, dynamic> j) => DiagnosticoItem(
         id: j['id'] as int, estado: j['estado'] as String,
         causaProbable: (j['causa_probable'] ?? '').toString(), trazaId: (j['traza_id'] ?? '').toString(),
+        etapa: (j['etapa'] ?? '').toString(),
         idsCitados: (j['evidencia'] as List<dynamic>? ?? []).map((x) => x.toString()).toList(),
         evidenciaDetalle: (j['evidencia_detalle'] as List<dynamic>? ?? [])
             .map((x) => EvidenciaItem.fromJson(Map<String, dynamic>.from(x as Map)))
