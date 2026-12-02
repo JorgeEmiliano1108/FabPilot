@@ -990,13 +990,22 @@ abstract class Textos {
   /// **'El diagnóstico aún no está listo.'**
   String get diagnosticoPendiente;
 
-  /// Etapa real: el Asistente está leyendo lecturas y paros.
+  /// No description provided for @diagnosticoEtapaLeyendo.
+  ///
+  /// In es, this message translates to:
+  /// **'Leyendo datos y paros…'**
   String get diagnosticoEtapaLeyendo;
 
-  /// Etapa real: el Asistente está redactando la causa probable.
+  /// No description provided for @diagnosticoEtapaRedactando.
+  ///
+  /// In es, this message translates to:
+  /// **'Redactando la causa probable…'**
   String get diagnosticoEtapaRedactando;
 
-  /// Etapa real: el Asistente está guardando el diagnóstico.
+  /// No description provided for @diagnosticoEtapaGuardando.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando el diagnóstico…'**
   String get diagnosticoEtapaGuardando;
 
   /// No description provided for @tituloAdministrar.
