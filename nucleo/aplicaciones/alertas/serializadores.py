@@ -20,6 +20,8 @@ class EvidenciaResumenSerializador(serializers.Serializer):
     tipo = serializers.CharField()
     resumen = serializers.CharField()
     fecha = serializers.CharField()
+    fuente = serializers.CharField()
+    pagina = serializers.IntegerField(allow_null=True)
 
 
 class DiagnosticoSerializador(serializers.ModelSerializer):

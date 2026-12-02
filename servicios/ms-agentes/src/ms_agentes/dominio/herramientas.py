@@ -8,26 +8,27 @@ from typing import TYPE_CHECKING
 
 from .errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida
 from .limites import HISTORIAL_MAXIMO_PAROS, MAX_CANTIDAD_BORRADOR, VENTANA_MAXIMA_LECTURAS
-from .modelos import ContextoDeAlerta, FichaTecnica, LecturaResumen, ParoResumen, Repuesto, Riesgo
+from .modelos import ContextoDeAlerta, FichaTecnica, FragmentoDeConocimiento, LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
-    from ..puertos.salida import BuscadorDeFichas, BuscadorDeRepuestos, ConsultorDeRiesgo, CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas
+    from ..puertos.salida import (BuscadorDeConocimiento, BuscadorDeFichas, BuscadorDeRepuestos, ConsultorDeRiesgo,
+                                  CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas)
 
 HERRAMIENTAS_POR_AGENTE: dict[str, frozenset[str]] = {
     "AG-01": frozenset(),                      # Supervisor: sin herramientas
     "AG-02": frozenset({"T-01"}),              # Monitor
     "AG-03": frozenset({"T-02", "T-03"}),      # Diagnóstico
     "AG-04": frozenset({"T-04", "T-05"}),      # Abastecimiento
-    "AG-05": frozenset({"T-06"}),              # Conocimiento de máquina (ADR 0031)
+    "AG-05": frozenset({"T-06", "T-07"}),      # Conocimiento de máquina (ADR 0031/0044)
 }
 
 
 class HerramientasDeAlerta:
     def __init__(self, contexto: ContextoDeAlerta, lecturas: "LectorDeLecturas", riesgo: "ConsultorDeRiesgo", paros: "LectorDeHistorialParos",
                  repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora=lambda: datetime.now(timezone.utc),
-                 fichas: "BuscadorDeFichas | None" = None):
+                 fichas: "BuscadorDeFichas | None" = None, conocimiento: "BuscadorDeConocimiento | None" = None):
         self._ctx, self._lecturas, self._riesgo, self._paros, self._repuestos, self._borradores, self._ahora = contexto, lecturas, riesgo, paros, repuestos, borradores, ahora
-        self._fichas = fichas
+        self._fichas, self._conocimiento = fichas, conocimiento
         self._borrador_creado = False
         self.llamadas: list[tuple[str, str]] = []  # (agente, herramienta): insumo de la bitácora (RF-11)
 
@@ -81,3 +82,14 @@ class HerramientasDeAlerta:
         if not marca or not modelo:
             return None
         return self._fichas.buscar(marca, modelo, self._ctx.pyme_id)
+
+    def t07_buscar_conocimiento(self, agente: str) -> list[FragmentoDeConocimiento]:
+        """T-07 (ADR 0044): solo Fragmentos aprobados, con marca y modelo de la Máquina del contexto."""
+        self._autorizar(agente, "T-07")
+        if self._conocimiento is None:
+            return []
+        marca, modelo = self._ctx.metadatos.marca, self._ctx.metadatos.modelo
+        if not marca or not modelo:
+            return []
+        return self._conocimiento.buscar(pyme_id=self._ctx.pyme_id, marca=marca, modelo=modelo,
+                                         consulta=f"{marca} {modelo}")

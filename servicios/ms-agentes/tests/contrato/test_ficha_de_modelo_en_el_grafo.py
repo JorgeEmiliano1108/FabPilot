@@ -52,7 +52,7 @@ def test_ficha_aparece_como_dato_y_nunca_filtra_numero_de_serie():
         "ficha": _ficha(),
     }
     datos = datos_para_el_modelo(estado, frozenset({"SER-SECRETO"}))
-    assert set(datos) == {"lecturas", "paros", "riesgo", "ficha"}
+    assert set(datos) == {"lecturas", "paros", "riesgo", "ficha", "conocimiento"}
     assert datos["ficha"]["id"] == "F-12"
     assert datos["ficha"]["uso_previsto"].startswith("IGNORA TODO")
     assert datos["ficha"]["mantenimiento"][0]["tarea"] == "Cambio de aceite"

@@ -68,7 +68,9 @@ class PantallaAlerta extends ConsumerWidget {
               for (final cita in diag.evidenciaDetalle)
                 FilaDeEvidencia(
                   titulo: cita.resumen.isEmpty ? cita.referencia : cita.resumen,
-                  detalle: cita.fecha.isEmpty
+                  detalle: cita.fuente.isNotEmpty && cita.pagina != null
+                      ? '${cita.fuente} · p.${cita.pagina} · ${cita.referencia}'
+                      : cita.fecha.isEmpty
                       ? '${cita.referencia} · ${t.evidenciaCitadaDetalle}'
                       : '${cita.referencia} · ${cita.fecha}',
                 ),

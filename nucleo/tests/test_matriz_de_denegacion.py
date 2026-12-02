@@ -54,6 +54,7 @@ RUTAS: dict[str, dict] = {
     "api/interno/v1/alertas/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/alertas/", "cuerpo": {}},
     "api/interno/v1/diagnosticos/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/diagnosticos/", "cuerpo": {}},
     "api/interno/v1/diagnosticos/progreso/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/diagnosticos/progreso/", "cuerpo": {}},
+    "api/interno/v1/conocimiento/buscar/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/conocimiento/buscar/", "cuerpo": {}},
     "api/interno/v1/paros/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/paros/?maquina_id=999999"},
     "api/interno/v1/repuestos/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/repuestos/"},
     "api/interno/v1/fichas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/fichas/?marca=Haas&modelo=VF-2"},

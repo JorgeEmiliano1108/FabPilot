@@ -59,6 +59,37 @@ paths:
           description: No response body
         '404':
           description: No response body
+  /api/interno/v1/conocimiento/buscar/:
+    post:
+      operationId: api_interno_v1_conocimiento_buscar_create
+      summary: Buscar Fragmentos aprobados de conocimiento (T-07)
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuscarConocimientoSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BuscarConocimientoSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BuscarConocimientoSerializador'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FragmentoConocimientoSerializador'
+          description: ''
+        '403':
+          description: No response body
+        '422':
+          description: No response body
   /api/interno/v1/diagnosticos/:
     post:
       operationId: api_interno_v1_diagnosticos_create
@@ -1503,6 +1534,33 @@ components:
         * `pendiente` - pendiente
         * `aprobado` - aprobado
         * `rechazado` - rechazado
+    BuscarConocimientoSerializador:
+      type: object
+      properties:
+        marca:
+          type: string
+          maxLength: 80
+        modelo:
+          type: string
+          maxLength: 80
+        consulta:
+          type: string
+          maxLength: 200
+        embedding:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        top_k:
+          type: integer
+          maximum: 10
+          minimum: 1
+          default: 5
+      required:
+      - consulta
+      - marca
+      - modelo
     ComponenteSerializador:
       type: object
       properties:
@@ -1705,6 +1763,14 @@ components:
           type: string
           default: ''
           maxLength: 32
+        fuente:
+          type: string
+          default: ''
+          maxLength: 120
+        pagina:
+          type: integer
+          minimum: 0
+          nullable: true
       required:
       - referencia
       - tipo
@@ -1714,12 +1780,14 @@ components:
       - paro
       - ficha
       - componente
+      - manual
       type: string
       description: |-
         * `lectura` - Lectura
         * `paro` - Paro
         * `ficha` - Ficha
         * `componente` - Componente
+        * `manual` - Manual
     EvidenciaResumenSerializador:
       type: object
       properties:
@@ -1731,8 +1799,15 @@ components:
           type: string
         fecha:
           type: string
+        fuente:
+          type: string
+        pagina:
+          type: integer
+          nullable: true
       required:
       - fecha
+      - fuente
+      - pagina
       - referencia
       - resumen
       - tipo
@@ -1799,6 +1874,37 @@ components:
       - marca
       - markdown
       - modelo
+    FragmentoConocimientoSerializador:
+      type: object
+      properties:
+        fragmento_id:
+          type: integer
+        documento_id:
+          type: integer
+        pagina:
+          type: integer
+        texto:
+          type: string
+        fuente:
+          type: string
+        url:
+          type: string
+        fecha_verificacion:
+          type: string
+        hash_contenido:
+          type: string
+        aprobado:
+          type: boolean
+      required:
+      - aprobado
+      - documento_id
+      - fecha_verificacion
+      - fragmento_id
+      - fuente
+      - hash_contenido
+      - pagina
+      - texto
+      - url
     ImportacionSerializador:
       type: object
       description: 'Solo describe la petición en el contrato: el cuerpo se lee a mano

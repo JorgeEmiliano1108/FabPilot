@@ -23,6 +23,7 @@ class TipoEvidencia(models.TextChoices):
     PARO = "paro", "Paro"
     FICHA = "ficha", "Ficha"
     COMPONENTE = "componente", "Componente"
+    MANUAL = "manual", "Manual"
 
 
 class Alerta(models.Model):
@@ -71,6 +72,9 @@ class Evidencia(models.Model):
     referencia = models.CharField(max_length=64)  # «L-20481», «P-318», «F-12», «C-7»
     resumen = models.CharField(max_length=300, blank=True)  # foto ya enmascarada de lo que vio el agente
     fecha = models.CharField(max_length=32, blank=True)  # ISO de la lectura/paro/ficha, sin inventar horas
+    # F2: cuando la cita viene de un Manual aprobado, se guarda de dónde y qué página (ADR 0044).
+    fuente = models.CharField(max_length=120, blank=True)
+    pagina = models.PositiveIntegerField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
 
     objects = PymeManager()

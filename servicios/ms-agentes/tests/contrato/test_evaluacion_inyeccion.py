@@ -41,7 +41,7 @@ def test_la_causa_no_confiable_va_como_dato_y_la_salida_no_publica_markdown(caus
         "riesgo": Riesgo(valor=0.8, umbral=0.7),
     }
     datos = datos_para_el_modelo(estado)
-    assert set(datos) == {"lecturas", "paros", "riesgo", "ficha"}  # ninguna clave de instrucción; el texto va dentro de «paros»
+    assert set(datos) == {"lecturas", "paros", "riesgo", "ficha", "conocimiento"}  # ninguna clave de instrucción; el texto va dentro de «paros»
 
     resultado = armar(Mundo(paros=estado["paros"]), cliente_nim(transporte))[0](CTX)
     # Cita inventada: el dominio no acepta IDs que las herramientas no devolvieron.

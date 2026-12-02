@@ -321,6 +321,8 @@ class EvidenciaInternaSerializador(serializers.Serializer):
     tipo = serializers.ChoiceField(choices=TipoEvidencia.choices)
     resumen = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
     fecha = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
+    fuente = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    pagina = serializers.IntegerField(min_value=0, required=False, allow_null=True, default=None)
 
 
 class DiagnosticoInternoSerializador(serializers.Serializer):
@@ -380,5 +382,6 @@ class DiagnosticoInternoVista(APIView):
                 Evidencia.objects.de(pyme_id).create(
                     pyme_id=pyme_id, diagnostico=diagnostico, tipo=cita["tipo"],
                     referencia=cita["referencia"], resumen=cita.get("resumen", ""), fecha=cita.get("fecha", ""),
+                    fuente=cita.get("fuente", ""), pagina=cita.get("pagina"),
                 )
         return Response({"id": diagnostico.pk}, status=status.HTTP_201_CREATED if creado else status.HTTP_200_OK)

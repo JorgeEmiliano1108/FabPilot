@@ -91,6 +91,18 @@ def _configuracion_bd():
 
 
 DATABASES = {"default": _configuracion_bd()}
+# ADR 0044: base vectorial separada. En pruebas se refleja la conexión por defecto para no exigir
+# el contenedor de pgvector; las consultas reales usan la base `conocimiento`.
+DATABASES["conocimiento"] = {
+    "ENGINE": "django.db.backends.postgresql",
+    "HOST": leer("DB_CONOCIMIENTO_HOST", "postgres-conocimiento"),
+    "PORT": leer("DB_CONOCIMIENTO_PORT", "5432"),
+    "NAME": leer("DB_CONOCIMIENTO_NAME", "conocimiento"),
+    "USER": leer("DB_CONOCIMIENTO_USER", "svc_conocimiento"),
+    "PASSWORD": leer("DB_CONOCIMIENTO_PASSWORD", ""),
+    "CONN_MAX_AGE": 60,
+    "TEST": {"MIRROR": "default"},
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LANGUAGE_CODE = "es-mx"

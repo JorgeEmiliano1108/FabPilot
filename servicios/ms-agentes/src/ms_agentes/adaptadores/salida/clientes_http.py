@@ -9,7 +9,8 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion
-from ...dominio.modelos import ComponenteDeFicha, Diagnostico, FichaTecnica, LecturaResumen, ParoResumen, Repuesto, Riesgo
+from ...dominio.modelos import (ComponenteDeFicha, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen,
+                                ParoResumen, Repuesto, Riesgo)
 from .token_servicio import emitir
 
 
@@ -96,6 +97,16 @@ class ClienteNucleo(_Base):
             headers=self._cab("diagnosticos:crear", pyme_id),
         )
         r.raise_for_status()
+
+    def buscar_conocimiento(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]:
+        """T-07: C-03 devuelve solo Fragmentos aprobados de la PYME del token."""
+        r = self._http.post(
+            "/api/interno/v1/conocimiento/buscar/",
+            json={"marca": marca, "modelo": modelo, "consulta": consulta},
+            headers=self._cab("conocimiento:leer", pyme_id),
+        )
+        r.raise_for_status()
+        return [FragmentoDeConocimiento(**x) for x in r.json()]
 
     def buscar_ficha(self, pyme_id: int, marca: str, modelo: str) -> FichaTecnica | None:
         r = self._http.get("/api/interno/v1/fichas/", params={"marca": marca, "modelo": modelo},
