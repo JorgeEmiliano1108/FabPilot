@@ -70,6 +70,10 @@ Hallazgos corregidos durante la validación (TDD rojo → verde + prueba en disp
 4. `GET /api/v1/borradores/` devolvía 404: `BorradorVista` no tenía `list/retrieve`. Añadidos y trazados en la matriz de denegación.
 5. La base en vivo tenía historial de migraciones de otra versión: se reconciliaron los registros y columnas/tabulas (`numero_serie`, `traza_id`, `diagnostico_id`, `componentes_*`, `maquina_id`, `reloj_desfasado`) y se concedieron privilegios a `svc_django`.
 
+## Auditoría posterior (02-dic-2026, F1)
+
+`flutter test integration_test/app_auditoria_test.dart --device-id ZY22FWT7TP --no-uninstall` en el moto g52 conectado por USB: **4/4 en verde** (AUD-01 evidencia legible sin dato sensible, AUD-02 distribución de navegación de R-01, AUD-03 privilegio mínimo de R-04 y AUD-04 lenguaje/accesibilidad sin jerga de agente). La prueba de P-10 con etapa real del diagnóstico quedó cubierta además por widget test.
+
 ## Auditoría posterior (26-nov, segunda pasada)
 
 Correcciones aplicadas y verificadas:
