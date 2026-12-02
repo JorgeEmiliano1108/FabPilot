@@ -13,6 +13,59 @@ import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 
 final componentesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentes());
+final manualesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales());
+
+/// F3: bandeja de Manuales pendientes. Sin nuevo destino en la barra: vive en el catálogo de R-01.
+class _BandejaDeManuales extends ConsumerWidget {
+  const _BandejaDeManuales();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Textos.of(context);
+    Future<void> decidir(int id, bool aprobar) async {
+      await ref.read(repositorioApiProvider).decidirManual(id, aprobar: aprobar);
+      if (context.mounted) ref.invalidate(manualesProvider);
+    }
+
+    return ref.watch(manualesProvider).when(
+      data: (manuales) {
+        final pendientes = manuales.where((m) => !m.aprobado).toList();
+        if (pendientes.isEmpty) return const SizedBox.shrink();
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(Tokens.e3),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(t.manualesParaRevisar, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: Tokens.e2),
+              for (final manual in pendientes)
+                ListTile(
+                  title: Text('${manual.fuente} · ${manual.marca} ${manual.modelo}'),
+                  subtitle: Text(manual.url),
+                  trailing: FittedBox(child: Row(children: [
+                    IconButton(
+                      icon: const Icon(Icons.visibility_outlined),
+                      tooltip: t.verManual,
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => AlertDialog(
+                          title: Text(t.verManual),
+                          content: SingleChildScrollView(child: Text(manual.markdown)),
+                        ),
+                      ),
+                    ),
+                    TextButton(onPressed: () => decidir(manual.id, false), child: Text(t.rechazar)),
+                    TextButton(onPressed: () => decidir(manual.id, true), child: Text(t.aprobar)),
+                  ])),
+                ),
+            ]),
+          ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+    );
+  }
+}
 
 /// RF-23 / ADR 0034: catálogo de la PYME. R-01 crea y desactiva; R-04 solo consulta.
 class PantallaComponentes extends ConsumerStatefulWidget {
@@ -83,6 +136,7 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
       );
     }
     return Column(children: [
+      if (esAdmin) const _BandejaDeManuales(),
       Expanded(
         child: PlantillaDeLista(
           estado: estadoDesdeAsync(ref.watch(componentesProvider)),

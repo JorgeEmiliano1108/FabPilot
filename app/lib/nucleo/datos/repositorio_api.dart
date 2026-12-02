@@ -47,6 +47,15 @@ class RepositorioApi {
 
   Future<List<ComponenteItem>> componentes() async => _lista(await _api.get('/api/v1/componentes/'), ComponenteItem.fromJson);
 
+  /// F3: bandeja de Manuales pendientes de aprobación de R-01.
+  Future<List<ManualItem>> manuales() async => _lista(await _api.get('/api/v1/manuales/'), ManualItem.fromJson);
+
+  Future<ManualItem> manual(int id) async => ManualItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/manuales/$id/') as Map));
+
+  Future<void> decidirManual(int id, {required bool aprobar}) =>
+      _api.post('/api/v1/manuales/$id/${aprobar ? 'aprobar' : 'rechazar'}/', {});
+
   Future<void> crearComponente({
     required String nombre, required String tipo, String fuente = '', String url = '', String? fecha,
   }) async {

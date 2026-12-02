@@ -78,6 +78,8 @@ def listar(*, pyme_id: int) -> list[dict]:
 
 
 def obtener(*, pyme_id: int, documento_id: int) -> dict | None:
+    if _por_http():
+        return _llamar("GET", f"/v1/manuales/{documento_id}", pyme_id, "conocimiento:leer")
     filas = _filas("SELECT id, pyme_id, marca, modelo, fuente, url, hash_contenido, markdown, aprobado "
                    "FROM conocimiento.documento_de_conocimiento WHERE pyme_id=%s AND id=%s",
                    [pyme_id, documento_id])

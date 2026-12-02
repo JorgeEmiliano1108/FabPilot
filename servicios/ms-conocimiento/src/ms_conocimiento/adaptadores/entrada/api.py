@@ -60,6 +60,14 @@ def crear_router(verificar, repo=repositorio) -> APIRouter:
         exigir(cuenta, "conocimiento:leer", cuenta.pyme_id)
         return repo.listar(pyme_id=cuenta.pyme_id)
 
+    @router.get("/manuales/{documento_id}")
+    def obtener(documento_id: int, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
+        exigir(cuenta, "conocimiento:leer", cuenta.pyme_id)
+        documento = repo.obtener(pyme_id=cuenta.pyme_id, documento_id=documento_id)
+        if documento is None:
+            raise HTTPException(404, "Ese Manual no existe en tu PYME.")
+        return documento
+
     @router.post("/manuales", status_code=201)
     def crear_manual(cuerpo: ManualNuevo, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
         exigir(cuenta, "conocimiento:editar", cuerpo.pyme_id)

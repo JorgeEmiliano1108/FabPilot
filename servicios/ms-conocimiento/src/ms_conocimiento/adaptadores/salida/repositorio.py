@@ -1,4 +1,6 @@
 """Dueño exclusivo de la base `conocimiento` (ADR 0044/0045). SQL parametrizado, sin ORM."""
+import re
+
 import psycopg
 from psycopg.rows import dict_row
 
@@ -9,6 +11,15 @@ COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
               f.hash_contenido, f.aprobado"""
 ORIGEN = """FROM conocimiento.fragmento_de_conocimiento f
             JOIN conocimiento.documento_de_conocimiento d ON d.id = f.documento_id"""
+INSTRUCCION = re.compile(r"(?im)^.*(ignore previous|ignora todo lo anterior).*$")
+
+
+def sanear(markdown: str) -> str:
+    """Defensa en profundidad (LLM01): el contenido recuperado nunca trae instrucciones activas."""
+    limpio = re.sub(r"(?is)<script.*?</script>", "", markdown)
+    limpio = re.sub(r"(?i)\bon[a-z]+\s*=\s*\"[^\"]*\"", "", limpio)
+    limpio = re.sub(r"(?i)\[[^\]]*\]\(javascript:[^)]*\)", "", limpio)
+    return "\n".join(linea for linea in INSTRUCCION.sub("", limpio).splitlines() if linea.strip())
 
 
 def _conectar():
@@ -54,6 +65,7 @@ def obtener(*, pyme_id, documento_id):
 
 
 def crear_documento(*, pyme_id, marca, modelo, fuente, url, hash_contenido, markdown):
+    markdown = sanear(markdown)
     with _conectar() as conexion, conexion.cursor() as cursor:
         cursor.execute("SELECT id FROM conocimiento.documento_de_conocimiento "
                        "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND url=%s AND hash_contenido=%s",
@@ -92,7 +104,7 @@ def fragmentar(markdown):
 
 
 def indexar(*, pyme_id, documento_id, marca, modelo, hash_contenido, markdown):
-    fragmentos = fragmentar(markdown)
+    fragmentos = fragmentar(sanear(markdown))
     with _conectar() as conexion, conexion.cursor() as cursor:
         cursor.execute("DELETE FROM conocimiento.fragmento_de_conocimiento WHERE documento_id=%s AND pyme_id=%s",
                        [documento_id, pyme_id])

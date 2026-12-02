@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "aplicaciones.activos",
     "aplicaciones.componentes",
     "aplicaciones.alertas",
+    "aplicaciones.conocimiento",  # ADR 0044: comandos de importación de Manuales (F3)
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",
