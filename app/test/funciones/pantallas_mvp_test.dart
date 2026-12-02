@@ -26,6 +26,8 @@ class RepoFalso extends RepositorioApi {
   final decisiones = <(int, bool)>[];
   final parosCerrados = <int>[];
   bool diagnosticoNulo = false;
+  bool diagnosticoEnProceso = false;
+  String etapaDiagnostico = '';
 
   @override
   Future<List<MaquinaPanel>> panel() async => [
@@ -38,6 +40,8 @@ class RepoFalso extends RepositorioApi {
           id: 42, maquinaId: 7, maquinaNombre: 'Torno CNC 03', puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
           diagnostico: diagnosticoNulo
               ? null
+              : diagnosticoEnProceso
+              ? DiagnosticoItem(id: 1, estado: 'en_proceso', causaProbable: '', etapa: etapaDiagnostico)
               : const DiagnosticoItem(
                   id: 1, estado: 'completo', causaProbable: 'Desgaste en husillo', idsCitados: ['L-20481', 'P-318'],
                   evidenciaDetalle: [
@@ -169,6 +173,19 @@ void main() {
     expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
     expect(find.text('Completo'), findsNothing);
     expect(c.read(sesionProvider).rol, Rol.r01);
+  });
+
+  testWidgets('P10: la etapa real del diagnóstico se muestra mientras está En proceso', (t) async {
+    final repo = RepoFalso()
+      ..diagnosticoEnProceso = true
+      ..etapaDiagnostico = 'redactando';
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+
+    expect(find.text('En proceso'), findsWidgets);
+    expect(find.text('Redactando la causa probable…'), findsOneWidget);
+    expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
   });
 
   testWidgets('P5: R-01 aprueba el Borrador y la decisión llega al repositorio', (t) async {

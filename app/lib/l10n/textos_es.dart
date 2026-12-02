@@ -498,6 +498,15 @@ class TextosEs extends Textos {
   String get diagnosticoPendiente => 'El diagnóstico aún no está listo.';
 
   @override
+  String get diagnosticoEtapaLeyendo => 'Leyendo datos y paros…';
+
+  @override
+  String get diagnosticoEtapaRedactando => 'Redactando la causa probable…';
+
+  @override
+  String get diagnosticoEtapaGuardando => 'Guardando el diagnóstico…';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override

@@ -21,17 +21,41 @@ def cab(cuenta="SA-01", scope="diagnosticos:iniciar", pyme=1, **extra):
 def cliente():
     visto = []
 
-    def ejecutar(ctx):
+    def ejecutar(ctx, traza_id=None):
         visto.append(ctx)
-        return ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE), pasos=4, traza_id="t")
-    c = TestClient(montar(ejecutar, CLAVES), raise_server_exceptions=False)
+        return ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE), pasos=4, traza_id=traza_id or "t")
+
+    def lanzar(func):
+        func()  # prueba síncrona: el grafo termina antes de devolver, pero la API ya aceptó
+
+    c = TestClient(montar(ejecutar, CLAVES, lanzar=lanzar), raise_server_exceptions=False)
     c.visto = visto
     return c
 
 
 def test_django_inicia_un_diagnostico_para_su_pyme(cliente):
     r = cliente.post(URL, json=CUERPO, headers=cab())
-    assert r.status_code == 200 and r.json()["diagnostico"]["estado"] == "sin_evidencia_suficiente" and len(cliente.visto) == 1
+    assert r.status_code == 202
+    datos = r.json()
+    assert datos["estado"] == "en_proceso" and datos["alerta_id"] == 42
+    assert len(datos["traza_id"]) == 32 and len(cliente.visto) == 1
+
+
+def test_la_respuesta_no_espera_a_que_el_grafo_termine():
+    ejecutados = []
+
+    def ejecutar(ctx, traza_id=None):
+        ejecutados.append((ctx, traza_id))
+
+    lanzados = []
+    c = TestClient(montar(ejecutar, CLAVES, lanzar=lanzados.append), raise_server_exceptions=False)
+
+    r = c.post(URL, json=CUERPO, headers=cab())
+
+    assert r.status_code == 202 and ejecutados == []
+    assert len(lanzados) == 1
+    lanzados[0]()  # el trabajo diferido se ejecuta después
+    assert len(ejecutados) == 1 and ejecutados[0][1] == r.json()["traza_id"]
 
 
 def test_sin_token_es_401(cliente):
@@ -48,13 +72,13 @@ def test_el_identificador_llega_al_proceso_interno():
 
     vistos = []
 
-    def ejecutar(ctx):
+    def ejecutar(ctx, traza_id=None):
         vistos.append(cabecera_de_correlacion())
-        return ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE), pasos=4, traza_id="t")
+        return ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE), pasos=4, traza_id=traza_id or "t")
 
-    c = TestClient(montar(ejecutar, CLAVES), raise_server_exceptions=False)
+    c = TestClient(montar(ejecutar, CLAVES, lanzar=lambda func: func()), raise_server_exceptions=False)
     r = c.post(URL, json=CUERPO, headers={**cab(), "X-Request-ID": "abc-123"})
-    assert r.status_code == 200 and vistos == [{"X-Request-ID": "abc-123"}]
+    assert r.status_code == 202 and vistos == [{"X-Request-ID": "abc-123"}]
 
 
 # ADR 0006 v2 / A-1: solo EdDSA, con la pública que indica `kid` y con `sub` igual a `kid`. Ninguno ejecuta el diagnóstico.

@@ -71,6 +71,12 @@ class AlertaInternaVista(APIView):
             alerta = Alerta.objects.create(
                 pyme=maquina.pyme, maquina=maquina, puntaje=puntaje, umbral=maquina.umbral,
             )
+            # ADR 0048: el Diagnóstico nace En proceso con la Alerta. P-10 tiene un estado real
+            # desde el primer momento y no tiene que inferirlo de un objeto ausente.
+            Diagnostico.objects.create(
+                pyme=maquina.pyme, alerta=alerta, estado=EstadoDiagnostico.EN_PROCESO,
+                etapa="leyendo_datos", traza_id="",
+            )
             # Título y cuerpo deterministas: solo datos de la Máquina de la PYME del token, nunca ajenos.
             Notificacion.objects.create(
                 pyme=maquina.pyme, tipo=Notificacion.Tipo.ALERTA,
@@ -79,6 +85,53 @@ class AlertaInternaVista(APIView):
                 referencia_id=f"alerta:{alerta.pk}",
             )
         return Response({"id": alerta.pk}, status=status.HTTP_201_CREATED)
+
+
+class ConflictoDeDiagnostico(APIException):
+    """409: el Diagnóstico ya tiene resultado; el progreso no puede hacerlo retroceder."""
+
+    status_code = 409
+    default_detail = "El Diagnóstico ya tiene un resultado."
+    default_code = "diagnostico_finalizado"
+
+
+class ProgresoDelDiagnosticoSerializador(serializers.Serializer):
+    alerta_id = serializers.IntegerField(min_value=1)
+    maquina_id = serializers.IntegerField(min_value=1)
+    traza_id = serializers.CharField(max_length=64)
+    etapa = serializers.ChoiceField(choices=("leyendo_datos", "redactando", "persistiendo"))
+
+
+class ProgresoDelDiagnosticoVista(APIView):
+    """F1: C-04 informa de etapas reales; nunca decide el estado final (ADR 0048)."""
+
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-02"}
+    alcance = "diagnosticos:crear"
+
+    @extend_schema(request=ProgresoDelDiagnosticoSerializador,
+                   responses={200: None, 404: None, 409: None, 422: None},
+                   summary="Informar de la etapa del Diagnóstico En proceso")
+    def post(self, request):
+        esquema = ProgresoDelDiagnosticoSerializador(data=request.data)
+        if not esquema.is_valid():
+            raise SolicitudInvalida()
+        datos = esquema.validated_data
+        pyme_id = pyme_de(request)
+        alerta = get_object_or_404(Alerta.objects.de(pyme_id), pk=datos["alerta_id"])
+        if alerta.maquina_id != datos["maquina_id"]:
+            raise SolicitudInvalida("La Alerta no pertenece a esa Máquina.")
+        diagnostico = get_object_or_404(Diagnostico.objects.de(pyme_id), alerta=alerta)
+        if diagnostico.estado != EstadoDiagnostico.EN_PROCESO:
+            raise ConflictoDeDiagnostico()
+        if diagnostico.traza_id and diagnostico.traza_id != datos["traza_id"]:
+            raise SolicitudInvalida("La traza no coincide con el Diagnóstico En proceso.")
+
+        diagnostico.etapa = datos["etapa"]
+        diagnostico.traza_id = datos["traza_id"]
+        diagnostico.save(update_fields=["etapa", "traza_id"])
+        return Response({"id": diagnostico.pk, "estado": diagnostico.estado, "etapa": diagnostico.etapa})
 
 
 class HistorialParosVista(APIView):
@@ -311,10 +364,21 @@ class DiagnosticoInternoVista(APIView):
                     "traza_id": datos["traza_id"],
                 },
             )
-            if creado:
-                for cita in datos["evidencia"]:
-                    Evidencia.objects.de(pyme_id).create(
-                        pyme_id=pyme_id, diagnostico=diagnostico, tipo=cita["tipo"],
-                        referencia=cita["referencia"], resumen=cita.get("resumen", ""), fecha=cita.get("fecha", ""),
-                    )
+            if not creado:
+                if diagnostico.estado != EstadoDiagnostico.EN_PROCESO:
+                    # ADR 0043: el primer resultado final gana; un reintento no lo sobrescribe.
+                    return Response({"id": diagnostico.pk}, status=status.HTTP_200_OK)
+                # ADR 0048: el placeholder En proceso se convierte en resultado final.
+                diagnostico.estado = datos["estado"]
+                diagnostico.causa_probable = datos["causa_probable"]
+                diagnostico.traza_id = datos["traza_id"] or diagnostico.traza_id
+                diagnostico.etapa = ""
+                diagnostico.save(update_fields=["estado", "causa_probable", "traza_id", "etapa"])
+                Evidencia.objects.de(pyme_id).filter(diagnostico=diagnostico).delete()
+                creado = True  # el resultado pasa a estar disponible: 201 para quien esperaba el placeholder
+            for cita in datos["evidencia"]:
+                Evidencia.objects.de(pyme_id).create(
+                    pyme_id=pyme_id, diagnostico=diagnostico, tipo=cita["tipo"],
+                    referencia=cita["referencia"], resumen=cita.get("resumen", ""), fecha=cita.get("fecha", ""),
+                )
         return Response({"id": diagnostico.pk}, status=status.HTTP_201_CREATED if creado else status.HTTP_200_OK)

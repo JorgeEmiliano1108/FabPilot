@@ -88,10 +88,15 @@ class ModeloDeLenguajeMemoria:  # E-01
 class RegistroDeDiagnosticosMemoria:  # salida hacia C-03
     def __init__(self):
         self.guardados: list[dict] = []
+        self.etapas: list[dict] = []
 
     def guardar(self, *, pyme_id, maquina_id, alerta_id, diagnostico, traza_id):
         self.guardados.append(dict(pyme_id=pyme_id, maquina_id=maquina_id, alerta_id=alerta_id,
                                    diagnostico=diagnostico, traza_id=traza_id))
+
+    def informar_etapa(self, *, pyme_id, maquina_id, alerta_id, traza_id, etapa):
+        self.etapas.append(dict(pyme_id=pyme_id, maquina_id=maquina_id, alerta_id=alerta_id,
+                                traza_id=traza_id, etapa=etapa))
 
 
 class TrazadorMemoria:  # E-02

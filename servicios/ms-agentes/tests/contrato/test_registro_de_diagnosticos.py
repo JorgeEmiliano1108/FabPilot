@@ -48,6 +48,22 @@ def test_entrega_con_sa02_y_su_alcance():
     assert "pyme_id" not in cuerpo  # la PYME la fija el token
 
 
+def test_las_etapas_se_informan_con_sa02_y_sin_pyme_en_el_cuerpo():
+    vistos = []
+
+    def manejador(req):
+        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"])
+        assert (token["sub"], token["pyme"], token["scope"].split()) == ("SA-02", 1, ["diagnosticos:crear"])
+        assert req.url.path == "/api/interno/v1/diagnosticos/progreso/"
+        vistos.append(json.loads(req.content))
+        return httpx.Response(200, json={"id": 9, "estado": "en_proceso", "etapa": "redactando"})
+
+    cliente(httpx.MockTransport(manejador)).informar_etapa(
+        pyme_id=1, maquina_id=7, alerta_id=42, traza_id="t" * 32, etapa="redactando")
+
+    assert vistos == [{"alerta_id": 42, "maquina_id": 7, "traza_id": "t" * 32, "etapa": "redactando"}]
+
+
 def test_un_rechazo_de_c03_no_pasa_desapercibido():
     transport = httpx.MockTransport(lambda _: httpx.Response(403))
     with pytest.raises(httpx.HTTPStatusError):

@@ -128,6 +128,9 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | C-09 | Simulador IoT | Externo a la planta | Python | Generar lecturas sintéticas por dispositivo |
 | E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
 | E-02 | TrazadorEnLog | Interno | logging JSON | Trazas y evaluaciones de los agentes; LangSmith fuera de producción (§9.3) |
+| C-10 | Conocimiento (módulo en C-03) | L4/L5 Datos | Django + pgvector local (ADR 0044) | Buscar Fragmentos aprobados por PYME, marca y modelo; indexar Manuales aprobados (post-MVP, F2) |
+| C-11 | Manuales | L4 Servicios de dominio | Comando bajo demanda + revisión en C-03 (ADR 0045) | Obtener Markdown de una fuente permitida, con `robots.txt`, hash y aprobación de R-01 (post-MVP, F3) |
+| E-03 | Stripe sandbox | Externo | Checkout hospedado (ADR 0046) | Intención de pago solo tras aprobación humana; sin dinero real (post-MVP, F5) |
 
 L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
 
@@ -453,7 +456,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Cuenta | La usa | Puede | No puede |
 |---|---|---|---|
 | SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
-| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-06; persistir su Diagnóstico en C-03 con `diagnosticos:crear` (ADR 0043); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
+| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-06; persistir su Diagnóstico y su progreso en C-03 con `diagnosticos:crear` (ADR 0043/0048); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
 | SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
@@ -472,6 +475,9 @@ Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDA
 | T-05 crear_borrador_orden | AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
 | T-06 consultar_ficha | AG-05 Conocimiento | C-03 | Lectura | Solo fichas aprobadas de la PYME y el modelo de la Máquina (ADR 0030/0031) |
 | — persistir Diagnóstico | C-04 → C-03 | C-03 | Escritura | No es herramienta del modelo: la PYME sale del token, idempotente por Alerta, evidencia verificada y enmascarada (ADR 0043) |
+| — informar progreso | C-04 → C-03 | C-03 | Escritura | Solo sobre Diagnóstico `en_proceso` de la PYME del token; un estado final no retrocede (ADR 0048) |
+| T-07 buscar conocimiento (F2) | AG-05 Conocimiento | C-10 | Lectura | Solo Fragmentos aprobados de la PYME, marca y modelo; `M-<id>#p<n>` debe estar en el conjunto recuperado |
+| — indexar Manual (F3) | R-01 → C-03 | C-10 | Escritura | Solo con `aprobado=true` y hash vigente; nunca automático por cron ni por alta de Máquina |
 
 ### 6.4. Contenedores Podman
 
@@ -486,6 +492,7 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 | ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08, claves públicas de SA-01, SA-02 y SA-03 |
 | postgres-núcleo (C-07) | datos-núcleo | No | Contraseña de la base |
 | postgres-telemetría (C-08) | datos-telemetría | No | Contraseña de la base |
+| postgres-conocimiento (C-10, F2) | datos-conocimiento | No | Contraseña de la base; extensión `vector` creada por el rol de migraciones |
 | simulador (C-09) | borde | No (objetivo). **Hoy sí:** `borde` tiene `Internal=false` (DT-46) | Token de dispositivo |
 
 ### 6.5. Datos locales en la app (solo Android) [propuesto]
@@ -585,6 +592,8 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-06 red neuronal + `sin_evidencia` | C-05 (`ModeloRedNeuronal`, T4) | P-U04, `test_modelo_riesgo_correlaciona_con_rampa` (Spearman ≥ 0.7) |
 | RF-06.1–06.4 (entrenamiento, versión, persistencia, partición sin fuga) | `datos/{generar,entrenar,particion}.py`, `pg-riesgo` (T4/T5) | `test_modelo_de_riesgo.py`, contrato `AlmacenDeRiesgo` |
 | RF-07 con metadatos y ficha citada (AG-05) | C-04 `grafo_langgraph.py` + T-06 + `BuscadorCatalogoSemilla` (T15) | `test_grafo.py`, `test_t06_buscador_de_fichas.py`, P-E04 |
+| RF-07 diagnóstico persistido y evidencia legible (S10/S11) | C-04 `RegistroDeDiagnosticos` → C-03 `/api/interno/v1/diagnosticos/` (ADR 0043) | `test_diagnostico_interno.py`, `test_evidencia_legible.py`, `test_persistencia_del_diagnostico.py`, AUD-01 |
+| RF-07 diagnóstico sin bloqueo y etapas visibles (F1) | C-04 `202` + segundo plano y C-03 Diagnóstico `en_proceso` con progreso (ADR 0048) | `test_diagnostico_asincrono.py`, `test_progreso_del_diagnostico.py`, widget de P-10, traza en logs |
 | RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |
 | RF-20 bitácora técnica del Técnico | `POST /api/v1/bitacora/` (T17) | matriz de denegación, P-E04 |
@@ -617,6 +626,10 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | GPU para entrenamiento (D-32) | Responsable de infraestructura | Red neuronal entrena y sirve en CPU |
 | RPO/RTO y simulacro (D-30) | DevOps | Sin copias programadas en el corte |
 | LangSmith E-02 en producción | Ingeniero de agentes | RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo |
+| RAG con pgvector y citas por página (F2) | Ingeniero de agentes + responsable de producto | Requiere base `conocimiento` local; LangSmith solo en dev/CI (ADR 0044/0047) |
+| Manuales bajo demanda y aprobados (F3) | Responsable de producto + asesor legal | Sin contrato de fuente en el MVP; revisión legal HITL (ADR 0045) |
+| Stripe sandbox y pago tras aprobación (F5) | Responsable de producto + ingeniero backend | Pagos reales y agente que paga están fuera de alcance (ADR 0046) |
+| MCP, memoria por agente y streaming (F6) | Arquitecto de agentes | Los `Protocol` tipados bastan hoy; MCP añade ASI02 sin segundo consumidor |
 | App Flutter en dispositivo | — (verificada el 26-nov-2026) | Motorola moto g52 / Android 13; recorrido completo comprobado: login, Máquinas, Alerta, Paros, Borradores, Componentes, Bitácora, Historial e Informe. 168 pruebas de widget y `flutter analyze` limpio. Evidencia en `docs/seguridad/evidencia-apk.md` |
 | APK release firmado en dispositivo | — (verificado el 26-nov-2026) | APK firmado con keystore de desarrollo, `apksigner verify` en verde e instalado vía `adb install -r` en el dispositivo |
 | Llamada real a NVIDIA NIM | — (verificada el 2026-11-23) | `GET /v1/models` → 200 (32 modelos) y smoke real de `ModeloNim.diagnosticar` con `poolside/laguna-xs-2.1`: causa e IDs citados válidos. Cadena de fallback fijada al catálogo real de la cuenta; ADR 0028 actualizado |

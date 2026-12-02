@@ -12,6 +12,7 @@ from nucleo_comun.pyme import PymeManager
 
 
 class EstadoDiagnostico(models.TextChoices):
+    EN_PROCESO = "en_proceso", "En proceso"
     COMPLETO = "completo", "Completo"
     INCOMPLETO = "incompleto", "Incompleto"
     SIN_EVIDENCIA = "sin_evidencia_suficiente", "Sin evidencia suficiente"
@@ -48,6 +49,8 @@ class Diagnostico(models.Model):
     pyme = models.ForeignKey("pymes.Pyme", on_delete=models.PROTECT, related_name="diagnosticos")
     alerta = models.OneToOneField(Alerta, on_delete=models.PROTECT, related_name="diagnostico")
     estado = models.CharField(max_length=24, choices=EstadoDiagnostico.choices, default=EstadoDiagnostico.COMPLETO)
+    # F1: etapa real informada por C-04; vacía cuando ya hay resultado final (ADR 0048).
+    etapa = models.CharField(max_length=24, blank=True, default="")
     causa_probable = models.CharField(max_length=300, blank=True)
     traza_id = models.CharField(max_length=64, blank=True)  # RF-11: ID de la traza del Asistente de IA
     creado_en = models.DateTimeField(auto_now_add=True)

@@ -88,6 +88,15 @@ class ClienteNucleo(_Base):
         r.raise_for_status()
         return r.status_code
 
+    def informar_etapa(self, *, pyme_id: int, maquina_id: int, alerta_id: int, traza_id: str, etapa: str) -> None:
+        """F1: etapa real del caso de uso; C-03 decide si el Diagnóstico sigue En proceso."""
+        r = self._http.post(
+            "/api/interno/v1/diagnosticos/progreso/",
+            json={"alerta_id": alerta_id, "maquina_id": maquina_id, "traza_id": traza_id, "etapa": etapa},
+            headers=self._cab("diagnosticos:crear", pyme_id),
+        )
+        r.raise_for_status()
+
     def buscar_ficha(self, pyme_id: int, marca: str, modelo: str) -> FichaTecnica | None:
         r = self._http.get("/api/interno/v1/fichas/", params={"marca": marca, "modelo": modelo},
                            headers=self._cab("fichas:leer", pyme_id))

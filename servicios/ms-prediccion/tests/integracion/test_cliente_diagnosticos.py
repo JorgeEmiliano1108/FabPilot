@@ -42,6 +42,16 @@ def test_pide_el_diagnostico_con_sa01_y_devuelve_la_traza():
     assert jwt.decode(token, CLAVE.public_key(), algorithms=["EdDSA"])["scope"].split() == ["diagnosticos:iniciar"]
 
 
+def test_una_aceptacion_202_devuelve_la_traza_sin_esperar_al_grafo():
+    def manejador(req):
+        return httpx.Response(202, json={"traza_id": "aceptado-123", "alerta_id": 41, "estado": "en_proceso"})
+
+    traza = ClienteDiagnosticosC04("http://c04", CLAVE, cliente_http(manejador)).solicitar(
+        pyme_id=1, maquina_id=7, alerta_id=41)
+
+    assert traza == "aceptado-123"
+
+
 @pytest.mark.parametrize("estado,motivo", [(503, "respuesta_no_2xx"), (403, "respuesta_no_2xx")])
 def test_una_respuesta_no_2xx_no_lanza_y_deja_traza_sin_token(caplog, estado, motivo):
     caplog.set_level(logging.WARNING, logger="seguridad")

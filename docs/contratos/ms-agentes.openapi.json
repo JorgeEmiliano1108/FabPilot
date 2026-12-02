@@ -1,46 +1,6 @@
 {
   "components": {
     "schemas": {
-      "Diagnostico": {
-        "properties": {
-          "causa_probable": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Causa Probable"
-          },
-          "estado": {
-            "$ref": "#/components/schemas/EstadoDiagnostico"
-          },
-          "evidencia": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Evidencia",
-            "type": "array"
-          }
-        },
-        "required": [
-          "estado"
-        ],
-        "title": "Diagnostico",
-        "type": "object"
-      },
-      "EstadoDiagnostico": {
-        "enum": [
-          "completo",
-          "incompleto",
-          "sin_evidencia_suficiente"
-        ],
-        "title": "EstadoDiagnostico",
-        "type": "string"
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -54,41 +14,17 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "ResultadoDeEjecucion": {
+      "SolicitudAceptada": {
+        "description": "ADR 0048: la solicitud se acepta; el resultado llega después a C-03.",
         "properties": {
-          "borrador_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Borrador Id"
-          },
-          "borrador_omitido_por_limite": {
-            "default": false,
-            "title": "Borrador Omitido Por Limite",
-            "type": "boolean"
-          },
-          "diagnostico": {
-            "$ref": "#/components/schemas/Diagnostico"
-          },
-          "motivo_de_corte": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Motivo De Corte"
-          },
-          "pasos": {
-            "title": "Pasos",
+          "alerta_id": {
+            "title": "Alerta Id",
             "type": "integer"
+          },
+          "estado": {
+            "default": "en_proceso",
+            "title": "Estado",
+            "type": "string"
           },
           "traza_id": {
             "title": "Traza Id",
@@ -96,11 +32,10 @@
           }
         },
         "required": [
-          "diagnostico",
-          "pasos",
-          "traza_id"
+          "traza_id",
+          "alerta_id"
         ],
-        "title": "ResultadoDeEjecucion",
+        "title": "SolicitudAceptada",
         "type": "object"
       },
       "SolicitudDeDiagnostico": {
@@ -189,11 +124,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResultadoDeEjecucion"
+                  "$ref": "#/components/schemas/SolicitudAceptada"
                 }
               }
             },

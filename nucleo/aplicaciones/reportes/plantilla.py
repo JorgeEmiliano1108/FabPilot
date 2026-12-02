@@ -55,7 +55,12 @@ def generar(*, pyme, maquina, alertas, diagnosticos, paros, entradas) -> str:
         lineas.append("Sin alertas registradas para esta máquina.")
     for alerta in alertas:
         diag = next((d for d in diagnosticos if d.alerta_id == alerta.pk), None)
-        causa = _plano(diag.causa_probable) if diag else "sin diagnóstico"
+        if diag is None:
+            causa = "sin diagnóstico"
+        elif getattr(diag, "estado", "") == "en_proceso" or not diag.causa_probable:
+            causa = "en proceso"  # ADR 0048: un placeholder no se publica como causa vacía
+        else:
+            causa = _plano(diag.causa_probable)
         lineas.append(f"- {alerta.creada_en.isoformat(timespec='seconds')} · riesgo {alerta.puntaje} / umbral {alerta.umbral} · {causa}")
     lineas += ["", "## Paros", ""]
     if not paros:
