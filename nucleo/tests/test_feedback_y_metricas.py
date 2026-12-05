@@ -108,3 +108,12 @@ def test_export_anonimizado_no_fuga_pii(pyme_a, alerta):
     assert "laura@ejemplo.mx" not in contenido
     assert "Metalmecánica" not in contenido
     assert '"diagnostico"' in contenido and '"estado"' in contenido
+def test_latencia_p95_sale_de_los_diagnosticos(cliente_de, crear_usuario, pyme_a, maquina_a):
+    for ms in (100, 200, 300, 400, 1000):
+        alerta = modelo("alertas.Alerta").objects.create(
+            pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.85"), umbral=maquina_a.umbral)
+        crear_diagnostico(pyme_a, alerta, "completo", con_evidencia=True)
+        modelo("alertas.Diagnostico").objects.de(pyme_a).filter(alerta=alerta).update(duracion_ms=ms)
+    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    assert admin.get(METRICAS).json()["latencia_p95_ms"] == 1000
+

@@ -111,3 +111,19 @@ def test_contexto_de_mantenimiento_lleva_la_maquina(cliente_de, crear_usuario, p
     mensaje = MensajeDeConversacion.objects.de(pyme_a).get(pk=r.json()["mensaje_id"])
     servicio.procesar_mensaje(mensaje, responder=responder)
     assert vistos[0]["maquina_id"] == maquina_a.pk and vistos[0]["alerta_id"] is None
+
+
+def test_contexto_estable_tiene_hash_e_invalida_al_cambiar(pyme_a, maquina_a, settings):
+    from aplicaciones.componentes.models import FichaDeModelo
+    maquina_a.marca, maquina_a.modelo = "Haas", "VF-2"
+    maquina_a.save()
+    ficha = FichaDeModelo.objects.create(pyme=pyme_a, marca="Haas", modelo="VF-2", aprobado=True,
+                                         mantenimiento=[{"tarea": "Cambiar aceite", "meses": 6}])
+    settings.CAG_HABILITADA = True
+    primero = servicio.contexto_estable(pyme_a, maquina_a.pk)
+    assert primero["referencia"] == f"F-{ficha.pk}" and primero["hash"]
+    ficha.mantenimiento = [{"tarea": "Cambiar aceite", "meses": 12}]
+    ficha.save()
+    assert servicio.contexto_estable(pyme_a, maquina_a.pk)["hash"] != primero["hash"]
+    settings.CAG_HABILITADA = False
+    assert servicio.contexto_estable(pyme_a, maquina_a.pk) is None

@@ -5,6 +5,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from ...arranque.config import leer
+from ...dominio.reranking import rerankear
 
 COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
               d.fuente, d.url, d.fecha_verificacion::text AS fecha_verificacion,
@@ -50,7 +51,7 @@ def buscar(*, pyme_id, marca, modelo, consulta, embedding=None, top_k=5):
                "AND to_tsvector('spanish', f.texto) @@ plainto_tsquery('spanish', %s) "
                "ORDER BY ts_rank(to_tsvector('spanish', f.texto), plainto_tsquery('spanish', %s)) DESC LIMIT %s")
         parametros = [pyme_id, marca, modelo, consulta, consulta, tope]
-    return [dict(f) for f in _filas(sql, parametros)]
+    return rerankear([dict(f) for f in _filas(sql, parametros)], consulta)
 
 
 def listar(*, pyme_id):

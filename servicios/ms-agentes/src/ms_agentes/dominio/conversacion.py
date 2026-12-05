@@ -74,11 +74,20 @@ class ResponderConversacion:
         for paro in self._paros(contexto.pyme_id, contexto.maquina_id):
             evidencia.append({"referencia": paro.id, "tipo": "paro", "texto": f"{paro.tipo}: {paro.causa}"})
             citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa, fecha=paro.inicio.isoformat()))
-        ficha = self._ficha(contexto.marca, contexto.modelo, contexto.pyme_id) if contexto.marca and contexto.modelo else None
-        if ficha is not None:
-            referencia = f"F-{ficha.id}" if ficha.id else "F-0"
-            evidencia.append({"referencia": referencia, "tipo": "ficha", "texto": ficha.markdown[:2000]})
-            citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha", resumen=ficha.uso_previsto[:200]))
+        if contexto.contexto_estable:
+            estable = contexto.contexto_estable
+            referencia = str(estable.get("referencia") or "F-0")
+            evidencia.append({"referencia": referencia, "tipo": "ficha",
+                              "texto": str(estable.get("texto") or "")[:2000],
+                              "hash": estable.get("hash", "")})
+            citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha",
+                                            fuente=str(estable.get("fuente") or "")))
+        else:
+            ficha = self._ficha(contexto.marca, contexto.modelo, contexto.pyme_id) if contexto.marca and contexto.modelo else None
+            if ficha is not None:
+                referencia = f"F-{ficha.id}" if ficha.id else "F-0"
+                evidencia.append({"referencia": referencia, "tipo": "ficha", "texto": ficha.markdown[:2000]})
+                citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha", resumen=ficha.uso_previsto[:200]))
         riesgo = self._riesgo(contexto.pyme_id, contexto.maquina_id)
         if riesgo is not None:
             evidencia.append({"referencia": "riesgo", "tipo": "riesgo",

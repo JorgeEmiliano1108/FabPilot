@@ -1,5 +1,10 @@
-"""Caso de uso de la Conversación en C-03 (ADR 0052). Solo lee contexto y guarda mensajes."""
+"""Caso de uso de la Conversación en C-03 (ADR 0052/0054). Solo lee contexto y guarda mensajes."""
+import hashlib
+import json
 from concurrent.futures import ThreadPoolExecutor
+
+from django.apps import apps
+from django.conf import settings
 
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.bitacora.models import Entrada
@@ -16,6 +21,25 @@ def lanzar(func) -> None:
 
 def _responder_por_http(contexto: dict, traza_id: str) -> dict:
     return cliente.responder(contexto, traza_id)
+
+
+def contexto_estable(pyme, maquina_id: int) -> dict | None:
+    """ADR 0054: CAG selectivo de la Ficha aprobada, con hash para invalidar."""
+    if not settings.CAG_HABILITADA:
+        return None
+    maquina = apps.get_model("activos", "Maquina").objects.de(pyme).filter(pk=maquina_id).first()
+    if maquina is None or not maquina.marca or not maquina.modelo:
+        return None
+    Ficha = apps.get_model("componentes", "FichaDeModelo")
+    ficha = (Ficha.objects.de(maquina.pyme)
+             .filter(marca=maquina.marca, modelo=maquina.modelo, aprobado=True, activo=True).first())
+    if ficha is None:
+        return None
+    cuerpo = json.dumps(ficha.mantenimiento or [], ensure_ascii=False, sort_keys=True)
+    return {
+        "referencia": f"F-{ficha.pk}", "hash": hashlib.sha256(cuerpo.encode()).hexdigest()[:16],
+        "tipo": "ficha", "texto": ficha.markdown[:2000], "fuente": ficha.fuente,
+    }
 
 
 def contexto_para(conversacion: Conversacion) -> dict:
@@ -57,6 +81,7 @@ def procesar_mensaje(mensaje: MensajeDeConversacion, responder=None) -> MensajeD
     ]
     contexto = contexto_para(conversacion)
     contexto["historial"] = list(reversed(historial))
+    contexto["contexto_estable"] = contexto_estable(conversacion.pyme, contexto["maquina_id"])
     contexto["pregunta"] = mensaje.contenido
     try:
         datos = (responder or _responder_por_http)(contexto, f"conv-{mensaje.pk}")

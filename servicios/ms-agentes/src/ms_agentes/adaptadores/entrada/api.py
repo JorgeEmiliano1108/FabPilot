@@ -34,6 +34,7 @@ class SolicitudDeConversacion(BaseModel):
     modelo: str = ""
     historial: list[dict] = []
     pregunta: str
+    contexto_estable: dict | None = None
 
 
 class SolicitudAceptada(BaseModel):

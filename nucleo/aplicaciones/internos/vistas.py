@@ -331,6 +331,7 @@ class DiagnosticoInternoSerializador(serializers.Serializer):
     estado = serializers.ChoiceField(choices=EstadoDiagnostico.choices)
     causa_probable = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
     traza_id = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
+    duracion_ms = serializers.IntegerField(min_value=0, required=False, default=0)
     evidencia = serializers.ListField(child=EvidenciaInternaSerializador(), required=False, default=[])
 
 
@@ -364,6 +365,7 @@ class DiagnosticoInternoVista(APIView):
                     "estado": datos["estado"],
                     "causa_probable": datos["causa_probable"],
                     "traza_id": datos["traza_id"],
+                    "duracion_ms": datos["duracion_ms"],
                 },
             )
             if not creado:
@@ -374,8 +376,9 @@ class DiagnosticoInternoVista(APIView):
                 diagnostico.estado = datos["estado"]
                 diagnostico.causa_probable = datos["causa_probable"]
                 diagnostico.traza_id = datos["traza_id"] or diagnostico.traza_id
+                diagnostico.duracion_ms = datos["duracion_ms"]
                 diagnostico.etapa = ""
-                diagnostico.save(update_fields=["estado", "causa_probable", "traza_id", "etapa"])
+                diagnostico.save(update_fields=["estado", "causa_probable", "traza_id", "duracion_ms", "etapa"])
                 Evidencia.objects.de(pyme_id).filter(diagnostico=diagnostico).delete()
                 creado = True  # el resultado pasa a estar disponible: 201 para quien esperaba el placeholder
             for cita in datos["evidencia"]:
