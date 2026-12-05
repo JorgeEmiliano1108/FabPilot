@@ -41,6 +41,14 @@ class RepoFalso extends RepositorioApi {
         ],
       );
 
+  final feedbackEnviado = <(String, int, String)>[];
+
+  @override
+  Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
+      String nota = ''}) async {
+    feedbackEnviado.add((tipo, referenciaId, valor));
+  }
+
   @override
   Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
       required String pregunta}) async {
@@ -149,9 +157,13 @@ class RepoFalso extends RepositorioApi {
         ),
       ];
 
+  bool borradorAprobado = false;
+
   @override
   Future<List<BorradorItem>> borradores() async => [
         const BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
+        if (borradorAprobado)
+          const BorradorItem(id: 4, descripcion: 'Rodamiento 6204', cantidad: 1, monto: 900, estado: 'aprobado'),
       ];
 
   @override
@@ -471,5 +483,29 @@ void main() {
     await t.tap(find.text('Preguntar al Asistente'));
     await t.pumpAndSettle();
     expect(find.text('Conversación con el Asistente'), findsOneWidget);
+  });
+
+  testWidgets('S7: R-01 opina sobre la utilidad del diagnóstico', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+
+    expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);
+    await t.tap(find.text('Sí'));
+    await t.pumpAndSettle();
+    expect(repo.feedbackEnviado, [('utilidad', 42, 'util')]);
+  });
+
+  testWidgets('S7: R-01 opina del repuesto solo en un Borrador aprobado', (t) async {
+    final repo = RepoFalso()..borradorAprobado = true;
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+
+    expect(find.text('¿Era correcto el repuesto?'), findsOneWidget);
+    await t.tap(find.text('No').last);
+    await t.pumpAndSettle();
+    expect(repo.feedbackEnviado, [('repuesto', 4, 'incorrecto')]);
   });
 }

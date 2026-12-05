@@ -35,15 +35,32 @@ class PantallaBorradores extends ConsumerWidget {
           for (final b in borradores)
             Padding(
               padding: const EdgeInsets.only(bottom: Tokens.e3),
-              child: TarjetaDeBorrador(
-                borrador: b,
-                alAprobar: esAdmin ? () => _decidir(context, ref, b, aprobar: true) : null,
-                alRechazar: esAdmin ? () => _decidir(context, ref, b, aprobar: false) : null,
-              ),
+              child: Column(children: [
+                TarjetaDeBorrador(
+                  borrador: b,
+                  alAprobar: esAdmin ? () => _decidir(context, ref, b, aprobar: true) : null,
+                  alRechazar: esAdmin ? () => _decidir(context, ref, b, aprobar: false) : null,
+                ),
+                if (esAdmin && b.estado == 'aprobado') ...[
+                  const SizedBox(height: Tokens.e2),
+                  BotoneraDeFeedback(
+                    etiqueta: t.feedbackRepuesto,
+                    alSi: () => _opinar(context, ref, b.id, 'correcto'),
+                    alNo: () => _opinar(context, ref, b.id, 'incorrecto'),
+                  ),
+                ],
+              ]),
             ),
         ]),
       ),
     );
+  }
+
+  Future<void> _opinar(BuildContext context, WidgetRef ref, int borradorId, String valor) async {
+    final t = Textos.of(context);
+    await ref.read(repositorioApiProvider).enviarFeedback(
+      tipo: 'repuesto', referenciaId: borradorId, valor: valor);
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.feedbackGracias)));
   }
 
   /// RF-09 y principio rector: ninguna decisión se envía sin confirmación con resumen (P-22).

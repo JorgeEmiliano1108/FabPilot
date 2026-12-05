@@ -633,6 +633,21 @@ class TextosEs extends Textos {
   String get chatCerrar => 'Cerrar conversación';
 
   @override
+  String get feedbackUtilidad => '¿Te sirvió el diagnóstico?';
+
+  @override
+  String get feedbackSi => 'Sí';
+
+  @override
+  String get feedbackNo => 'No';
+
+  @override
+  String get feedbackRepuesto => '¿Era correcto el repuesto?';
+
+  @override
+  String get feedbackGracias => 'Gracias. Tu opinión quedó registrada.';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override
