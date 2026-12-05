@@ -165,6 +165,7 @@ void main() {
     expect(find.text('Temperatura 82 °C'), findsOneWidget, reason: 'S11: resumen legible');
     expect(find.text('Ruido en husillo'), findsOneWidget);
     expect(find.text('Haas VF-2'), findsOneWidget);
+    await t.ensureVisible(find.text('Temperatura 82 °C'));
     await t.tap(find.text('Temperatura 82 °C'));
     await t.pumpAndSettle();
     expect(find.text('L-20481 · 2026-11-30T10:00:00'), findsOneWidget, reason: 'el ID sigue disponible para trazabilidad');
@@ -208,6 +209,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Fuentes solicitadas'), findsOneWidget);
 
+    await t.ensureVisible(find.byTooltip('Ver tareas detectadas'));
     await t.tap(find.byTooltip('Ver tareas detectadas'));
     await t.pumpAndSettle();
     expect(find.text('Cambiar aceite del husillo'), findsOneWidget);
@@ -253,6 +255,7 @@ void main() {
     GoRouterAyuda.de(t).go('/alerta/7');
     await t.pumpAndSettle();
     expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);
+    await t.ensureVisible(find.text('Sí'));
     await t.tap(find.text('Sí'));
     await t.pumpAndSettle();
     expect(find.text('Gracias. Tu opinión quedó registrada.'), findsOneWidget);

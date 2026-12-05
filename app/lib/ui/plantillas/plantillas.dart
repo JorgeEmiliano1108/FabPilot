@@ -19,15 +19,18 @@ class PlantillaDeLista<T> extends StatelessWidget {
     required this.mensajeVacio,
     required this.iconoVacio,
     this.alReintentar,
+    this.physics,
   });
   final EstadoDePantalla<T> estado;
   final Widget Function(T datos) constructor;
   final String mensajeVacio;
   final IconData iconoVacio;
   final VoidCallback? alReintentar;
+  final ScrollPhysics? physics;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
+        physics: physics,
         child: CuerpoSegunEstado<T>(estado: estado, constructor: constructor, mensajeVacio: mensajeVacio, iconoVacio: iconoVacio, alReintentar: alReintentar),
       );
 }

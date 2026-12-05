@@ -98,3 +98,7 @@ Pendiente de verificación en dispositivo: pantalla «Servidor»/URL runtime. Se
 - Rebuild con `--dart-define=API_URL=https://<host-confiable>:8443`; certificado confiable por sistema.
 - Verificado en dispositivo: APK release reinstalado; login sin botón «Configurar servidor» (captura `/tmp/opencode/zerotrust-login.png`). Sin ruta `/servidor`, sin `shared_preferences`.
 - Suites finales: Flutter 170 green, núcleo 414, agentes 161, predicción 86, telemetría 102, simulador 5; contratos/matriz/secreto OK.
+
+## Auditoría dentro de la app (05-dic-2026, S1–S11)
+
+`flutter test integration_test/app_auditoria_test.dart --device-id ZY22FWT7TP --no-uninstall`: **AUD-01…04 y AUD-11…15, 9/9 en verde**, tanto con texto al 100 % como al 200 %. Se corrigieron desbordamientos en el diálogo de tareas, la confirmación de pago y `PantallaComponentes`, y se hicieron visibles antes de tocar la fila de evidencia y el botón «Sí». Sin `E/flutter`, tokens, correos ni serie en logcat. Detalle y captura en `docs/evidencia/auditoria-dispositivo-app.md`.
