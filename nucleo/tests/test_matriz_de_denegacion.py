@@ -39,6 +39,8 @@ RUTAS: dict[str, dict] = {
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^maquinas/panel/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/panel/", "roles": roles_que("Ver el panel de componentes por PYME")},
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
+    "api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/": {"tipo": ROL, "metodo": "GET",
+        "url": "/api/v1/maquinas/999999/plan-de-mantenimiento/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^paros/sincronizar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/sincronizar/", "cuerpo": {"paros": []},
                                     "roles": SINCRONIZAR_PAROS},
     # La importación es multipart: la matriz prueba la puerta del rol (403 antes de leer el cuerpo); el comportamiento está en test_importar_paros.py.

@@ -93,6 +93,7 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/paros': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/borradores': {Rol.r01, Rol.r02, Rol.r03},
   '/alerta': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/plan-mantenimiento': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/componentes': {Rol.r01, Rol.r02, Rol.r03},
   '/administrar': {Rol.r01, Rol.r02, Rol.r03},
   '/bitacora': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},

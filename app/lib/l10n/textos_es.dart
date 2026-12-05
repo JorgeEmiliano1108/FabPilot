@@ -569,6 +569,39 @@ class TextosEs extends Textos {
       'No encontré esa información en el borrador.';
 
   @override
+  String get verPlan => 'Ver plan de mantenimiento';
+
+  @override
+  String get planDeMantenimiento => 'Plan de mantenimiento';
+
+  @override
+  String get fechaCompraApp => 'Fecha de compra';
+
+  @override
+  String get nivelDeRiesgo => 'Nivel de riesgo';
+
+  @override
+  String get estadoAlDia => 'Al día';
+
+  @override
+  String get estadoProximo => 'Próximo';
+
+  @override
+  String get estadoVencido => 'Vencido';
+
+  @override
+  String get estadoSinFecha => 'Sin fecha de compra';
+
+  @override
+  String get estadoSinConocimiento => 'Sin conocimiento aprobado';
+
+  @override
+  String get estadoSinHorometro => 'Sin contador de horas';
+
+  @override
+  String get fuenteCita => 'Fuente';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override

@@ -15,12 +15,14 @@ BoxDecoration _borde(BuildContext c) => BoxDecoration(
     );
 
 class TarjetaDeMaquina extends StatelessWidget {
-  const TarjetaDeMaquina({super.key, required this.maquina, this.alTocar});
+  const TarjetaDeMaquina({super.key, required this.maquina, this.alTocar, this.alVerPlan});
   final MaquinaPanel maquina;
   final VoidCallback? alTocar;
+  final VoidCallback? alVerPlan;
 
   @override
   Widget build(BuildContext context) {
+    final t = Textos.of(context);
     final nivel = nivelDeRiesgoDesde(maquina.nivelDeRiesgo);
     return InkWell(
       onTap: alTocar,
@@ -42,6 +44,12 @@ class TarjetaDeMaquina extends StatelessWidget {
               NivelDeRiesgo.sinDato => EstadoDeDominio.sinDato,
             }),
           ])),
+          if (alVerPlan != null)
+            IconButton(
+              icon: const Icon(Icons.event_available_outlined),
+              tooltip: t.verPlan,
+              onPressed: alVerPlan,
+            ),
           const Icon(Icons.chevron_right),
         ]),
       ),
@@ -224,10 +232,51 @@ class TarjetaDeComponente extends StatelessWidget {
 
 /// RF-12: una notificación muestra tipo, título, cuerpo y fecha. El color nunca es la única señal:
 /// las leídas llevan etiqueta y las no leídas conservan la acción (molécula pura, sin providers).
+/// S4: tarea del Plan con fecha, estado y fuente verificable. Componente puro.
+class TarjetaDeTareaDeMantenimiento extends StatelessWidget {
+  const TarjetaDeTareaDeMantenimiento({super.key, required this.tarea});
+  final TareaDePlanItem tarea;
+
+  String _estado(Textos t) => switch (tarea.estado) {
+        'al_dia' => t.estadoAlDia,
+        'proximo' => t.estadoProximo,
+        'vencido' => t.estadoVencido,
+        'sin_fecha_de_compra' => t.estadoSinFecha,
+        'sin_conocimiento_aprobado' => t.estadoSinConocimiento,
+        'sin_contador_de_horas' => t.estadoSinHorometro,
+        _ => tarea.estado.replaceAll('_', ' '),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final fecha = tarea.fechaSugerida ?? _estado(t);
+    final fuente = tarea.pagina != null ? '${t.fuenteCita}: ${tarea.fuente} · p.${tarea.pagina}' : '${t.fuenteCita}: ${tarea.fuente}';
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e3),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.build_circle_outlined),
+          const SizedBox(width: Tokens.e3),
+          Expanded(child: Text(tarea.tarea, style: Theme.of(context).textTheme.titleMedium)),
+        ]),
+        const SizedBox(height: Tokens.e2),
+        Text('${tarea.cadaCuanto} · $fecha', style: Theme.of(context).textTheme.bodyLarge),
+        if (tarea.fuente.isNotEmpty) ...[
+          const SizedBox(height: Tokens.e2),
+          Text(fuente, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ]),
+    );
+  }
+}
+
 class TarjetaDeNotificacion extends StatelessWidget {
-  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar});
+  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar, this.alVerPlan});
   final Notificacion notificacion;
   final VoidCallback? alMarcar;
+  final VoidCallback? alVerPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -248,6 +297,10 @@ class TarjetaDeNotificacion extends StatelessWidget {
         Text(notificacion.titulo, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Tokens.e2),
         Text(notificacion.cuerpo, style: Theme.of(context).textTheme.bodyMedium),
+        if (notificacion.contextoTipo == 'mantenimiento' && notificacion.contextoMaquinaId != null && alVerPlan != null) ...[
+          const SizedBox(height: Tokens.e4),
+          BotonSecundario(texto: t.verPlan, alPulsar: alVerPlan),
+        ],
         if (!notificacion.leida && alMarcar != null) ...[
           const SizedBox(height: Tokens.e4),
           BotonSecundario(texto: t.marcarLeida, alPulsar: alMarcar),

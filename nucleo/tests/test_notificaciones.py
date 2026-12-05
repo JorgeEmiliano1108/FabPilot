@@ -51,8 +51,9 @@ def test_marcar_leida_devuelve_la_notificacion_y_no_expone_la_pyme(crear_usuario
     r = cliente.post(f"/api/v1/notificaciones/{nota.pk}/leer/")
 
     assert r.status_code == 200, r.content
-    assert set(r.json()) == {"id", "tipo", "titulo", "cuerpo", "leida", "creado"}
+    assert set(r.json()) == {"id", "tipo", "titulo", "cuerpo", "leida", "creado", "contexto"}
     assert r.json()["leida"] is True
+    assert r.json()["contexto"] == {}
     nota.refresh_from_db()
     assert nota.leida is True
 

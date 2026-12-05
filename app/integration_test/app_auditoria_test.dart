@@ -85,6 +85,16 @@ class _RepoAuditoria extends RepositorioVacio {
   Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => const ConsultaBorrador(
         respuesta: 'Contenido no aprobado: Cambiar aceite cada 500 h',
         citas: ['I-5#s1'], estado: 'contenido_no_aprobado');
+
+  @override
+  Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem(
+        maquinaId: maquinaId, maquina: 'Torno CNC 03', fechaCompra: '2026-01-01',
+        nivelDeRiesgo: 'bajo', estadoGeneral: 'al_dia',
+        tareas: [
+          TareaDePlanItem(tarea: 'Cambiar aceite', cadaCuanto: '6 meses', estado: 'al_dia',
+              fechaSugerida: '2026-07-01', fuente: 'Manual VF-2', pagina: 14, origen: 'manual'),
+        ],
+      );
 }
 
 Future<ProviderContainer> _montar(WidgetTester t, Rol rol) async {
@@ -171,5 +181,16 @@ void main() {
     await t.tap(find.byTooltip('Consultar borrador'));
     await t.pumpAndSettle();
     expect(find.textContaining('Contenido no aprobado'), findsWidgets);
+  });
+
+  testWidgets('AUD-12 · Plan de mantenimiento con fuente y sin acciones de pago', (t) async {
+    await _montar(t, Rol.r01);
+    GoRouterAyuda.de(t).go('/plan-mantenimiento/7');
+    await t.pumpAndSettle();
+    expect(find.text('Cambiar aceite'), findsOneWidget);
+    expect(find.textContaining('2026-07-01'), findsOneWidget);
+    expect(find.textContaining('Manual VF-2 · p.14'), findsOneWidget);
+    expect(find.text('Aprobar'), findsNothing);
+    expect(find.textContaining('Pagar'), findsNothing);
   });
 }
