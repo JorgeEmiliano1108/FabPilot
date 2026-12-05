@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from ms_ingesta.adaptadores.entrada.api import crear_app
 from tests.claves import PARES
+from tests.pdf import pdf_con_texto
 
 URL = "https://manuales.ejemplo.mx/haas/vf2"
 HTML = """<html><head><title>Manual VF-2</title></head><body>
@@ -14,11 +15,12 @@ HTML = """<html><head><title>Manual VF-2</title></head><body>
 
 
 class DescargadorFalso:
-    def __init__(self, texto=HTML, tipo="text/html"):
-        self.texto, self.tipo = texto, tipo
+    def __init__(self, datos=None, tipo="text/html"):
+        self.datos = (HTML.encode() if datos is None else datos)
+        self.tipo = tipo
 
     def descargar(self, url):
-        return self.texto, self.tipo
+        return self.datos, self.tipo
 
 
 class DescargadorQueFalla:
@@ -51,6 +53,16 @@ def test_extrae_markdown_con_procedencia_y_paginas():
     assert datos["fuente"] == "Manual VF-2" and datos["url"] == URL
     assert datos["hash_contenido"] and datos["paginas"] == 1
     assert "Cambiar aceite cada 500 horas" in datos["markdown"]
+
+
+def test_extrae_pdf_con_dos_paginas():
+    pdf = pdf_con_texto(["Cambiar aceite cada 500 horas.", "Revisar el filtro cada 6 meses."])
+    r = cliente(DescargadorFalso(pdf, "application/pdf")).post(
+        "/v1/extraer", json={"url": f"{URL}.pdf", "marca": "Haas", "modelo": "VF-2"}, headers=cabecera())
+    assert r.status_code == 200, r.text
+    datos = r.json()
+    assert datos["paginas"] == 2 and datos["metadatos"]["tipo"] == "pdf"
+    assert "<!-- pagina: 2 -->" in datos["markdown"] and "Revisar el filtro" in datos["markdown"]
 
 
 def test_rechaza_otra_cuenta_y_otro_alcance():

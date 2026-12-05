@@ -7,7 +7,7 @@ from ...dominio.errores import ContenidoNoUtilizable, FuenteNoPermitida
 from ...dominio.extraer import validar_url
 
 MAX_BYTES = 10 * 1024 * 1024
-TIPOS = {"text/html", "application/xhtml+xml", "text/plain"}
+TIPOS = {"text/html", "application/xhtml+xml", "text/plain", "application/pdf"}
 AGENTE = "FabPilotBot/1.0"
 
 
@@ -19,7 +19,7 @@ class DescargadorHttp:
             headers={"User-Agent": AGENTE},
         )
 
-    def descargar(self, url: str) -> tuple[str, str]:
+    def descargar(self, url: str) -> tuple[bytes, str]:
         validar_url(url, self.permitidos)
         if not self._robots_permiten(url):
             raise FuenteNoPermitida("robots_denegado")
@@ -37,7 +37,7 @@ class DescargadorHttp:
                         raise ContenidoNoUtilizable("demasiado_grande")
         except httpx.HTTPError:
             raise ContenidoNoUtilizable("descarga_fallida") from None
-        return datos.decode(respuesta.encoding or "utf-8", errors="replace"), tipo
+        return datos, tipo
 
     def _robots_permiten(self, url: str) -> bool:
         partes = urlparse(url)
