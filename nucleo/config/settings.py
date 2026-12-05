@@ -16,6 +16,7 @@ ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 # ADR 0050: producción arranca sin ingesta web hasta que legal apruebe el manifiesto de cada dominio.
 INGESTA_HABILITADA = leer_bool("INGESTA_HABILITADA", False)
 STRIPE_SANDBOX_HABILITADO = leer_bool("STRIPE_SANDBOX_HABILITADO", False)
+CONVERSACION_HABILITADA = leer_bool("CONVERSACION_HABILITADA", False)  # ADR 0052
 
 INSTALLED_APPS = [
     "django.contrib.admin",

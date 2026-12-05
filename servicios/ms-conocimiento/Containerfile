@@ -13,6 +13,11 @@ COPY . .
 CMD ["pytest"]
 
 FROM base AS final
+# PL-19b: la base fijada trae apt corregido pero zlib1g vulnerable; se actualiza solo ese paquete (ADR/PL-19b).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+ && rm -rf /var/lib/apt/lists/*
+
 USER 10001
 COPY --from=construccion /app/.venv /app/.venv
 COPY src ./src
