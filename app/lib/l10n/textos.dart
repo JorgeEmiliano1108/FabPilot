@@ -1008,41 +1008,119 @@ abstract class Textos {
   /// **'Guardando el diagnóstico…'**
   String get diagnosticoEtapaGuardando;
 
-  /// Bandeja de Manuales pendientes de aprobación de R-01.
+  /// No description provided for @manualesParaRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Manuales para revisar'**
   String get manualesParaRevisar;
 
-  /// Previsualización del Manual antes de decidir.
+  /// No description provided for @verManual.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver manual'**
   String get verManual;
 
-  /// Estado vacío de la bandeja de Manuales.
+  /// No description provided for @sinManualesParaRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay manuales pendientes de revisión.'**
   String get sinManualesParaRevisar;
 
-  /// S1: solicitar un Manual desde una fuente permitida.
+  /// No description provided for @ingestaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar manual en la web'**
   String get ingestaTitulo;
 
-  /// Aclaración de que la fuente debe ser permitida y revisada.
+  /// No description provided for @ingestaAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo fuentes permitidas. Revisa el contenido antes de aprobarlo.'**
   String get ingestaAyuda;
 
-  /// Campo de URL de la fuente.
+  /// No description provided for @ingestaUrl.
+  ///
+  /// In es, this message translates to:
+  /// **'URL del manual'**
   String get ingestaUrl;
 
-  /// Marca de la Máquina a la que aplica el Manual.
+  /// No description provided for @ingestaMarca.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca'**
   String get ingestaMarca;
 
-  /// Modelo de la Máquina al que aplica el Manual.
+  /// No description provided for @ingestaModelo.
+  ///
+  /// In es, this message translates to:
+  /// **'Modelo'**
   String get ingestaModelo;
 
-  /// Acción para encolar la ingesta.
+  /// No description provided for @ingestaBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitar manual'**
   String get ingestaBoton;
 
-  /// Confirmación después de encolar.
+  /// No description provided for @ingestaSolicitada.
+  ///
+  /// In es, this message translates to:
+  /// **'La fuente quedó en cola. Revisa el resultado en esta bandeja.'**
   String get ingestaSolicitada;
 
-  /// Bandeja de fuentes solicitadas.
+  /// No description provided for @ingestasParaRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuentes solicitadas'**
   String get ingestasParaRevisar;
 
-  /// Previsualización del Markdown extraído.
+  /// No description provided for @verIngesta.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver contenido extraído'**
   String get verIngesta;
+
+  /// No description provided for @verTareas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver tareas detectadas'**
+  String get verTareas;
+
+  /// No description provided for @consultarBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultar borrador'**
+  String get consultarBorrador;
+
+  /// No description provided for @guardarTareas.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar revisión'**
+  String get guardarTareas;
+
+  /// No description provided for @preguntaBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Pregunta sobre el borrador'**
+  String get preguntaBorrador;
+
+  /// No description provided for @consultar.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultar'**
+  String get consultar;
+
+  /// No description provided for @respuestaNoAprobada.
+  ///
+  /// In es, this message translates to:
+  /// **'Contenido no aprobado. No se puede citar como Manual.'**
+  String get respuestaNoAprobada;
+
+  /// No description provided for @sinRespuestaBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontré esa información en el borrador.'**
+  String get sinRespuestaBorrador;
 
   /// No description provided for @tituloAdministrar.
   ///

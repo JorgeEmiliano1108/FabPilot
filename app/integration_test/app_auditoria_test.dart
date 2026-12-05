@@ -66,6 +66,25 @@ class _RepoAuditoria extends RepositorioVacio {
   Future<List<BorradorItem>> borradores() async => const [
         BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
       ];
+
+  @override
+  Future<List<IngestaItem>> ingestas() async => const [
+        IngestaItem(id: 5, url: 'https://manuales.ejemplo.mx/haas/vf2', marca: 'Haas', modelo: 'VF-2',
+            estado: 'pendiente_de_revision', fuente: 'Manual VF-2', markdown: '# Manual p.14'),
+      ];
+
+  @override
+  Future<List<TareaExtraidaItem>> tareasDeIngesta(int id) async => const [
+        TareaExtraidaItem(tarea: 'Cambiar aceite del husillo', cadaCuanto: '500 horas', pagina: 14),
+      ];
+
+  @override
+  Future<void> guardarTareasIngesta(int id, List<TareaExtraidaItem> tareas) async {}
+
+  @override
+  Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => const ConsultaBorrador(
+        respuesta: 'Contenido no aprobado: Cambiar aceite cada 500 h',
+        citas: ['I-5#s1'], estado: 'contenido_no_aprobado');
 }
 
 Future<ProviderContainer> _montar(WidgetTester t, Rol rol) async {
@@ -134,5 +153,23 @@ void main() {
     expect(find.textContaining(RegExp(r'\bagente\b|\bbot\b|\bLLM\b|\bmodelo de lenguaje\b')), findsNothing,
         reason: 'CONTEXT.md: en pantalla se dice Asistente de IA');
     expect(find.text('Revisado por el Administrador · Fuente citada'), findsOneWidget);
+  });
+
+  testWidgets('AUD-11 · R-01 revisa tareas y consulta un borrador sin aprobarlo', (t) async {
+    await _montar(t, Rol.r01);
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+    expect(find.text('Fuentes solicitadas'), findsOneWidget);
+
+    await t.tap(find.byTooltip('Ver tareas detectadas'));
+    await t.pumpAndSettle();
+    expect(find.text('Cambiar aceite del husillo'), findsOneWidget);
+    expect(find.text('Guardar revisión'), findsOneWidget);
+    await t.tap(find.text('Cancelar'));
+    await t.pumpAndSettle();
+
+    await t.tap(find.byTooltip('Consultar borrador'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Contenido no aprobado'), findsWidgets);
   });
 }
