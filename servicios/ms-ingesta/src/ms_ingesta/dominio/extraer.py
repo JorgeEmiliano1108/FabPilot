@@ -13,8 +13,9 @@ from urllib.parse import urlparse
 from pypdf import PdfReader
 
 from .errores import ContenidoNoUtilizable, FuenteNoPermitida
+from .kdd import tareas_de_mantenimiento
+from .saneo import sanear, sanear_texto
 
-INSTRUCCION = re.compile(r"(?im)^.*(ignore previous|ignora todo lo anterior|system:).*$")
 MAX_CARACTERES = 2_000_000
 MAX_PAGINAS = 200
 
@@ -74,23 +75,6 @@ class _Lector(HTMLParser):
         prefijo = "# " if self._encabezado else ""
         self.partes.append(prefijo + texto)
         self._encabezado = False
-
-
-def sanear(texto: str) -> str:
-    limpio = re.sub(r"(?is)<script.*?</script>", "", texto)
-    limpio = re.sub(r"(?i)\bon[a-z]+\s*=\s*\"[^\"]*\"", "", limpio)
-    limpio = re.sub(r"(?i)\[[^\]]*\]\(javascript:[^)]*\)", "", limpio)
-    limpio = re.sub(r"(?i)javascript:[^\s)\]]+", "", limpio)
-    return "\n".join(linea for linea in INSTRUCCION.sub("", limpio).splitlines() if linea.strip())
-
-
-def sanear_texto(texto: str) -> str:
-    """Quita solo la frase de instrucción, no la línea completa: un PDF puede mezclarla con dato útil."""
-    limpio = re.sub(r"(?i)\bignore previous[^.\n]*\.?", "", texto)
-    limpio = re.sub(r"(?i)\bignora todo lo anterior[^.\n]*\.?", "", limpio)
-    limpio = re.sub(r"(?i)\bsystem:\s*[^\n]*", "", limpio)
-    limpio = re.sub(r"(?i)javascript:[^\s)\]]+", "", limpio)
-    return " ".join(limpio.split())
 
 
 def html_a_markdown(html: str) -> tuple[str, str]:
@@ -156,8 +140,13 @@ def extraer(datos: bytes, tipo: str, url: str, marca: str, modelo: str) -> dict:
         markdown, titulo, avisos = pdf_a_markdown(datos)
         tipo_real = "pdf"
     else:
-        markdown, titulo = html_a_markdown(datos.decode("utf-8", errors="replace"))
-        avisos, tipo_real = [], "html"
+        texto = datos.decode("utf-8", errors="replace")
+        if tipo == "text/markdown" or "<!-- pagina:" in texto:
+            markdown, titulo, tipo_real = sanear(texto).strip(), "", "markdown"
+        else:
+            markdown, titulo = html_a_markdown(texto)
+            tipo_real = "html"
+        avisos = []
     return {
         "markdown": markdown,
         "fuente": titulo or urlparse(url).hostname or "",
@@ -165,5 +154,6 @@ def extraer(datos: bytes, tipo: str, url: str, marca: str, modelo: str) -> dict:
         "hash_contenido": hashlib.sha256(markdown.encode()).hexdigest()[:32],
         "paginas": markdown.count("<!-- pagina:"),
         "advertencias": avisos,
+        "tareas_extraidas": tareas_de_mantenimiento(markdown),
         "metadatos": {"tipo": tipo_real, "marca": marca, "modelo": modelo},
     }

@@ -1,4 +1,4 @@
-"""S1 · Bandeja de ingestas de R-01. C-03 solo encola y muestra; C-11 extrae."""
+"""S1/S3 · Bandeja de ingestas de R-01. C-03 encola, organiza y muestra; C-11 extrae."""
 from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
+from . import servicio
 from .fuentes import hosts_permitidos, url_aceptable
 from .models import IngestaDeManual
 
@@ -18,11 +19,31 @@ class SolicitudIngesta(serializers.Serializer):
     modelo = serializers.CharField(max_length=80)
 
 
+class TareaSerializador(serializers.Serializer):
+    id = serializers.IntegerField(required=False)
+    tarea = serializers.CharField(max_length=120)
+    como = serializers.CharField(max_length=200, allow_blank=True, required=False, default="")
+    cada_cuanto = serializers.CharField(max_length=40)
+    unidad = serializers.CharField(max_length=16, allow_blank=True, required=False, default="")
+    pagina = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    confianza = serializers.FloatField(min_value=0, max_value=1, required=False, default=0)
+    texto = serializers.CharField(max_length=300, allow_blank=True, required=False, default="")
+    confirmada = serializers.BooleanField(default=False)
+
+
+class SolicitudTareas(serializers.Serializer):
+    tareas = TareaSerializador(many=True)
+
+
+class SolicitudConsulta(serializers.Serializer):
+    pregunta = serializers.CharField(max_length=500)
+
+
 class IngestaSerializador(serializers.ModelSerializer):
     class Meta:
         model = IngestaDeManual
         fields = ["id", "url", "marca", "modelo", "estado", "fuente", "hash_contenido",
-                  "paginas", "documento_id", "error_codigo", "creado_en"]
+                  "paginas", "tareas", "documento_id", "error_codigo", "creado_en"]
         read_only_fields = fields
 
 
@@ -30,7 +51,8 @@ class IngestaVista(VistaDePyme):
     modelo = IngestaDeManual
     serializer_class = IngestaSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN}, "retrieve": {Rol.ADMIN}, "create": {Rol.ADMIN}, "vista_previa": {Rol.ADMIN},
+        "list": {Rol.ADMIN}, "retrieve": {Rol.ADMIN}, "create": {Rol.ADMIN},
+        "vista_previa": {Rol.ADMIN}, "tareas": {Rol.ADMIN}, "consultar": {Rol.ADMIN},
     }
 
     def get_queryset(self):
@@ -68,3 +90,32 @@ class IngestaVista(VistaDePyme):
             "paginas": ingesta.paginas, "metadatos": ingesta.metadatos,
             "documento_id": ingesta.documento_id, "error_codigo": ingesta.error_codigo,
         })
+
+    @action(detail=True, methods=["get", "patch"], url_path="tareas")
+    @extend_schema(responses={200: TareaSerializador(many=True)}, summary="Tareas extraídas, editables por R-01")
+    def tareas(self, request, pk=None):
+        ingesta = self.get_object()
+        if request.method == "GET":
+            return Response(ingesta.tareas)
+        if ingesta.estado != IngestaDeManual.Estado.PENDIENTE:
+            return Response({"detalle": "Solo se pueden editar tareas pendientes de revisión."},
+                            status=status.HTTP_409_CONFLICT)
+        esquema = SolicitudTareas(data=request.data)
+        esquema.is_valid(raise_exception=True)
+        ingesta.tareas = esquema.validated_data["tareas"]
+        ingesta.save(update_fields=["tareas", "actualizado_en"])
+        from aplicaciones.bitacora.models import Entrada
+        Entrada.objects.create(
+            pyme=request.user.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
+            accion="editar tareas de ingesta", referencia=f"ingesta:{ingesta.pk}",
+        )
+        return Response(ingesta.tareas)
+
+    @action(detail=True, methods=["post"], url_path="consultar")
+    @extend_schema(request=SolicitudConsulta, responses={200: None},
+                   summary="Consultar el borrador antes de inyectarlo (citas I-)")
+    def consultar(self, request, pk=None):
+        ingesta = self.get_object()
+        esquema = SolicitudConsulta(data=request.data)
+        esquema.is_valid(raise_exception=True)
+        return Response(servicio.consultar_borrador(ingesta, esquema.validated_data["pregunta"]))

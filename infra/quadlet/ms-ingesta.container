@@ -3,7 +3,7 @@ Description=ms-ingesta C-11 (extracción web acotada, ADR 0050)
 
 [Container]
 ContainerName=ms-ingesta
-Image=sha256:5c0b13086839801602bb54953b97c34d4065f938bb8b323bc276a9d2ad1e8f58
+Image=sha256:f98184c9c4b68c9b9b896ffb7ed75a80bb7b04c4bed1ccd08ed6797486e5fee7
 Network=app.network
 Network=salida.network
 User=10001

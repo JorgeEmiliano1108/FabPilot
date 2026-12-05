@@ -7,7 +7,7 @@ from ...dominio.errores import ContenidoNoUtilizable, FuenteNoPermitida
 from ...dominio.extraer import validar_url
 
 MAX_BYTES = 10 * 1024 * 1024
-TIPOS = {"text/html", "application/xhtml+xml", "text/plain", "application/pdf"}
+TIPOS = {"text/html", "application/xhtml+xml", "text/plain", "text/markdown", "application/pdf"}
 AGENTE = "FabPilotBot/1.0"
 
 

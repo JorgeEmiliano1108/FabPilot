@@ -58,6 +58,15 @@ class RepositorioApi {
   Future<IngestaItem> vistaPreviaIngesta(int id) async => IngestaItem.fromJson(
         Map<String, dynamic>.from(await _api.get('/api/v1/ingestas/$id/vista-previa/') as Map));
 
+  Future<List<TareaExtraidaItem>> tareasDeIngesta(int id) async =>
+      _lista(await _api.get('/api/v1/ingestas/$id/tareas/'), TareaExtraidaItem.fromJson);
+
+  Future<void> guardarTareasIngesta(int id, List<TareaExtraidaItem> tareas) =>
+      _api.patch('/api/v1/ingestas/$id/tareas/', {'tareas': tareas.map((t) => t.aJson()).toList()});
+
+  Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => ConsultaBorrador.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/ingestas/$id/consultar/', {'pregunta': pregunta}) as Map));
+
   /// F3: bandeja de Manuales pendientes de aprobación de R-01.
   Future<List<ManualItem>> manuales() async => _lista(await _api.get('/api/v1/manuales/'), ManualItem.fromJson);
 

@@ -7,7 +7,8 @@ from rest_framework.response import Response
 from nucleo_comun.roles import Rol
 from nucleo_comun.permisos import RolPermitido
 
-from . import repositorio
+from . import repositorio, servicio
+from .models import IngestaDeManual
 
 
 class ManualSerializador(serializers.Serializer):
@@ -64,6 +65,18 @@ class ManualVista(viewsets.GenericViewSet):
         if not repositorio.aprobar(pyme_id=request.user.pyme_id, documento_id=int(pk)):
             raise NotFound("Ese Manual no existe en tu PYME.")
         self._bitacora(request, "aprobar", int(pk))
+        # S3: un Manual que viene de una Ingesta solo inyecta las tareas que R-01 confirmó.
+        ingesta = (IngestaDeManual.objects.de(request.user.pyme)
+                   .filter(documento_id=int(pk), estado=IngestaDeManual.Estado.PENDIENTE).first())
+        if ingesta is not None:
+            servicio.aplicar_tareas_confirmadas(ingesta)
+            ingesta.estado = IngestaDeManual.Estado.APROBADA
+            ingesta.save(update_fields=["estado", "actualizado_en"])
+            from aplicaciones.bitacora.models import Entrada
+            Entrada.objects.create(
+                pyme=request.user.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
+                accion="aprobar tareas de ingesta", referencia=f"ingesta:{ingesta.pk}",
+            )
         return Response({"id": int(pk), "aprobado": True})
 
     @action(detail=True, methods=["post"], url_path="rechazar")

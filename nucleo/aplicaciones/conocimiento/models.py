@@ -24,6 +24,7 @@ class IngestaDeManual(models.Model):
     hash_contenido = models.CharField(max_length=64, blank=True, default="")
     paginas = models.PositiveIntegerField(default=0)
     metadatos = models.JSONField(default=dict, blank=True)
+    tareas = models.JSONField(default=list, blank=True)  # S3: candidatas de mantenimiento, editables por R-01
     documento_id = models.PositiveBigIntegerField(null=True, blank=True)
     error_codigo = models.CharField(max_length=48, blank=True, default="")
     error_detalle = models.CharField(max_length=200, blank=True, default="")

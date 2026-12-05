@@ -513,13 +513,15 @@ class TextosEs extends Textos {
   String get verManual => 'Ver manual';
 
   @override
-  String get sinManualesParaRevisar => 'No hay manuales pendientes de revisión.';
+  String get sinManualesParaRevisar =>
+      'No hay manuales pendientes de revisión.';
 
   @override
   String get ingestaTitulo => 'Buscar manual en la web';
 
   @override
-  String get ingestaAyuda => 'Solo fuentes permitidas. Revisa el contenido antes de aprobarlo.';
+  String get ingestaAyuda =>
+      'Solo fuentes permitidas. Revisa el contenido antes de aprobarlo.';
 
   @override
   String get ingestaUrl => 'URL del manual';
@@ -534,13 +536,37 @@ class TextosEs extends Textos {
   String get ingestaBoton => 'Solicitar manual';
 
   @override
-  String get ingestaSolicitada => 'La fuente quedó en cola. Revisa el resultado en esta bandeja.';
+  String get ingestaSolicitada =>
+      'La fuente quedó en cola. Revisa el resultado en esta bandeja.';
 
   @override
   String get ingestasParaRevisar => 'Fuentes solicitadas';
 
   @override
   String get verIngesta => 'Ver contenido extraído';
+
+  @override
+  String get verTareas => 'Ver tareas detectadas';
+
+  @override
+  String get consultarBorrador => 'Consultar borrador';
+
+  @override
+  String get guardarTareas => 'Guardar revisión';
+
+  @override
+  String get preguntaBorrador => 'Pregunta sobre el borrador';
+
+  @override
+  String get consultar => 'Consultar';
+
+  @override
+  String get respuestaNoAprobada =>
+      'Contenido no aprobado. No se puede citar como Manual.';
+
+  @override
+  String get sinRespuestaBorrador =>
+      'No encontré esa información en el borrador.';
 
   @override
   String get tituloAdministrar => 'Administrar';

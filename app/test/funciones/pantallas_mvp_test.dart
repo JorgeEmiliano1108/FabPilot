@@ -46,6 +46,26 @@ class RepoFalso extends RepositorioApi {
   @override
   Future<IngestaItem> vistaPreviaIngesta(int id) async => (await ingestas()).first;
 
+  final tareasGuardadas = <TareaExtraidaItem>[];
+
+  @override
+  Future<List<TareaExtraidaItem>> tareasDeIngesta(int id) async => const [
+        TareaExtraidaItem(tarea: 'Cambiar aceite del husillo', cadaCuanto: '500 horas', pagina: 14),
+        TareaExtraidaItem(tarea: 'Revisar el filtro', cadaCuanto: '6 meses', pagina: 14),
+      ];
+
+  @override
+  Future<void> guardarTareasIngesta(int id, List<TareaExtraidaItem> tareas) async {
+    tareasGuardadas
+      ..clear()
+      ..addAll(tareas);
+  }
+
+  @override
+  Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => const ConsultaBorrador(
+        respuesta: 'Contenido no aprobado: Cambiar aceite cada 500 h',
+        citas: ['I-5#s1'], estado: 'contenido_no_aprobado');
+
   @override
   Future<List<ManualItem>> manuales() async => [
         const ManualItem(id: 11, fuente: 'Manual Haas VF-2', marca: 'Haas', modelo: 'VF-2',
@@ -328,5 +348,34 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Buscar manual en la web'), findsNothing);
     expect(find.text('Fuentes solicitadas'), findsNothing);
+  });
+
+  testWidgets('S3: R-01 confirma una tarea detectada antes de aprobar', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+
+    await t.tap(find.byTooltip('Ver tareas detectadas'));
+    await t.pumpAndSettle();
+    expect(find.text('Cambiar aceite del husillo'), findsOneWidget);
+    await t.tap(find.byType(CheckboxListTile).first);
+    await t.tap(find.text('Guardar revisión'));
+    await t.pumpAndSettle();
+    expect(repo.tareasGuardadas.first.confirmada, isTrue);
+  });
+
+  testWidgets('S3: la consulta al borrador muestra cita I y aviso de no aprobado', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+
+    await t.tap(find.byTooltip('Consultar borrador'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Contenido no aprobado'), findsWidgets);
+    await t.enterText(find.byType(TextField).last, 'aceite');
+    await t.tap(find.text('Consultar'));
+    await t.pumpAndSettle();
+    expect(find.text('I-5#s1'), findsOneWidget);
   });
 }

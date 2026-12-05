@@ -68,6 +68,46 @@ class DiagnosticoItem {
       );
 }
 
+/// S3: tarea candidata de mantenimiento, revisable por R-01 antes de inyectarla.
+class TareaExtraidaItem {
+  const TareaExtraidaItem({required this.tarea, required this.cadaCuanto, this.como = '', this.unidad = '',
+      this.pagina, this.confianza = 0, this.confirmada = false, this.texto = ''});
+  final String tarea;
+  final String cadaCuanto;
+  final String como;
+  final String unidad;
+  final int? pagina;
+  final double confianza;
+  final bool confirmada;
+  final String texto;
+
+  factory TareaExtraidaItem.fromJson(Map<String, dynamic> j) => TareaExtraidaItem(
+        tarea: (j['tarea'] ?? '').toString(), cadaCuanto: (j['cada_cuanto'] ?? '').toString(),
+        como: (j['como'] ?? '').toString(), unidad: (j['unidad'] ?? '').toString(),
+        pagina: j['pagina'] as int?, confianza: double.tryParse((j['confianza'] ?? 0).toString()) ?? 0,
+        confirmada: j['confirmada'] == true, texto: (j['texto'] ?? '').toString(),
+      );
+
+  Map<String, dynamic> aJson() => {
+        'tarea': tarea, 'como': como, 'cada_cuanto': cadaCuanto, 'unidad': unidad,
+        'pagina': pagina, 'confianza': confianza, 'confirmada': confirmada, 'texto': texto,
+      };
+}
+
+/// S3: respuesta de la consulta al borrador; nunca es Evidencia ni una acción.
+class ConsultaBorrador {
+  const ConsultaBorrador({required this.respuesta, required this.citas, required this.estado});
+  final String respuesta;
+  final List<String> citas;
+  final String estado;
+
+  factory ConsultaBorrador.fromJson(Map<String, dynamic> j) => ConsultaBorrador(
+        respuesta: (j['respuesta'] ?? '').toString(),
+        citas: (j['citas'] as List<dynamic>? ?? []).map((c) => c.toString()).toList(),
+        estado: (j['estado'] ?? '').toString(),
+      );
+}
+
 /// S1: fuente web pedida por R-01. El worker extrae el Markdown y lo deja pendiente de aprobación.
 class IngestaItem {
   const IngestaItem({required this.id, required this.url, required this.marca, required this.modelo,

@@ -1,5 +1,10 @@
 """Procesa la cola de ingestas (ADR 0050). Nunca aprueba: solo deja el Manual pendiente."""
+import re
+
+from django.utils import timezone
+
 from aplicaciones.bitacora.models import Entrada
+from aplicaciones.componentes.models import FichaDeModelo
 
 from . import cliente_ingesta, repositorio
 from .fuentes import hosts_permitidos, url_aceptable
@@ -59,6 +64,7 @@ def procesar_ingesta(ingesta: IngestaDeManual, *, extraer=None, repositorio_mod=
     ingesta.hash_contenido = datos["hash_contenido"]
     ingesta.paginas = int(datos.get("paginas") or 0)
     ingesta.metadatos = datos.get("metadatos") or {}
+    ingesta.tareas = datos.get("tareas_extraidas") or []
     ingesta.error_codigo = ""
     ingesta.error_detalle = ""
     ingesta.save()
@@ -67,3 +73,83 @@ def procesar_ingesta(ingesta: IngestaDeManual, *, extraer=None, repositorio_mod=
         accion="ingestar manual", referencia=f"ingesta:{ingesta.pk} manual:{documento_id}",
     )
     return ingesta
+
+
+def aplicar_tareas_confirmadas(ingesta: IngestaDeManual) -> int:
+    """S3: solo las tareas que R-01 confirmó pasan a la Ficha de modelo aprobada."""
+    confirmadas = [t for t in ingesta.tareas if t.get("confirmada")]
+    if not confirmadas:
+        return 0
+    mantenimiento = []
+    for tarea in confirmadas:
+        cantidad = re.search(r"\d+(?:[.,]\d+)?", str(tarea.get("cada_cuanto") or ""))
+        numero = int(float(cantidad.group().replace(",", "."))) if cantidad else None
+        unidad = tarea.get("unidad") or ""
+        mantenimiento.append({
+            "tarea": tarea.get("tarea", "")[:120],
+            "como": tarea.get("como", "")[:200],
+            "cada_cuanto": tarea.get("cada_cuanto", "")[:40],
+            "meses": numero if unidad == "meses" else None,
+            "horas": numero if unidad == "horas" else None,
+            "pagina": tarea.get("pagina"),
+            "documento_id": ingesta.documento_id,
+            "hash_contenido": ingesta.hash_contenido,
+            "confianza": tarea.get("confianza"),
+            "fuente": f"{ingesta.fuente} · M-{ingesta.documento_id}#p{tarea.get('pagina', 1)}",
+        })
+    FichaDeModelo.objects.de(ingesta.pyme).update_or_create(
+        marca=ingesta.marca, modelo=ingesta.modelo,
+        defaults={
+            "pyme": ingesta.pyme,
+            "nombre": f"{ingesta.marca} {ingesta.modelo}".strip(),
+            "uso_previsto": "", "mantenimiento": mantenimiento,
+            "fuente": ingesta.fuente[:200], "url_oficial": ingesta.url,
+            "fecha_verificacion": timezone.localdate(), "aprobado": True,
+            "aprobado_por": ingesta.solicitado_por, "aprobado_en": timezone.now(),
+            "activo": True,
+        },
+    )
+    return len(mantenimiento)
+
+
+PALABRAS = re.compile(r"[a-záéíóúñ]{3,}")
+VACIAS = {"cada", "cuanto", "que", "los", "las", "del", "por", "para", "con", "como", "esta", "este", "se", "su", "una", "un", "porque"}
+
+
+def consultar_borrador(ingesta: IngestaDeManual, pregunta: str) -> dict:
+    """Consulta determinista sobre el borrador: citas `I-`, nunca `M-` ni una acción."""
+    secciones, numero, texto = [], 0, []
+    for linea in ingesta.markdown.splitlines():
+        marca = re.search(r"<!--\s*pagina:\s*\d+\s*-->", linea, re.IGNORECASE)
+        if marca:
+            if texto:
+                secciones.append({"ordinal": numero, "texto": " ".join(texto)})
+            numero += 1
+            texto = []
+            continue
+        if linea.strip() and not linea.lstrip().startswith("#"):
+            texto.append(linea.strip())
+    if texto:
+        secciones.append({"ordinal": max(numero, 1), "texto": " ".join(texto)})
+
+    terminos = [p for p in PALABRAS.findall(pregunta.lower()) if p not in VACIAS]
+    mejor, puntos = None, 0
+    for seccion in secciones:
+        cuerpo = PALABRAS.findall(seccion["texto"].lower())
+        cuenta = sum(1 for termino in terminos if any(termino[:4] in palabra[:6] for palabra in cuerpo))
+        if cuenta > puntos:
+            mejor, puntos = seccion, cuenta
+    if mejor is None or puntos == 0:
+        return {"respuesta": "No encontré esa información en el borrador.", "citas": [], "estado": "sin_evidencia"}
+
+    inicio = 0
+    for termino in terminos:
+        pos = mejor["texto"].lower().find(termino[:4])
+        if pos >= 0:
+            inicio = max(0, pos - 40)
+            break
+    return {
+        "respuesta": f"Contenido no aprobado: {mejor['texto'][inicio:inicio + 240]}",
+        "citas": [f"I-{ingesta.pk}#s{mejor['ordinal']}"],
+        "estado": "contenido_no_aprobado",
+    }
