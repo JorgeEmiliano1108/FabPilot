@@ -1,4 +1,5 @@
 """S5 · API de Conversaciones. 202 inmediato; el resultado se consulta después."""
+from django.conf import settings
 from django.core.cache import cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status, viewsets
@@ -58,6 +59,8 @@ class ConversacionVista(VistaDePyme):
     @extend_schema(request=SolicitudDeConversacion, responses={202: ConversacionSerializador},
                    summary="Enviar una pregunta al Asistente")
     def create(self, request):
+        if not settings.CONVERSACION_HABILITADA:
+            return Response({"detalle": "La Conversación está deshabilitada."}, status=503)
         esquema = SolicitudDeConversacion(data=request.data)
         esquema.is_valid(raise_exception=True)
         clave = f"conversacion:{request.user.pk}"

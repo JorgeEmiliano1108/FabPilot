@@ -40,6 +40,7 @@ Environment=JWT_SA_06_PRIVADA_FILE=/run/secrets/jwt_sa06_privada
 Environment=URL_INGESTA=http://ms-ingesta:8000
 Environment=INGESTA_HABILITADA=false
 Environment=STRIPE_SANDBOX_HABILITADO=false
+Environment=CONVERSACION_HABILITADA=false
 Environment=STRIPE_MODO=test
 Environment=STRIPE_CLAVE_SECRETA_FILE=/run/secrets/stripe_clave_secreta
 Environment=STRIPE_SECRETO_WEBHOOK_FILE=/run/secrets/stripe_secreto_webhook

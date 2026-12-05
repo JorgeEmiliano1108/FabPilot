@@ -13,7 +13,8 @@ URL = "/api/v1/conversaciones/"
 
 
 @pytest.fixture(autouse=True)
-def sin_hilo(monkeypatch):
+def sin_hilo(monkeypatch, settings):
+    settings.CONVERSACION_HABILITADA = True
     monkeypatch.setattr(servicio, "lanzar", lambda fn: None)
 RESPUESTA = {
     "estado": "completo",
