@@ -602,6 +602,37 @@ class TextosEs extends Textos {
   String get fuenteCita => 'Fuente';
 
   @override
+  String get preguntarAlAsistente => 'Preguntar al Asistente';
+
+  @override
+  String get chatTitulo => 'Conversación con el Asistente';
+
+  @override
+  String get chatTu => 'Tú';
+
+  @override
+  String get chatAsistente => 'Asistente de IA';
+
+  @override
+  String get chatEnProceso => 'En proceso';
+
+  @override
+  String get chatSinEvidencia => 'Sin evidencia suficiente';
+
+  @override
+  String get chatEnviar => 'Enviar pregunta';
+
+  @override
+  String get chatPregunta => 'Escribe tu pregunta';
+
+  @override
+  String get chatAviso =>
+      'El Asistente solo explica: no aprueba, no crea Borradores ni paga.';
+
+  @override
+  String get chatCerrar => 'Cerrar conversación';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override

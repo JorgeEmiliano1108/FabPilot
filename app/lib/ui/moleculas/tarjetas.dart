@@ -273,10 +273,11 @@ class TarjetaDeTareaDeMantenimiento extends StatelessWidget {
 }
 
 class TarjetaDeNotificacion extends StatelessWidget {
-  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar, this.alVerPlan});
+  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar, this.alVerPlan, this.alPreguntar});
   final Notificacion notificacion;
   final VoidCallback? alMarcar;
   final VoidCallback? alVerPlan;
+  final VoidCallback? alPreguntar;
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +298,12 @@ class TarjetaDeNotificacion extends StatelessWidget {
         Text(notificacion.titulo, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Tokens.e2),
         Text(notificacion.cuerpo, style: Theme.of(context).textTheme.bodyMedium),
+        if ((notificacion.contextoTipo == 'alerta' && notificacion.contextoAlertaId != null ||
+                notificacion.contextoTipo == 'mantenimiento' && notificacion.contextoMaquinaId != null) &&
+            alPreguntar != null) ...[
+          const SizedBox(height: Tokens.e4),
+          BotonSecundario(texto: t.preguntarAlAsistente, alPulsar: alPreguntar),
+        ],
         if (notificacion.contextoTipo == 'mantenimiento' && notificacion.contextoMaquinaId != null && alVerPlan != null) ...[
           const SizedBox(height: Tokens.e4),
           BotonSecundario(texto: t.verPlan, alPulsar: alVerPlan),

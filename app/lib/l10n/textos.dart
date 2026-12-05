@@ -1188,6 +1188,66 @@ abstract class Textos {
   /// **'Fuente'**
   String get fuenteCita;
 
+  /// No description provided for @preguntarAlAsistente.
+  ///
+  /// In es, this message translates to:
+  /// **'Preguntar al Asistente'**
+  String get preguntarAlAsistente;
+
+  /// No description provided for @chatTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Conversación con el Asistente'**
+  String get chatTitulo;
+
+  /// No description provided for @chatTu.
+  ///
+  /// In es, this message translates to:
+  /// **'Tú'**
+  String get chatTu;
+
+  /// No description provided for @chatAsistente.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente de IA'**
+  String get chatAsistente;
+
+  /// No description provided for @chatEnProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'En proceso'**
+  String get chatEnProceso;
+
+  /// No description provided for @chatSinEvidencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin evidencia suficiente'**
+  String get chatSinEvidencia;
+
+  /// No description provided for @chatEnviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar pregunta'**
+  String get chatEnviar;
+
+  /// No description provided for @chatPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu pregunta'**
+  String get chatPregunta;
+
+  /// No description provided for @chatAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'El Asistente solo explica: no aprueba, no crea Borradores ni paga.'**
+  String get chatAviso;
+
+  /// No description provided for @chatCerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar conversación'**
+  String get chatCerrar;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:

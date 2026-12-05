@@ -2,6 +2,7 @@
 // Los datos vienen de un repositorio falso: la prueba no escribe en Render ni en la PYME.
 library;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -85,6 +86,24 @@ class _RepoAuditoria extends RepositorioVacio {
   Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => const ConsultaBorrador(
         respuesta: 'Contenido no aprobado: Cambiar aceite cada 500 h',
         citas: ['I-5#s1'], estado: 'contenido_no_aprobado');
+
+  @override
+  Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
+      required String pregunta}) async => const ConversacionCreada(id: 42, mensajeId: 1, estado: 'en_proceso');
+
+  @override
+  Future<ConversacionCreada> enviarMensaje(int conversacionId, {required String contextoTipo,
+      required int contextoId, required String pregunta}) async =>
+      ConversacionCreada(id: conversacionId, mensajeId: 2, estado: 'en_proceso');
+
+  @override
+  Future<List<MensajeDeConversacionItem>> conversacion(int conversacionId) async => [
+        MensajeDeConversacionItem(id: 1, rol: 'persona', contenido: '¿cada cuánto?', estado: 'completo'),
+        MensajeDeConversacionItem(id: 2, rol: 'asistente', contenido: 'Cambia el aceite cada 500 horas.',
+            estado: 'completo', citas: [
+          {'referencia': 'M-11#p14', 'fuente': 'Manual VF-2', 'pagina': 14}
+        ]),
+      ];
 
   @override
   Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem(
@@ -190,6 +209,23 @@ void main() {
     expect(find.text('Cambiar aceite'), findsOneWidget);
     expect(find.textContaining('2026-07-01'), findsOneWidget);
     expect(find.textContaining('Manual VF-2 · p.14'), findsOneWidget);
+    expect(find.text('Aprobar'), findsNothing);
+    expect(find.textContaining('Pagar'), findsNothing);
+  });
+
+  testWidgets('AUD-13 · Chat desde la Alerta: cita visible y sin acciones', (t) async {
+    await _montar(t, Rol.r01);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Preguntar al Asistente'));
+    await t.pumpAndSettle();
+    expect(find.text('Conversación con el Asistente'), findsOneWidget);
+
+    await t.enterText(find.byType(TextField).last, '¿cada cuánto cambiar el aceite?');
+    await t.tap(find.text('Enviar pregunta'));
+    await t.pumpAndSettle();
+    expect(find.text('Cambia el aceite cada 500 horas.'), findsOneWidget);
+    expect(find.textContaining('M-11#p14'), findsOneWidget);
     expect(find.text('Aprobar'), findsNothing);
     expect(find.textContaining('Pagar'), findsNothing);
   });
