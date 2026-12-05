@@ -32,6 +32,7 @@ Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 Environment=JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica
 Environment=JWT_SA_02_PRIVADA_FILE=/run/secrets/jwt_sa02_privada
 Environment=URL_CONOCIMIENTO=http://ms-conocimiento:8000
+Environment=URL_AGENTES=http://ms-agentes:8000
 Environment=JWT_SA_06_PRIVADA_FILE=/run/secrets/jwt_sa06_privada
 Environment=URL_INGESTA=http://ms-ingesta:8000
 Environment=INGESTA_HABILITADA=false

@@ -77,6 +77,45 @@ class Repuesto(BaseModel):
     precio: float = Field(ge=0)
 
 
+class ContextoDeConversacion(BaseModel):
+    """ADR 0052: PYME y Máquina las fija C-03; el historial y la pregunta son datos no confiables."""
+    model_config = ConfigDict(frozen=True)
+    pyme_id: int
+    maquina_id: int
+    alerta_id: int | None = None
+    mantenimiento_id: int | None = None
+    marca: str = ""
+    modelo: str = ""
+    historial: list[dict] = []
+    pregunta: str = Field(min_length=1, max_length=500)
+
+
+class PropuestaDeConversacion(BaseModel):
+    respuesta: str = Field(min_length=1, max_length=1000)
+    citas: list[str] = []
+
+
+class CitaDeConversacion(BaseModel):
+    referencia: str
+    tipo: str
+    resumen: str = ""
+    fuente: str = ""
+    pagina: int | None = None
+
+
+class EstadoDeConversacion(StrEnum):
+    COMPLETO = "completo"
+    SIN_EVIDENCIA_SUFICIENTE = "sin_evidencia_suficiente"
+    INCOMPLETO = "incompleto"
+
+
+class RespuestaDeConversacion(BaseModel):
+    estado: EstadoDeConversacion
+    respuesta: str
+    citas: list[CitaDeConversacion] = []
+    traza_id: str
+
+
 class PropuestaDeDiagnostico(BaseModel):
     causa_probable: str = Field(min_length=1, max_length=300)
     ids_citados: list[str] = Field(min_length=1)
