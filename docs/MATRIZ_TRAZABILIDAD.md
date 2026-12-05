@@ -604,6 +604,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-20 Conversación de solo lectura (S5) | C-04 con T-01/T-02/T-03/T-06/T-07 y citas validadas; C-03 persiste mensajes con 202 y límite de ritmo (ADR 0052) | `tests/contrato/test_conversacion.py`, `test_conversacion.py`, `test_matriz_de_denegacion.py` |
 | RF-20 Hoja de chat en la app (S6) | Hoja modal desde P-10 y notificaciones con `PanelDeChat` puro, citas visibles y sin acciones (ADR 0022/0052) | widget de S6, `app_auditoria_test.dart` (AUD-13) |
 | RF-21 Feedback y métricas de calidad (S7) | `Feedback` en C-03, métricas tipo Lanham y export anonimizado; LangSmith solo en dev/CI (ADR 0047) | `test_feedback_y_metricas.py`, widget/AUD-14, `exportar_dataset_calidad` |
+| RF-22 Pago de prueba (S8/S9) | Checkout Session hospedada, webhook firmado e idempotente, importe del Borrador y botón secundario en P5 (ADR 0046/0053) | `test_pago_de_prueba.py`, widget/AUD-15, `test_matriz_de_denegacion.py` |
 | RF-16 Manual importado y revisado por R-01 (F3, spike local) | `importar_manual` + bandeja P27 + C-10 (ADR 0045) | `test_importar_manual.py`, widget de P27, `pruebas/flujo_conocimiento.sh` contra pgvector real |
 | RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |

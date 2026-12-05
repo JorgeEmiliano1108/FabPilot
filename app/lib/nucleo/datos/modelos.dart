@@ -108,6 +108,23 @@ class ConsultaBorrador {
       );
 }
 
+/// S8/S9: pago de prueba preparado desde un Borrador aprobado.
+class PagoDePruebaItem {
+  const PagoDePruebaItem({required this.id, required this.checkoutUrl, required this.estado,
+      required this.importeCentavos, this.modo = 'prueba'});
+  final int id;
+  final String checkoutUrl;
+  final String estado;
+  final int importeCentavos;
+  final String modo;
+
+  factory PagoDePruebaItem.fromJson(Map<String, dynamic> j) => PagoDePruebaItem(
+        id: j['pago_id'] as int, checkoutUrl: (j['checkout_url'] ?? '').toString(),
+        estado: (j['estado'] ?? '').toString(), importeCentavos: j['importe_centavos'] as int,
+        modo: (j['modo'] ?? 'prueba').toString(),
+      );
+}
+
 /// S6: mensaje de la Conversación con el Asistente (ADR 0052).
 class MensajeDeConversacionItem {
   const MensajeDeConversacionItem({required this.id, required this.rol, required this.contenido,

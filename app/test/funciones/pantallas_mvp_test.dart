@@ -42,6 +42,15 @@ class RepoFalso extends RepositorioApi {
       );
 
   final feedbackEnviado = <(String, int, String)>[];
+  final pagosCreados = <int>[];
+
+  @override
+  Future<PagoDePruebaItem> crearPagoDePrueba(int borradorId) async {
+    pagosCreados.add(borradorId);
+    return const PagoDePruebaItem(id: 1, checkoutUrl: 'https://checkout.stripe.test/c/pay/1',
+        estado: 'pendiente', importeCentavos: 90000);
+  }
+
 
   @override
   Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
@@ -507,5 +516,31 @@ void main() {
     await t.tap(find.text('No').last);
     await t.pumpAndSettle();
     expect(repo.feedbackEnviado, [('repuesto', 4, 'incorrecto')]);
+  });
+
+  testWidgets('S8/S9: R-01 prepara un pago de prueba tras aprobar', (t) async {
+    final repo = RepoFalso()..borradorAprobado = true;
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+
+    expect(find.text('Pagar en modo de prueba'), findsOneWidget);
+    await t.tap(find.text('Pagar en modo de prueba'));
+    await t.pumpAndSettle();
+    expect(find.text('Confirmar pago de prueba'), findsOneWidget);
+    expect(find.textContaining('no se hará ningún cargo'), findsWidgets);
+
+    await t.tap(find.text('Pagar en modo de prueba').last);
+    await t.pumpAndSettle();
+    expect(repo.pagosCreados, [4]);
+  });
+
+  testWidgets('S8/S9: R-04 no ve la acción de pago', (t) async {
+    final repo = RepoFalso()..borradorAprobado = true;
+    await montarConRepo(t, Rol.r04, repo);
+    GoRouterAyuda.de(t).go('/borradores');
+    await t.pumpAndSettle();
+    expect(find.text('Pagar en modo de prueba'), findsNothing);
+    expect(find.text('¿Era correcto el repuesto?'), findsNothing);
   });
 }

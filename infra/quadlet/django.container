@@ -22,6 +22,9 @@ Secret=jwt_sa03_publica,type=mount,target=/run/secrets/jwt_sa03_publica
 Secret=jwt_sa02_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_privada
 # ADR 0050: SA-06 solo firma `ingesta:extraer` hacia C-11; la ingesta queda apagada hasta revisión legal.
 Secret=jwt_sa06_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa06_privada
+# ADR 0053: Stripe solo sandbox. El responsable entrega las claves; nunca se generan ni se versionan.
+Secret=stripe_clave_secreta,type=mount,uid=10001,mode=0400,target=/run/secrets/stripe_clave_secreta
+Secret=stripe_secreto_webhook,type=mount,uid=10001,mode=0400,target=/run/secrets/stripe_secreto_webhook
 Environment=DJANGO_SECRET_KEY_FILE=/run/secrets/django_secret_key
 Environment=DB_HOST=postgres-nucleo
 Environment=DB_NAME=nucleo
@@ -36,6 +39,10 @@ Environment=URL_AGENTES=http://ms-agentes:8000
 Environment=JWT_SA_06_PRIVADA_FILE=/run/secrets/jwt_sa06_privada
 Environment=URL_INGESTA=http://ms-ingesta:8000
 Environment=INGESTA_HABILITADA=false
+Environment=STRIPE_SANDBOX_HABILITADO=false
+Environment=STRIPE_MODO=test
+Environment=STRIPE_CLAVE_SECRETA_FILE=/run/secrets/stripe_clave_secreta
+Environment=STRIPE_SECRETO_WEBHOOK_FILE=/run/secrets/stripe_secreto_webhook
 Environment=MANUALES_HOSTS_PERMITIDOS=
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud',timeout=3).status==200 else 1)"
 HealthInterval=15s
