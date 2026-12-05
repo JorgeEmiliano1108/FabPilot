@@ -27,7 +27,7 @@ par_ed25519(){
   ) || { podman secret rm "$priv" "$pub" >/dev/null 2>&1 || true; echo "ERROR: no se pudo crear el par de $1" >&2; return 1; }
   echo "creado: $priv, $pub"
 }
-for c in ${CUENTAS_JWT:-sa01 sa02 sa03}; do par_ed25519 "$c"; done
+for c in ${CUENTAS_JWT:-sa01 sa02 sa03 sa06}; do par_ed25519 "$c"; done
 
 # API key de NVIDIA NIM (ADR 0028): NO se genera al azar; la entrega el responsable por variable de entorno
 # o stdin, nunca por un archivo del repositorio. El valor no se imprime ni se guarda en claro.

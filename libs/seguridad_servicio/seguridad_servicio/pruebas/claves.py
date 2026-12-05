@@ -4,7 +4,7 @@ import time
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-PARES = {c: Ed25519PrivateKey.generate() for c in ("SA-01", "SA-02", "SA-03", "SA-04")}
+PARES = {c: Ed25519PrivateKey.generate() for c in ("SA-01", "SA-02", "SA-03", "SA-04", "SA-06")}
 
 
 def publicas(*cuentas):

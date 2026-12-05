@@ -516,6 +516,33 @@ class TextosEs extends Textos {
   String get sinManualesParaRevisar => 'No hay manuales pendientes de revisión.';
 
   @override
+  String get ingestaTitulo => 'Buscar manual en la web';
+
+  @override
+  String get ingestaAyuda => 'Solo fuentes permitidas. Revisa el contenido antes de aprobarlo.';
+
+  @override
+  String get ingestaUrl => 'URL del manual';
+
+  @override
+  String get ingestaMarca => 'Marca';
+
+  @override
+  String get ingestaModelo => 'Modelo';
+
+  @override
+  String get ingestaBoton => 'Solicitar manual';
+
+  @override
+  String get ingestaSolicitada => 'La fuente quedó en cola. Revisa el resultado en esta bandeja.';
+
+  @override
+  String get ingestasParaRevisar => 'Fuentes solicitadas';
+
+  @override
+  String get verIngesta => 'Ver contenido extraído';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override

@@ -129,7 +129,7 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
 | E-02 | TrazadorEnLog | Interno | logging JSON | Trazas y evaluaciones de los agentes; LangSmith fuera de producción (§9.3) |
 | C-10 | ms-conocimiento | L4/L5 Datos | FastAPI + psycopg + pgvector local (ADR 0044/0049) | Buscar Fragmentos aprobados por PYME, marca y modelo; indexar Manuales aprobados |
-| C-11 | Manuales | L4 Servicios de dominio | Comando bajo demanda + revisión en C-03 (ADR 0045) | Obtener Markdown de una fuente permitida, con `robots.txt`, hash y aprobación de R-01 (post-MVP, F3) |
+| C-11 | ms-ingesta | L4 Servicios de dominio | FastAPI + httpx, sin base y con salida acotada (ADR 0050) | Extraer Markdown de una URL permitida, con `robots.txt`, hash y procedencia; C-03 decide la aprobación |
 | E-03 | Stripe sandbox | Externo | Checkout hospedado (ADR 0046) | Intención de pago solo tras aprobación humana; sin dinero real (post-MVP, F5) |
 
 L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
@@ -461,6 +461,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
 | SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
+| SA-06 svc-ingesta | C-03 → C-11 | Firmar tokens con alcance `ingesta:extraer` para pedir la extracción de una URL permitida (ADR 0050) | Leer la base de conocimiento; salir a internet desde C-03; aprobar Manuales |
 
 Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDATE sobre su propio esquema (la bitácora, solo INSERT); las migraciones usan un usuario distinto que no corre en producción.
 
@@ -597,6 +598,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-07 diagnóstico persistido y evidencia legible (S10/S11) | C-04 `RegistroDeDiagnosticos` → C-03 `/api/interno/v1/diagnosticos/` (ADR 0043) | `test_diagnostico_interno.py`, `test_evidencia_legible.py`, `test_persistencia_del_diagnostico.py`, AUD-01 |
 | RF-07 diagnóstico sin bloqueo y etapas visibles (F1) | C-04 `202` + segundo plano y C-03 Diagnóstico `en_proceso` con progreso (ADR 0048) | `test_diagnostico_asincrono.py`, `test_progreso_del_diagnostico.py`, widget de P-10, traza en logs |
 | RF-07 Manual aprobado citado por página (F2) | C-10 `ms-conocimiento` sobre pgvector, T-07 en C-04 y aprobación de R-01 en C-03 (ADR 0044/0045/0049) | `test_conocimiento.py`, `test_aprobacion_de_manual.py`, `test_buscador_de_conocimiento.py`, `test_conocimiento_en_el_grafo.py`, `servicios/ms-conocimiento/tests/`, `pruebas/base_vectorial.sh`, AUD-01 |
+| RF-16 Ingesta web bajo demanda y revisada (S1) | C-11 `ms-ingesta`, SA-06, `IngestaDeManual` en C-03 y bandeja de S1 en la app (ADR 0050) | `test_ingesta_de_manual.py`, `servicios/ms-ingesta/tests/`, widget de S1, `test_matriz_de_denegacion.py` |
 | RF-16 Manual importado y revisado por R-01 (F3, spike local) | `importar_manual` + bandeja P27 + C-10 (ADR 0045) | `test_importar_manual.py`, widget de P27, `pruebas/flujo_conocimiento.sh` contra pgvector real |
 | RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |

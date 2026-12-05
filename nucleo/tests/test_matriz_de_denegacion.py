@@ -141,6 +141,12 @@ RUTAS: dict[str, dict] = {
                                                     "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
     "api/v1/^manuales/(?P<pk>[^/.]+)/rechazar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/manuales/999999/rechazar/", "cuerpo": {},
                                                      "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    "api/v1/^ingestas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/ingestas/", "cuerpo": {},
+                            "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    "api/v1/^ingestas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/ingestas/999999/",
+                                           "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
+    "api/v1/^ingestas/(?P<pk>[^/.]+)/vista-previa/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/ingestas/999999/vista-previa/",
+                                                        "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
 }
 
 

@@ -47,6 +47,17 @@ class RepositorioApi {
 
   Future<List<ComponenteItem>> componentes() async => _lista(await _api.get('/api/v1/componentes/'), ComponenteItem.fromJson);
 
+  /// S1: ingesta web bajo demanda, con vista previa antes de aprobar.
+  Future<List<IngestaItem>> ingestas() async => _lista(await _api.get('/api/v1/ingestas/'), IngestaItem.fromJson);
+
+  Future<IngestaItem> crearIngesta({required String url, required String marca, required String modelo}) async =>
+      IngestaItem.fromJson(Map<String, dynamic>.from(await _api.post('/api/v1/ingestas/', {
+            'url': url, 'marca': marca, 'modelo': modelo,
+          }) as Map));
+
+  Future<IngestaItem> vistaPreviaIngesta(int id) async => IngestaItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/ingestas/$id/vista-previa/') as Map));
+
   /// F3: bandeja de Manuales pendientes de aprobación de R-01.
   Future<List<ManualItem>> manuales() async => _lista(await _api.get('/api/v1/manuales/'), ManualItem.fromJson);
 

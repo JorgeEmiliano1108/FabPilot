@@ -29,6 +29,22 @@ class RepoFalso extends RepositorioApi {
   bool diagnosticoEnProceso = false;
   String etapaDiagnostico = '';
   final decisionesDeManual = <(int, bool)>[];
+  final ingestasCreadas = <(String, String, String)>[];
+
+  @override
+  Future<List<IngestaItem>> ingestas() async => [
+        const IngestaItem(id: 5, url: 'https://manuales.ejemplo.mx/haas/vf2', marca: 'Haas', modelo: 'VF-2',
+            estado: 'pendiente_de_revision', fuente: 'Manual VF-2', markdown: '# Manual p.14\nCambiar aceite cada 500 h'),
+      ];
+
+  @override
+  Future<IngestaItem> crearIngesta({required String url, required String marca, required String modelo}) async {
+    ingestasCreadas.add((url, marca, modelo));
+    return (await ingestas()).first;
+  }
+
+  @override
+  Future<IngestaItem> vistaPreviaIngesta(int id) async => (await ingestas()).first;
 
   @override
   Future<List<ManualItem>> manuales() async => [
@@ -284,5 +300,33 @@ void main() {
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
     expect(find.text('Manuales para revisar'), findsNothing);
+  });
+
+  testWidgets('S1: R-01 pide una fuente web y previsualiza el contenido antes de aprobar', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+
+    expect(find.text('Buscar manual en la web'), findsOneWidget);
+    final campos = find.byType(TextField);
+    await t.enterText(campos.at(0), 'https://manuales.ejemplo.mx/haas/vf2');
+    await t.enterText(campos.at(1), 'Haas');
+    await t.enterText(campos.at(2), 'VF-2');
+    await t.tap(find.text('Solicitar manual'));
+    await t.pumpAndSettle();
+    expect(repo.ingestasCreadas, [('https://manuales.ejemplo.mx/haas/vf2', 'Haas', 'VF-2')]);
+
+    await t.tap(find.byTooltip('Ver contenido extraído'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Cambiar aceite cada 500 h'), findsOneWidget);
+  });
+
+  testWidgets('S1: R-04 no ve el formulario de ingesta', (t) async {
+    await montarConRepo(t, Rol.r04, RepoFalso());
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+    expect(find.text('Buscar manual en la web'), findsNothing);
+    expect(find.text('Fuentes solicitadas'), findsNothing);
   });
 }

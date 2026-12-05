@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
+import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
@@ -14,6 +15,128 @@ import '../../../ui/plantillas/plantillas.dart';
 
 final componentesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentes());
 final manualesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales());
+final ingestasProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).ingestas());
+
+/// S1: R-01 pide una fuente web permitida. El worker extrae y deja el resultado pendiente.
+class _FormularioDeIngesta extends ConsumerStatefulWidget {
+  const _FormularioDeIngesta();
+
+  @override
+  ConsumerState<_FormularioDeIngesta> createState() => _EstadoFormularioDeIngesta();
+}
+
+class _EstadoFormularioDeIngesta extends ConsumerState<_FormularioDeIngesta> {
+  final _url = TextEditingController();
+  final _marca = TextEditingController();
+  final _modelo = TextEditingController();
+  bool _enviando = false;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _marca.dispose();
+    _modelo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enviar() async {
+    final t = Textos.of(context);
+    setState(() => _enviando = true);
+    try {
+      await ref.read(repositorioApiProvider).crearIngesta(
+        url: _url.text.trim(), marca: _marca.text.trim(), modelo: _modelo.text.trim(),
+      );
+      if (!mounted) return;
+      _url.clear();
+      _marca.clear();
+      _modelo.clear();
+      ref.invalidate(ingestasProvider);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.ingestaSolicitada)));
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.e3),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t.ingestaTitulo, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: Tokens.e2),
+          Text(t.ingestaAyuda, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: Tokens.e3),
+          CampoDeTexto(etiqueta: t.ingestaUrl, controlador: _url, habilitado: !_enviando),
+          const SizedBox(height: Tokens.e3),
+          Row(children: [
+            Expanded(child: CampoDeTexto(etiqueta: t.ingestaMarca, controlador: _marca, habilitado: !_enviando)),
+            const SizedBox(width: Tokens.e3),
+            Expanded(child: CampoDeTexto(etiqueta: t.ingestaModelo, controlador: _modelo, habilitado: !_enviando)),
+          ]),
+          const SizedBox(height: Tokens.e3),
+          BotonPrincipal(texto: t.ingestaBoton, alPulsar: _enviar, cargando: _enviando),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Lista de fuentes pedidas por R-01; el contenido se consulta antes de aprobarlo.
+class _BandejaDeIngestas extends ConsumerWidget {
+  const _BandejaDeIngestas();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Textos.of(context);
+    return ref.watch(ingestasProvider).when(
+      data: (ingestas) {
+        if (ingestas.isEmpty) return const SizedBox.shrink();
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(Tokens.e3),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(t.ingestasParaRevisar, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: Tokens.e2),
+              for (final ingesta in ingestas)
+                ListTile(
+                  title: Text('${ingesta.marca} ${ingesta.modelo}'),
+                  subtitle: Text('${ingesta.url} · ${ingesta.estado.replaceAll('_', ' ')}'),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.visibility_outlined),
+                    tooltip: t.verIngesta,
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => AlertDialog(
+                        title: Text(t.verIngesta),
+                        content: SingleChildScrollView(
+                          child: FutureBuilder<IngestaItem>(
+                            future: ref.read(repositorioApiProvider).vistaPreviaIngesta(ingesta.id),
+                            builder: (_, instantanea) => instantanea.hasData
+                                ? Text(instantanea.data!.markdown)
+                                : Text(ingesta.estado.replaceAll('_', ' ')),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+    );
+  }
+}
 
 /// F3: bandeja de Manuales pendientes. Sin nuevo destino en la barra: vive en el catálogo de R-01.
 class _BandejaDeManuales extends ConsumerWidget {
@@ -136,6 +259,8 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
       );
     }
     return Column(children: [
+      if (esAdmin) const _FormularioDeIngesta(),
+      if (esAdmin) const _BandejaDeIngestas(),
       if (esAdmin) const _BandejaDeManuales(),
       Expanded(
         child: PlantillaDeLista(
