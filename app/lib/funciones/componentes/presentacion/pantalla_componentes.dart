@@ -133,8 +133,8 @@ class _EstadoDialogoDeTareas extends ConsumerState<_DialogoDeTareas> {
       title: Text(t.verTareas),
       content: SizedBox(
         width: 360,
+        height: 320,
         child: ListView.builder(
-          shrinkWrap: true,
           itemCount: _tareas.length,
           itemBuilder: (_, i) {
             final tarea = _tareas[i];
@@ -201,7 +201,8 @@ class _EstadoDialogoDeConsulta extends ConsumerState<_DialogoDeConsulta> {
       title: Text(t.consultarBorrador),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(t.respuestaNoAprobada, style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: Tokens.e3),
           CampoDeTexto(etiqueta: t.preguntaBorrador, controlador: _pregunta, habilitado: !_buscando),
@@ -213,7 +214,8 @@ class _EstadoDialogoDeConsulta extends ConsumerState<_DialogoDeConsulta> {
             if (_respuesta!.citas.isNotEmpty)
               Text(_respuesta!.citas.join(' · '), style: Theme.of(context).textTheme.bodyMedium),
           ],
-        ]),
+          ]),
+        ),
       ),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.cancelar))],
     );
@@ -411,42 +413,50 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
         ],
       );
     }
-    return Column(children: [
-      if (esAdmin) const _FormularioDeIngesta(),
-      if (esAdmin) const _BandejaDeIngestas(),
-      if (esAdmin) const _BandejaDeManuales(),
-      Flexible(
-        child: PlantillaDeLista(
-          estado: estadoDesdeAsync(ref.watch(componentesProvider)),
-          mensajeVacio: t.sinComponentes,
-          iconoVacio: Icons.settings_outlined,
-          alReintentar: () => ref.invalidate(componentesProvider),
-          constructor: (componentes) => Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: Column(children: [
-              for (final c in componentes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Tokens.e3),
-                  child: TarjetaDeComponente(
-                    componente: c,
-                    alDesactivar: esAdmin ? () async {
-                      await ref.read(repositorioApiProvider).desactivarComponente(c.id);
-                      if (mounted) ref.invalidate(componentesProvider);
-                    } : null,
-                  ),
-                ),
-            ]),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (esAdmin) const _FormularioDeIngesta(),
+          if (esAdmin) const _BandejaDeIngestas(),
+          if (esAdmin) const _BandejaDeManuales(),
+          PlantillaDeLista(
+            physics: const NeverScrollableScrollPhysics(),
+            estado: estadoDesdeAsync(ref.watch(componentesProvider)),
+            mensajeVacio: t.sinComponentes,
+            iconoVacio: Icons.settings_outlined,
+            alReintentar: () => ref.invalidate(componentesProvider),
+            constructor: (componentes) => Padding(
+              padding: const EdgeInsets.all(Tokens.margenLateral),
+              child: Column(
+                children: [
+                  for (final c in componentes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Tokens.e3),
+                      child: TarjetaDeComponente(
+                        componente: c,
+                        alDesactivar: esAdmin
+                            ? () async {
+                                await ref.read(repositorioApiProvider).desactivarComponente(c.id);
+                                if (mounted) ref.invalidate(componentesProvider);
+                              }
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
+          if (esAdmin)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(Tokens.margenLateral),
+                child: BotonPrincipal(texto: t.crearComponente, alPulsar: () => setState(() => _formulario = true)),
+              ),
+            ),
+        ],
       ),
-      if (esAdmin)
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: BotonPrincipal(texto: t.crearComponente, alPulsar: () => setState(() => _formulario = true)),
-          ),
-        ),
-    ]);
+    );
   }
 }
