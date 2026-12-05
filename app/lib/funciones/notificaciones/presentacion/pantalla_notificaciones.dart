@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
@@ -69,6 +70,9 @@ class _EstadoNotificaciones extends ConsumerState<PantallaNotificaciones> {
               child: TarjetaDeNotificacion(
                 notificacion: n,
                 alMarcar: _marcando == null ? () => _marcar(n) : null,
+                alVerPlan: n.contextoTipo == 'mantenimiento' && n.contextoMaquinaId != null
+                    ? () => context.push('/plan-mantenimiento/${n.contextoMaquinaId}')
+                    : null,
               ),
             ),
         ]),

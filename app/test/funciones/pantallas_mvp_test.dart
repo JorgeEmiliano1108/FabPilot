@@ -32,6 +32,23 @@ class RepoFalso extends RepositorioApi {
   final ingestasCreadas = <(String, String, String)>[];
 
   @override
+  Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem(
+        maquinaId: maquinaId, maquina: 'Torno CNC 03', fechaCompra: '2026-01-01',
+        nivelDeRiesgo: 'bajo', estadoGeneral: 'al_dia',
+        tareas: [
+          TareaDePlanItem(tarea: 'Cambiar aceite', cadaCuanto: '6 meses', estado: 'al_dia',
+              fechaSugerida: '2026-07-01', fuente: 'Manual VF-2', pagina: 14, origen: 'manual'),
+        ],
+      );
+
+  @override
+  Future<List<Notificacion>> notificaciones() async => [
+        Notificacion(id: 9, tipo: 'mantenimiento', titulo: 'Mantenimiento sugerido',
+            cuerpo: 'Cambiar aceite', leida: false, creado: DateTime.utc(2026, 12, 5),
+            contexto: {'tipo': 'mantenimiento', 'maquina_id': 7, 'pagina': 14}),
+      ];
+
+  @override
   Future<List<IngestaItem>> ingestas() async => [
         const IngestaItem(id: 5, url: 'https://manuales.ejemplo.mx/haas/vf2', marca: 'Haas', modelo: 'VF-2',
             estado: 'pendiente_de_revision', fuente: 'Manual VF-2', markdown: '# Manual p.14\nCambiar aceite cada 500 h'),
@@ -377,5 +394,28 @@ void main() {
     await t.tap(find.text('Consultar'));
     await t.pumpAndSettle();
     expect(find.text('I-5#s1'), findsOneWidget);
+  });
+
+  testWidgets('S4: R-01 abre el Plan desde la Máquina y ve fecha y fuente', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/maquinas');
+    await t.pumpAndSettle();
+
+    await t.tap(find.byTooltip('Ver plan de mantenimiento'));
+    await t.pumpAndSettle();
+    expect(find.text('Plan de mantenimiento'), findsWidgets);
+    expect(find.textContaining('2026-07-01'), findsOneWidget);
+    expect(find.textContaining('Manual VF-2 · p.14'), findsOneWidget);
+  });
+
+  testWidgets('S4: una notificación de mantenimiento abre el Plan', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/notificaciones');
+    await t.pumpAndSettle();
+
+    expect(find.text('Ver plan de mantenimiento'), findsOneWidget);
+    await t.tap(find.text('Ver plan de mantenimiento'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('2026-07-01'), findsOneWidget);
   });
 }

@@ -10,6 +10,7 @@ import '../../funciones/componentes/presentacion/pantalla_componentes.dart';
 import '../../funciones/historial/presentacion/pantalla_historial.dart';
 import '../../funciones/informe/presentacion/pantalla_informe.dart';
 import '../../funciones/inicio_sesion/presentacion/pantalla_inicio_sesion.dart';
+import '../../funciones/mantenimiento/presentacion/pantalla_plan_de_mantenimiento.dart';
 import '../../funciones/maquinas/presentacion/pantalla_maquinas.dart';
 import '../../funciones/notificaciones/presentacion/pantalla_notificaciones.dart';
 import '../../funciones/panel/presentacion/pantalla_panel.dart';
@@ -60,6 +61,8 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
       ),
       // Pantallas de detalle: flecha atrás, sin barra inferior (DESIGN §3.1)
       GoRoute(path: '/alerta/:maquinaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
+      GoRoute(path: '/plan-mantenimiento/:maquinaId',
+          builder: (c, e) => detalle(c, const PantallaPlanDeMantenimiento(), Textos.of(c).planDeMantenimiento)),
       GoRoute(path: '/notificaciones', builder: (c, _) => detalle(c, const PantallaNotificaciones(), Textos.of(c).tituloNotificaciones)),
     ],
   );

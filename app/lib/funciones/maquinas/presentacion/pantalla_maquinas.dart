@@ -149,6 +149,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
                   child: TarjetaDeMaquina(
                     maquina: maquina,
                     alTocar: () => context.push('/alerta/${maquina.id}'),
+                    alVerPlan: () => context.push('/plan-mantenimiento/${maquina.id}'),
                   ),
                 ),
             ]),

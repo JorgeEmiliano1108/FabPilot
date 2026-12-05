@@ -1,0 +1,16 @@
+"""Contexto seguro de una Notificación, derivado de su referencia interna.
+
+Nunca se expone `referencia_id`: solo IDs y la página, verificados por el servidor.
+"""
+
+
+def contexto_de(referencia_id: str) -> dict:
+    partes = (referencia_id or "").split(":")
+    try:
+        if partes[0] == "alerta" and len(partes) > 1:
+            return {"tipo": "alerta", "alerta_id": int(partes[1])}
+        if partes[0] == "mantenimiento" and len(partes) > 2:
+            return {"tipo": "mantenimiento", "maquina_id": int(partes[1]), "pagina": int(partes[2])}
+    except (ValueError, IndexError):
+        return {}
+    return {}

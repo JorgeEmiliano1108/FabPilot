@@ -108,6 +108,45 @@ class ConsultaBorrador {
       );
 }
 
+/// S4: tarea del Plan de mantenimiento, calculada desde conocimiento aprobado.
+class TareaDePlanItem {
+  const TareaDePlanItem({required this.tarea, required this.cadaCuanto, required this.estado,
+      this.fechaSugerida, this.fuente = '', this.pagina, this.origen = ''});
+  final String tarea;
+  final String cadaCuanto;
+  final String estado;
+  final String? fechaSugerida;
+  final String fuente;
+  final int? pagina;
+  final String origen;
+
+  factory TareaDePlanItem.fromJson(Map<String, dynamic> j) => TareaDePlanItem(
+        tarea: (j['tarea'] ?? '').toString(), cadaCuanto: (j['cada_cuanto'] ?? '').toString(),
+        estado: (j['estado'] ?? '').toString(), fechaSugerida: j['fecha_sugerida']?.toString(),
+        fuente: (j['fuente'] ?? '').toString(), pagina: j['pagina'] as int?, origen: (j['origen'] ?? '').toString(),
+      );
+}
+
+/// S4: Plan de mantenimiento de una Máquina.
+class PlanDeMantenimientoItem {
+  const PlanDeMantenimientoItem({required this.maquinaId, required this.maquina, required this.fechaCompra,
+      required this.nivelDeRiesgo, required this.estadoGeneral, required this.tareas});
+  final int maquinaId;
+  final String maquina;
+  final String? fechaCompra;
+  final String nivelDeRiesgo;
+  final String estadoGeneral;
+  final List<TareaDePlanItem> tareas;
+
+  factory PlanDeMantenimientoItem.fromJson(Map<String, dynamic> j) => PlanDeMantenimientoItem(
+        maquinaId: j['maquina_id'] as int, maquina: (j['maquina'] ?? '').toString(),
+        fechaCompra: j['fecha_compra']?.toString(), nivelDeRiesgo: (j['nivel_de_riesgo'] ?? '').toString(),
+        estadoGeneral: (j['estado_general'] ?? '').toString(),
+        tareas: (j['tareas'] as List<dynamic>? ?? [])
+            .map((t) => TareaDePlanItem.fromJson(Map<String, dynamic>.from(t as Map))).toList(),
+      );
+}
+
 /// S1: fuente web pedida por R-01. El worker extrae el Markdown y lo deja pendiente de aprobación.
 class IngestaItem {
   const IngestaItem({required this.id, required this.url, required this.marca, required this.modelo,
@@ -264,7 +303,7 @@ class ComponenteItem {
 class Notificacion {
   const Notificacion({
     required this.id, required this.tipo, required this.titulo,
-    required this.cuerpo, required this.leida, required this.creado,
+    required this.cuerpo, required this.leida, required this.creado, this.contexto = const {},
   });
   final int id;
   final String tipo;
@@ -272,6 +311,11 @@ class Notificacion {
   final String cuerpo;
   final bool leida;
   final DateTime creado;
+  /// S4: contexto seguro derivado por el servidor; nunca la referencia interna.
+  final Map<String, dynamic> contexto;
+
+  String get contextoTipo => (contexto['tipo'] ?? '').toString();
+  int? get contextoMaquinaId => int.tryParse((contexto['maquina_id'] ?? '').toString());
 
   factory Notificacion.fromJson(Map<String, dynamic> j) => Notificacion(
         id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
@@ -280,6 +324,7 @@ class Notificacion {
         cuerpo: (j['cuerpo'] ?? '').toString(),
         leida: j['leida'] == true,
         creado: DateTime.tryParse((j['creado'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        contexto: j['contexto'] is Map ? Map<String, dynamic>.from(j['contexto'] as Map) : const {},
       );
 }
 

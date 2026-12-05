@@ -19,6 +19,10 @@ class RepositorioApi {
 
   Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
 
+  /// S4: Plan de mantenimiento por Máquina (con fechas y fuentes aprobadas).
+  Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/maquinas/$maquinaId/plan-de-mantenimiento/') as Map));
+
   Future<List<ParoItem>> paros({int? maquinaId}) async {
     final ruta = maquinaId == null ? '/api/v1/paros/' : '/api/v1/paros/?maquina_id=$maquinaId';
     return _lista((await _api.get(ruta))['paros'], ParoItem.fromJson);

@@ -1122,6 +1122,72 @@ abstract class Textos {
   /// **'No encontré esa información en el borrador.'**
   String get sinRespuestaBorrador;
 
+  /// No description provided for @verPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver plan de mantenimiento'**
+  String get verPlan;
+
+  /// No description provided for @planDeMantenimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan de mantenimiento'**
+  String get planDeMantenimiento;
+
+  /// No description provided for @fechaCompraApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de compra'**
+  String get fechaCompraApp;
+
+  /// No description provided for @nivelDeRiesgo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel de riesgo'**
+  String get nivelDeRiesgo;
+
+  /// No description provided for @estadoAlDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Al día'**
+  String get estadoAlDia;
+
+  /// No description provided for @estadoProximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximo'**
+  String get estadoProximo;
+
+  /// No description provided for @estadoVencido.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencido'**
+  String get estadoVencido;
+
+  /// No description provided for @estadoSinFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin fecha de compra'**
+  String get estadoSinFecha;
+
+  /// No description provided for @estadoSinConocimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conocimiento aprobado'**
+  String get estadoSinConocimiento;
+
+  /// No description provided for @estadoSinHorometro.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin contador de horas'**
+  String get estadoSinHorometro;
+
+  /// No description provided for @fuenteCita.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get fuenteCita;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:
