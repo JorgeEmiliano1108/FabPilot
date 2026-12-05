@@ -17,6 +17,7 @@ ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 INGESTA_HABILITADA = leer_bool("INGESTA_HABILITADA", False)
 STRIPE_SANDBOX_HABILITADO = leer_bool("STRIPE_SANDBOX_HABILITADO", False)
 CONVERSACION_HABILITADA = leer_bool("CONVERSACION_HABILITADA", False)  # ADR 0052
+CAG_HABILITADA = leer_bool("CAG_HABILITADA", False)  # ADR 0054: precarga solo de conocimiento estable
 
 INSTALLED_APPS = [
     "django.contrib.admin",

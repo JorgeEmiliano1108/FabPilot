@@ -54,6 +54,7 @@ class Diagnostico(models.Model):
     etapa = models.CharField(max_length=24, blank=True, default="")
     causa_probable = models.CharField(max_length=300, blank=True)
     traza_id = models.CharField(max_length=64, blank=True)  # RF-11: ID de la traza del Asistente de IA
+    duracion_ms = models.PositiveIntegerField(default=0)  # S11: latencia observada del Asistente
     creado_en = models.DateTimeField(auto_now_add=True)
 
     objects = PymeManager()

@@ -19,6 +19,14 @@ def enmascarar(texto: str, pyme) -> str:
     return limpio[:500]
 
 
+def _p95(valores: list[int]) -> int | None:
+    if not valores:
+        return None
+    ordenados = sorted(valores)
+    indice = max(0, (len(ordenados) * 95 + 99) // 100 - 1)
+    return ordenados[indice]
+
+
 def metricas(pyme) -> dict:
     diagnostico = apps.get_model("alertas", "Diagnostico")
     evidencia = apps.get_model("alertas", "Evidencia")
@@ -48,5 +56,6 @@ def metricas(pyme) -> dict:
         "correccion_repuesto": {"correcto": correcto, "incorrecto": incorrecto,
                                 "ratio": round(correcto / (correcto + incorrecto), 3)
                                 if correcto + incorrecto else None},
-        "latencia_p95_ms": None,  # pendiente de instrumentación; no se inventa
+        "latencia_p95_ms": _p95(list(diagnostico.objects.de(pyme).exclude(duracion_ms=0)
+                                     .values_list("duracion_ms", flat=True))),
     }

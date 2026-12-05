@@ -21,7 +21,8 @@ def responder(contexto: dict, traza_id: str) -> dict:
     base = leer("URL_AGENTES", "")
     if not base:
         raise RuntimeError("URL_AGENTES no configurada.")
-    cuerpo = json.dumps({**contexto, "pyme_id": contexto["pyme_id"]}).encode()
+    cuerpo = json.dumps({**contexto, "pyme_id": contexto["pyme_id"],
+                         "contexto_estable": contexto.get("contexto_estable")}).encode()
     peticion = urllib.request.Request(
         base.rstrip("/") + "/v1/conversaciones", data=cuerpo, method="POST",
         headers={"Authorization": f"Bearer {_token()}", "Content-Type": "application/json"},

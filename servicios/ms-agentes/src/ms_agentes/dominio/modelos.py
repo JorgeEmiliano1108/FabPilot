@@ -88,6 +88,7 @@ class ContextoDeConversacion(BaseModel):
     modelo: str = ""
     historial: list[dict] = []
     pregunta: str = Field(min_length=1, max_length=500)
+    contexto_estable: dict | None = None  # ADR 0054: CAG selectivo con hash y referencia
 
 
 class PropuestaDeConversacion(BaseModel):

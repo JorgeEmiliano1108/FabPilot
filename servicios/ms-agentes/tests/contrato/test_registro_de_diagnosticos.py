@@ -44,6 +44,7 @@ def test_entrega_con_sa02_y_su_alcance():
     assert estado == 201
     cuerpo = vistos[0]
     assert (cuerpo["alerta_id"], cuerpo["maquina_id"], cuerpo["estado"], cuerpo["traza_id"]) == (42, 7, "completo", "t" * 32)
+    assert cuerpo["duracion_ms"] == 0
     assert [c["resumen"] for c in cuerpo["evidencia"]] == ["vibracion_mm_s 7.8", "Ruido en husillo"]
     assert "pyme_id" not in cuerpo  # la PYME la fija el token
 

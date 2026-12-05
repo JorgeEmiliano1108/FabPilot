@@ -92,6 +92,7 @@ class ClienteNucleo(_Base):
                 "estado": diagnostico.estado.value,
                 "causa_probable": diagnostico.causa_probable or "",
                 "traza_id": traza_id,
+                "duracion_ms": 0,
                 "evidencia": [cita.model_dump() for cita in diagnostico.evidencia_detalle],
             },
             headers=self._cab("diagnosticos:crear", pyme_id),

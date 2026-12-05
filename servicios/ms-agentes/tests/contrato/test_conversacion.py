@@ -110,3 +110,14 @@ def test_api_exige_sa02_alcance_y_pyme():
                   headers={"Authorization": f"Bearer {token()}"}).status_code == 403
     assert c.post("/v1/conversaciones", json=cuerpo,
                   headers={"Authorization": f"Bearer {token(scope='diagnosticos:crear')}"}).status_code == 403
+
+
+def test_cag_usa_la_ficha_precargada_sin_llamar_a_t06():
+    modelo = ModeloFalso(PropuestaDeConversacion(respuesta="Según la ficha.", citas=["F-12"]))
+    caso, _ = responder(modelo, ficha=False, lecturas=False, paros=False, conocimiento=False)
+    ctx = ContextoDeConversacion(pyme_id=1, maquina_id=7, modelo="VF-2", marca="Haas",
+                                 pregunta="¿qué mantenimiento?",
+                                 contexto_estable={"referencia": "F-12", "hash": "h1", "texto": "# Ficha",
+                                                   "fuente": "Manual VF-2"})
+    r = caso(ctx, "traza-cag")
+    assert r.estado is EstadoDeConversacion.COMPLETO and r.citas[0].referencia == "F-12"

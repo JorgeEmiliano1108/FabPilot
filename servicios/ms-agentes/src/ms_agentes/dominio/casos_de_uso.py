@@ -1,5 +1,6 @@
 """EjecutarDiagnostico: orquesta una ejecución con topes, traza SIEMPRE y datos personales enmascarados."""
 import logging
+import time
 import uuid
 from typing import TYPE_CHECKING
 
@@ -21,6 +22,7 @@ class EjecutarDiagnostico:
 
     def __call__(self, contexto: ContextoDeAlerta, traza_id: str | None = None) -> ResultadoDeEjecucion:
         traza_id = traza_id or uuid.uuid4().hex
+        inicio = time.monotonic()
         etapas: list[str] = []
         if self._informar(contexto, traza_id, "leyendo_datos"):
             etapas.append("leyendo_datos")
@@ -35,6 +37,7 @@ class EjecutarDiagnostico:
         except Exception:  # el proveedor falló, no está configurado, etc.: nunca una orden a medias (A10:2025)
             registro.exception("Falló la ejecución de agentes")
             resultado = ResultadoDeEjecucion(diagnostico=Diagnostico(estado=EstadoDiagnostico.INCOMPLETO), pasos=control.pasos, traza_id=traza_id, motivo_de_corte="error al ejecutar")
+        resultado = resultado.model_copy(update={"duracion_ms": int((time.monotonic() - inicio) * 1000)})
         if self._informar(contexto, traza_id, "redactando"):
             etapas.append("redactando")
         # RNF-06: la respuesta al núcleo (y de ahí a la app) no puede traer nombres de personas.
