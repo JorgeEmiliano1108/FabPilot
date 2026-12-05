@@ -5,7 +5,7 @@ Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los 
 import re
 from datetime import datetime
 
-from ...dominio.modelos import LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
+from ...dominio.modelos import LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
 
 class LectorDeLecturasMemoria:  # T-01
@@ -79,6 +79,14 @@ class ModeloDeLenguajeMemoria:  # E-01
         self.tokens_ultima_llamada = 10 + len(ids)
         # causa fija de ejemplo: un LLM real la deduce de los datos
         return PropuestaDeDiagnostico(causa_probable="Desgaste del rodamiento del husillo", ids_citados=ids)
+
+    def responder_conversacion(self, contexto: dict) -> PropuestaDeConversacion:
+        permitidas = [str(c) for c in contexto.get("citas_permitidas", [])]
+        self.tokens_ultima_llamada = 10 + len(permitidas)
+        return PropuestaDeConversacion(
+            respuesta="Según la evidencia disponible, revisa la ficha y las lecturas citadas.",
+            citas=permitidas[:2],
+        )
 
     def elegir_repuesto(self, contexto: dict, candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None:
         self.tokens_ultima_llamada = 10 + len(candidatos)

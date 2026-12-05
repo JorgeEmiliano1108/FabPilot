@@ -3,7 +3,7 @@ from typing import Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
-from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
+from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
 
 
 class LectorDeLecturas(Protocol):      # T-01 → C-06
@@ -39,6 +39,12 @@ class ModeloDeLenguaje(Protocol):      # E-01
 
     def diagnosticar(self, contexto: dict) -> PropuestaDeDiagnostico: ...
     def elegir_repuesto(self, contexto: dict, candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None: ...
+
+
+class ModeloDeConversacion(Protocol):      # E-01, solo lectura (ADR 0052)
+    tokens_ultima_llamada: int
+
+    def responder_conversacion(self, contexto: dict) -> PropuestaDeConversacion: ...
 
 
 class EjecutorDeGrafo(Protocol):

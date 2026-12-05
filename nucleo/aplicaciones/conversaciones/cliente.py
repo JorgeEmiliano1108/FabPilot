@@ -1,0 +1,30 @@
+"""Adaptador de salida hacia C-04 (ADR 0052). SA-02 firma `conversacion:escribir`."""
+import json
+import time
+import urllib.request
+
+import jwt
+from cryptography.hazmat.primitives import serialization
+from nucleo_comun.entorno import leer
+
+
+def _token() -> str:
+    pem = leer("JWT_SA_02_PRIVADA", obligatorio=True)
+    clave = serialization.load_pem_private_key(pem.encode(), password=None)
+    return jwt.encode(
+        {"sub": "SA-02", "scope": "conversacion:escribir", "pyme": 0, "exp": int(time.time()) + 300},
+        clave, algorithm="EdDSA", headers={"kid": "SA-02"},
+    )
+
+
+def responder(contexto: dict, traza_id: str) -> dict:
+    base = leer("URL_AGENTES", "")
+    if not base:
+        raise RuntimeError("URL_AGENTES no configurada.")
+    cuerpo = json.dumps({**contexto, "pyme_id": contexto["pyme_id"]}).encode()
+    peticion = urllib.request.Request(
+        base.rstrip("/") + "/v1/conversaciones", data=cuerpo, method="POST",
+        headers={"Authorization": f"Bearer {_token()}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(peticion, timeout=25.0) as respuesta:
+        return json.loads(respuesta.read())

@@ -15,7 +15,9 @@ from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_nim import ModeloNim
 from ..adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
 from ..dominio.casos_de_uso import EjecutarDiagnostico
+from ..dominio.conversacion import ResponderConversacion
 from ..dominio.herramientas import HerramientasDeAlerta
+from ..dominio.modelos import ContextoDeAlerta, MetadatosDeMaquina
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
 
@@ -83,15 +85,39 @@ def construir_ejecutor() -> EjecutarDiagnostico:
     )
 
 
+def construir_responder() -> ResponderConversacion:
+    """Solo herramientas de lectura: la Conversación nunca ve T-04 ni T-05 (ADR 0052)."""
+    a = crear_adaptadores(leer("ADAPTADORES", "http"))
+
+    def herramientas(pyme_id, maquina_id, marca="", modelo=""):
+        return HerramientasDeAlerta(
+            ContextoDeAlerta(pyme_id=pyme_id, maquina_id=maquina_id, alerta_id=0,
+                             metadatos=MetadatosDeMaquina(marca=marca, modelo=modelo)),
+            a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores,
+            fichas=a.fichas, conocimiento=a.conocimiento,
+        )
+
+    return ResponderConversacion(
+        lecturas=lambda p, m: herramientas(p, m).t01_leer_lecturas("AG-02"),
+        riesgo=lambda p, m: herramientas(p, m).t02_consultar_riesgo("AG-02"),
+        paros=lambda p, m: herramientas(p, m).t03_leer_historial_paros("AG-03"),
+        ficha=lambda marca, modelo, p: (
+            herramientas(p, 0, marca, modelo).t06_consultar_ficha("AG-05") if marca and modelo else None),
+        conocimiento=lambda p, marca, modelo, consulta: (
+            herramientas(p, 0, marca, modelo).t07_buscar_conocimiento("AG-05") if marca and modelo else []),
+        modelo=a.modelo, trazador=a.trazador, nombres_a_enmascarar=a.nombres,
+    )
+
+
 def crear_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    return montar(construir_ejecutor(), claves_publicas())
+    return montar(construir_ejecutor(), claves_publicas(), responder=construir_responder())
 
 
-def montar(ejecutar, claves: dict, lanzar=None) -> FastAPI:
+def montar(ejecutar, claves: dict, lanzar=None, responder=None) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
-    app.include_router(crear_router(ejecutar, verificador_de_servicio(claves), lanzar=lanzar))
+    app.include_router(crear_router(ejecutar, verificador_de_servicio(claves), lanzar=lanzar, responder=responder))
     app.add_exception_handler(HTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

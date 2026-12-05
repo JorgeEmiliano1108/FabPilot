@@ -10,6 +10,7 @@ from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
 from aplicaciones.bitacora.vistas import BitacoraVista
 from aplicaciones.conocimiento.vistas_ingesta import IngestaVista
 from aplicaciones.conocimiento.vistas_manual import ManualVista
+from aplicaciones.conversaciones.vistas import ConversacionVista
 from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista, RepuestoVista
 from aplicaciones.mantenimiento.vistas import PlanDeMantenimientoVista
 from aplicaciones.ordenes.vistas import BorradorVista
@@ -42,6 +43,7 @@ router.register("fichas-modelo", FichaDeModeloVista, basename="fichademodelo")
 router.register("notificaciones", NotificacionVista, basename="notificacion")
 router.register("manuales", ManualVista, basename="manual")
 router.register("ingestas", IngestaVista, basename="ingesta")
+router.register("conversaciones", ConversacionVista, basename="conversacion")
 
 urlpatterns = [
     path("api/v1/salud", salud),

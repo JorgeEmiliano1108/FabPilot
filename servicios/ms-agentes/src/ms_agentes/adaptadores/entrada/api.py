@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ...dominio.modelos import ContextoDeAlerta
+from ...dominio.modelos import ContextoDeAlerta, ContextoDeConversacion
 from .seguridad import CuentaDeServicio, registrar_denegacion
 
 registro = logging.getLogger(__name__)
@@ -21,6 +21,19 @@ class SolicitudDeDiagnostico(BaseModel):
     pyme_id: int
     maquina_id: int
     alerta_id: int
+
+
+class SolicitudDeConversacion(BaseModel):
+    """ADR 0052: el contexto lo fija C-03; el modelo nunca elige PYME ni Máquina."""
+    model_config = ConfigDict(extra="forbid")
+    pyme_id: int
+    maquina_id: int
+    alerta_id: int | None = None
+    mantenimiento_id: int | None = None
+    marca: str = ""
+    modelo: str = ""
+    historial: list[dict] = []
+    pregunta: str
 
 
 class SolicitudAceptada(BaseModel):
@@ -40,7 +53,7 @@ def lanzar_en_segundo_plano(func) -> None:
     _LANZADOR.submit(contexto.run, func)
 
 
-def crear_router(ejecutar, verificar_servicio, lanzar=None) -> APIRouter:
+def crear_router(ejecutar, verificar_servicio, lanzar=None, responder=None) -> APIRouter:
     lanzar = lanzar or lanzar_en_segundo_plano
     router = APIRouter(prefix="/v1")
 
@@ -57,6 +70,20 @@ def crear_router(ejecutar, verificar_servicio, lanzar=None) -> APIRouter:
         contexto = ContextoDeAlerta(**cuerpo.model_dump())
         lanzar(lambda: ejecutar(contexto, traza_id))
         return SolicitudAceptada(traza_id=traza_id, alerta_id=cuerpo.alerta_id)
+
+    @router.post("/conversaciones", tags=["conversacion"])
+    def conversar(cuerpo: SolicitudDeConversacion, cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)]):
+        if (cuenta.cuenta != "SA-02" or "conversacion:escribir" not in cuenta.alcances
+                or cuenta.pyme_id != cuerpo.pyme_id):
+            raise HTTPException(403, "No tienes permiso para conversar sobre esta PYME.")
+        if responder is None:
+            raise HTTPException(503, "La Conversación no está configurada en este despliegue.")
+        traza_id = uuid.uuid4().hex
+        respuesta = responder(ContextoDeConversacion(**cuerpo.model_dump()), traza_id)
+        return {
+            "estado": respuesta.estado.value, "respuesta": respuesta.respuesta,
+            "citas": [c.model_dump() for c in respuesta.citas], "traza_id": respuesta.traza_id,
+        }
 
     return router
 
