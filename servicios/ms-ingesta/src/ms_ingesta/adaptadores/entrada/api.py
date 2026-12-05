@@ -38,8 +38,8 @@ def crear_router(verificar, descargador) -> APIRouter:
     def extraer(cuerpo: Solicitud, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
         exigir(cuenta)
         try:
-            texto, _tipo = descargador.descargar(cuerpo.url)
-            return extraer_markdown(texto, cuerpo.url, cuerpo.marca, cuerpo.modelo)
+            datos, tipo = descargador.descargar(cuerpo.url)
+            return extraer_markdown(datos, tipo, cuerpo.url, cuerpo.marca, cuerpo.modelo)
         except IngestaError as exc:
             registro.warning("ingesta_rechazada", extra={"codigo": exc.codigo})
             raise HTTPException(400, exc.codigo) from None

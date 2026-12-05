@@ -3,5 +3,5 @@ from typing import Protocol
 
 
 class Descargador(Protocol):
-    def descargar(self, url: str) -> tuple[str, str]:
-        """Devuelve (texto, tipo MIME). Nunca sigue redirecciones."""
+    def descargar(self, url: str) -> tuple[bytes, str]:
+        """Devuelve (bytes, tipo MIME). Nunca sigue redirecciones."""

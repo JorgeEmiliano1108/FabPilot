@@ -7,12 +7,16 @@ que S2 pueda citar `M-<documento>#p<n>`.
 import hashlib
 import re
 from html.parser import HTMLParser
+from io import BytesIO
 from urllib.parse import urlparse
+
+from pypdf import PdfReader
 
 from .errores import ContenidoNoUtilizable, FuenteNoPermitida
 
 INSTRUCCION = re.compile(r"(?im)^.*(ignore previous|ignora todo lo anterior|system:).*$")
 MAX_CARACTERES = 2_000_000
+MAX_PAGINAS = 200
 
 
 def validar_url(url: str, permitidos: set[str]) -> None:
@@ -80,6 +84,15 @@ def sanear(texto: str) -> str:
     return "\n".join(linea for linea in INSTRUCCION.sub("", limpio).splitlines() if linea.strip())
 
 
+def sanear_texto(texto: str) -> str:
+    """Quita solo la frase de instrucción, no la línea completa: un PDF puede mezclarla con dato útil."""
+    limpio = re.sub(r"(?i)\bignore previous[^.\n]*\.?", "", texto)
+    limpio = re.sub(r"(?i)\bignora todo lo anterior[^.\n]*\.?", "", limpio)
+    limpio = re.sub(r"(?i)\bsystem:\s*[^\n]*", "", limpio)
+    limpio = re.sub(r"(?i)javascript:[^\s)\]]+", "", limpio)
+    return " ".join(limpio.split())
+
+
 def html_a_markdown(html: str) -> tuple[str, str]:
     if len(html) > MAX_CARACTERES:
         raise ContenidoNoUtilizable("demasiado_grande")
@@ -110,15 +123,47 @@ def html_a_markdown(html: str) -> tuple[str, str]:
     return "\n".join(con_marcas).strip(), lector.titulo
 
 
-def extraer(html: str, url: str, marca: str, modelo: str) -> dict:
+def pdf_a_markdown(datos: bytes) -> tuple[str, str, list[str]]:
+    """PDF con capa de texto: una página real por marcador, sin OCR."""
+    try:
+        lector = PdfReader(BytesIO(datos))
+        paginas = lector.pages
+        if len(paginas) > MAX_PAGINAS:
+            raise ContenidoNoUtilizable("demasiadas_paginas")
+        bloques, avisos = [], []
+        for numero, pagina in enumerate(paginas, 1):
+            texto = sanear_texto(pagina.extract_text() or "")
+            if not texto:
+                avisos.append(f"sin_texto_pagina_{numero}")
+                continue
+            bloques.append(f"<!-- pagina: {numero} -->\n{texto}")
+    except ContenidoNoUtilizable:
+        raise
+    except Exception:
+        raise ContenidoNoUtilizable("pdf_invalido") from None
+    if not bloques:
+        raise ContenidoNoUtilizable("sin_texto")
+    titulo = ""
+    if lector.metadata and lector.metadata.title:
+        titulo = str(lector.metadata.title)[:120]
+    return "\n\n".join(bloques), titulo, avisos
+
+
+def extraer(datos: bytes, tipo: str, url: str, marca: str, modelo: str) -> dict:
     validar_url(url, {urlparse(url).hostname or ""})
-    markdown, titulo = html_a_markdown(html)
+    es_pdf = tipo == "application/pdf" or datos[:4] == b"%PDF"
+    if es_pdf:
+        markdown, titulo, avisos = pdf_a_markdown(datos)
+        tipo_real = "pdf"
+    else:
+        markdown, titulo = html_a_markdown(datos.decode("utf-8", errors="replace"))
+        avisos, tipo_real = [], "html"
     return {
         "markdown": markdown,
         "fuente": titulo or urlparse(url).hostname or "",
         "url": url,
         "hash_contenido": hashlib.sha256(markdown.encode()).hexdigest()[:32],
         "paginas": markdown.count("<!-- pagina:"),
-        "advertencias": [],
-        "metadatos": {"tipo": "html", "marca": marca, "modelo": modelo},
+        "advertencias": avisos,
+        "metadatos": {"tipo": tipo_real, "marca": marca, "modelo": modelo},
     }

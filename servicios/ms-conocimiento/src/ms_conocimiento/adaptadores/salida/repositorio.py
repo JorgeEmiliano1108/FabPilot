@@ -12,6 +12,7 @@ COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
 ORIGEN = """FROM conocimiento.fragmento_de_conocimiento f
             JOIN conocimiento.documento_de_conocimiento d ON d.id = f.documento_id"""
 INSTRUCCION = re.compile(r"(?im)^.*(ignore previous|ignora todo lo anterior).*$")
+MARCA_PAGINA = re.compile(r"<!--\s*pagina:\s*(\d+)\s*-->", re.IGNORECASE)
 
 
 def sanear(markdown: str) -> str:
@@ -81,6 +82,7 @@ def crear_documento(*, pyme_id, marca, modelo, fuente, url, hash_contenido, mark
 
 
 def fragmentar(markdown):
+    """S2: los marcadores `<!-- pagina: N -->` fijan la página real del PDF."""
     pagina, bloque, fragmentos = 1, [], []
 
     def volcar():
@@ -89,6 +91,11 @@ def fragmentar(markdown):
             bloque.clear()
 
     for linea in markdown.splitlines():
+        marca = MARCA_PAGINA.search(linea)
+        if marca:
+            volcar()
+            pagina = int(marca.group(1))
+            continue
         if linea.startswith("#"):
             volcar()
             if "p." in linea:

@@ -5,6 +5,7 @@ parámetros, nunca concatenados. `ALIAS` se sustituye en pruebas para reflejar l
 conexión por defecto sin contactar al contenedor de pgvector.
 """
 import json
+import re
 import urllib.request
 import jwt
 from cryptography.hazmat.primitives import serialization
@@ -107,8 +108,11 @@ def crear_documento(*, pyme_id: int, marca: str, modelo: str, fuente: str, url: 
         return cursor.fetchone()[0]
 
 
+MARCA_PAGINA = re.compile(r"<!--\s*pagina:\s*(\d+)\s*-->", re.IGNORECASE)
+
+
 def fragmentar(markdown: str) -> list[tuple[int, str]]:
-    """Corta por encabezado y por ~350 palabras; conserva el número de página del encabezado."""
+    """Corta por marcador de página, encabezado y ~350 palabras (S2, ADR 0050)."""
     pagina, bloque, fragmentos = 1, [], []
 
     def volcar():
@@ -117,6 +121,11 @@ def fragmentar(markdown: str) -> list[tuple[int, str]]:
             bloque.clear()
 
     for linea in markdown.splitlines():
+        marca = MARCA_PAGINA.search(linea)
+        if marca:
+            volcar()
+            pagina = int(marca.group(1))
+            continue
         if linea.startswith("#"):
             volcar()
             if "p." in linea:

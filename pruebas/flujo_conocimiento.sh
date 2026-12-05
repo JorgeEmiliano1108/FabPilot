@@ -79,7 +79,9 @@ respuesta=$(ejecutar "$editar" POST /v1/manuales "$cuerpo")
 id=$(printf '%s' "$respuesta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 ejecutar "$editar" POST "/v1/manuales/$id/aprobar" '{"pyme_id":1}' >/dev/null
 resultado=$(ejecutar "$leer" POST /v1/buscar '{"marca":"Haas","modelo":"VF-2","consulta":"aceite"}')
-echo "$resultado" | grep -Eq '"pagina": ?14' || { echo "FALLA  la búsqueda no devolvió el fragmento aprobado: $resultado"; exit 1; }
+echo "$resultado" | grep -Eq '"pagina": ?14' || { echo "FALLA  la búsqueda no devolvió el fragmento aprobado en la página 14: $resultado"; exit 1; }
+resultado2=$(ejecutar "$leer" POST /v1/buscar '{"marca":"Haas","modelo":"VF-2","consulta":"guantes"}')
+echo "$resultado2" | grep -Eq '"pagina": ?15' || { echo "FALLA  la búsqueda no devolvió el fragmento aprobado en la página 15: $resultado2"; exit 1; }
 echo "$resultado" | grep -q '<script>' && { echo "FALLA  el fragmento trae HTML activo"; exit 1; } || true
 
-echo "flujo conocimiento: todo en orden (importado $id, aprobado y recuperado con página 14 en pgvector real)"
+echo "flujo conocimiento: todo en orden (importado $id, aprobado y recuperado con páginas 14 y 15 en pgvector real)"
