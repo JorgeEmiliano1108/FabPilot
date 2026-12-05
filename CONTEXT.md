@@ -97,8 +97,20 @@ Parte de un Manual aprobado, de unas 500 tokens, que conserva documento, página
 _Avoid_: chunk, embedding, vector
 
 **Fuente citada**:
-Referencia verificable de la Evidencia: `L-`, `P-`, `F-` o `C-` para datos de la PYME y `M-<documento>#p<n>` para un Manual aprobado.
+Referencia verificable de la Evidencia: `L-`, `P-`, `F-` o `C-` para datos de la PYME y `M-<documento>#p<n>` para un Manual aprobado. `I-<ingesta>#s<n>` cita un borrador no aprobado solo durante su revisión; nunca es Evidencia de un Diagnóstico.
 _Avoid_: link, referencia externa, cita web
+
+**Ingesta de Manual**:
+Acción bajo demanda con la que R-01 pide una fuente web permitida. Valida dominio y `robots.txt`, extrae texto a Markdown con procedencia y lo deja pendiente de aprobación. No es scraping ni rastreo automático.
+_Avoid_: scraping, crawling, minería automática
+
+**Plan de mantenimiento**:
+Lista de tareas con fecha sugerida, estado y fuente, calculada desde la fecha de compra o el último Paro planificado, las tareas aprobadas y el Nivel de riesgo. No es una probabilidad de falla.
+_Avoid_: predicción, calendario de fallas, probabilidad
+
+**Conversación**:
+Hilo de preguntas y respuestas con el Asistente de IA, anclado a una Alerta, un Mantenimiento sugerido o una Ingesta en revisión. Es de solo lectura: no aprueba, crea Borradores ni paga.
+_Avoid_: chat con el agente, bot de compras, asistente que decide
 
 **Pago de prueba**:
 Intención de pago creada en sandbox del Borrador ya aprobado por R-01. No mueve dinero real y la interfaz lo dice.

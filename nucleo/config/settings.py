@@ -13,6 +13,8 @@ DEBUG = leer_bool("DJANGO_DEBUG", False)  # A02:2025: apagado por defecto
 SECRET_KEY = leer("DJANGO_SECRET_KEY", obligatorio=True)
 ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",")
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
+# ADR 0050: producción arranca sin ingesta web hasta que legal apruebe el manifiesto de cada dominio.
+INGESTA_HABILITADA = leer_bool("INGESTA_HABILITADA", False)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

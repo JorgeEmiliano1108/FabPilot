@@ -68,6 +68,27 @@ class DiagnosticoItem {
       );
 }
 
+/// S1: fuente web pedida por R-01. El worker extrae el Markdown y lo deja pendiente de aprobación.
+class IngestaItem {
+  const IngestaItem({required this.id, required this.url, required this.marca, required this.modelo,
+      required this.estado, this.fuente = '', this.markdown = '', this.hashContenido = ''});
+  final int id;
+  final String url;
+  final String marca;
+  final String modelo;
+  final String estado;
+  final String fuente;
+  final String markdown;
+  final String hashContenido;
+
+  factory IngestaItem.fromJson(Map<String, dynamic> j) => IngestaItem(
+        id: j['id'] as int, url: (j['url'] ?? '').toString(), marca: (j['marca'] ?? '').toString(),
+        modelo: (j['modelo'] ?? '').toString(), estado: (j['estado'] ?? '').toString(),
+        fuente: (j['fuente'] ?? '').toString(), markdown: (j['markdown'] ?? '').toString(),
+        hashContenido: (j['hash_contenido'] ?? '').toString(),
+      );
+}
+
 /// F3: Manual pendiente de revisión por R-01; el Markdown se muestra antes de decidir.
 class ManualItem {
   const ManualItem({required this.id, required this.fuente, required this.marca, required this.modelo,

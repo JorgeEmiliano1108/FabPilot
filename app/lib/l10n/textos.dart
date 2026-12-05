@@ -1017,6 +1017,33 @@ abstract class Textos {
   /// Estado vacío de la bandeja de Manuales.
   String get sinManualesParaRevisar;
 
+  /// S1: solicitar un Manual desde una fuente permitida.
+  String get ingestaTitulo;
+
+  /// Aclaración de que la fuente debe ser permitida y revisada.
+  String get ingestaAyuda;
+
+  /// Campo de URL de la fuente.
+  String get ingestaUrl;
+
+  /// Marca de la Máquina a la que aplica el Manual.
+  String get ingestaMarca;
+
+  /// Modelo de la Máquina al que aplica el Manual.
+  String get ingestaModelo;
+
+  /// Acción para encolar la ingesta.
+  String get ingestaBoton;
+
+  /// Confirmación después de encolar.
+  String get ingestaSolicitada;
+
+  /// Bandeja de fuentes solicitadas.
+  String get ingestasParaRevisar;
+
+  /// Previsualización del Markdown extraído.
+  String get verIngesta;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:
