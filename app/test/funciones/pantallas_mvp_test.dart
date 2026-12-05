@@ -42,6 +42,29 @@ class RepoFalso extends RepositorioApi {
       );
 
   @override
+  Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
+      required String pregunta}) async {
+    conversacionesCreadas.add((contextoTipo, contextoId, pregunta));
+    return const ConversacionCreada(id: 42, mensajeId: 1, estado: 'en_proceso');
+  }
+
+  final conversacionesCreadas = <(String, int, String)>[];
+
+  @override
+  Future<ConversacionCreada> enviarMensaje(int conversacionId, {required String contextoTipo,
+      required int contextoId, required String pregunta}) async =>
+      ConversacionCreada(id: conversacionId, mensajeId: 2, estado: 'en_proceso');
+
+  @override
+  Future<List<MensajeDeConversacionItem>> conversacion(int conversacionId) async => [
+        MensajeDeConversacionItem(id: 1, rol: 'persona', contenido: '¿cada cuánto?', estado: 'completo'),
+        MensajeDeConversacionItem(id: 2, rol: 'asistente', contenido: 'Cambia el aceite cada 500 horas.',
+            estado: 'completo', citas: [
+          {'referencia': 'M-11#p14', 'fuente': 'Manual VF-2', 'pagina': 14}
+        ]),
+      ];
+
+  @override
   Future<List<Notificacion>> notificaciones() async => [
         Notificacion(id: 9, tipo: 'mantenimiento', titulo: 'Mantenimiento sugerido',
             cuerpo: 'Cambiar aceite', leida: false, creado: DateTime.utc(2026, 12, 5),
@@ -417,5 +440,36 @@ void main() {
     await t.tap(find.text('Ver plan de mantenimiento'));
     await t.pumpAndSettle();
     expect(find.textContaining('2026-07-01'), findsOneWidget);
+  });
+
+  testWidgets('S6: desde la Alerta se abre el chat y se ve la cita sin acciones', (t) async {
+    final repo = RepoFalso();
+    await montarConRepo(t, Rol.r01, repo);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Preguntar al Asistente'));
+    await t.pumpAndSettle();
+    expect(find.text('Conversación con el Asistente'), findsOneWidget);
+
+    await t.enterText(find.byType(TextField).last, '¿cada cuánto cambiar el aceite?');
+    await t.tap(find.text('Enviar pregunta'));
+    await t.pumpAndSettle();
+    expect(repo.conversacionesCreadas, [('alerta', 42, '¿cada cuánto cambiar el aceite?')]);
+    expect(find.text('Cambia el aceite cada 500 horas.'), findsOneWidget);
+    expect(find.textContaining('M-11#p14'), findsOneWidget);
+    expect(find.text('Aprobar'), findsNothing);
+    expect(find.textContaining('Pagar'), findsNothing);
+  });
+
+  testWidgets('S6: desde una notificación de mantenimiento se abre el chat', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/notificaciones');
+    await t.pumpAndSettle();
+
+    expect(find.text('Preguntar al Asistente'), findsOneWidget);
+    await t.tap(find.text('Preguntar al Asistente'));
+    await t.pumpAndSettle();
+    expect(find.text('Conversación con el Asistente'), findsOneWidget);
   });
 }

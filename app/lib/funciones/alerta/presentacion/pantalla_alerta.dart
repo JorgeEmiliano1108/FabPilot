@@ -7,6 +7,7 @@ import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
+import '../../asistente/presentacion/hoja_de_chat.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
@@ -31,6 +32,14 @@ class PantallaAlerta extends ConsumerWidget {
       mensajeVacio: t.sinAlertas,
       iconoVacio: Icons.notification_important_outlined,
       alReintentar: () => ref.invalidate(alertasProvider),
+      pie: estado is ConDatos<AlertaItem>
+          ? BotonSecundario(
+              texto: t.preguntarAlAsistente,
+              alPulsar: () => mostrarHojaDeChat(
+                context, ref, contextoTipo: 'alerta', contextoId: estado.datos.id, titulo: t.chatTitulo,
+              ),
+            )
+          : null,
       constructor: (alerta) {
         final diag = alerta.diagnostico;
         final estadoDiagnostico = estadoDeDiagnostico(diag?.estado);

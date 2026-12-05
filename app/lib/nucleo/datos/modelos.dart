@@ -108,6 +108,40 @@ class ConsultaBorrador {
       );
 }
 
+/// S6: mensaje de la Conversación con el Asistente (ADR 0052).
+class MensajeDeConversacionItem {
+  const MensajeDeConversacionItem({required this.id, required this.rol, required this.contenido,
+      required this.estado, this.citas = const [], this.trazaId = ''});
+  final int id;
+  final String rol;
+  final String contenido;
+  final String estado;
+  final List<Map<String, dynamic>> citas;
+  final String trazaId;
+
+  factory MensajeDeConversacionItem.fromJson(Map<String, dynamic> j) => MensajeDeConversacionItem(
+        id: j['id'] as int, rol: (j['rol'] ?? '').toString(), contenido: (j['contenido'] ?? '').toString(),
+        estado: (j['estado'] ?? '').toString(),
+        citas: (j['citas'] as List<dynamic>? ?? []).map((c) => Map<String, dynamic>.from(c as Map)).toList(),
+        trazaId: (j['traza_id'] ?? '').toString(),
+      );
+
+  bool get enProceso => estado == 'en_proceso';
+  bool get sinEvidencia => estado == 'sin_evidencia_suficiente';
+}
+
+/// S6: respuesta al crear una conversación o enviar un mensaje.
+class ConversacionCreada {
+  const ConversacionCreada({required this.id, required this.mensajeId, required this.estado});
+  final int id;
+  final int mensajeId;
+  final String estado;
+
+  factory ConversacionCreada.fromJson(Map<String, dynamic> j) => ConversacionCreada(
+        id: j['id'] as int, mensajeId: j['mensaje_id'] as int, estado: (j['estado'] ?? '').toString(),
+      );
+}
+
 /// S4: tarea del Plan de mantenimiento, calculada desde conocimiento aprobado.
 class TareaDePlanItem {
   const TareaDePlanItem({required this.tarea, required this.cadaCuanto, required this.estado,
@@ -316,6 +350,7 @@ class Notificacion {
 
   String get contextoTipo => (contexto['tipo'] ?? '').toString();
   int? get contextoMaquinaId => int.tryParse((contexto['maquina_id'] ?? '').toString());
+  int? get contextoAlertaId => int.tryParse((contexto['alerta_id'] ?? '').toString());
 
   factory Notificacion.fromJson(Map<String, dynamic> j) => Notificacion(
         id: int.tryParse((j['id'] ?? '').toString()) ?? 0,

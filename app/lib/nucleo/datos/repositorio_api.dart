@@ -19,6 +19,22 @@ class RepositorioApi {
 
   Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
 
+  /// S6: Conversación con el Asistente (solo lectura, citas verificadas).
+  Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
+      required String pregunta}) async => ConversacionCreada.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/conversaciones/', {
+          'contexto_tipo': contextoTipo, 'contexto_id': contextoId, 'pregunta': pregunta,
+        }) as Map));
+
+  Future<ConversacionCreada> enviarMensaje(int conversacionId, {required String contextoTipo,
+      required int contextoId, required String pregunta}) async => ConversacionCreada.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/conversaciones/$conversacionId/mensajes/', {
+          'contexto_tipo': contextoTipo, 'contexto_id': contextoId, 'pregunta': pregunta,
+        }) as Map));
+
+  Future<List<MensajeDeConversacionItem>> conversacion(int conversacionId) async =>
+      _lista(await _api.get('/api/v1/conversaciones/$conversacionId/'), MensajeDeConversacionItem.fromJson);
+
   /// S4: Plan de mantenimiento por Máquina (con fechas y fuentes aprobadas).
   Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem.fromJson(
         Map<String, dynamic>.from(await _api.get('/api/v1/maquinas/$maquinaId/plan-de-mantenimiento/') as Map));

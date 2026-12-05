@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
+import '../../asistente/presentacion/hoja_de_chat.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/navegacion/cascaron.dart';
 import '../../../nucleo/red/cliente_api.dart';
@@ -73,6 +74,13 @@ class _EstadoNotificaciones extends ConsumerState<PantallaNotificaciones> {
                 alVerPlan: n.contextoTipo == 'mantenimiento' && n.contextoMaquinaId != null
                     ? () => context.push('/plan-mantenimiento/${n.contextoMaquinaId}')
                     : null,
+                alPreguntar: () {
+                  final tipo = n.contextoTipo;
+                  final id = tipo == 'alerta' ? n.contextoAlertaId : n.contextoMaquinaId;
+                  if (id != null) {
+                    mostrarHojaDeChat(context, ref, contextoTipo: tipo, contextoId: id);
+                  }
+                },
               ),
             ),
         ]),
