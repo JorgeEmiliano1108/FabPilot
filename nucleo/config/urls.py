@@ -11,6 +11,7 @@ from aplicaciones.bitacora.vistas import BitacoraVista
 from aplicaciones.conocimiento.vistas_ingesta import IngestaVista
 from aplicaciones.conocimiento.vistas_manual import ManualVista
 from aplicaciones.conversaciones.vistas import ConversacionVista
+from aplicaciones.feedback.vistas import FeedbackVista, MetricasVista
 from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista, RepuestoVista
 from aplicaciones.mantenimiento.vistas import PlanDeMantenimientoVista
 from aplicaciones.ordenes.vistas import BorradorVista
@@ -53,6 +54,8 @@ urlpatterns = [
     path("api/v1/auth/yo/", Perfil.as_view()),
     path("api/v1/", include(router.urls)),
     path("api/v1/informes/tecnico/", InformeTecnicoVista.as_view()),
+    path("api/v1/feedback/", FeedbackVista.as_view()),
+    path("api/v1/metricas/calidad/", MetricasVista.as_view()),
     path("api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/", PlanDeMantenimientoVista.as_view()),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
     path("api/observacion/v1/", include("aplicaciones.observacion.urls")),

@@ -157,6 +157,9 @@ RUTAS: dict[str, dict] = {
     "api/v1/^conversaciones/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/conversaciones/999999/", "roles": NOTIFICACIONES},
     "api/v1/^conversaciones/(?P<pk>[^/.]+)/mensajes/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/conversaciones/999999/mensajes/",
         "cuerpo": {"contexto_tipo": "alerta", "contexto_id": 1, "pregunta": "aceite"}, "roles": NOTIFICACIONES},
+    "api/v1/feedback/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/feedback/",
+        "cuerpo": {"tipo": "utilidad", "referencia_id": 999999, "valor": "util"}, "roles": NOTIFICACIONES},
+    "api/v1/metricas/calidad/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/metricas/calidad/", "roles": DECIDIR_BORRADORES},
 }
 
 

@@ -1248,6 +1248,36 @@ abstract class Textos {
   /// **'Cerrar conversación'**
   String get chatCerrar;
 
+  /// No description provided for @feedbackUtilidad.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Te sirvió el diagnóstico?'**
+  String get feedbackUtilidad;
+
+  /// No description provided for @feedbackSi.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí'**
+  String get feedbackSi;
+
+  /// No description provided for @feedbackNo.
+  ///
+  /// In es, this message translates to:
+  /// **'No'**
+  String get feedbackNo;
+
+  /// No description provided for @feedbackRepuesto.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Era correcto el repuesto?'**
+  String get feedbackRepuesto;
+
+  /// No description provided for @feedbackGracias.
+  ///
+  /// In es, this message translates to:
+  /// **'Gracias. Tu opinión quedó registrada.'**
+  String get feedbackGracias;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:

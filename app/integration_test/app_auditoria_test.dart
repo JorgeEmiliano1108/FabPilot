@@ -87,6 +87,14 @@ class _RepoAuditoria extends RepositorioVacio {
         respuesta: 'Contenido no aprobado: Cambiar aceite cada 500 h',
         citas: ['I-5#s1'], estado: 'contenido_no_aprobado');
 
+  final feedbackEnviado = <(String, int, String)>[];
+
+  @override
+  Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
+      String nota = ''}) async {
+    feedbackEnviado.add((tipo, referenciaId, valor));
+  }
+
   @override
   Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
       required String pregunta}) async => const ConversacionCreada(id: 42, mensajeId: 1, estado: 'en_proceso');
@@ -228,5 +236,15 @@ void main() {
     expect(find.textContaining('M-11#p14'), findsOneWidget);
     expect(find.text('Aprobar'), findsNothing);
     expect(find.textContaining('Pagar'), findsNothing);
+  });
+
+  testWidgets('AUD-14 · Feedback de utilidad sin dato personal', (t) async {
+    await _montar(t, Rol.r01);
+    GoRouterAyuda.de(t).go('/alerta/7');
+    await t.pumpAndSettle();
+    expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);
+    await t.tap(find.text('Sí'));
+    await t.pumpAndSettle();
+    expect(find.text('Gracias. Tu opinión quedó registrada.'), findsOneWidget);
   });
 }

@@ -19,6 +19,15 @@ class RepositorioApi {
 
   Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
 
+  /// S7: feedback humano sobre el Diagnóstico o el Repuesto propuesto.
+  Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
+      String nota = ''}) => _api.post('/api/v1/feedback/', {
+        'tipo': tipo, 'referencia_id': referenciaId, 'valor': valor, 'nota': nota,
+      });
+
+  Future<Map<String, dynamic>> metricasDeCalidad() async =>
+      Map<String, dynamic>.from(await _api.get('/api/v1/metricas/calidad/') as Map);
+
   /// S6: Conversación con el Asistente (solo lectura, citas verificadas).
   Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
       required String pregunta}) async => ConversacionCreada.fromJson(

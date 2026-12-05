@@ -67,6 +67,14 @@ class PantallaAlerta extends ConsumerWidget {
           ],
           if (diag == null || diag.idsCitados.isEmpty)
             Text(t.evidenciaVacia, style: Theme.of(context).textTheme.titleMedium),
+          if (diag != null && estadoDiagnostico == EstadoDeDominio.completo) ...[
+            const SizedBox(height: Tokens.e4),
+            BotoneraDeFeedback(
+              etiqueta: t.feedbackUtilidad,
+              alSi: () => _opinar(context, ref, alerta.id, 'util'),
+              alNo: () => _opinar(context, ref, alerta.id, 'no_util'),
+            ),
+          ],
           if (diag != null && diag.idsCitados.isNotEmpty) ...[
             Text(t.evidenciaCitada, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: Tokens.e2),
@@ -87,6 +95,13 @@ class PantallaAlerta extends ConsumerWidget {
         ]);
       },
     );
+  }
+
+  Future<void> _opinar(BuildContext context, WidgetRef ref, int alertaId, String valor) async {
+    final t = Textos.of(context);
+    await ref.read(repositorioApiProvider).enviarFeedback(
+      tipo: 'utilidad', referenciaId: alertaId, valor: valor);
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.feedbackGracias)));
   }
 
   String _etapa(Textos t, String etapa) => switch (etapa) {

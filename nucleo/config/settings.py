@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "aplicaciones.alertas",
     "aplicaciones.conocimiento",  # ADR 0044: comandos de importación de Manuales (F3)
     "aplicaciones.conversaciones",  # ADR 0052: conversaciones con el Asistente
+    "aplicaciones.feedback",  # ADR 0047/0052: feedback y métricas de calidad
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",
