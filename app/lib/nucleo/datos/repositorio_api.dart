@@ -71,6 +71,13 @@ class RepositorioApi {
 
   Future<List<BorradorItem>> borradores() async => _lista(await _api.get('/api/v1/borradores/'), BorradorItem.fromJson);
 
+  /// S8/S9: Checkout Session hospedada, sin campos de tarjeta.
+  Future<PagoDePruebaItem> crearPagoDePrueba(int borradorId) async => PagoDePruebaItem.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/borradores/$borradorId/pago/', {}) as Map));
+
+  Future<PagoDePruebaItem> estadoPago(int pagoId) async => PagoDePruebaItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/pagos/$pagoId/') as Map));
+
   Future<void> decidirBorrador(int id, {required bool aprobar}) =>
       _api.post('/api/v1/borradores/$id/${aprobar ? 'aprobar' : 'rechazar'}/', {});
 

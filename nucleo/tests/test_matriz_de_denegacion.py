@@ -160,6 +160,9 @@ RUTAS: dict[str, dict] = {
     "api/v1/feedback/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/feedback/",
         "cuerpo": {"tipo": "utilidad", "referencia_id": 999999, "valor": "util"}, "roles": NOTIFICACIONES},
     "api/v1/metricas/calidad/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/metricas/calidad/", "roles": DECIDIR_BORRADORES},
+    "api/v1/borradores/<int:borrador_id>/pago/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/pago/", "cuerpo": {}, "roles": DECIDIR_BORRADORES},
+    "api/v1/pagos/<int:pago_id>/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/pagos/999999/", "roles": DECIDIR_BORRADORES},
+    "api/webhooks/stripe/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/webhooks/stripe/", "cuerpo": {}},
 }
 
 

@@ -15,6 +15,7 @@ ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 # ADR 0050: producción arranca sin ingesta web hasta que legal apruebe el manifiesto de cada dominio.
 INGESTA_HABILITADA = leer_bool("INGESTA_HABILITADA", False)
+STRIPE_SANDBOX_HABILITADO = leer_bool("STRIPE_SANDBOX_HABILITADO", False)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -34,6 +35,7 @@ INSTALLED_APPS = [
     "aplicaciones.conocimiento",  # ADR 0044: comandos de importación de Manuales (F3)
     "aplicaciones.conversaciones",  # ADR 0052: conversaciones con el Asistente
     "aplicaciones.feedback",  # ADR 0047/0052: feedback y métricas de calidad
+    "aplicaciones.pagos",  # ADR 0046/0053: pago de prueba en Stripe sandbox
     "aplicaciones.paros",
     "aplicaciones.bitacora",
     "aplicaciones.internos",

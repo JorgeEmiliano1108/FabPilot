@@ -648,6 +648,21 @@ class TextosEs extends Textos {
   String get feedbackGracias => 'Gracias. Tu opinión quedó registrada.';
 
   @override
+  String get pagarPrueba => 'Pagar en modo de prueba';
+
+  @override
+  String get modoPruebaAviso => 'Modo de prueba: no se hará ningún cargo.';
+
+  @override
+  String get confirmarPagoTitulo => 'Confirmar pago de prueba';
+
+  @override
+  String get abrirCheckout => 'Abrir checkout';
+
+  @override
+  String get pagoPreparado => 'La página de pago de prueba está lista.';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override

@@ -1278,6 +1278,36 @@ abstract class Textos {
   /// **'Gracias. Tu opinión quedó registrada.'**
   String get feedbackGracias;
 
+  /// No description provided for @pagarPrueba.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagar en modo de prueba'**
+  String get pagarPrueba;
+
+  /// No description provided for @modoPruebaAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo de prueba: no se hará ningún cargo.'**
+  String get modoPruebaAviso;
+
+  /// No description provided for @confirmarPagoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar pago de prueba'**
+  String get confirmarPagoTitulo;
+
+  /// No description provided for @abrirCheckout.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir checkout'**
+  String get abrirCheckout;
+
+  /// No description provided for @pagoPreparado.
+  ///
+  /// In es, this message translates to:
+  /// **'La página de pago de prueba está lista.'**
+  String get pagoPreparado;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:
