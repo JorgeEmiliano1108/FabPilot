@@ -111,7 +111,9 @@ WP-03 (el lote necesita un almacén real para registrar).
 
 ### Rollback
 
-Detener el temporizador y desactivar la bandera; el endpoint manual sigue disponible.
+Detener el temporizador y retirar la clave `lote_clave`; el endpoint sigue disponible de forma manual pero sin disparo automático.
+
+**Estado:** implementado el 2026-12-05; 4 pruebas nuevas en C-03, 116 en C-05, `pruebas/seguridad/temporizador.sh` en verde. Queda medir P-I04 (CQ-03).
 
 ## WP-05 · Correlación en el borde
 

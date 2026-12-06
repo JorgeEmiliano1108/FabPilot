@@ -4,7 +4,7 @@ Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los 
 """
 from datetime import datetime
 
-from ...dominio.modelos import LecturaResumen, PuntajeDeRiesgo
+from ...dominio.modelos import LecturaResumen, PuntajeDeRiesgo, ResultadoDeRiesgo
 
 
 class ProveedorDeLecturasMemoria:
@@ -27,3 +27,11 @@ class PublicadorDeAlertasMemoria:
     def crear(self, puntaje: PuntajeDeRiesgo) -> int:
         self.creadas.append(puntaje)
         return len(self.creadas)  # ID local, con el mismo significado que el `id` de la respuesta de C-03
+
+
+class RegistroDePrediccionesMemoria:
+    def __init__(self):
+        self.registrados: list[ResultadoDeRiesgo] = []
+
+    def registrar(self, resultado: ResultadoDeRiesgo) -> None:
+        self.registrados.append(resultado)

@@ -43,7 +43,7 @@ flowchart LR
 
 Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + operativo); 2 lecturas (técnico); 3 y 4 datos de cada dominio; 5 lecturas; 6 puntaje y umbral (persistidos en `pg-riesgo`, ADR 0055); 7 alerta y PYME; 8 a 10 datos de una sola máquina y PYME; 11 y 12 **sin nombres, correos ni `numero_serie`** (RNF-06, ADR 0032, LLM02:2025).
 
-El disparo de la flecha 6 en la demo lo hace `infra/scripts/sembrar-demo.sh` (ADR 0040), no un temporizador de producción. Tras crear la alerta, C-05 solicita el diagnóstico a C-04 con SA-01; si C-04 no responde, el lote continúa y queda evento de seguridad sin token.
+El disparo de la flecha 6 en producción lo hace `infra/quadlet/ms-prediccion.timer` cada 15 minutos contra `POST /v1/lote` (ADR 0014/0055); el sembrador `infra/scripts/sembrar-demo.sh` solo prepara la demo (ADR 0040). C-03 entrega las máquinas y sus umbrales por `GET /api/interno/v1/maquinas/` con SA-03. Tras crear la alerta, C-05 solicita el diagnóstico a C-04 con SA-01; si C-04 no responde, el lote continúa y queda evento de seguridad sin token.
 
 ## 2. Fronteras de confianza y qué cruza cada una
 

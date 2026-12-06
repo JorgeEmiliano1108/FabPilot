@@ -10,7 +10,7 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion, campo_de_correlacion
-from ...dominio.modelos import LecturaResumen, PuntajeDeRiesgo
+from ...dominio.modelos import LecturaResumen, MaquinaAEvaluar, PuntajeDeRiesgo
 from .claves_de_servicio import clave_privada
 from .token_servicio import emitir
 
@@ -33,6 +33,28 @@ class ClienteTelemetria:
                            headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id)}", **cabecera_de_correlacion()})
         r.raise_for_status()
         return [LecturaResumen(id=x["id"], marca_de_tiempo=x["marca_de_tiempo"], valores=x["valores"]) for x in r.json()]
+
+
+class ClienteMaquinasNucleo:
+    """ADR 0014/0055: lista `(pyme, máquina, umbral)` desde C-03 para alimentar el lote.
+
+    El token de SA-03 lleva `pyme=0` porque el ámbito `maquinas:leer:todas` es de plataforma:
+    el número identifica a la cuenta de servicio, no filtra datos. La ruta es interna y C-02
+    devuelve 404 para `/api/interno/`.
+    """
+
+    def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._clave = privada_sa03
+
+    def listar(self) -> list[MaquinaAEvaluar]:
+        clave = self._clave or clave_privada("SA-03")
+        r = self._http.get("/api/interno/v1/maquinas/",
+                           headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'maquinas:leer:todas', 0)}",
+                                    **cabecera_de_correlacion()})
+        r.raise_for_status()
+        return [MaquinaAEvaluar(pyme_id=m["pyme_id"], maquina_id=m["maquina_id"], umbral=m["umbral"])
+                for m in r.json()["maquinas"]]
 
 
 class ClienteAlertasNucleo:

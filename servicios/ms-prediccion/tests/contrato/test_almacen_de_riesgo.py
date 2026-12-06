@@ -8,11 +8,13 @@ import os
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 
-from ms_prediccion.adaptadores.salida.almacen_sql import AlmacenPostgres, metadata
+from ms_prediccion.adaptadores.salida.almacen_sql import (AlmacenPostgres, RegistroPrediccionesSQL,
+                                                          metadata, prediccion)
 from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
 from ms_prediccion.arranque.base_de_datos import url_base_de_datos
+from ms_prediccion.dominio.modelos import ResultadoDeRiesgo
 from tests.contrato.conftest import puntaje
 
 HAY_BASE = bool(os.environ.get("DB_HOST"))
@@ -58,6 +60,26 @@ def test_aisla_por_pyme_y_maquina(almacen, ahora):
     assert almacen.obtener(1, 7) == propio
     assert almacen.obtener(2, 7) is None  # misma máquina, otra PYME (RF-02)
     assert almacen.obtener(1, 9) is None
+
+
+def test_el_registro_es_idempotente_por_ventana(ahora):
+    """WP-04: un reenvío del lote no duplica el registro auditable."""
+    if not HAY_BASE:
+        pytest.skip("requiere PostgreSQL (pruebas/ejecutar_servicio.sh ms-prediccion)")
+    motor = create_engine(url_base_de_datos())
+    metadata.create_all(motor)
+    try:
+        registro = RegistroPrediccionesSQL(lambda: motor)
+        resultado = ResultadoDeRiesgo(
+            id="R-1-7-20261205T120000Z", pyme_id=1, maquina_id=7, puntaje=0.9, umbral=0.7, nivel="alto")
+        registro.registrar(resultado)
+        registro.registrar(resultado)
+        with motor.connect() as c:
+            filas = c.execute(select(prediccion)).all()
+        assert len(filas) == 1
+    finally:
+        metadata.drop_all(motor)
+        motor.dispose()
 
 
 def test_sobrevive_a_la_recreacion_del_adaptador(ahora):

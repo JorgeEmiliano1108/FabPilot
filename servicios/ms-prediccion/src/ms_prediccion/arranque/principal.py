@@ -7,11 +7,12 @@ from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
-from ..adaptadores.salida.almacen_sql import AlmacenPostgres
-from ..adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteDiagnosticosC04, ClienteTelemetria
+from ..adaptadores.salida.almacen_sql import AlmacenPostgres, RegistroPrediccionesSQL
+from ..adaptadores.salida.clientes_http import (ClienteAlertasNucleo, ClienteDiagnosticosC04,
+                                                ClienteMaquinasNucleo, ClienteTelemetria)
 from ..adaptadores.salida.modelo_red import ModeloRedNeuronal
 from ..adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
-from ..dominio.casos_de_uso import ConsultarRiesgo, EvaluarLote, EvaluarMaquina
+from ..dominio.casos_de_uso import ConsultarRiesgo, DispararLote, EvaluarLote, EvaluarMaquina
 from .base_de_datos import url_base_de_datos
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
@@ -49,26 +50,39 @@ def construir_casos_de_uso():
     return EvaluarMaquina(lecturas, modelo, alertas, almacen), ConsultarRiesgo(almacen)
 
 
-def construir_evaluador_de_lote(evaluar: EvaluarMaquina | None = None) -> EvaluarLote:
+def construir_evaluador_de_lote(evaluar: EvaluarMaquina | None = None, registro=None) -> EvaluarLote:
     """ADR 0014: el lote lo dispara el temporizador externo; aquí queda construido y listo, nunca descartado.
 
     El cliente de C-04 carga su privada SA-01 de forma perezosa: si no está, falla cerrado al solicitar.
+    ADR 0055: cada evaluación se registra en `pg-riesgo` a través de un puerto de salida.
     """
+    registro = registro if registro is not None else RegistroPrediccionesSQL(
+        lambda: create_engine(url_base_de_datos(), pool_pre_ping=True))
     return EvaluarLote(evaluar or construir_casos_de_uso()[0],
-                       ClienteDiagnosticosC04(leer("URL_AGENTES", "http://ms-agentes:8000")))
+                       ClienteDiagnosticosC04(leer("URL_AGENTES", "http://ms-agentes:8000")), registro=registro)
+
+
+def construir_disparador(evaluar_lote: EvaluarLote | None = None) -> DispararLote:
+    """Une al proveedor de máquinas de C-03 con el lote; una sola operación sin argumentos."""
+    clave = clave_privada("SA-03")
+    return DispararLote(ClienteMaquinasNucleo(leer("URL_NUCLEO", "http://django:8000"), clave),
+                        evaluar_lote or construir_evaluador_de_lote())
 
 
 def crear_app() -> FastAPI:
     evaluar, consultar = construir_casos_de_uso()
-    app = montar(consultar, claves_publicas())
-    app.state.evaluar_lote = construir_evaluador_de_lote(evaluar)
+    lote = construir_evaluador_de_lote(evaluar)
+    disparador = construir_disparador(lote)
+    app = montar(consultar, claves_publicas(), disparador, leer("LOTE_CLAVE"))
+    app.state.evaluar_lote = lote
+    app.state.disparar_lote = disparador
     return app
 
 
-def montar(consultar_riesgo, claves: dict) -> FastAPI:
+def montar(consultar_riesgo, claves: dict, disparar_lote=None, clave_de_lote: str | None = None) -> FastAPI:
     app = FastAPI(title="C-05 ms-predicción", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
-    app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves)))
+    app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves), disparar_lote, clave_de_lote))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

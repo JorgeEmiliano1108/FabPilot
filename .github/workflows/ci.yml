@@ -111,6 +111,8 @@ jobs:
         run: pruebas/seguridad/correlacion.sh
       - name: Verdad del backlog y de la deuda (Fase 0)
         run: pruebas/estado_del_backlog.sh
+      - name: Temporizador externo del lote (WP-04)
+        run: pruebas/seguridad/temporizador.sh
       - name: Imágenes propias fijadas por digest (A08, DT-09)
         run: pruebas/seguridad/imagenes_por_digest.sh
         env:

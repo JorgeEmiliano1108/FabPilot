@@ -164,6 +164,22 @@ paths:
           description: No response body
         '404':
           description: No response body
+  /api/interno/v1/maquinas/:
+    get:
+      operationId: api_interno_v1_maquinas_retrieve
+      description: |-
+        ADR 0014/0055: SA-03 enumera máquinas y umbrales para alimentar el lote de C-05.
+
+        Es una vista de plataforma: el `pyme` del token identifica a la cuenta de servicio, no
+        filtra las máquinas. Solo existe en la API interna; C-02 devuelve 404 para `/api/interno/`.
+        El filtro de PYME se levanta de forma explícita con `sin_filtro_de_pyme()` y el ámbito
+        `maquinas:leer:todas` nunca se entrega a un usuario.
+      summary: Máquinas y umbrales para el lote (solo SA-03)
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/interno/v1/paros/:
     get:
       operationId: api_interno_v1_paros_retrieve
@@ -498,6 +514,27 @@ paths:
                 items:
                   $ref: '#/components/schemas/BorradorSerializador'
           description: ''
+  /api/v1/borradores/{borrador_id}/pago/:
+    post:
+      operationId: borradores_pago_create
+      summary: Preparar pago de prueba
+      parameters:
+      - in: path
+        name: borrador_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - borradores
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagoSerializador'
+          description: ''
   /api/v1/borradores/{id}/:
     get:
       operationId: borradores_retrieve
@@ -734,6 +771,111 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComponenteSerializador'
           description: ''
+  /api/v1/conversaciones/:
+    get:
+      operationId: conversaciones_list
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      tags:
+      - conversaciones
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversacionSerializador'
+          description: ''
+    post:
+      operationId: conversaciones_create
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      summary: Enviar una pregunta al Asistente
+      tags:
+      - conversaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeConversacion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeConversacion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeConversacion'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversacionSerializador'
+          description: ''
+  /api/v1/conversaciones/{id}/:
+    get:
+      operationId: conversaciones_retrieve
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - conversaciones
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversacionSerializador'
+          description: ''
+  /api/v1/conversaciones/{id}/mensajes/:
+    post:
+      operationId: conversaciones_mensajes_create
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - conversaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversacionSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConversacionSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConversacionSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversacionSerializador'
+          description: ''
   /api/v1/diagnosticos/:
     get:
       operationId: diagnosticos_list
@@ -770,6 +912,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/DiagnosticoSerializador'
           description: ''
+  /api/v1/feedback/:
+    post:
+      operationId: feedback_create
+      summary: Dejar feedback sobre el Asistente
+      tags:
+      - feedback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudFeedback'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitudFeedback'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitudFeedback'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
   /api/v1/fichas-modelo/:
     get:
       operationId: fichas_modelo_list
@@ -940,6 +1105,257 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/ingestas/:
+    get:
+      operationId: ingestas_list
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      tags:
+      - ingestas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+    post:
+      operationId: ingestas_create
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      summary: Encolar una Ingesta de Manual
+      tags:
+      - ingestas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudIngesta'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitudIngesta'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitudIngesta'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+  /api/v1/ingestas/{id}/:
+    get:
+      operationId: ingestas_retrieve
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - ingestas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+  /api/v1/ingestas/{id}/consultar/:
+    post:
+      operationId: ingestas_consultar_create
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - ingestas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestaSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IngestaSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IngestaSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+  /api/v1/ingestas/{id}/tareas/:
+    get:
+      operationId: ingestas_tareas_retrieve
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - ingestas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+    patch:
+      operationId: ingestas_tareas_partial_update
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - ingestas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedIngestaSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedIngestaSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedIngestaSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+  /api/v1/ingestas/{id}/vista-previa/:
+    get:
+      operationId: ingestas_vista_previa_retrieve
+      description: |-
+        Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
+        Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - ingestas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestaSerializador'
+          description: ''
+  /api/v1/manuales/:
+    get:
+      operationId: manuales_retrieve
+      tags:
+      - manuales
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: manuales_create
+      tags:
+      - manuales
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
+  /api/v1/manuales/{id}/:
+    get:
+      operationId: manuales_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - manuales
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/manuales/{id}/aprobar/:
+    post:
+      operationId: manuales_aprobar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - manuales
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/manuales/{id}/rechazar/:
+    post:
+      operationId: manuales_rechazar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - manuales
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/v1/maquinas/:
     get:
       operationId: maquinas_list
@@ -982,6 +1398,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+  /api/v1/maquinas/{maquina_id}/plan-de-mantenimiento/:
+    get:
+      operationId: maquinas_plan_de_mantenimiento_retrieve
+      description: 'Detalle del plan. No escribe: el cálculo es determinista y la
+        Ficha ya está aprobada.'
+      summary: Plan de mantenimiento de una Máquina
+      parameters:
+      - in: path
+        name: maquina_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - maquinas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/v1/maquinas/{id}/:
     get:
       operationId: maquinas_retrieve
@@ -1024,6 +1459,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+  /api/v1/metricas/calidad/:
+    get:
+      operationId: metricas_calidad_retrieve
+      summary: Métricas de calidad de la PYME (tipo Lanham)
+      tags:
+      - metricas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/v1/notificaciones/:
     get:
       operationId: notificaciones_list
@@ -1076,6 +1522,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConteoSinLeer'
           description: ''
+  /api/v1/pagos/{pago_id}/:
+    get:
+      operationId: pagos_retrieve
+      summary: Estado del Pago de prueba
+      parameters:
+      - in: path
+        name: pago_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - pagos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/v1/paros/:
     get:
       operationId: paros_list
@@ -1428,6 +1891,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+  /api/webhooks/stripe/:
+    post:
+      operationId: api_webhooks_stripe_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
 components:
   schemas:
     AlertaInternaSerializador:
@@ -1611,6 +2082,56 @@ components:
           type: integer
       required:
       - cantidad
+    ContextoTipoEnum:
+      enum:
+      - alerta
+      - mantenimiento
+      type: string
+      description: |-
+        * `alerta` - alerta
+        * `mantenimiento` - mantenimiento
+    ConversacionSerializador:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        contexto_tipo:
+          type: string
+          readOnly: true
+        contexto_id:
+          type: integer
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/ConversacionSerializadorEstadoEnum'
+          readOnly: true
+        traza_id:
+          type: string
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - contexto_id
+      - contexto_tipo
+      - creado_en
+      - estado
+      - id
+      - traza_id
+    ConversacionSerializadorEstadoEnum:
+      enum:
+      - en_proceso
+      - completo
+      - incompleto
+      - cerrada
+      type: string
+      description: |-
+        * `en_proceso` - En proceso
+        * `completo` - Completo
+        * `incompleto` - Incompleto
+        * `cerrada` - Cerrada
     CrearBorradorSerializador:
       type: object
       properties:
@@ -1651,6 +2172,10 @@ components:
           type: string
           default: ''
           maxLength: 64
+        duracion_ms:
+          type: integer
+          minimum: 0
+          default: 0
         evidencia:
           type: array
           items:
@@ -1921,6 +2446,77 @@ components:
             sin ella solo previsualiza.'
       required:
       - archivo
+    IngestaSerializador:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        marca:
+          type: string
+          readOnly: true
+        modelo:
+          type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/IngestaSerializadorEstadoEnum'
+          readOnly: true
+        fuente:
+          type: string
+          readOnly: true
+        hash_contenido:
+          type: string
+          readOnly: true
+        paginas:
+          type: integer
+          readOnly: true
+        tareas:
+          readOnly: true
+        documento_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        error_codigo:
+          type: string
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - creado_en
+      - documento_id
+      - error_codigo
+      - estado
+      - fuente
+      - hash_contenido
+      - id
+      - marca
+      - modelo
+      - paginas
+      - tareas
+      - url
+    IngestaSerializadorEstadoEnum:
+      enum:
+      - en_cola
+      - extrayendo
+      - pendiente_de_revision
+      - aprobada
+      - rechazada
+      - fallida
+      type: string
+      description: |-
+        * `en_cola` - En cola
+        * `extrayendo` - Extrayendo
+        * `pendiente_de_revision` - Pendiente de revisión
+        * `aprobada` - Aprobada
+        * `rechazada` - Rechazada
+        * `fallida` - Fallida
     LoteParosSerializador:
       type: object
       properties:
@@ -2005,7 +2601,11 @@ components:
           type: string
           format: date-time
           readOnly: true
+        contexto:
+          type: string
+          readOnly: true
       required:
+      - contexto
       - creado
       - cuerpo
       - id
@@ -2022,6 +2622,26 @@ components:
         * `alerta` - Alerta
         * `mantenimiento` - Mantenimiento
         * `borrador` - Borrador
+    PagoSerializador:
+      type: object
+      properties:
+        pago_id:
+          type: integer
+        checkout_url:
+          type: string
+          format: uri
+        estado:
+          type: string
+        modo:
+          type: string
+        importe_centavos:
+          type: integer
+      required:
+      - checkout_url
+      - estado
+      - importe_centavos
+      - modo
+      - pago_id
     ParDeTokens:
       type: object
       description: |-
@@ -2183,6 +2803,48 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedIngestaSerializador:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        marca:
+          type: string
+          readOnly: true
+        modelo:
+          type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/IngestaSerializadorEstadoEnum'
+          readOnly: true
+        fuente:
+          type: string
+          readOnly: true
+        hash_contenido:
+          type: string
+          readOnly: true
+        paginas:
+          type: integer
+          readOnly: true
+        tareas:
+          readOnly: true
+        documento_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        error_codigo:
+          type: string
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedRepuestoSerializador:
       type: object
       properties:
@@ -2331,6 +2993,64 @@ components:
       - importadas
       - nuevas
       - ya_existentes
+    SolicitudDeConversacion:
+      type: object
+      properties:
+        contexto_tipo:
+          $ref: '#/components/schemas/ContextoTipoEnum'
+        contexto_id:
+          type: integer
+          minimum: 1
+        pregunta:
+          type: string
+          maxLength: 500
+      required:
+      - contexto_id
+      - contexto_tipo
+      - pregunta
+    SolicitudFeedback:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/SolicitudFeedbackTipoEnum'
+        referencia_id:
+          type: integer
+          minimum: 1
+        valor:
+          $ref: '#/components/schemas/ValorEnum'
+        nota:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - referencia_id
+      - tipo
+      - valor
+    SolicitudFeedbackTipoEnum:
+      enum:
+      - utilidad
+      - repuesto
+      type: string
+      description: |-
+        * `utilidad` - utilidad
+        * `repuesto` - repuesto
+    SolicitudIngesta:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        marca:
+          type: string
+          maxLength: 80
+        modelo:
+          type: string
+          maxLength: 80
+      required:
+      - marca
+      - modelo
+      - url
     TipoB9cEnum:
       enum:
       - planificado
@@ -2374,6 +3094,18 @@ components:
       required:
       - access
       - refresh
+    ValorEnum:
+      enum:
+      - util
+      - no_util
+      - correcto
+      - incorrecto
+      type: string
+      description: |-
+        * `util` - util
+        * `no_util` - no_util
+        * `correcto` - correcto
+        * `incorrecto` - incorrecto
   securitySchemes:
     jwtAuth:
       type: http
