@@ -30,4 +30,4 @@ COPY migraciones ./migraciones
 COPY alembic.ini .
 USER 10001
 EXPOSE 8000
-CMD ["uvicorn", "ms_telemetria.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+CMD ["uvicorn", "ms_telemetria.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--ssl-certfile", "/run/secrets/tls.crt", "--ssl-keyfile", "/run/secrets/tls.key"]

@@ -28,6 +28,10 @@ Secret=jwt_sa06_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_s
 # ADR 0053: Stripe solo sandbox. El responsable entrega las claves; nunca se generan ni se versionan.
 Secret=stripe_clave_secreta,type=mount,uid=10001,mode=0400,target=/run/secrets/stripe_clave_secreta
 Secret=stripe_secreto_webhook,type=mount,uid=10001,mode=0400,target=/run/secrets/stripe_secreto_webhook
+Secret=tls_django_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_django_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
 Environment=DJANGO_SECRET_KEY_FILE=/run/secrets/django_secret_key
 Environment=DJANGO_SIGNING_KEY_FILE=/run/secrets/django_signing_key
 Environment=DB_HOST=postgres-nucleo
@@ -38,10 +42,10 @@ Environment=ADMIN_HABILITADO=false
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 Environment=JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica
 Environment=JWT_SA_02_PRIVADA_FILE=/run/secrets/jwt_sa02_privada
-Environment=URL_CONOCIMIENTO=http://ms-conocimiento:8000
-Environment=URL_AGENTES=http://ms-agentes:8000
+Environment=URL_CONOCIMIENTO=https://ms-conocimiento:8000
+Environment=URL_AGENTES=https://ms-agentes:8000
 Environment=JWT_SA_06_PRIVADA_FILE=/run/secrets/jwt_sa06_privada
-Environment=URL_INGESTA=http://ms-ingesta:8000
+Environment=URL_INGESTA=https://ms-ingesta:8000
 Environment=INGESTA_HABILITADA=false
 Environment=STRIPE_SANDBOX_HABILITADO=false
 Environment=CONVERSACION_HABILITADA=false
@@ -50,7 +54,7 @@ Environment=STRIPE_MODO=test
 Environment=STRIPE_CLAVE_SECRETA_FILE=/run/secrets/stripe_clave_secreta
 Environment=STRIPE_SECRETO_WEBHOOK_FILE=/run/secrets/stripe_secreto_webhook
 Environment=MANUALES_HOSTS_PERMITIDOS=
-HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud',timeout=3).status==200 else 1)"
+HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s
 

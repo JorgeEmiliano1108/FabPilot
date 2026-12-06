@@ -3,6 +3,7 @@
 Siempre con el token firmado de SA-02, la PYME del contexto, timeout corto y sin
 seguir redirecciones (API7:2023). Ningún método aprueba, edita ni envía una orden.
 """
+import os
 from datetime import datetime
 
 import httpx
@@ -25,9 +26,15 @@ AUDIENCIAS_POR_HOST = {
 }
 
 
+def _verificar_tls():
+    """DT-08: en producción los clientes verifican a los servidores con la CA local; en pruebas no hay archivo."""
+    ruta = os.environ.get("CA_CERT_FILE", "/run/secrets/ca.crt")
+    return ruta if os.path.exists(ruta) else True
+
+
 class _Base:
     def __init__(self, url_base: str, privada_sa02: Ed25519PrivateKey, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa02
         self._audiencia = AUDIENCIAS_POR_HOST.get(self._http.base_url.host, "fabpilot")
 

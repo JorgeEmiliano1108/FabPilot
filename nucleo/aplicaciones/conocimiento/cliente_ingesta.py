@@ -7,6 +7,7 @@ import uuid
 import jwt
 from cryptography.hazmat.primitives import serialization
 from nucleo_comun.entorno import leer
+from nucleo_comun.tls_interno import contexto_tls_interno
 
 
 def _token() -> str:
@@ -29,5 +30,5 @@ def extraer(url: str, marca: str, modelo: str) -> dict:
         base.rstrip("/") + "/v1/extraer", data=cuerpo, method="POST",
         headers={"Authorization": f"Bearer {_token()}", "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(peticion, timeout=30.0) as respuesta:
+    with urllib.request.urlopen(peticion, timeout=30.0, context=contexto_tls_interno()) as respuesta:
         return json.loads(respuesta.read())

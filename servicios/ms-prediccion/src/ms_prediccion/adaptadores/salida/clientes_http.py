@@ -2,6 +2,7 @@
 Tiempo límite corto y sin seguir redirecciones (API7:2023). Los tokens de servicio
 se firman en el momento del envío y nunca se registran.
 """
+import os
 import json
 import logging
 from datetime import datetime
@@ -23,9 +24,15 @@ def _registrar_fallo(alerta_id: int, motivo: str, estado: int | None = None) -> 
     logging.getLogger("seguridad").warning(json.dumps(evento, ensure_ascii=False, sort_keys=True))
 
 
+def _verificar_tls():
+    """DT-08: en producción los clientes verifican a los servidores con la CA local; en pruebas no hay archivo."""
+    ruta = os.environ.get("CA_CERT_FILE", "/run/secrets/ca.crt")
+    return ruta if os.path.exists(ruta) else True
+
+
 class ClienteTelemetria:
     def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa03
 
     def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
@@ -44,7 +51,7 @@ class ClienteMaquinasNucleo:
     """
 
     def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa03
 
     def listar(self) -> list[MaquinaAEvaluar]:
@@ -59,7 +66,7 @@ class ClienteMaquinasNucleo:
 
 class ClienteAlertasNucleo:
     def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa03
 
     def crear(self, puntaje: PuntajeDeRiesgo) -> int | None:
@@ -97,7 +104,7 @@ class ClienteDiagnosticosC04:
     RUTA = "/v1/diagnosticos"
 
     def __init__(self, url_base: str, privada_sa01: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa01
 
     def solicitar(self, *, pyme_id: int, maquina_id: int, alerta_id: int) -> str | None:
