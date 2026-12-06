@@ -16,7 +16,6 @@ def cliente(pyme_id, cuenta="SA-02", alcance="diagnosticos:crear"):
 
 
 def crear_alerta(pyme, maquina):
-    from aplicaciones.notificaciones.models import Notificacion
 
     alerta = Alerta.objects.create(pyme=pyme, maquina=maquina, puntaje=Decimal("0.85"), umbral=Decimal("0.70"))
     Diagnostico.objects.create(pyme=pyme, alerta=alerta, estado="en_proceso", etapa="leyendo_datos")

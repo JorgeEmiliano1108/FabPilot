@@ -3,7 +3,6 @@ import hashlib
 import hmac
 import json
 import time
-from decimal import Decimal
 
 import pytest
 from nucleo_comun.roles import Rol
@@ -94,8 +93,6 @@ def evento_completado(pago, importe_centavos=None):
 
 
 def test_webhook_valido_firma_y_rechaza_replay(aprobado, cliente_de, settings):
-    from django.core.management import call_command
-    monkeypatch = None
     # Se crea el Pago directamente con el servicio; el cliente HTTP ya está probado arriba.
     borrador, admin = aprobado
     pago = servicio.crear_pago(borrador=borrador, usuario=admin.user if hasattr(admin, "user") else None) \

@@ -1,8 +1,6 @@
 """S3 · Tareas extraídas, revisables y consultables antes de aprobar el Manual."""
 import pytest
 from django.db import connections
-from nucleo_comun.roles import Rol
-from rest_framework import status
 
 from aplicaciones.componentes.models import FichaDeModelo
 from aplicaciones.conocimiento import repositorio

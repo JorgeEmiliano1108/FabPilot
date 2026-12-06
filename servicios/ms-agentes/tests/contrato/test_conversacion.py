@@ -96,7 +96,6 @@ def token(scope="conversacion:escribir", pyme=1, cuenta="SA-02"):
 
 
 def cliente(responder_case):
-    from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
     ejecutar = lambda ctx, traza: None
     return TestClient(montar(ejecutar, {"SA-02": PARES["SA-02"].public_key()}, responder=responder_case))
 

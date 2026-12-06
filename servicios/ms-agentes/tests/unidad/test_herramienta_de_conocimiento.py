@@ -5,7 +5,7 @@ import pytest
 
 from ms_agentes.dominio.errores import HerramientaNoPermitida
 from ms_agentes.dominio.herramientas import HerramientasDeAlerta
-from ms_agentes.dominio.modelos import ContextoDeAlerta, FragmentoDeConocimiento, MetadatosDeMaquina, Repuesto, Riesgo
+from ms_agentes.dominio.modelos import ContextoDeAlerta, FragmentoDeConocimiento, MetadatosDeMaquina, Riesgo
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 CTX = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42,

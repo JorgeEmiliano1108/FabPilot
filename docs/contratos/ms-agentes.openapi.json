@@ -53,6 +53,18 @@
             ],
             "title": "Alerta Id"
           },
+          "contexto_estable": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contexto Estable"
+          },
           "historial": {
             "default": [],
             "items": {

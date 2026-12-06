@@ -1,6 +1,5 @@
 """F1 · El Diagnóstico nace En proceso con la Alerta y termina en segundo plano (ADR 0048)."""
 from datetime import timedelta
-from decimal import Decimal
 
 from django.core.management import call_command
 from django.utils import timezone
@@ -66,7 +65,6 @@ def test_el_watchdog_cierra_un_diagnostico_estancado(pyme_a, maquina_a):
 
 
 def test_la_app_ve_la_etapa_del_diagnostico_en_proceso(pyme_a, maquina_a, crear_usuario):
-    from aplicaciones.alertas.models import Alerta
 
     alerta_id = cliente(pyme_a.pk).post(URL, {"maquina_id": maquina_a.pk, "puntaje": 0.85}, format="json").json()["id"]
     usuario = APIClient()
