@@ -27,6 +27,8 @@ Environment=NIM_API_KEY_FILE=/run/secrets/nim_api_key
 # WP-06 / DT-44: interruptor leído en cada petición. `/run/secrets` es tmpfs: escribir `false`
 # en este archivo apaga el grafo sin reconstruir ni redesplegar la imagen.
 Environment=AGENTES_HABILITADOS_FILE=/run/secrets/agentes_habilitados
+# Ola 5 / ADR 0048 enmendada: recupera diagnósticos En proceso tras un reinicio de C-04.
+Environment=OUTBOX_DURABLE=true
 Environment=URL_NUCLEO=https://django:8000
 Environment=URL_TELEMETRIA=https://ms-telemetria:8000
 Environment=URL_PREDICCION=https://ms-prediccion:8000

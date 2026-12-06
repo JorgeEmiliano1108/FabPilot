@@ -12,7 +12,7 @@ Estado: aceptada (2026-12-01). F1.
 5. El watchdog de C-03 marca `incompleto` los Diagnósticos `en_proceso` con más de 90 s desde su creación. C-05 ya no necesita esperar: conserva el `traza_id` del 202. Un reintento sigue siendo idempotente por Alerta; el primer resultado final gana.
 6. No se hace streaming de tokens: el JSON parcial no es útil y filtraría razonamiento. Se muestra progreso por etapas, no caracteres.
 
-**Riesgo aceptado.** El hilo en segundo plano vive en el proceso de C-04: si el contenedor se reinicia, el watchdog cierra el estado como `Incompleto` y la persona puede volver a pedir el diagnóstico. No se promete durabilidad de la ejecución en este MVP.
+**Riesgo aceptado (enmendado el 2026-12-06).** El hilo en segundo plano vive en el proceso de C-04: si el contenedor se reinicia, el trabajo se perdía y el watchdog cerraba el estado como `Incompleto`. **Esta parte queda sustituida** por `docs/adr/0061-outbox-durable-de-diagnosticos.md`: el `Diagnostico` de C-03 pasa a ser una fila durable con lease e intentos, y C-04 recupera el trabajo tras el reinicio. El resto del ADR (202, etapas reales, sin streaming, watchdog de seguridad) sigue vigente.
 
 **Consecuencias.** Cambio de estado en `alertas`, campo `etapa`, endpoint interno de progreso, puerto de lanzamiento, app con etapa visible y pruebas de tiempo de respuesta, negación por cuenta/PYME, no regresión de estado y watchdog.
 

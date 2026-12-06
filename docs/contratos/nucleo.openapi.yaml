@@ -119,6 +119,23 @@ paths:
           description: No response body
         '422':
           description: No response body
+  /api/interno/v1/diagnosticos/liberar/:
+    post:
+      operationId: api_interno_v1_diagnosticos_liberar_create
+      description: Devuelve la fila al outbox si el worker falló, o la cierra como
+        Incompleta tras 3 intentos.
+      summary: Liberar un Diagnóstico reclamado (outbox)
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+        '404':
+          description: No response body
+        '409':
+          description: No response body
+        '422':
+          description: No response body
   /api/interno/v1/diagnosticos/progreso/:
     post:
       operationId: api_interno_v1_diagnosticos_progreso_create
@@ -147,6 +164,19 @@ paths:
         '409':
           description: No response body
         '422':
+          description: No response body
+  /api/interno/v1/diagnosticos/reclamar/:
+    post:
+      operationId: api_interno_v1_diagnosticos_reclamar_create
+      description: |-
+        Ola 5 / ADR 0048 enmendada: C-04 reclama una fila durable En proceso con un lease.
+
+        `SKIP LOCKED` evita que dos workers ejecuten el mismo diagnóstico; la PYME sale del token.
+      summary: Reclamar un Diagnóstico pendiente (outbox)
+      tags:
+      - api
+      responses:
+        '200':
           description: No response body
   /api/interno/v1/fichas/:
     get:

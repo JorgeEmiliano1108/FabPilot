@@ -1,6 +1,7 @@
 """Inyección de dependencias de C-04 (TL-3): dominio y adaptadores se unen solo aquí."""
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import NamedTuple
 
@@ -12,7 +13,8 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.catalogo_semilla import BuscadorCatalogoSemilla
-from ..adaptadores.salida.clientes_http import ClienteConocimiento, ClienteNucleo, ClientePrediccion, ClienteTelemetria
+from ..adaptadores.salida.clientes_http import (ClienteConocimiento, ClienteNucleo, ClienteOutbox, ClientePrediccion,
+                                                ClienteTelemetria)
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_nim import ModeloNim
 from ..adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
@@ -21,6 +23,7 @@ from ..dominio.conversacion import ResponderConversacion
 from ..dominio.herramientas import HerramientasDeAlerta
 from ..dominio.modelos import ContextoDeAlerta, MetadatosDeMaquina
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
+from .recuperador import Recuperador
 
 
 class Adaptadores(NamedTuple):
@@ -131,7 +134,13 @@ def agentes_habilitados() -> bool:
 
 def crear_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    return montar(construir_ejecutor(), claves_publicas(), responder=construir_responder(),
+    ejecutor = construir_ejecutor()
+    # Ola 5: el outbox durable se activa explícitamente en producción; las pruebas lo dejan apagado.
+    if (leer("OUTBOX_DURABLE", "false") or "false").lower() in {"1", "true", "si", "sí"}:
+        outbox = ClienteOutbox(leer("URL_NUCLEO", "http://django:8000"), clave_privada("SA-02"))
+        threading.Thread(target=Recuperador(outbox, ejecutor).bucle, daemon=True,
+                         name="outbox-diagnosticos").start()
+    return montar(ejecutor, claves_publicas(), responder=construir_responder(),
                   esta_habilitado=agentes_habilitados)
 
 

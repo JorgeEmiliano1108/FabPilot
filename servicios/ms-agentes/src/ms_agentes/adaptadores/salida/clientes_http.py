@@ -43,6 +43,21 @@ class _Base:
         return {"Authorization": f"Bearer {token}", **cabecera_de_correlacion()}
 
 
+class ClienteOutbox(_Base):
+    """Ola 5: reclama y libera filas del outbox de C-03 con SA-02 (`pyme=0`, ámbito de plataforma)."""
+
+    def reclamar(self) -> dict | None:
+        r = self._http.post("/api/interno/v1/diagnosticos/reclamar/", headers=self._cab("diagnosticos:crear", 0))
+        r.raise_for_status()
+        datos = r.json()
+        return datos if datos.get("pendiente") else None
+
+    def liberar(self, diagnostico_id: int) -> None:
+        r = self._http.post("/api/interno/v1/diagnosticos/liberar/", json={"diagnostico_id": diagnostico_id},
+                            headers=self._cab("diagnosticos:crear", 0))
+        r.raise_for_status()
+
+
 class ClienteTelemetria(_Base):
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id,

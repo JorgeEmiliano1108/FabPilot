@@ -1,0 +1,41 @@
+"""Ola 5 / ADR 0048 enmendada: recupera diagnósticos que quedaron En proceso tras un reinicio.
+
+La fila durable vive en C-03; este worker solo reclama con lease y ejecuta el mismo caso de uso
+que la petición síncrona. Si falla, libera la fila para que se reintente con espera.
+"""
+import logging
+import time
+
+from ms_agentes.dominio.modelos import ContextoDeAlerta
+
+registro = logging.getLogger("seguridad")
+
+
+class Recuperador:
+    def __init__(self, outbox, ejecutar, *, intervalo_s: float = 10.0):
+        self._outbox, self._ejecutar, self._intervalo = outbox, ejecutar, intervalo_s
+
+    def correr_una(self) -> bool:
+        fila = self._outbox.reclamar()
+        if not fila:
+            return False
+        try:
+            contexto = ContextoDeAlerta(
+                pyme_id=fila["pyme_id"], maquina_id=fila["maquina_id"], alerta_id=fila["alerta_id"])
+            self._ejecutar(contexto, fila.get("traza_id") or None)
+        except Exception:
+            # No se pierde la fila: se devuelve al outbox con espera exponencial en C-03.
+            registro.exception("outbox_recuperacion_fallida", extra={"diagnostico_id": fila["diagnostico_id"]})
+            self._outbox.liberar(fila["diagnostico_id"])
+        return True
+
+    def bucle(self, detener=None) -> None:
+        while detener is None or not detener.is_set():
+            try:
+                self.correr_una()
+            except Exception:
+                registro.exception("outbox_worker_fallido")
+            if detener is None:
+                time.sleep(self._intervalo)
+            elif detener.wait(self._intervalo):
+                break

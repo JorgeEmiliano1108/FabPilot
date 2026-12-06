@@ -7,6 +7,7 @@ que es un resultado válido, no un error (CONTEXTO.md). Todas las consultas pasa
 """
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 from nucleo_comun.pyme import PymeManager
 
@@ -56,6 +57,10 @@ class Diagnostico(models.Model):
     traza_id = models.CharField(max_length=64, blank=True)  # RF-11: ID de la traza del Asistente de IA
     duracion_ms = models.PositiveIntegerField(default=0)  # S11: latencia observada del Asistente
     creado_en = models.DateTimeField(auto_now_add=True)
+    # Ola 5 / ADR 0048 enmendada: el Diagnóstico es también la fila durable del outbox.
+    intentos = models.PositiveIntegerField(default=0)
+    disponible_en = models.DateTimeField(default=timezone.now)
+    bloqueado_hasta = models.DateTimeField(null=True, blank=True)
 
     objects = PymeManager()
 

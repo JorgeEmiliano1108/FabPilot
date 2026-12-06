@@ -159,7 +159,7 @@ En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herr
 
 ## 3. Requisitos del MVP
 
-Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10/RF-25 están **Won't 30-nov**. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
+Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10 se reabrió en Ola 4 como tablero de indicadores (ADR 0059); RF-25 (O-01…O-04) sigue fuera. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
 
 ### 3.1. Requisitos funcionales
 
@@ -681,7 +681,7 @@ Esta sección fija la jerarquía para que los cuatro artefactos del MVP digan lo
 
 Los identificadores oficiales de pantalla son **P-01 a P-27**. Los alias P1…P7 y las rutas del código se publican en `DESIGN.md §8.1`. El inventario completo, con RF y estado al 28-nov, está en esa tabla; toda pantalla nueva cita un RF y todo RF del MVP cita una pantalla o una excepción.
 
-Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-10/RF-25 (Won't 30-nov; responsable de producto), RF-13 (fuera del MVP; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
+Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-25 (O-01…O-04 fuera; responsable de producto), RF-13 (implementada en Ola 4; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
 
 Los identificadores **RNF-10, RNF-11 y RNF-12**, usados en `El diseño de Fab.docx` pero nunca definidos en esta Matriz, se retiran. Sus significados se cubren con RF-08 (límite de monto por borrador), INT-01 (objetivos táctiles y contraste) e INT-03/RF-13 (funcionamiento sin conexión, fuera del MVP). No se crean nuevas filas RNF con esos números; UC-02 cita ahora INT-01.
 
