@@ -107,6 +107,10 @@ jobs:
         run: pruebas/seguridad/base_de_imagenes.sh
       - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
         run: pruebas/seguridad/cabeceras_del_proxy.sh
+      - name: Correlación de extremo a extremo (WP-05)
+        run: pruebas/seguridad/correlacion.sh
+      - name: Verdad del backlog y de la deuda (Fase 0)
+        run: pruebas/estado_del_backlog.sh
       - name: Imágenes propias fijadas por digest (A08, DT-09)
         run: pruebas/seguridad/imagenes_por_digest.sh
         env:

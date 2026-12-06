@@ -13,7 +13,7 @@ Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servic
 | `nucleo` (C-07) | PostgreSQL 18 | C-03 Django (`svc_django`) | `nucleo` | `svc_django`: SELECT/INSERT/UPDATE · `migraciones_nucleo`: dueño, solo para migrar |
 | `telemetria` (C-08) | PostgreSQL 18 | C-06 ms-telemetría | `telemetria` | análogo (`infra/postgres/init-servicio.sh`) |
 
-C-05 mantiene el último puntaje en `AlmacenEnMemoria` y lo expone por `/v1/riesgo` a SA-02. `pg-riesgo` sigue sin implementarse: ADR 0014 lo describe como pieza pendiente y la documentación que lo daba por cerrado estaba desfasada. El artefacto `riesgo-v1` está versionado; métricas y límites en `calidad/model-card.md`.
+C-05 mantiene el último puntaje en `pg-riesgo` y lo expone por `/v1/riesgo` a SA-02 (ADR 0055). El adaptador `AlmacenPostgres` implementa el puerto `AlmacenDeRiesgo`; el de memoria queda para desarrollo y pruebas. El artefacto `riesgo-v1` está versionado; métricas y límites en `calidad/model-card.md`.
 
 ## 2. Diagrama entidad-relación
 
@@ -37,7 +37,7 @@ erDiagram
   ORDEN_BORRADOR ||--o{ APROBACION : decide
 ```
 
-El riesgo se calcula por `(pyme_id, maquina_id)` en C-05 y se mantiene en memoria durante el proceso; la persistencia duradera prevista en `pg-riesgo` no está en esta entrega. El diagnóstico cita como `Evidencia` lecturas (`L-…`), paros (`P-…`), fichas (`F-…`) y componentes (`C-…`), según `CONTEXT.md`.
+El riesgo se calcula por `(pyme_id, maquina_id)` en C-05 y se persiste en `pg-riesgo`, detrás del puerto `AlmacenDeRiesgo`, así que sobrevive al reinicio del servicio. El diagnóstico cita como `Evidencia` lecturas (`L-…`), paros (`P-…`), fichas (`F-…`) y componentes (`C-…`), según `CONTEXT.md`.
 
 Telemetría (otra base; los `pyme_id`/`maquina_id` son referencias lógicas sin llave foránea entre bases):
 

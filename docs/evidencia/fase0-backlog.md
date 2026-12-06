@@ -22,7 +22,7 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 |---|---|---|---|
 | DT-02 | «9 xfail hasta DT-16» | Hecha; el marcador no se usa | `nucleo/tests/test_alertas_internas.py:15` |
 | DT-16 | Alertas y paros 501 | Solo sincronización de paros 501 | `nucleo/aplicaciones/internos/vistas.py:48-87`, `paros/vistas.py:186-189` |
-| DT-19 | Hecha con `pg-riesgo` | Abierta: `AlmacenEnMemoria` en producción | `principal.py:19` |
+| DT-19 | Hecha sin evidencia real | Hecha con `AlmacenPostgres` en producción | `adaptadores/salida/almacen_sql.py`, `principal.py:19`, `infra/quadlet/postgres-riesgo.container`; 109 pruebas de C-05 |
 | DT-23 | Hecha con disparo | Abierta: `EvaluarLote` sin invocar | `principal.py:58`, `api.py:26,30` |
 | DT-47 | Abierta | Hecha: allowlist implementada | `adaptadores/salida/allowlist.py` |
 | DT-59 | Abierta | Parcial: resuelta en HTTP, vacía en memoria | `clientes_http.py:71-75`, `grafo_langgraph.py:104` |
@@ -37,3 +37,7 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 ## Correlación en el borde (WP-05)
 
 `infra/proxy/nginx.conf.tpl`: C-02 genera y propaga `X-Request-ID` en las tres ubicaciones y descarta la cabecera del destino. Verificado con `pruebas/seguridad/correlacion.sh` y con `nginx -t` sobre la plantilla renderizada.
+
+## Persistencia del riesgo (WP-03)
+
+`AlmacenPostgres` implementa el puerto `AlmacenDeRiesgo`, usa `pg-riesgo` y sustituye al almacén en memoria en la ruta HTTP. El contrato se ejecuta contra ambos adaptadores: `pruebas/ejecutar_servicio.sh ms-prediccion` → **109 passed**, incluida la prueba de supervivencia al recrear el adaptador. Infraestructura nueva: red `datos-riesgo`, volumen `pg-riesgo`, contenedor `postgres-riesgo`, secretos `pg_riesgo_*` y `init-riesgo.sh`.
