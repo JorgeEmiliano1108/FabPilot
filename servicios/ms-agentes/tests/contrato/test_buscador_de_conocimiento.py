@@ -24,7 +24,7 @@ def test_busca_fragmentos_con_sa02_y_sin_pyme_en_el_cuerpo():
     vistos = []
 
     def manejador(req):
-        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"])
+        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         assert (token["sub"], token["pyme"], token["scope"].split()) == ("SA-02", 1, ["conocimiento:leer"])
         assert req.url.path == "/v1/buscar"
         vistos.append(json.loads(req.content))

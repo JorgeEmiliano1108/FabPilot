@@ -30,7 +30,7 @@ class ClienteTelemetria:
 
     def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id, "desde": desde.isoformat(), "hasta": hasta.isoformat()},
-                           headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id)}", **cabecera_de_correlacion()})
+                           headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id, audiencia='ms-telemetria')}", **cabecera_de_correlacion()})
         r.raise_for_status()
         return [LecturaResumen(id=x["id"], marca_de_tiempo=x["marca_de_tiempo"], valores=x["valores"]) for x in r.json()]
 
@@ -50,7 +50,7 @@ class ClienteMaquinasNucleo:
     def listar(self) -> list[MaquinaAEvaluar]:
         clave = self._clave or clave_privada("SA-03")
         r = self._http.get("/api/interno/v1/maquinas/",
-                           headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'maquinas:leer:todas', 0)}",
+                           headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'maquinas:leer:todas', 0, audiencia='nucleo')}",
                                     **cabecera_de_correlacion()})
         r.raise_for_status()
         return [MaquinaAEvaluar(pyme_id=m["pyme_id"], maquina_id=m["maquina_id"], umbral=m["umbral"])
@@ -72,7 +72,7 @@ class ClienteAlertasNucleo:
                 }, sort_keys=True))
                 return None
             r = self._http.post("/api/interno/v1/alertas/", json={"maquina_id": puntaje.maquina_id, "puntaje": puntaje.valor, "umbral": puntaje.umbral},
-                                headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id)}", **cabecera_de_correlacion()})
+                                headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id, audiencia='nucleo')}", **cabecera_de_correlacion()})
             r.raise_for_status()
             try:
                 id_alerta = r.json().get("id")
@@ -106,7 +106,7 @@ class ClienteDiagnosticosC04:
             if clave is None:
                 _registrar_fallo(alerta_id, "sin_token")
                 return None
-            token = emitir("SA-01", clave, "diagnosticos:iniciar", pyme_id)
+            token = emitir("SA-01", clave, "diagnosticos:iniciar", pyme_id, audiencia="ms-agentes")
             r = self._http.post(self.RUTA, json={"pyme_id": pyme_id, "maquina_id": maquina_id, "alerta_id": alerta_id},
                                 headers={"Authorization": f"Bearer {token}", **cabecera_de_correlacion()})
             if not 200 <= r.status_code < 300:

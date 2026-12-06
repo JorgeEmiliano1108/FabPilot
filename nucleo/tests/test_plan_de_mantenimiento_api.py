@@ -102,6 +102,6 @@ def test_contexto_de_notificacion_se_serializa(cliente_de, crear_usuario, pyme_a
                                 titulo="Mantenimiento sugerido", cuerpo="Cambiar aceite",
                                 referencia_id=f"mantenimiento:{contexto.pk}:14:Cambiar aceite")
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
-    datos = cliente.get("/api/v1/notificaciones/").json()[0]
+    datos = cliente.get("/api/v1/notificaciones/").json()["results"][0]
     assert datos["contexto"] == {"tipo": "mantenimiento", "maquina_id": contexto.pk, "pagina": 14}
     assert "referencia_id" not in datos

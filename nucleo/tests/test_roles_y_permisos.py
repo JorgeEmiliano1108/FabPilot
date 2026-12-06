@@ -29,7 +29,7 @@ def test_operador_de_plataforma_no_ve_datos_de_negocio(crear_usuario, cliente_de
 
 def test_la_maquina_expone_solo_campos_explicitos(crear_usuario, cliente_de, pyme_a, maquina_a):
     r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get("/api/v1/maquinas/")
-    assert set(r.json()[0]) == {"id", "nombre", "umbral"}  # API3:2023: sin pyme ni otros campos
+    assert set(r.json()["results"][0]) == {"id", "nombre", "umbral"}  # API3:2023: sin pyme ni otros campos
 
 
 @pytest.mark.parametrize("rol,esperado", [(Rol.ADMIN, 201), (Rol.TECNICO, 403)])

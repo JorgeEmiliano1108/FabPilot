@@ -29,7 +29,7 @@ cat > "$d/tls.ext" <<EOF
 basicConstraints=CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:localhost,DNS:fedora.local,DNS:fabpilot.local,IP:127.0.0.1,IP:$host
+subjectAltName=DNS:localhost,DNS:fedora.local,DNS:fabpilot.local,DNS:proxy,IP:127.0.0.1,IP:$host
 EOF
 openssl x509 -req -in "$d/tls.csr" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial \
   -days 825 -sha256 -extfile "$d/tls.ext" -out "$d/tls.crt" 2>/dev/null

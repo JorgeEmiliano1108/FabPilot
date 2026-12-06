@@ -89,7 +89,9 @@ def test_la_pregunta_es_dato_no_instruccion():
 
 
 def token(scope="conversacion:escribir", pyme=1, cuenta="SA-02"):
-    datos = {"sub": cuenta, "scope": scope, "pyme": pyme, "exp": int(time.time()) + 300}
+    ahora = int(time.time())
+    datos = {"sub": cuenta, "scope": scope, "pyme": pyme, "iat": ahora, "exp": ahora + 300,
+             "aud": "ms-agentes", "iss": "fabpilot", "jti": "prueba"}
     return jwt.encode(datos, PARES[cuenta], algorithm="EdDSA", headers={"kid": cuenta})
 
 

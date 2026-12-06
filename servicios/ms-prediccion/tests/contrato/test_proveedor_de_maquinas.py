@@ -11,7 +11,7 @@ def test_lista_maquinas_con_su_umbral_y_alcance_de_plataforma():
     vistos = []
 
     def falso(req: httpx.Request) -> httpx.Response:
-        datos = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-03"].public_key(), algorithms=["EdDSA"])
+        datos = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-03"].public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         vistos.append((req.url.path, datos["sub"], datos["scope"], datos["pyme"]))
         return httpx.Response(200, json={"maquinas": [
             {"pyme_id": 1, "maquina_id": 7, "umbral": 0.7},

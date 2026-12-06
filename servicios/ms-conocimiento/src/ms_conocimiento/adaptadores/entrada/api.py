@@ -100,7 +100,7 @@ def crear_app(claves=None, repo=repositorio) -> FastAPI:
 
     claves = claves if claves is not None else claves_publicas()
     app = FastAPI(title="C-10 ms-conocimiento", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
-    app.include_router(crear_router(verificador_de_servicio(claves), repo))
+    app.include_router(crear_router(verificador_de_servicio(claves, audiencia="ms-conocimiento"), repo))
 
     async def manejador(_request, exc: StarletteHTTPException):
         return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code)

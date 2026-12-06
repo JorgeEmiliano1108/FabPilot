@@ -237,3 +237,5 @@ Retirar la acción `sincronizar` y restaurar el enviador por paro; los paros ya 
 - **WP-14** · Defensa de inyección con NIM real — HITL — DT-70 — historia 24 — bloqueado por D-05 y por la evaluación con NIM real.
 
 Cada uno conserva la estructura de brief del template: *What to build*, *Acceptance criteria*, *Blocked by* y *Rollback*, y se publicará por separado cuando se apruebe esta granularidad.
+
+**Estado 2026-12-06:** WP-10 (issues 10 y 11: `SIGNING_KEY`, claims de servicio, paginación, secretos `0400`, Semgrep fijo y limpieza de tokens), WP-11 (DT-58) y WP-12 (DT-11/46) implementados y verificados en local. WP-09 y WP-13 siguen pendientes; el tablero RF-25 se reabrió por decisión del responsable y necesita ADR y fila en la Matriz antes de escribir código.

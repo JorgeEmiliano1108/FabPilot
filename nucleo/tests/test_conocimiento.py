@@ -51,7 +51,7 @@ def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
 
     token = repositorio._token(7, "conocimiento:editar")
     cabecera = jwt.get_unverified_header(token)
-    datos = jwt.decode(token, PARES["SA-02"].public_key(), algorithms=["EdDSA"])
+    datos = jwt.decode(token, PARES["SA-02"].public_key(), algorithms=["EdDSA"], audience="ms-conocimiento")
 
     assert cabecera["alg"] == "EdDSA" and cabecera["kid"] == "SA-02"
     assert (datos["sub"], datos["pyme"], datos["scope"].split()) == ("SA-02", 7, ["conocimiento:editar"])

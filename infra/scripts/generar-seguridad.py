@@ -57,7 +57,9 @@ def destinos() -> dict[Path, str]:
                 bd = bd.replace(f'"{marca}"', repr(cfg["base_de_datos"][clave]))
             generados[src / "arranque" / "base_de_datos.py"] = CABECERA + bd
 
-        generados[RAIZ / "servicios" / servicio / "tests" / "claves.py"] = CABECERA + fuente("pruebas/claves.py")
+        # DT-62: cada servicio exige `aud` igual a su propio nombre; sus pruebas deben emitir con esa audiencia.
+        claves = fuente("pruebas/claves.py").replace('AUDIENCIA = "fabpilot"', f'AUDIENCIA = "{servicio}"')
+        generados[RAIZ / "servicios" / servicio / "tests" / "claves.py"] = CABECERA + claves
     return generados
 
 

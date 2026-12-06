@@ -28,7 +28,7 @@ def test_r01_y_r04_ven_solo_sus_notificaciones_de_mas_reciente_a_mas_antigua(
         cliente = cliente_de(crear_usuario(rol, pyme_a))
         r = cliente.get(URL)
         assert r.status_code == 200, r.content
-        assert [n["titulo"] for n in r.json()] == ["Reciente", "Anterior"]
+        assert [n["titulo"] for n in r.json()["results"]] == ["Reciente", "Anterior"]
 
 
 def test_sin_leer_cuenta_solo_las_no_leidas_de_la_pyme(crear_usuario, cliente_de, pyme_a, pyme_b):

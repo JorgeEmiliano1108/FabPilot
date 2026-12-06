@@ -53,7 +53,7 @@ def crear_app(claves=None, descargador=None, permitidos=None) -> FastAPI:
         permitidos = {h.strip().lower() for h in leer("URLS_PERMITIDAS", "").split(",") if h.strip()}
     descargador = descargador if descargador is not None else DescargadorHttp(permitidos)
     app = FastAPI(title="C-11 ms-ingesta", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
-    app.include_router(crear_router(verificador_de_servicio(claves), descargador))
+    app.include_router(crear_router(verificador_de_servicio(claves, audiencia="ms-ingesta"), descargador))
 
     async def manejador(_request, exc: StarletteHTTPException):
         return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code)

@@ -12,7 +12,7 @@ DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
 Tmpfs=/run/secrets
-Secret=jwt_sa06_publica,type=mount,target=/run/secrets/jwt_sa06_publica
+Secret=jwt_sa06_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa06_publica
 Environment=JWT_SA_06_PUBLICA_FILE=/run/secrets/jwt_sa06_publica
 Environment=URLS_PERMITIDAS=
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"

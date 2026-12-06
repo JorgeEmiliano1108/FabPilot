@@ -1,0 +1,10 @@
+[Unit]
+Description=Respaldo diario a las 02:17 (RPO 24 h, RTO 4 h; D-30)
+
+[Timer]
+OnCalendar=*-*-* 02:17:00
+Persistent=true
+Unit=fabpilot-respaldo.service
+
+[Install]
+WantedBy=timers.target

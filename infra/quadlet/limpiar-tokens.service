@@ -1,0 +1,6 @@
+[Unit]
+Description=Limpieza diaria de refresh caducados (DT-73, ADR 0008)
+
+[Service]
+Type=oneshot
+ExecStart=%h/FabPilot/infra/scripts/limpiar-tokens.sh

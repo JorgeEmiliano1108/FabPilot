@@ -1,0 +1,6 @@
+[Unit]
+Description=Respaldo cifrado diario de FabPilot (RPO 24 h, D-30)
+
+[Service]
+Type=oneshot
+ExecStart=%h/FabPilot/infra/scripts/respaldar.sh

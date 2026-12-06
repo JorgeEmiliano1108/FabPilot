@@ -14,13 +14,26 @@ from ...dominio.modelos import (ComponenteDeFicha, Diagnostico, FichaTecnica, Fr
 from .token_servicio import emitir
 
 
+# DT-62: `aud` es el servicio de destino. El nombre DNS interno decide la audiencia;
+# un destino desconocido queda con la audiencia de pruebas, que ningún servicio de producción acepta.
+AUDIENCIAS_POR_HOST = {
+    "django": "nucleo",
+    "ms-telemetria": "ms-telemetria",
+    "ms-prediccion": "ms-prediccion",
+    "ms-conocimiento": "ms-conocimiento",
+    "ms-ingesta": "ms-ingesta",
+}
+
+
 class _Base:
     def __init__(self, url_base: str, privada_sa02: Ed25519PrivateKey, http: httpx.Client | None = None):
         self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
         self._clave = privada_sa02
+        self._audiencia = AUDIENCIAS_POR_HOST.get(self._http.base_url.host, "fabpilot")
 
     def _cab(self, scope: str, pyme_id: int) -> dict:
-        return {"Authorization": f"Bearer {emitir('SA-02', self._clave, scope, pyme_id)}", **cabecera_de_correlacion()}
+        token = emitir('SA-02', self._clave, scope, pyme_id, audiencia=self._audiencia)
+        return {"Authorization": f"Bearer {token}", **cabecera_de_correlacion()}
 
 
 class ClienteTelemetria(_Base):

@@ -11,9 +11,13 @@ clave="${RESPALDO_CLAVE:-${XDG_CONFIG_HOME:-$HOME/.config}/fabpilot/respaldo.cla
 [ -f "$archivo" ] && [ -f "$archivo.conteos" ] && [ -f "$archivo.sha256" ] || { echo "FALLA  faltan $archivo, .conteos o .sha256"; exit 1; }
 [ -f "$clave" ] || { echo "FALLA  no existe la clave $clave"; exit 1; }
 base="$(basename "$archivo")"; base="${base%%-*}"
+# Cada base se recrea con el MISMO script de inicialización que producción: riesgo da
+# CREATE en su esquema y conocimiento necesita la extensión vectorial (ADR 0044/0055).
 case "$base" in
-  nucleo)     svc=svc_django;      mig=migraciones_nucleo ;;
-  telemetria) svc=svc_telemetria;  mig=migraciones_telemetria ;;
+  nucleo)       svc=svc_django;        mig=migraciones_nucleo;     init=init-servicio.sh;  extras=() ;;
+  telemetria)   svc=svc_telemetria;    mig=migraciones_telemetria; init=init-servicio.sh;  extras=() ;;
+  riesgo)       svc=svc_riesgo;        mig=migraciones_riesgo;     init=init-riesgo.sh;    extras=() ;;
+  conocimiento) svc=svc_conocimiento;  mig=mig_conocimiento;       init=init-servicio.sh;  extras=(20-conocimiento.sh) ;;
   *) echo "FALLA  base desconocida: $base"; exit 1 ;;
 esac
 
@@ -28,7 +32,8 @@ limpiar(){ [ "$conservar" = --conservar ] || podman rm -f "$ct" >/dev/null 2>&1 
 trap limpiar EXIT
 podman run -d --rm --name "$ct" --network none --tmpfs /var/lib/postgresql \
   --secret "pg_${base}_super,target=/run/secrets/pg_super" --secret "pg_${base}_svc,target=/run/secrets/pg_svc" --secret "pg_${base}_mig,target=/run/secrets/pg_mig" \
-  -v "$raiz/infra/postgres/init-servicio.sh:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro,z" \
+  -v "$raiz/infra/postgres/$init:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro,z" \
+  $(for e in "${extras[@]}"; do printf -- '-v %s:/docker-entrypoint-initdb.d/%s:ro,z ' "$raiz/infra/postgres/$e" "$e"; done) \
   -e POSTGRES_PASSWORD_FILE=/run/secrets/pg_super -e DB_NAME="$base" -e SVC_ROLE="$svc" -e MIG_ROLE="$mig" "$imagen" >/dev/null
 pw="$(podman exec "$ct" cat /run/secrets/pg_super)"
 listo=0

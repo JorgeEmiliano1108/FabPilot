@@ -24,7 +24,7 @@ jobs:
       - name: Acciones de GitHub fijadas por SHA completo (DT-09)
         run: pruebas/seguridad/acciones_por_sha.sh
       - name: Semgrep (SAST)
-        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src
       - name: gitleaks (secretos)
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
 

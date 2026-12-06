@@ -2,6 +2,7 @@
 import json
 import time
 import urllib.request
+import uuid
 
 import jwt
 from cryptography.hazmat.primitives import serialization
@@ -11,8 +12,10 @@ from nucleo_comun.entorno import leer
 def _token() -> str:
     pem = leer("JWT_SA_06_PRIVADA", obligatorio=True)
     clave = serialization.load_pem_private_key(pem.encode(), password=None)
+    ahora = int(time.time())
     return jwt.encode(
-        {"sub": "SA-06", "scope": "ingesta:extraer", "pyme": 0, "exp": int(time.time()) + 300},
+        {"sub": "SA-06", "scope": "ingesta:extraer", "pyme": 0, "iat": ahora, "exp": ahora + 300,
+         "aud": "ms-ingesta", "iss": "nucleo", "jti": uuid.uuid4().hex},
         clave, algorithm="EdDSA", headers={"kid": "SA-06"},
     )
 

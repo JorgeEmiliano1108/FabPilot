@@ -32,7 +32,7 @@ def test_entrega_con_sa02_y_su_alcance():
     vistos = []
 
     def manejador(req):
-        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"])
+        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         assert (token["sub"], token["pyme"], token["scope"].split()) == ("SA-02", 1, ["diagnosticos:crear"])
         assert req.url.path == "/api/interno/v1/diagnosticos/"
         vistos.append(json.loads(req.content))
@@ -53,7 +53,7 @@ def test_las_etapas_se_informan_con_sa02_y_sin_pyme_en_el_cuerpo():
     vistos = []
 
     def manejador(req):
-        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"])
+        token = jwt.decode(req.headers["authorization"].split()[1], PARES["SA-02"].public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         assert (token["sub"], token["pyme"], token["scope"].split()) == ("SA-02", 1, ["diagnosticos:crear"])
         assert req.url.path == "/api/interno/v1/diagnosticos/progreso/"
         vistos.append(json.loads(req.content))

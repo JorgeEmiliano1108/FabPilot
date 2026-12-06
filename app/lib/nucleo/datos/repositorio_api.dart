@@ -9,8 +9,11 @@ class RepositorioApi {
   const RepositorioApi(this._api);
   final ClienteApi _api;
 
+  /// DT-64: las listas de C-03 llegan paginadas (`{count, results}`). Se acepta también una lista
+  /// plana para no romper despliegues con un núcleo anterior durante la transición.
   List<T> _lista<T>(dynamic cuerpo, T Function(Map<String, dynamic>) desdeJson) {
-    final filas = cuerpo as List<dynamic>;
+    final filas = cuerpo is Map ? (cuerpo['results'] as List?) : cuerpo as List<dynamic>?;
+    if (filas == null) return <T>[];
     return filas.map((f) => desdeJson(Map<String, dynamic>.from(f as Map))).toList();
   }
 
