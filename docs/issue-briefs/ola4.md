@@ -83,6 +83,8 @@ WP-01, WP-02.
 
 Volver al adaptador en memoria solo en desarrollo; retirar el contenedor. Base nueva, sin migración destructiva.
 
+**Estado:** implementado el 2026-12-05; `pruebas/ejecutar_servicio.sh ms-prediccion` → 109 passed, con contrato Postgres de 9 pruebas.
+
 ## WP-04 · Disparar el lote cada 15 minutos
 
 - **Tipo:** AFK

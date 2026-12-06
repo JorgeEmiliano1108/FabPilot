@@ -1,21 +1,37 @@
 """Contrato de AlmacenDeRiesgo (TL-2): lo guardado se obtiene igual, por (PYME, máquina), y el último prevalece.
 
-Hoy solo hay un adaptador (en memoria, Matriz §6.4: C-05 no tiene base). Un adaptador persistente debe añadirse
-a `ALMACENES` y pasar esta misma suite sin cambios.
+Dos adaptadores (ADR 0055): el de memoria, para desarrollo y pruebas, y el de PostgreSQL, que
+sobrevive a la recreación del adaptador. El de base se omite sin DB_HOST; para ejecutarlo,
+usar `pruebas/ejecutar_servicio.sh ms-prediccion`.
 """
+import os
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import create_engine
 
+from ms_prediccion.adaptadores.salida.almacen_sql import AlmacenPostgres, metadata
 from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
+from ms_prediccion.arranque.base_de_datos import url_base_de_datos
 from tests.contrato.conftest import puntaje
 
-ALMACENES = [AlmacenEnMemoria]
+HAY_BASE = bool(os.environ.get("DB_HOST"))
 
 
-@pytest.fixture(params=ALMACENES, ids=lambda c: c.__name__)
+@pytest.fixture(params=["memoria", "postgres"])
 def almacen(request):
-    return request.param()
+    if request.param == "memoria":
+        yield AlmacenEnMemoria()
+        return
+    if not HAY_BASE:
+        pytest.skip("requiere PostgreSQL (pruebas/ejecutar_servicio.sh ms-prediccion)")
+    motor = create_engine(url_base_de_datos())
+    metadata.create_all(motor)
+    try:
+        yield AlmacenPostgres(lambda: motor)
+    finally:
+        metadata.drop_all(motor)
+        motor.dispose()
 
 
 def test_lo_guardado_se_obtiene_igual(almacen, ahora):
@@ -42,3 +58,19 @@ def test_aisla_por_pyme_y_maquina(almacen, ahora):
     assert almacen.obtener(1, 7) == propio
     assert almacen.obtener(2, 7) is None  # misma máquina, otra PYME (RF-02)
     assert almacen.obtener(1, 9) is None
+
+
+def test_sobrevive_a_la_recreacion_del_adaptador(ahora):
+    """WP-03: la brecha DT-19 era que el puntaje se perdía al reiniciar C-05."""
+    if not HAY_BASE:
+        pytest.skip("requiere PostgreSQL (pruebas/ejecutar_servicio.sh ms-prediccion)")
+    motor = create_engine(url_base_de_datos())
+    metadata.create_all(motor)
+    try:
+        guardado = puntaje(1, 7, 0.82, ahora)
+        AlmacenPostgres(lambda: motor).guardar(guardado)
+        otro = AlmacenPostgres(lambda: motor)
+        assert otro.obtener(1, 7) == guardado
+    finally:
+        metadata.drop_all(motor)
+        motor.dispose()

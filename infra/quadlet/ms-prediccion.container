@@ -6,6 +6,7 @@ After=ms-telemetria.service
 ContainerName=ms-prediccion
 Image=sha256:8ed0c99175fcf1da6fc5f04c7993bfc49cd770db9d0265783e6536103906ddae
 Network=app.network
+Network=datos-riesgo.network
 User=10001
 ReadOnly=true
 DropCapability=ALL
@@ -14,10 +15,15 @@ Tmpfs=/tmp
 # ADR 0006 v2: firma como SA-03 con su privada y verifica a SA-02 con su pública. Ninguna otra clave de servicio.
 Secret=jwt_sa03_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa03_privada
 Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
+Secret=pg_riesgo_svc,type=mount,uid=10001,mode=0400,target=/run/secrets/pg_riesgo_svc
 Environment=URL_TELEMETRIA=http://ms-telemetria:8000
 Environment=URL_NUCLEO=http://django:8000
 Environment=JWT_SA_03_PRIVADA_FILE=/run/secrets/jwt_sa03_privada
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
+Environment=DB_HOST=postgres-riesgo
+Environment=DB_NAME=riesgo
+Environment=DB_USER=svc_riesgo
+Environment=DB_PASSWORD_FILE=/run/secrets/pg_riesgo_svc
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=15s

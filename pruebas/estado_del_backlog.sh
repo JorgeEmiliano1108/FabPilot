@@ -25,11 +25,15 @@ for n in 09-simulador-y-red-borde 10-tokens-aud-iat-y-signing-key 11-paginacion-
 done
 
 deuda="$raiz/docs/deuda-tecnica.md"
+# Una deuda puede declararse hecha solo si su fila nombra la evidencia que la cierra.
+declare -A EVIDENCIA=( [DT-19]=AlmacenPostgres [DT-23]=RegistroDePredicciones )
 for dt in DT-19 DT-23; do
   fila=$(grep -F "| $dt |" "$deuda" || true)
   estado=$(echo "$fila" | awk -F'|' '{print $NF}')
-  if [ -n "$fila" ] && echo "$estado" | grep -q 'Hecha'; then
-    mal "$dt sigue marcada Hecha sin código que lo respalde"
+  if [ -z "$fila" ]; then
+    mal "falta la fila de $dt"
+  elif echo "$estado" | grep -q 'Hecha'; then
+    if echo "$fila" | grep -q "${EVIDENCIA[$dt]}"; then ok "$dt cerrada con evidencia"; else mal "$dt se declara hecha sin ${EVIDENCIA[$dt]}"; fi
   else
     ok "$dt no se declara hecha"
   fi

@@ -1,22 +1,28 @@
 """Inyección de dependencias de C-05."""
 from fastapi import FastAPI
+from sqlalchemy import create_engine
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
+from ..adaptadores.salida.almacen_sql import AlmacenPostgres
 from ..adaptadores.salida.clientes_http import ClienteAlertasNucleo, ClienteDiagnosticosC04, ClienteTelemetria
 from ..adaptadores.salida.modelo_red import ModeloRedNeuronal
 from ..adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
 from ..dominio.casos_de_uso import ConsultarRiesgo, EvaluarLote, EvaluarMaquina
+from .base_de_datos import url_base_de_datos
 from .config import clave_privada, claves_publicas, exigir_modo_desarrollo, leer
 
 
 def _sobre_http():
     clave = clave_privada("SA-03")
+    # ADR 0055: el riesgo se persiste en su propia base. El motor se crea en el primer uso,
+    # así que arrancar no exige conectar y las pruebas sin base no se ven afectadas.
+    almacen = AlmacenPostgres(lambda: create_engine(url_base_de_datos(), pool_pre_ping=True))
     return (ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave), ModeloRedNeuronal(),
-            ClienteAlertasNucleo(leer("URL_NUCLEO", "http://django:8000"), clave), AlmacenEnMemoria())
+            ClienteAlertasNucleo(leer("URL_NUCLEO", "http://django:8000"), clave), almacen)
 
 
 def _en_memoria():
