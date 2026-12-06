@@ -38,6 +38,14 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `infra/proxy/nginx.conf.tpl`: C-02 genera y propaga `X-Request-ID` en las tres ubicaciones y descarta la cabecera del destino. Verificado con `pruebas/seguridad/correlacion.sh` y con `nginx -t` sobre la plantilla renderizada.
 
+## Interruptor de los agentes (WP-06)
+
+`AGENTES_HABILITADOS_FILE` se lee en cada petición desde `principal.py`; `/run/secrets/agentes_habilitados` está en `tmpfs`, así que escribir `false` apaga el grafo sin reconstruir ni redesplegar la imagen. `diagnosticos` y `conversaciones` devuelven 503 con estado `deshabilitado` antes de lanzar trabajo o llamar a NIM, y dejan `evento=agente_deshabilitado` en el logger `trazas`. `/v1/salud` sigue 200 e informa el estado. Verificado con 3 pruebas nuevas en `servicios/ms-agentes/tests/integracion/test_api.py` (**206 passed**) y `pruebas/seguridad/interruptor.sh`. Runbook: `docs/operacion/interruptor-agentes.md`. `DT-44` cerrada.
+
+## Clave de NIM (WP-07)
+
+`infra/render/entrypoint.sh` ya no escribe `/tmp/nim_api_key`: entrega la clave a C-04 por un pipe en memoria (`NIM_API_KEY_FILE=/dev/stdin`) y hace `unset NIM_API_KEY` **antes del fork**, de modo que el proceso hijo no la hereda. Sin clave, el archivo es `/dev/null` y el servicio falla cerrado con un mensaje claro. Verificado con `sh -n`, una simulación del pipe y `pruebas/seguridad/p_s13_secretos_nim.sh`. En Podman la clave sigue siendo un secreto montado (ADR 0028). **La rotación en el proveedor y en el dashboard sigue pendiente y es HITL de Seguridad**: `DT-83` permanece abierta por ese único motivo.
+
 ## Integración de ramas (WP-01, ADR 0056)
 
 **WP-01a.** `main` pasó de `1cb173f` a `1ac22fe` por `git merge --ff-only area/app`: 51 commits, 0 conflictos. No se reescribió historia. Los gates `estado_del_backlog.sh`, `trazabilidad.sh`, `paridad_ci.sh`, `contratos_congelados.sh` y `correlacion.sh` pasaron sobre `main`.

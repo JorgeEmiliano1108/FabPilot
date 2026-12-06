@@ -93,8 +93,10 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa secretosproceso pruebas/seguridad/secretos_por_proceso.sh
   etapa limites pruebas/seguridad/limites_de_recursos.sh
   etapa tls pruebas/seguridad/hardening_tls.sh
+  etapa interruptor pruebas/seguridad/interruptor.sh
+  etapa nim pruebas/seguridad/p_s13_secretos_nim.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"; omitir interruptor "usa --seguridad"; omitir nim "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"

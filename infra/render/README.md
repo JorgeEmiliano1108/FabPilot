@@ -28,9 +28,9 @@
    El script comprueba `estado=ok` en `/api/v1/salud`. No consulta `/salud`: esa ruta es del proxy C-02 y no existe en el contenedor de Render.
 6. Si el nombre `fabpilot-demo` está ocupado, Render asignará otro subdominio. Recompilar la APK con el `API_URL` real:
    ```bash
+   cp app/android/key.properties.example app/android/key.properties  # fuera del repo; rellenar una vez
    cd app
-   FABPILOT_KEY_PROPERTIES=/home/paul/.android/fabpilot-key.properties \
-     flutter build apk --release --dart-define=API_URL=https://<subdominio>.onrender.com
+   flutter build apk --release --dart-define=API_URL=https://<subdominio>.onrender.com
    ```
 7. Distribuir una sola APK. Cada tester usa su propio internet; sin hotspot, sin ADB.
 
@@ -38,7 +38,7 @@
 
 Nunca meter llaves en el YAML. Render las inyecta como variables de entorno. Los pares Ed25519 se generan con el pipeline de seguridad del repo. C-05 necesita `JWT_SA_01_PRIVADA` para llamar a C-04.
 
-`NIM_API_KEY` es la excepción de forma: Render no ofrece secretos montados como archivo (ADR 0028 describe el montaje Podman). `entrypoint.sh` la escribe en `/tmp/nim_api_key` con permisos `0600`, borra la variable y exporta `NIM_API_KEY_FILE`; el código sigue leyendo la clave por archivo. Rotar la clave antes del despliegue.
+`NIM_API_KEY` es la excepción de forma: Render no ofrece secretos montados como archivo (ADR 0028 describe el montaje Podman). Desde WP-07, `entrypoint.sh` **no la escribe en `/tmp`**: la entrega a C-04 por un pipe en memoria (`NIM_API_KEY_FILE=/dev/stdin`) y borra la variable antes de hacer `fork`, así que el proceso hijo no la hereda. El código sigue leyendo por el helper `_FILE`. La rotación en el proveedor y en el dashboard sigue siendo **HITL de Seguridad** (DT-83).
 
 ### Alcance de la evidencia de demostración
 
