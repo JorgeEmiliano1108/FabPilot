@@ -10,6 +10,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Tmpfs=/run/postgresql
 Volume=pg-riesgo.volume:/var/lib/postgresql
 Volume=%h/FabPilot/infra/postgres/init-riesgo.sh:/docker-entrypoint-initdb.d/10-init-riesgo.sh:ro,z

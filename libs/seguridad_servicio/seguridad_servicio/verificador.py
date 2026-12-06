@@ -1,6 +1,7 @@
 """Autenticación de las llamadas: token de dispositivo (SA-05) y token de servicio (D-07, ADR 0006)."""
 import json
 import logging
+import re
 from dataclasses import dataclass
 
 import jwt
@@ -12,6 +13,14 @@ from .correlacion import campo_de_correlacion
 registro = logging.getLogger("seguridad")
 AUTENTICACION = {"WWW-Authenticate": "Bearer"}
 MENSAJE_DE_SERVICIO = "Credenciales de servicio no válidas."
+NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
+
+
+def sanear_identificador(valor, maximo: int = 40):
+    """Dato de cliente que va al log: solo letras, dígitos, punto, guion, dos puntos y guion bajo (WP-01b/S4)."""
+    if valor is None:
+        return None
+    return re.sub(r"[^A-Za-z0-9_.:-]", "_", str(valor))[:maximo]
 
 
 @dataclass(frozen=True)
@@ -42,14 +51,19 @@ def _rechazo(kid) -> HTTPException:
 
 
 def registrar_denegacion(request: Request, exc: HTTPException) -> None:
-    """Una línea JSON en el logger `seguridad` por cada 401 y 403 (A09:2025). Nunca el token, las cabeceras ni el cuerpo; los demás estados no se registran."""
-    if exc.status_code not in (401, 403):
+    """Una línea JSON en el logger `seguridad` por cada 401, 403 y 429 (A09:2025, WP-01b/S4).
+
+    Nunca el token, las cabeceras ni el cuerpo. El `kid` lo manda el cliente: se sanea aquí para que
+    no pueda cerrar la línea ni falsificar otro evento, incluso aunque el emisor ya lo haya recortado.
+    """
+    if exc.status_code not in NOMBRE_POR_ESTADO:
         return
-    datos = {"evento": getattr(exc, "evento", "solicitud_denegada"), "estado": exc.status_code, "metodo": request.method,
+    datos = {"evento": getattr(exc, "evento", NOMBRE_POR_ESTADO[exc.status_code]),
+             "estado": exc.status_code, "metodo": request.method,
              "ruta": request.url.path, "ip": request.client.host if request.client else None}
     datos.update(campo_de_correlacion())
     if hasattr(exc, "kid"):
-        datos["kid"] = exc.kid
+        datos["kid"] = sanear_identificador(exc.kid)
     registro.warning(json.dumps(datos, ensure_ascii=False))
 
 

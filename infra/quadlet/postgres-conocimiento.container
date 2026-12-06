@@ -10,6 +10,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Tmpfs=/run/postgresql
 Volume=pg-conocimiento.volume:/var/lib/postgresql
 Volume=%h/FabPilot/infra/postgres/init-servicio.sh:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro,z

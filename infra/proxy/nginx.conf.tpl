@@ -7,7 +7,15 @@ error_log /dev/stderr warn;
 events { worker_connections 1024; }
 
 http {
-  access_log /dev/stdout;
+  # S3/WP-01b: una línea JSON por petición con el ID que genera nginx. `escape=json` impide falsificar la línea
+  # con un dato del cliente. Nunca se registra `$request_uri`: la query puede llevar un correo; `$uri` es la ruta normalizada.
+  map $status $nivel_log { default INFO; ~^4 WARNING; ~^5 ERROR; }
+  log_format json escape=json
+    '{"ts":"$time_iso8601","nivel":"$nivel_log","logger":"proxy","evento":"acceso",'
+    '"request_id":"$request_id","metodo":"$request_method","ruta":"$uri",'
+    '"estado":$status,"bytes":$body_bytes_sent,"duracion_s":$request_time,'
+    '"upstream_s":"$upstream_response_time"}';
+  access_log /dev/stdout json;
   client_body_temp_path /tmp/cb; proxy_temp_path /tmp/pr; fastcgi_temp_path /tmp/fc;
   uwsgi_temp_path /tmp/uw; scgi_temp_path /tmp/sc;
   server_tokens off;

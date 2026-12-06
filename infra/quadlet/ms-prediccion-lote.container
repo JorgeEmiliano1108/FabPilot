@@ -11,6 +11,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Secret=lote_clave,type=mount,uid=10001,mode=0400,target=/run/secrets/lote_clave
 Environment=URL_PREDICCION=http://ms-prediccion:8000
 Environment=LOTE_CLAVE_FILE=/run/secrets/lote_clave

@@ -16,5 +16,28 @@ for u in $unidades; do
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
   # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
+  # WP-01b/S2: con la raíz de solo lectura, podman 6.2 y crun 1.31 no crean el punto de montaje
+  # del secreto. Sin este tmpfs el contenedor no arranca (fallo del 2026-11-19).
+  if echo "$activo" | grep -q '^Secret='; then
+    if echo "$activo" | grep -qE '^Tmpfs=/run/secrets(,|$)'; then
+      ok "$u: secretos sobre Tmpfs=/run/secrets"
+    else
+      mal "$u: monta secretos sin Tmpfs=/run/secrets (raíz de solo lectura)"
+    fi
+  fi
+done
+
+# Los scripts one-shot con `--read-only` y secretos tienen la misma restricción.
+scripts="${SCRIPTS_DIR:-$raiz/infra/scripts}"
+for f in "$scripts"/*.sh; do
+  [ -f "$f" ] || continue
+  activo=$(grep -vE '^[[:space:]]*#' "$f")
+  if echo "$activo" | grep -q -- '--secret' && echo "$activo" | grep -q -- '--read-only'; then
+    if echo "$activo" | grep -q -- '--tmpfs /run/secrets'; then
+      ok "$(basename "$f"): secretos sobre --tmpfs /run/secrets"
+    else
+      mal "$(basename "$f"): secretos sin --tmpfs /run/secrets (raíz de solo lectura)"
+    fi
+  fi
 done
 if [ "$fallos" -eq 0 ]; then echo "modo de producción: todo en orden"; else echo "modo de producción: $fallos fallo(s)"; exit 1; fi

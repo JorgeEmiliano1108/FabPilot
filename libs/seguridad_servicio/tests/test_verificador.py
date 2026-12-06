@@ -83,6 +83,30 @@ def test_registrar_denegacion_escribe_una_linea_json_sin_el_token(caplog):
     assert "Bearer" not in caplog.text
 
 
+def test_un_kid_con_caracteres_de_log_se_sanea_antes_de_escribir(caplog):
+    """WP-01b/S4: el `kid` lo manda el cliente; sin sanear puede cerrar una línea JSON y falsificar otra."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    exc = HTTPException(401, "x")
+    exc.evento, exc.kid = "token_de_servicio_rechazado", 'a\nb@"c'
+    registrar_denegacion(peticion(), exc)
+
+    [registro] = caplog.records
+    assert "\n" not in registro.message and "@" not in registro.message and '"c' not in registro.message
+    datos = json.loads(registro.message)
+    assert datos["kid"] == "a_b__c"
+
+
+def test_un_429_se_registra_como_limite_de_ritmo(caplog):
+    """WP-01b/S4: el límite de ritmo también es una denegación auditada (A09:2025)."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    registrar_denegacion(peticion(), HTTPException(429, "x"))
+
+    [registro] = caplog.records
+    datos = json.loads(registro.message)
+    assert datos["evento"] == "limite_de_ritmo" and datos["estado"] == 429
+    assert registro.levelname == "WARNING"
+
+
 @pytest.mark.parametrize("estado", [400, 404, 422, 500])
 def test_registrar_denegacion_ignora_los_estados_que_no_son_401_ni_403(caplog, estado):
     caplog.set_level(logging.WARNING, logger="seguridad")

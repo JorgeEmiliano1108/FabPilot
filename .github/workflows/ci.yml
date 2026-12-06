@@ -109,6 +109,10 @@ jobs:
         run: pruebas/seguridad/cabeceras_del_proxy.sh
       - name: Correlación de extremo a extremo (WP-05)
         run: pruebas/seguridad/correlacion.sh
+      - name: Acceso JSON sin PII en el proxy (WP-01b/S1)
+        run: pruebas/seguridad/log_json.sh
+      - name: Integración por capacidades (WP-01b, ADR 0056)
+        run: pruebas/integracion_de_ramas.sh
       - name: Verdad del backlog y de la deuda (Fase 0)
         run: pruebas/estado_del_backlog.sh
       - name: Temporizador externo del lote (WP-04)
