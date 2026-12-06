@@ -1,5 +1,7 @@
 """Inyección de dependencias de C-04 (TL-3): dominio y adaptadores se unen solo aquí."""
 import logging
+import os
+from pathlib import Path
 from typing import NamedTuple
 
 from fastapi import FastAPI
@@ -109,15 +111,35 @@ def construir_responder() -> ResponderConversacion:
     )
 
 
+def agentes_habilitados() -> bool:
+    """WP-06 / DT-44: interruptor leído en cada petición, no capturado al arrancar.
+
+    Con `AGENTES_HABILITADOS_FILE` el operador cambia el valor escribiendo el archivo montado:
+    no hace falta reconstruir ni redesplegar la imagen. Sin archivo, la variable de entorno
+    manda y el valor por defecto es `true` para no tumbar el diagnóstico existente.
+    """
+    ruta = os.environ.get("AGENTES_HABILITADOS_FILE")
+    if ruta:
+        try:
+            valor = Path(ruta).read_text().strip()
+        except OSError:
+            return True
+    else:
+        valor = leer("AGENTES_HABILITADOS", "true") or "true"
+    return valor.lower() not in ("false", "0", "no", "off")
+
+
 def crear_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    return montar(construir_ejecutor(), claves_publicas(), responder=construir_responder())
+    return montar(construir_ejecutor(), claves_publicas(), responder=construir_responder(),
+                  esta_habilitado=agentes_habilitados)
 
 
-def montar(ejecutar, claves: dict, lanzar=None, responder=None) -> FastAPI:
+def montar(ejecutar, claves: dict, lanzar=None, responder=None, esta_habilitado=None) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
-    app.include_router(crear_router(ejecutar, verificador_de_servicio(claves), lanzar=lanzar, responder=responder))
+    app.include_router(crear_router(ejecutar, verificador_de_servicio(claves), lanzar=lanzar, responder=responder,
+                                    esta_habilitado=esta_habilitado))
     app.add_exception_handler(HTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

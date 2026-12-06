@@ -117,6 +117,10 @@ jobs:
         run: pruebas/estado_del_backlog.sh
       - name: Temporizador externo del lote (WP-04)
         run: pruebas/seguridad/temporizador.sh
+      - name: Interruptor de los agentes (WP-06)
+        run: pruebas/seguridad/interruptor.sh
+      - name: Secreto NIM confinado (WP-07)
+        run: pruebas/seguridad/p_s13_secretos_nim.sh
       - name: Imágenes propias fijadas por digest (A08, DT-09)
         run: pruebas/seguridad/imagenes_por_digest.sh
         env:

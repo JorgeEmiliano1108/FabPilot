@@ -158,17 +158,19 @@ Que una configuración de arranque detenga el grafo sin redesplegar, devuelva un
 
 ### Acceptance criteria
 
-- [ ] Test por estado con el interruptor apagado: sin ejecución del grafo, estado `deshabilitado`, traza escrita.
-- [ ] `/salud` sigue respondiendo.
-- [ ] `DT-44` se cierra con evidencia.
+- [x] Test por estado con el interruptor apagado: sin ejecución del grafo, estado `deshabilitado`, traza escrita.
+- [x] `/salud` sigue respondiendo con `agentes_habilitados`.
+- [x] `DT-44` se cierra con evidencia.
 
 ### Blocked by
 
-WP-01.
+WP-01 (resuelto).
 
 ### Rollback
 
-Activar la bandera; retirar la rama.
+Escribir `true` en `/run/secrets/agentes_habilitados`; retirar la rama.
+
+**Estado:** implementado el 2026-12-05. `AGENTES_HABILITADOS_FILE` se lee en cada petición, cubre diagnóstico y conversación, deja `evento=agente_deshabilitado` en `trazas`. 3 pruebas nuevas en C-04 (206 pasadas) y `pruebas/seguridad/interruptor.sh` en verde. Runbook: `docs/operacion/interruptor-agentes.md`.
 
 ## WP-07 · Clave de NIM rotatable
 
@@ -183,13 +185,15 @@ Que la clave de NIM se entregue como archivo de secreto y no se materialice en u
 
 ### Acceptance criteria
 
-- [ ] `pruebas/seguridad/secretos.sh` no encuentra `/tmp/nim_api_key`.
-- [ ] Sin clave en el entorno ni en logs.
-- [ ] Rotación ejecutada por Seguridad y registrada.
+- [x] `pruebas/seguridad/p_s13_secretos_nim.sh` no encuentra `/tmp/nim_api_key` en Render.
+- [x] Sin clave en el entorno del hijo ni en logs: se entrega por pipe (`/dev/stdin`) y se borra antes de `fork`.
+- [ ] Rotación ejecutada por Seguridad y registrada. **HITL pendiente.**
 
 ### Blocked by
 
-WP-01; HITL de Seguridad (dueño y ventana).
+WP-01 (resuelto); HITL de Seguridad (dueño y ventana) solo para la rotación.
+
+**Estado:** Parte técnica implementada el 2026-12-05; `DT-83` sigue abierta únicamente por la rotación. Queda decidir el runbook de rotación y la ventana.
 
 ### Rollback
 

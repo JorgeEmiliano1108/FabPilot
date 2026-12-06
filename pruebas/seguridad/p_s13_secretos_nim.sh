@@ -40,6 +40,19 @@ fi
 # 5. El repositorio no ignora el .gitignore que protege secretos locales.
 grep -q '^\.env' "$raiz/.gitignore" 2>/dev/null || true
 
+# 6. WP-07 / DT-83: en Render la clave NO se materializa en /tmp. Se entrega por un pipe
+#    (/dev/stdin) y la variable se borra ANTES de hacer fork.
+entrypoint="$raiz/infra/render/entrypoint.sh"
+if grep -q '/tmp/nim_api_key' "$entrypoint" 2>/dev/null; then
+  f "Render sigue materializando la clave NIM en /tmp"
+fi
+if ! grep -q 'NIM_API_KEY_FILE=/dev/stdin' "$entrypoint" 2>/dev/null; then
+  f "Render no entrega la clave NIM por pipe en memoria"
+fi
+if ! grep -q 'unset NIM_API_KEY' "$entrypoint" 2>/dev/null; then
+  f "Render no borra NIM_API_KEY antes de arrancar C-04"
+fi
+
 if [ "$fallo" -eq 0 ]; then
   echo "OK: secreto NIM confinado a Podman secret y leído por archivo"
 fi

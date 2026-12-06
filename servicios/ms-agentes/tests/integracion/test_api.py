@@ -33,6 +33,62 @@ def cliente():
     return c
 
 
+def _cliente_con_interruptor(habilitado, *, responder=None, lanzar=None, claves=None):
+    ejecutados = []
+
+    def ejecutar(ctx, traza_id=None):
+        ejecutados.append((ctx, traza_id))
+
+    c = TestClient(montar(ejecutar, claves or CLAVES, lanzar=lanzar or (lambda f: f()), responder=responder,
+                          esta_habilitado=lambda: habilitado[0]), raise_server_exceptions=False)
+    return c, ejecutados
+
+
+def test_interruptor_apagado_no_ejecuta_el_grafo_y_devuelve_estado_claro():
+    """WP-06 / DT-44: con el interruptor apagado no se lanza trabajo ni se llama al modelo."""
+    habilitado = [False]
+    lanzados = []
+    cliente, ejecutados = _cliente_con_interruptor(habilitado, lanzar=lanzados.append)
+
+    r = cliente.post(URL, json=CUERPO, headers=cab())
+
+    assert r.status_code == 503
+    assert "deshabilitado" in r.json()["detalle"]
+    assert ejecutados == [] and lanzados == []
+
+
+def test_interruptor_se_lee_en_cada_peticion_y_la_salud_sigue_viva():
+    habilitado = [False]
+    cliente, ejecutados = _cliente_con_interruptor(habilitado)
+
+    assert cliente.get("/v1/salud").json()["agentes_habilitados"] is False
+    assert cliente.post(URL, json=CUERPO, headers=cab()).status_code == 503
+    habilitado[0] = True  # cambio sin redesplegar: la siguiente petición ya entra
+    assert cliente.post(URL, json=CUERPO, headers=cab()).status_code == 202
+    assert len(ejecutados) == 1
+    assert cliente.get("/v1/salud").json()["agentes_habilitados"] is True
+
+
+def test_interruptor_apagado_cierra_tambien_la_conversacion():
+    """ADR 0052: el interruptor cubre las dos rutas que llegan al modelo."""
+    llamadas = []
+
+    def responder(ctx, traza_id=None):
+        llamadas.append(ctx)
+        return type("R", (), {"estado": type("E", (), {"value": "ok"})(), "respuesta": "x",
+                              "citas": [], "traza_id": traza_id or "t"})()
+
+    habilitado = [False]
+    cliente, _ = _cliente_con_interruptor(habilitado, responder=responder,
+                                         claves=publicas("SA-01", "SA-02"))
+    cuerpo = {"pyme_id": 1, "maquina_id": 7, "pregunta": "¿qué pasa?"}
+
+    r = cliente.post("/v1/conversaciones", json=cuerpo, headers=cab("SA-02", scope="conversacion:escribir"))
+
+    assert r.status_code == 503
+    assert llamadas == []
+
+
 def test_django_inicia_un_diagnostico_para_su_pyme(cliente):
     r = cliente.post(URL, json=CUERPO, headers=cab())
     assert r.status_code == 202

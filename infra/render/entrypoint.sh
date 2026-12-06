@@ -4,15 +4,10 @@ set -eu
 
 PORT="${PORT:-10000}"
 
-# Render inyecta secretos como variables de entorno, no como archivos (ADR 0028 prevé
-# montajes Podman). Materializamos la clave de NIM en un archivo solo para el usuario
-# del contenedor y el código sigue leyéndola por NIM_API_KEY_FILE, nunca por entorno.
-if [ -n "${NIM_API_KEY:-}" ]; then
-  umask 077
-  printf '%s\n' "$NIM_API_KEY" > /tmp/nim_api_key
-  unset NIM_API_KEY
-  export NIM_API_KEY_FILE=/tmp/nim_api_key
-fi
+# WP-07 / DT-83: Render inyecta secretos como variables, pero la clave de NIM NO se materializa
+# en un archivo. Se entrega a C-04 por un pipe en memoria (`/dev/stdin`) y la variable desaparece
+# antes de arrancar el proceso. Así no hay rastro en /tmp, en dump de disco ni en `ps`.
+# El código sigue leyendo NIM_API_KEY_FILE; en Podman ese archivo es un secreto montado (ADR 0028).
 
 # A02/A03:2025: Render da las variables a TODO el contenedor. Cada proceso recibe
 # solo su clave privada, en un archivo 0600, y la variable original desaparece.
@@ -57,10 +52,20 @@ env JWT_SA_01_PRIVADA_FILE=/tmp/jwt_sa01_privada JWT_SA_03_PRIVADA_FILE=/tmp/jwt
   /venvs/prediccion/bin/python -m uvicorn ms_prediccion.arranque.principal:crear_app \
   --factory --host 127.0.0.1 --port 8001 --no-server-header &
 
-# C-04 firma solo como SA-02.
-env JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada \
-  /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
-  --factory --host 127.0.0.1 --port 8002 --no-server-header &
+# C-04 firma solo como SA-02. La clave NIM llega por stdin (pipe), nunca por /tmp ni por entorno.
+arrancar_agentes() {
+  exec /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
+    --factory --host 127.0.0.1 --port 8002 --no-server-header
+}
+if [ -n "${NIM_API_KEY:-}" ]; then
+  clave_nim="$NIM_API_KEY"   # variable local del shell: NO se exporta al hijo
+  unset NIM_API_KEY          # antes de hacer fork, para que el proceso no herede la clave
+  printf '%s\n' "$clave_nim" | JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/stdin arrancar_agentes &
+  unset clave_nim
+else
+  unset NIM_API_KEY
+  JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/null arrancar_agentes &
+fi
 
 # El sembrador de C-05 NO corre en Render (ADR-0040 enmendada): guardaba su idempotencia
 # en /tmp y creaba una Alerta por reinicio. La evidencia viva queda en la suite local de
