@@ -47,6 +47,10 @@ http {
     add_header X-Frame-Options DENY always;
     add_header Referrer-Policy no-referrer always;
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    # S3/WP-05: C-02 es la única fuente de X-Request-ID. `always` lo pone también en 404, 413, 429 y 502;
+    # la cabecera que pueda traer el destino se descarta para que no haya dos identificadores distintos.
+    add_header X-Request-ID $request_id always;
+    proxy_hide_header X-Request-ID;
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header Strict-Transport-Security;
     proxy_hide_header Cache-Control;
@@ -68,6 +72,7 @@ http {
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
@@ -76,6 +81,7 @@ http {
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     location /ingesta/ {
       limit_req zone=ingesta burst=100 nodelay;
@@ -84,6 +90,7 @@ http {
       proxy_pass $telemetria;
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $request_id;
     }
     # Comprobación de salud del propio proxy (no expone ningún servicio interno).
     location = /salud { default_type text/plain; return 200 "ok\n"; }
