@@ -14,30 +14,53 @@ ParoLocal paro(String uuid) => ParoLocal(
       inicio: DateTime.utc(2026, 11, 25, 10), capturedAt: DateTime.utc(2026, 11, 25, 10),
     );
 
+ClienteApi apiDe(MockClient cliente) {
+  final tokens = AlmacenEnMemoria()..guardar(acceso: 'acceso', refresco: 'r');
+  return ClienteApi(
+    base: 'https://proxy:8443', tokens: tokens,
+    alVencerSesion: () {}, alCambiarConexion: (_) {},
+    cliente: cliente,
+  );
+}
+
 void main() {
-  test('el enviador usa POST /api/v1/paros/ (no el esquema 501) y devuelve un resultado por UUID', () async {
+  test('el enviador manda UN lote a /api/v1/paros/sincronizar/ con captured_at', () async {
     final rutas = <String>[];
-    final cuerpos = <Map<String, dynamic>>[];
-    final tokens = AlmacenEnMemoria()..guardar(acceso: 'acceso', refresco: 'r');
-    final api = ClienteApi(
-      base: 'https://proxy:8443', tokens: tokens,
-      alVencerSesion: () {}, alCambiarConexion: (_) {},
-      cliente: MockClient((req) async {
-        rutas.add(req.url.path);
-        final cuerpo = jsonDecode(req.body) as Map<String, dynamic>;
-        cuerpos.add(cuerpo);
-        final duplicado = cuerpo['uuid_cliente'] == 'u-2';
-        return h.Response(jsonEncode({'id': 1, 'duplicado': duplicado}),
-            duplicado ? 200 : 201, headers: {'content-type': 'application/json'});
-      }),
-    );
+    Map<String, dynamic>? cuerpo;
+    final api = apiDe(MockClient((req) async {
+      rutas.add(req.url.path);
+      cuerpo = jsonDecode(req.body) as Map<String, dynamic>;
+      return h.Response(jsonEncode({'resultados': [
+        {'uuid_cliente': 'u-1', 'estado': 'creado', 'id': 1},
+        {'uuid_cliente': 'u-2', 'estado': 'duplicado', 'id': 2},
+      ]}), 200, headers: {'content-type': 'application/json'});
+    }));
 
     final resultado = await EnviadorApi(api).enviar([paro('u-1'), paro('u-2')]);
 
-    expect(rutas, ['/api/v1/paros/', '/api/v1/paros/']);
-    expect(cuerpos.first['maquina'], 7);
-    expect(cuerpos.first['tipo'], 'no_planificado');
-    expect(cuerpos.map((c) => c['uuid_cliente']), ['u-1', 'u-2']);
+    expect(rutas, ['/api/v1/paros/sincronizar/']);
+    final enviados = (cuerpo!['paros'] as List).cast<Map<String, dynamic>>();
+    expect(enviados.map((p) => p['uuid_cliente']), ['u-1', 'u-2']);
+    expect(enviados.first['captured_at'], isNotNull);
     expect(resultado, {'u-1': ResultadoDelServidor.creado, 'u-2': ResultadoDelServidor.duplicado});
+  });
+
+  test('revision y error vuelven como «a revisión»: el paro NO se da por sincronizado', () async {
+    final api = apiDe(MockClient((_) async => h.Response(jsonEncode({'resultados': [
+      {'uuid_cliente': 'u-1', 'estado': 'revision', 'detalle': 'reloj desfasado'},
+      {'uuid_cliente': 'u-2', 'estado': 'error', 'detalle': 'máquina ajena'},
+    ]}), 200, headers: {'content-type': 'application/json'})));
+
+    final resultado = await EnviadorApi(api).enviar([paro('u-1'), paro('u-2')]);
+
+    expect(resultado, {
+      'u-1': ResultadoDelServidor.aRevision,
+      'u-2': ResultadoDelServidor.aRevision,
+    });
+  });
+
+  test('una respuesta sin resultados falla cerrado en vez de dar por enviado el lote', () async {
+    final api = apiDe(MockClient((_) async => h.Response('{}', 200, headers: {'content-type': 'application/json'})));
+    await expectLater(EnviadorApi(api).enviar([paro('u-1')]), throwsStateError);
   });
 }

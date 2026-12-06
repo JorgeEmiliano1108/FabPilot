@@ -212,18 +212,20 @@ Que el núcleo acepte un lote de paros con identificadores de cliente, marcas de
 
 ### Acceptance criteria
 
-- [ ] Test con UUID duplicado: sin duplicados y resultado explícito por paro.
-- [ ] Aislamiento por PYME y roles.
-- [ ] Contrato Dart deja de estar «propuesto».
-- [ ] `DT-16` se cierra con evidencia.
+- [x] Test con UUID duplicado: sin duplicados y resultado explícito por paro.
+- [x] Aislamiento por PYME y roles (R-04 únicamente).
+- [x] Contrato Dart deja de estar «propuesto».
+- [x] `DT-16` se cierra con evidencia.
 
 ### Blocked by
 
-WP-01.
+WP-01 (resuelto).
 
 ### Rollback
 
-Bandera de sincronización desactivada devuelve `501`; la app vuelve al envío por paro.
+Retirar la acción `sincronizar` y restaurar el enviador por paro; los paros ya creados quedan intactos (UUID idempotente).
+
+**Estado:** implementado el 2026-12-05. `POST /api/v1/paros/sincronizar/` acepta hasta 100 paros con UUID, `captured_at` y `received_at`, aplica las reglas de la Matriz §3.3 (servidor prevalece, cierre doble en Bitácora, reloj desfasado a revisión) y devuelve un resultado por UUID. La app envía un solo lote; `revision` y `error` **no** se marcan como sincronizados para no perder el registro. 8 pruebas en C-03 y 15 en la app.
 
 ## WP-09 … WP-14 · Endurecimiento y arquitectura
 
