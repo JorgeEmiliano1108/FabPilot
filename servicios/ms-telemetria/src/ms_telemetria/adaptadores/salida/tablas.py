@@ -30,3 +30,13 @@ rechazo = Table(
     Column("motivo", Text, nullable=False),
     Column("creado", TIMESTAMP(timezone=True), nullable=False, server_default=func.now()),
 )
+# DT-58: una fila por (clave, motivo, minuto) con un contador, no una fila por intento.
+rechazo_agregado = Table(
+    "rechazo_agregado", metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("clave", String(64), nullable=False),
+    Column("motivo", Text, nullable=False),
+    Column("minuto", TIMESTAMP(timezone=True), nullable=False),
+    Column("conteo", Integer, nullable=False, server_default="1"),
+    Index("uq_rechazo_agregado", "clave", "motivo", "minuto", unique=True),
+)

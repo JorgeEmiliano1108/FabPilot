@@ -11,6 +11,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = leer_bool("DJANGO_DEBUG", False)  # A02:2025: apagado por defecto
 SECRET_KEY = leer("DJANGO_SECRET_KEY", obligatorio=True)
+# DT-63: clave propia para firmar los JWT de usuario. Por defecto reusa SECRET_KEY para no romper
+# despliegues existentes, pero producción la suministra como Podman secret separado.
+SIGNING_KEY = leer("DJANGO_SIGNING_KEY", defecto=SECRET_KEY)
 ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",")
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 # ADR 0050: producción arranca sin ingesta web hasta que legal apruebe el manifiesto de cada dominio.
@@ -157,6 +160,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     # Denegar por defecto (Matriz §6): toda vista declara explícitamente sus permisos.
     "DEFAULT_PERMISSION_CLASSES": ["nucleo_comun.permisos.DenegarPorDefecto"],
+    # DT-64 / API4:2025: ninguna lista entrega la tabla entera; tope de 100 por página.
+    "DEFAULT_PAGINATION_CLASS": "nucleo_comun.paginacion.PaginacionDelNucleo",
+    "PAGE_SIZE": 100,
+    "MAX_PAGE_SIZE": 100,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "nucleo_comun.errores.manejador",
     # DT-04 / API4:2023: límite de ritmo por IP solo en acceso y refresco (las vistas declaran su alcance). [Supuesto] los valores.
@@ -176,6 +183,7 @@ SPECTACULAR_SETTINGS = {
 
 # RF-01 [meta propuesta]: acceso 15 min, refresco 8 h. Configurables (ADR 0008).
 SIMPLE_JWT = {
+    "SIGNING_KEY": SIGNING_KEY,
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_ACCESO_MINUTOS", 15)),
     "REFRESH_TOKEN_LIFETIME": timedelta(minutes=leer_int("JWT_REFRESCO_MINUTOS", 480)),
     # DT-04 / PL-09: cada refresco entrega un refresh nuevo y deja el anterior en la lista negra; uno usado o cerrado no vuelve a servir.

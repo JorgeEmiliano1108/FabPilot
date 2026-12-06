@@ -75,6 +75,6 @@ def test_la_app_ve_la_etapa_del_diagnostico_en_proceso(pyme_a, maquina_a, crear_
     r = usuario.get("/api/v1/alertas/")
 
     assert r.status_code == 200
-    diagnostico = next(a for a in r.json() if a["id"] == alerta_id)["diagnostico"]
+    diagnostico = next(a for a in r.json()["results"] if a["id"] == alerta_id)["diagnostico"]
     assert diagnostico["estado"] == "en_proceso"
     assert diagnostico["etapa"] == "leyendo_datos"

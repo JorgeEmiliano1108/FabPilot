@@ -29,7 +29,7 @@ XFAIL_D05 = pytest.mark.xfail(strict=True, reason="D-05: sin proveedor LLM; Mode
 
 
 def _credenciales(req: httpx.Request) -> dict:
-    return jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+    return jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
 
 
 class FalsoC06:
@@ -167,7 +167,7 @@ class FalsoC03:
         self.creados: list[tuple] = []
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
-        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         pyme = credenciales["pyme"]
         if credenciales["sub"] != "SA-02":
             return httpx.Response(403)

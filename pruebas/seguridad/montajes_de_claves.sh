@@ -10,8 +10,11 @@ dir="${QUADLET_DIR:-$raiz/infra/quadlet}"; secretos="${SECRETOS_SH:-$raiz/infra/
 fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
 
 # Tabla del ADR 0006 v2 (reparto de claves). Cualquier contenedor que no figure aquí no debe montar ninguna clave de servicio.
-declare -A PRIVADA=( [ms-agentes]="sa02" [ms-prediccion]="sa03" )
-declare -A PUBLICAS=( [ms-agentes]="sa01" [ms-prediccion]="sa02" [ms-telemetria]="sa01 sa02 sa03" [django]="sa02 sa03" )
+# C-03 firma SA-02 hacia C-04/C-10 y SA-06 hacia C-11; C-04 firma SA-02 hacia las herramientas.
+# Una cuenta puede firmar en más de un contenedor si ambos la necesitan: lo que se prohíbe es que
+# un contenedor monte una privada que no le corresponde.
+declare -A PRIVADA=( [ms-agentes]="sa02" [ms-prediccion]="sa03" [django]="sa02 sa06" )
+declare -A PUBLICAS=( [ms-agentes]="sa01" [ms-prediccion]="sa02" [ms-telemetria]="sa01 sa02 sa03" [django]="sa02 sa03" [ms-conocimiento]="sa02" [ms-ingesta]="sa06" )
 
 [ -d "$dir" ] || { echo "FALLA  no existe $dir"; exit 1; }
 unidades=$(cd "$dir" && ls ./*.container 2>/dev/null | sed 's|^\./||; s|\.container$||')
@@ -47,10 +50,31 @@ for u in $unidades; do
   done
 done
 
-# Cada privada, en un solo contenedor.
-for c in sa01 sa02 sa03; do
-  cuantos=$(grep -l "^Secret=jwt_${c}_privada," "$dir"/*.container 2>/dev/null | wc -l)
-  [ "$cuantos" -le 1 ] && ok "jwt_${c}_privada se monta en $cuantos contenedor(es), máximo 1" || mal "jwt_${c}_privada se monta en $cuantos contenedores"
+# DT-66: TODO secreto montado pertenece al usuario del contenedor y es solo lectura para él.
+# No solo las privadas JWT: también BD, TLS, Django, Stripe, NIM y el token del simulador.
+for u in $unidades; do
+  f="$dir/$u.container"
+  uid=$(sed -n 's/^User=//p' "$f" | head -1)
+  [ -n "$uid" ] || { mal "$u: sin User=; no se puede fijar el dueño del secreto"; continue; }
+  for linea in $(grep '^Secret=' "$f" || true); do
+    nombre=${linea#Secret=}; nombre=${nombre%%,*}
+    case "$linea" in
+      *"uid=$uid,mode=0400"*) ;;
+      *) mal "$u: $nombre sin uid=$uid,mode=0400" ;;
+    esac
+  done
+done
+ok "todos los secretos montados son del usuario de su contenedor y modo 0400 (si no hay fallos)"
+
+# Cada privada está exactamente en los contenedores que la tabla autoriza (puede ser más de uno).
+for c in sa01 sa02 sa03 sa06; do
+  esperado=$(for u in $unidades; do for p in ${PRIVADA[$u]:-}; do [ "$p" = "$c" ] && echo "$u"; done; done | sort)
+  montados=$(grep -l "^Secret=jwt_${c}_privada," "$dir"/*.container 2>/dev/null | xargs -r -n1 basename | sed 's/\.container$//' | sort)
+  if [ "$esperado" = "$montados" ]; then
+    ok "jwt_${c}_privada solo en $(echo $esperado | tr '\n' ' ')"
+  else
+    mal "jwt_${c}_privada: esperado [$(echo $esperado | tr '\n' ' ')], montado [$(echo $montados | tr '\n' ' ')]"
+  fi
 done
 
 # Sin restos de la clave HMAC (HS256) ni en las unidades, ni en el script que crea los secretos.

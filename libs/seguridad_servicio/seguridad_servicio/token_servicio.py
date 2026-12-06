@@ -1,10 +1,18 @@
-"""Emite el token de servicio de la cuenta indicada (D-07, ADR 0006 v2): EdDSA con `kid` = cuenta."""
+"""Emite el token de servicio de la cuenta indicada (D-07, ADR 0006 v2): EdDSA con `kid` = cuenta.
+
+DT-62: `aud` es el servicio de destino, `iss` el emisor, `iat`/`jti` y vida corta. Un token robado
+no sirve en otro servicio aunque coincida el alcance.
+"""
 import time
+import uuid
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
-def emitir(cuenta: str, privada: Ed25519PrivateKey, scope: str, pyme_id: int, vigencia_s: int = 300) -> str:
-    datos = {"sub": cuenta, "scope": scope, "pyme": pyme_id, "exp": int(time.time()) + vigencia_s}
+def emitir(cuenta: str, privada: Ed25519PrivateKey, scope: str, pyme_id: int, vigencia_s: int = 300,
+           audiencia: str = "fabpilot", emisor: str = "fabpilot") -> str:
+    ahora = int(time.time())
+    datos = {"sub": cuenta, "scope": scope, "pyme": pyme_id, "iat": ahora, "exp": ahora + vigencia_s,
+             "aud": audiencia, "iss": emisor, "jti": uuid.uuid4().hex}
     return jwt.encode(datos, privada, algorithm="EdDSA", headers={"kid": cuenta})

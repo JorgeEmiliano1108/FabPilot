@@ -14,7 +14,22 @@ for u in $unidades; do
   f="$dir/$u.container"; activo=$(grep -vE '^[[:space:]]*#' "$f")
   malas=$(echo "$activo" | grep -E '^Environment=("?)(MODO=desarrollo|(PERSISTENCIA|ADAPTADORES)=memoria)' | sed 's/^Environment=//' | tr '\n' ' ')
   if [ -n "$malas" ]; then mal "$u: activa $malas"; else ok "$u: sin memoria ni MODO=desarrollo"; fi
-  # También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
+  # DT-46: la red `borde` no sale a internet (simulador y proxy solo hablan con redes internas).
+if [ -f "$dir/borde.network" ] && grep -q '^Internal=false' "$dir/borde.network"; then
+  mal "borde: Internal=false permite salida a internet"
+else ok "borde: red interna (sin salida a internet)"; fi
+# DT-11: el simulador verifica el certificado del proxy; nunca acepta cualquiera.
+sim="$dir/simulador.container"
+if [ -f "$sim" ]; then
+  if grep -q -- '--inseguro-dev' "$sim"; then mal "simulador: sigue con --inseguro-dev"; else ok "simulador: sin bandera de desarrollo"; fi
+  if grep -q -- '--ca /run/secrets/tls.crt' "$sim" && grep -q 'Secret=tls_cert' "$sim"; then
+    ok "simulador: verifica el certificado del proxy"
+  else mal "simulador: no monta ni usa la CA del proxy"; fi
+else mal "falta simulador.container"; fi
+# El SAN del certificado debe incluir el host `proxy` que usa el simulador.
+if grep -q 'DNS:proxy' "$raiz/infra/scripts/certificados.sh"; then ok "el certificado del proxy incluye DNS:proxy"; else mal "el certificado no sirve para https://proxy:8443"; fi
+
+# También por archivo de entorno: una unidad no debe cargar variables de un archivo que esta prueba no puede leer.
   if echo "$activo" | grep -qE '^EnvironmentFile='; then mal "$u: usa EnvironmentFile=; las variables deben estar en la unidad para poder comprobarlas"; fi
   # WP-01b/S2: con la raíz de solo lectura, podman 6.2 y crun 1.31 no crean el punto de montaje
   # del secreto. Sin este tmpfs el contenedor no arranca (fallo del 2026-11-19).

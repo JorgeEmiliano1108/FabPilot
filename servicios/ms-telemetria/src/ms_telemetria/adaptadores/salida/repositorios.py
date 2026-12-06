@@ -1,11 +1,12 @@
 """Adaptadores de salida hacia C-08 (SQLAlchemy). Consultas parametrizadas, sin SQL armado a mano (A05:2025)."""
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import insert, select
+from sqlalchemy.dialects.postgresql import insert as insert_pg
 from sqlalchemy.engine import Engine
 
 from ...dominio.modelos import Dispositivo, Lectura, LecturaEntrante
-from .tablas import dispositivo, lectura, rechazo
+from .tablas import dispositivo, lectura, rechazo_agregado
 
 
 class RepositorioDispositivosSQL:
@@ -54,5 +55,15 @@ class RegistroDeRechazosSQL:
         self._motor = motor
 
     def registrar(self, dispositivo_id: str | None, motivo: str) -> None:
+        """DT-58: UNA fila por (clave, motivo, minuto) con contador; `ON CONFLICT` evita la carrera
+        entre dos peticiones concurrentes que llegan en el mismo minuto."""
+        clave = dispositivo_id or "desconocido"
+        minuto = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         with self._motor.begin() as c:
-            c.execute(insert(rechazo).values(dispositivo_id=dispositivo_id, motivo=motivo))
+            c.execute(
+                insert_pg(rechazo_agregado).values(clave=clave, motivo=motivo, minuto=minuto, conteo=1)
+                .on_conflict_do_update(
+                    constraint="uq_rechazo_agregado",
+                    set_={"conteo": rechazo_agregado.c.conteo + 1},
+                )
+            )

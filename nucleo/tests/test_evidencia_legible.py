@@ -40,7 +40,7 @@ def test_la_api_devuelve_resumen_y_fecha_y_conserva_los_ids(cliente_de, crear_us
     r = cliente_de(crear_usuario("R-01", pyme_a)).get("/api/v1/alertas/")
 
     assert r.status_code == 200
-    diagnostico = next(x for x in r.json() if x["id"] == alerta.pk)["diagnostico"]
+    diagnostico = next(x for x in r.json()["results"] if x["id"] == alerta.pk)["diagnostico"]
     assert diagnostico["evidencia"] == ["L-20481", f"P-{paro.pk}"]
     assert diagnostico["evidencia_detalle"] == [
         {"referencia": "L-20481", "tipo": "lectura", "resumen": "Temperatura 82 °C", "fecha": "2026-11-30T10:00:00",

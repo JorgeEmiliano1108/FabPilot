@@ -34,6 +34,32 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `docs/adr/0055-pg-riesgo-y-disparo-externo.md`: riesgo en contenedor propio, disparo por temporizador Quadlet (cron de Render solo para demo), outbox diferido a la Ola 5.
 
+## WP-10c/d/e/f · Paginación, secretos, Semgrep y limpieza (DT-64/66/67/73)
+
+`PaginacionDelNucleo` fija `PAGE_SIZE=100` y `MAX_PAGE_SIZE=100`, ordena el queryset para que la página 2 sea estable y entrega `{count, results}`. La app acepta tanto la forma paginada como una lista plana para no romper una transición desplegada a medias; el contrato OpenAPI se regeneró. Todos los secretos montados en las 13 unidades pasan a `uid=<usuario del contenedor>,mode=0400`, y `montajes_de_claves.sh` lo comprueba para cada uno. Semgrep usa `p/python`, `p/django` y `p/dockerfile` con `--metrics=off` en los tres sitios que lo ejecutan. `limpiar-tokens.sh` ejecuta `flushexpiredtokens` como `migraciones_nucleo` con un timer diario.
+
+## WP-11 · Rechazos agregados (DT-58)
+
+`rechazo_agregado` agrupa por `(clave, motivo, minuto)` con `conteo`; `INSERT ... ON CONFLICT DO UPDATE` evita la carrera entre peticiones concurrentes. Una prueba de contrato verifica que 10 tokens malos dejan **una** fila con `conteo=10` y la prueba de integración los tres intentos → `conteo=3`. C-06: 102 pruebas en verde.
+
+## WP-12 · Simulador y red de borde (DT-11/46)
+
+`borde.network` pasa a `Internal=true`; el simulador cambia `--inseguro-dev` por `--ca /run/secrets/tls.crt` y monta el certificado del proxy. `certificados.sh` añade `DNS:proxy` al SAN, porque el `Exec` usa `https://proxy:8443`. `modo_de_produccion.sh` verifica los tres hechos y `simulador/tests/test_tls.py` exige `CERT_REQUIRED`. Queda una acción operativa: rotar el certificado de la pila viva para que el SAN nuevo esté presente.
+
+## WP-10a/b · Firma separada y claims de servicio (DT-62/63)
+
+`SIGNING_KEY` se lee de `DJANGO_SIGNING_KEY` (Podman secret `django_signing_key`, `mode=0400`) y alimenta `SIMPLE_JWT`; `test_signing_key.py` demuestra que un JWT de usuario no verifica con `SECRET_KEY`. Los tokens de servicio incorporan `aud` por destino, `iss`, `iat` y `jti`, y todo verificador exige los claims y `exp - iat ≤ 300`. El generador fija la audiencia de las copias de prueba de cada servicio y los emisores de C-03, C-04 y C-05 pasan el destino explícito. Verificado con 51 pruebas de libs, 206 de agentes (1 skip NIM real), 116 de predicción, 102 de telemetría, 13 de conocimiento y 14 de ingesta.
+
+## H1 · Rotación de NIM (preparación, DT-83)
+
+`docs/operacion/rotacion-nim.md` fija dueño, ventana, pasos en Podman y Render y revocación de la clave antigua. `infra/scripts/rotar-nim.sh` lee la clave **solo por stdin**, exige `--si`, usa `podman secret create --replace nim_api_key`, reinicia C-04 y comprueba el secreto montado sin imprimirlo. `pruebas/seguridad/rotacion_nim.sh` verifica que la clave por argumento se rechaza y que no hay `/tmp`, `export` ni volcado. **La rotación real sigue siendo HITL**: el script y el runbook están listos, pero nadie ha rotado la clave en el proveedor ni en Render.
+
+## H2 · RPO/RTO y simulacro (DT-39 / D-30)
+
+D-30 quedó fijado el 2026-12-06: **RPO 24 h / RTO 4 h**, retención de 7 copias diarias y 4 semanales. `respaldar.sh` pasó de cubrir `nucleo` y `telemetria` a las cuatro bases, con `fabpilot-respaldo.timer` (`OnCalendar=*-*-* 02:17:00`, `Persistent=true`). `restaurar.sh` elige ahora el init y el par de roles reales de cada base (`init-riesgo.sh`, `20-conocimiento.sh`).
+
+Simulacro ejecutado contra la pila viva con `RESPALDO_BASES='nucleo telemetria conocimiento'`: 26/5/2 tablas restauradas con los mismos conteos en PostgreSQL desechable, en 5/5/4 s (muy por debajo del RTO de 4 h). `pruebas/seguridad/respaldo_programado.sh` en verde. **Límite honesto:** `postgres-riesgo` no está arrancado en la pila viva; la copia y restauración de `riesgo` queda por repetir al aplicar ADR 0055. DT-39 se marca hecha con ese alcance declarado.
+
 ## Correlación en el borde (WP-05)
 
 `infra/proxy/nginx.conf.tpl`: C-02 genera y propaga `X-Request-ID` en las tres ubicaciones y descarta la cabecera del destino. Verificado con `pruebas/seguridad/correlacion.sh` y con `nginx -t` sobre la plantilla renderizada.

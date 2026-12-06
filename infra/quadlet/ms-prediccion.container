@@ -15,7 +15,7 @@ Tmpfs=/tmp
 Tmpfs=/run/secrets
 # ADR 0006 v2: firma como SA-03 con su privada y verifica a SA-02 con su pública. Ninguna otra clave de servicio.
 Secret=jwt_sa03_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa03_privada
-Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
+Secret=jwt_sa02_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_publica
 Secret=pg_riesgo_svc,type=mount,uid=10001,mode=0400,target=/run/secrets/pg_riesgo_svc
 Secret=lote_clave,type=mount,uid=10001,mode=0400,target=/run/secrets/lote_clave
 Environment=URL_TELEMETRIA=http://ms-telemetria:8000

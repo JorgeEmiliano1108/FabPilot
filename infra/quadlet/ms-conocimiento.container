@@ -13,8 +13,8 @@ DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
 Tmpfs=/run/secrets
-Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
-Secret=pg_conocimiento_svc,type=mount,target=/run/secrets/db_password
+Secret=jwt_sa02_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_publica
+Secret=pg_conocimiento_svc,type=mount,uid=10001,mode=0400,target=/run/secrets/db_password
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 Environment=DB_PASSWORD_FILE=/run/secrets/db_password
 Environment=DB_HOST=postgres-conocimiento

@@ -39,7 +39,7 @@ def test_pide_el_diagnostico_con_sa01_y_devuelve_la_traza():
     assert json.loads(req.content) == {"pyme_id": 1, "maquina_id": 7, "alerta_id": 41}
     token = req.headers["authorization"].split()[1]
     assert {k: jwt.get_unverified_header(token)[k] for k in ("alg", "kid")} == {"alg": "EdDSA", "kid": "SA-01"}
-    assert jwt.decode(token, CLAVE.public_key(), algorithms=["EdDSA"])["scope"].split() == ["diagnosticos:iniciar"]
+    assert jwt.decode(token, CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})["scope"].split() == ["diagnosticos:iniciar"]
 
 
 def test_una_aceptacion_202_devuelve_la_traza_sin_esperar_al_grafo():
@@ -160,6 +160,6 @@ def test_los_clientes_reales_hablan_con_un_servidor_de_prueba():
     for autorizacion, cuenta, alcance in ((autorizacion_alerta, "SA-03", "alertas:crear"),
                                           (autorizacion_diag, "SA-01", "diagnosticos:iniciar")):
         token = autorizacion.split()[1]
-        datos = jwt.decode(token, PARES[cuenta].public_key(), algorithms=["EdDSA"])
+        datos = jwt.decode(token, PARES[cuenta].public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         assert (datos["sub"], datos["pyme"]) == (cuenta, 1)
         assert datos["scope"].split() == [alcance]

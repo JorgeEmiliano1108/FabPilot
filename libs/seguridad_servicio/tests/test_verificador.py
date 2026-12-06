@@ -57,13 +57,32 @@ def test_pyme_que_no_es_entero_rechaza(pyme):
     rechaza(publicas("SA-03"), f"Bearer {token('SA-03', pyme=pyme)}")
 
 
-@pytest.mark.parametrize("claim", ["exp", "sub", "scope", "pyme"])
+@pytest.mark.parametrize("claim", ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"])
 def test_falta_un_claim_obligatorio_rechaza(claim):
     rechaza(publicas("SA-03"), f"Bearer {token('SA-03', sin=(claim,))}")
 
 
 def test_token_vencido_rechaza():
     rechaza(publicas("SA-03"), f"Bearer {token('SA-03', exp=1)}")
+
+
+def test_audiencia_distinta_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', aud='ms-prediccion')}")
+
+
+def test_emisor_o_jti_vacios_rechazan():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', iss='')}")
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', jti='')}")
+
+
+def test_vida_mayor_a_300_segundos_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', iat=1, exp=9999999999)}")
+
+
+def test_verificador_acepta_la_audiencia_del_servicio():
+    verificar = verificador_de_servicio(publicas("SA-03"), audiencia="ms-telemetria")
+    cuenta = verificar(peticion(f"Bearer {token('SA-03', aud='ms-telemetria')}"))
+    assert cuenta.cuenta == "SA-03"
 
 
 def test_alg_distinto_de_eddsa_rechaza():

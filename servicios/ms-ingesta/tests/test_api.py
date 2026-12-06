@@ -30,7 +30,9 @@ class DescargadorQueFalla:
 
 
 def cabecera(**claims):
-    datos = {"sub": "SA-06", "scope": "ingesta:extraer", "pyme": 0, "exp": int(time.time()) + 300}
+    ahora = int(time.time())
+    datos = {"sub": "SA-06", "scope": "ingesta:extraer", "pyme": 0, "iat": ahora, "exp": ahora + 300,
+             "aud": "ms-ingesta", "iss": "fabpilot", "jti": "prueba"}
     datos.update(claims)
     return {"Authorization": "Bearer " + jwt.encode(datos, PARES["SA-06"], algorithm="EdDSA", headers={"kid": "SA-06"})}
 

@@ -68,8 +68,9 @@ def registrar_denegacion(request: Request, exc: HTTPException) -> None:
     registro.warning(json.dumps(datos, ensure_ascii=False))
 
 
-def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey]):
-    """Valida un token de servicio (ADR 0006 v2): `kid` elige la clave pública, solo EdDSA, y `sub` debe ser igual a `kid`."""
+def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: str = "fabpilot"):
+    """Valida un token de servicio (ADR 0006 v2 + DT-62): `kid` elige la pública, solo EdDSA, `sub` = `kid`,
+    `aud` = servicio destino, `iss`/`iat`/`jti` obligatorios y vida ≤ 300 s."""
     def verificar(request: Request) -> CuentaDeServicio:
         token = token_bearer(request)
         if not token:
@@ -80,11 +81,13 @@ def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey]):
             publica = publicas.get(kid)
             if publica is None:
                 raise _rechazo(kid)
-            datos = jwt.decode(token, publica, algorithms=["EdDSA"], options={"require": ["exp", "sub", "scope", "pyme"]})
+            datos = jwt.decode(token, publica, algorithms=["EdDSA"], audience=audiencia,
+                               options={"require": ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"]})
         except jwt.PyJWTError:
             raise _rechazo(kid)
         pyme = datos["pyme"]
-        if datos["sub"] != kid or not isinstance(pyme, int) or isinstance(pyme, bool):
+        if (datos["sub"] != kid or not isinstance(pyme, int) or isinstance(pyme, bool)
+                or not datos["iss"] or not datos["jti"] or datos["exp"] - datos["iat"] > 300):
             raise _rechazo(kid)
         return CuentaDeServicio(kid, frozenset(str(datos["scope"]).split()), pyme)
     return verificar

@@ -6,7 +6,7 @@
 #   Etapas por defecto (job «python» y contratos del job «seguridad»): lint (imports sin usar y errores de sintaxis, S1), generado (el código de seguridad de los servicios sale de una sola fuente, S2; va antes de las pruebas para que no prueben copias viejas), nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), libs (las librerías compartidas, S2), modo (sin memoria en producción, PL-10), acciones (las acciones de GitHub van fijadas por SHA, DT-09), paridad (el CI de GitHub equivale a este script, AU-1), permisos (la matriz de acceso de las pruebas coincide con la Matriz §6.1, PL-14a)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
 #   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) pipaudit (vulnerabilidades en los uv.lock, PL-20) dartapp (vulnerabilidades en el pubspec.lock de la app, DT-41) base (base de las imágenes Python al día, PL-19b) y proxy (cabeceras, API interna y límite de ritmo, AU-4) (descargan imágenes y reglas de la red; Semgrep con
-#                  `--config auto` envía métricas, igual que el CI)
+#                  las reglas fijadas y --metrics=off evitan descargas cambiantes y métricas)
 #   --solo ...     ejecuta solo las etapas indicadas, por ejemplo: --solo arquitectura,servicios
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,7 +51,7 @@ contratos() {
 app() { (cd app && flutter pub get && flutter analyze && flutter test); }
 
 # Job «seguridad» (opcional): mismas versiones que el CI. --security-opt label=disable evita reetiquetar el repo con SELinux.
-semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src; }
+semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src; }
 gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
 trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría las demás
   infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador || return 1

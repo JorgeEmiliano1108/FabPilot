@@ -6,7 +6,9 @@ conexión por defecto sin contactar al contenedor de pgvector.
 """
 import json
 import re
+import time
 import urllib.request
+import uuid
 import jwt
 from cryptography.hazmat.primitives import serialization
 from django.db import connections
@@ -23,8 +25,10 @@ def _por_http() -> bool:
 def _token(pyme_id: int, alcance: str) -> str:
     pem = leer("JWT_SA_02_PRIVADA", obligatorio=True)
     clave = serialization.load_pem_private_key(pem.encode(), password=None)
-    return jwt.encode({"sub": "SA-02", "scope": alcance, "pyme": pyme_id,
-                       "exp": int(__import__("time").time()) + 300}, clave, algorithm="EdDSA", headers={"kid": "SA-02"})
+    ahora = int(time.time())
+    return jwt.encode({"sub": "SA-02", "scope": alcance, "pyme": pyme_id, "iat": ahora, "exp": ahora + 300,
+                       "aud": "ms-conocimiento", "iss": "nucleo", "jti": uuid.uuid4().hex},
+                      clave, algorithm="EdDSA", headers={"kid": "SA-02"})
 
 
 def _llamar(metodo: str, ruta: str, pyme_id: int, alcance: str, cuerpo: dict | None = None):

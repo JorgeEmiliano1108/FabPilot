@@ -82,7 +82,7 @@ def crear_app() -> FastAPI:
 def montar(consultar_riesgo, claves: dict, disparar_lote=None, clave_de_lote: str | None = None) -> FastAPI:
     app = FastAPI(title="C-05 ms-predicción", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
-    app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves), disparar_lote, clave_de_lote))
+    app.include_router(crear_router(consultar_riesgo, verificador_de_servicio(claves, audiencia="ms-prediccion"), disparar_lote, clave_de_lote))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

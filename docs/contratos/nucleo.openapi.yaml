@@ -328,6 +328,19 @@ paths:
   /api/v1/alertas/:
     get:
       operationId: alertas_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - alertas
       security:
@@ -337,9 +350,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AlertaSerializador'
+                $ref: '#/components/schemas/PaginatedAlertaSerializadorList'
           description: ''
   /api/v1/alertas/{id}/:
     get:
@@ -460,6 +471,19 @@ paths:
   /api/v1/bitacora/:
     get:
       operationId: bitacora_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - bitacora
       security:
@@ -469,9 +493,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/EntradaSerializador'
+                $ref: '#/components/schemas/PaginatedEntradaSerializadorList'
           description: ''
     post:
       operationId: bitacora_create
@@ -501,6 +523,19 @@ paths:
   /api/v1/borradores/:
     get:
       operationId: borradores_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - borradores
       security:
@@ -510,9 +545,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/BorradorSerializador'
+                $ref: '#/components/schemas/PaginatedBorradorSerializadorList'
           description: ''
   /api/v1/borradores/{borrador_id}/pago/:
     post:
@@ -620,6 +653,19 @@ paths:
   /api/v1/componentes/:
     get:
       operationId: componentes_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - componentes
       security:
@@ -629,9 +675,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ComponenteSerializador'
+                $ref: '#/components/schemas/PaginatedComponenteSerializadorList'
           description: ''
     post:
       operationId: componentes_create
@@ -777,6 +821,19 @@ paths:
       description: |-
         Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
         Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - conversaciones
       security:
@@ -786,9 +843,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ConversacionSerializador'
+                $ref: '#/components/schemas/PaginatedConversacionSerializadorList'
           description: ''
     post:
       operationId: conversaciones_create
@@ -879,6 +934,19 @@ paths:
   /api/v1/diagnosticos/:
     get:
       operationId: diagnosticos_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - diagnosticos
       security:
@@ -888,9 +956,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DiagnosticoSerializador'
+                $ref: '#/components/schemas/PaginatedDiagnosticoSerializadorList'
           description: ''
   /api/v1/diagnosticos/{id}/:
     get:
@@ -939,6 +1005,19 @@ paths:
     get:
       operationId: fichas_modelo_list
       description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - fichas-modelo
       security:
@@ -948,9 +1027,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/FichaDeModeloSerializador'
+                $ref: '#/components/schemas/PaginatedFichaDeModeloSerializadorList'
           description: ''
     post:
       operationId: fichas_modelo_create
@@ -1111,6 +1188,19 @@ paths:
       description: |-
         Base de las vistas con datos de una PYME. La PYME sale del token del usuario, nunca de la petición (§6).
         Un recurso de otra PYME no existe para quien consulta: 404 (RF-02).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - ingestas
       security:
@@ -1120,9 +1210,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/IngestaSerializador'
+                $ref: '#/components/schemas/PaginatedIngestaSerializadorList'
           description: ''
     post:
       operationId: ingestas_create
@@ -1359,6 +1447,19 @@ paths:
   /api/v1/maquinas/:
     get:
       operationId: maquinas_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - maquinas
       security:
@@ -1368,9 +1469,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MaquinaSerializador'
+                $ref: '#/components/schemas/PaginatedMaquinaSerializadorList'
           description: ''
     post:
       operationId: maquinas_create
@@ -1473,6 +1572,19 @@ paths:
   /api/v1/notificaciones/:
     get:
       operationId: notificaciones_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - notificaciones
       security:
@@ -1482,9 +1594,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/NotificacionSerializador'
+                $ref: '#/components/schemas/PaginatedNotificacionSerializadorList'
           description: ''
   /api/v1/notificaciones/{id}/leer/:
     post:
@@ -1543,6 +1653,19 @@ paths:
     get:
       operationId: paros_list
       description: 'RF-21: historial paginado, siempre de la PYME del token.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - paros
       security:
@@ -1552,9 +1675,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ParoSerializador'
+                $ref: '#/components/schemas/PaginatedParoSerializadorList'
           description: ''
     post:
       operationId: paros_create
@@ -1744,6 +1865,19 @@ paths:
   /api/v1/repuestos/:
     get:
       operationId: repuestos_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
       tags:
       - repuestos
       security:
@@ -1753,9 +1887,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RepuestoSerializador'
+                $ref: '#/components/schemas/PaginatedRepuestoSerializadorList'
           description: ''
     post:
       operationId: repuestos_create
@@ -2627,6 +2759,282 @@ components:
         * `alerta` - Alerta
         * `mantenimiento` - Mantenimiento
         * `borrador` - Borrador
+    PaginatedAlertaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlertaSerializador'
+    PaginatedBorradorSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BorradorSerializador'
+    PaginatedComponenteSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponenteSerializador'
+    PaginatedConversacionSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversacionSerializador'
+    PaginatedDiagnosticoSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiagnosticoSerializador'
+    PaginatedEntradaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntradaSerializador'
+    PaginatedFichaDeModeloSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FichaDeModeloSerializador'
+    PaginatedIngestaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngestaSerializador'
+    PaginatedMaquinaSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaquinaSerializador'
+    PaginatedNotificacionSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificacionSerializador'
+    PaginatedParoSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParoSerializador'
+    PaginatedRepuestoSerializadorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepuestoSerializador'
     PagoSerializador:
       type: object
       properties:
