@@ -264,6 +264,30 @@ class PersonasDeLaPymeVista(APIView):
         return Response({"nombres": sorted(set(nombres))})
 
 
+class MaquinasInternasVista(APIView):
+    """ADR 0014/0055: SA-03 enumera máquinas y umbrales para alimentar el lote de C-05.
+
+    Es una vista de plataforma: el `pyme` del token identifica a la cuenta de servicio, no
+    filtra las máquinas. Solo existe en la API interna; C-02 devuelve 404 para `/api/interno/`.
+    El filtro de PYME se levanta de forma explícita con `sin_filtro_de_pyme()` y el ámbito
+    `maquinas:leer:todas` nunca se entrega a un usuario.
+    """
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-03"}
+    alcance = "maquinas:leer:todas"
+
+    @extend_schema(responses={200: None}, summary="Máquinas y umbrales para el lote (solo SA-03)")
+    def get(self, request):
+        maquinas = (Maquina.objects.sin_filtro_de_pyme()
+                    .order_by("pyme_id", "pk")
+                    .values("pyme_id", "id", "umbral")[:1000])
+        return Response({"maquinas": [
+            {"pyme_id": m["pyme_id"], "maquina_id": m["id"], "umbral": float(m["umbral"])}
+            for m in maquinas
+        ]})
+
+
 class CrearBorradorSerializador(serializers.Serializer):
     alerta_id = serializers.IntegerField(min_value=1)
     repuesto_id = serializers.IntegerField(min_value=1)

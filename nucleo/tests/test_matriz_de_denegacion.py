@@ -54,6 +54,8 @@ RUTAS: dict[str, dict] = {
                                                      "roles": DECIDIR_BORRADORES},
     # API interna: solo tokens de servicio (ADR 0006). Ningún usuario humano, con cualquier rol, puede usarla.
     "api/interno/v1/alertas/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/alertas/", "cuerpo": {}},
+    # ADR 0014/0055: SA-03 enumera máquinas y umbrales para el lote; ámbito de plataforma, sin PII.
+    "api/interno/v1/maquinas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/maquinas/"},
     "api/interno/v1/diagnosticos/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/diagnosticos/", "cuerpo": {}},
     "api/interno/v1/diagnosticos/progreso/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/diagnosticos/progreso/", "cuerpo": {}},
     "api/interno/v1/conocimiento/buscar/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/conocimiento/buscar/", "cuerpo": {}},

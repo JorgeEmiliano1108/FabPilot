@@ -38,10 +38,11 @@ for dt in DT-19 DT-23; do
     ok "$dt no se declara hecha"
   fi
 done
-if grep 'Cerrados hasta hoy' "$deuda" | grep -Eq 'DT-19|DT-23'; then
-  mal "la regla de cierre sigue listando DT-19 o DT-23 como cerradas"
+regla=$(grep 'Cerrados hasta hoy' "$deuda" || true)
+if echo "$regla" | grep -q 'DT-19' && echo "$regla" | grep -q 'DT-23'; then
+  ok "la regla de cierre lista DT-19 y DT-23 con evidencia"
 else
-  ok "la regla de cierre no lista DT-19 ni DT-23"
+  mal "la regla de cierre no lista DT-19 y DT-23"
 fi
 
 if [ "$fallos" -eq 0 ]; then echo "estado del backlog: todo en orden"; else echo "estado del backlog: $fallos fallo(s)"; exit 1; fi

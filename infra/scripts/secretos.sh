@@ -5,7 +5,7 @@
 set -euo pipefail
 crear(){ podman secret exists "$1" 2>/dev/null && { echo "ya existe: $1"; return; }
          head -c 33 /dev/urandom | base64 | tr -d '\n=+/' | podman secret create "$1" - >/dev/null && echo "creado: $1"; }
-for n in pg_nucleo_super pg_nucleo_svc pg_nucleo_mig pg_telemetria_super pg_telemetria_svc pg_telemetria_mig pg_conocimiento_super pg_conocimiento_svc pg_conocimiento_mig pg_riesgo_super pg_riesgo_svc pg_riesgo_mig django_secret_key; do crear "$n"; done
+for n in pg_nucleo_super pg_nucleo_svc pg_nucleo_mig pg_telemetria_super pg_telemetria_svc pg_telemetria_mig pg_conocimiento_super pg_conocimiento_svc pg_conocimiento_mig pg_riesgo_super pg_riesgo_svc pg_riesgo_mig lote_clave django_secret_key; do crear "$n"; done
 
 # Pares de claves Ed25519 de las cuentas de servicio que firman (ADR 0006 v2, D-13; hallazgo A-1). La privada y la pública se crean
 # juntas en un directorio temporal privado y nunca pasan por un archivo del repositorio ni por la salida. No se regeneran si ya

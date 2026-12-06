@@ -74,6 +74,27 @@ def test_un_resultado_por_maquina_con_nivel_y_un_diagnostico_por_alerta():
     assert almacen.obtener(1, 8).valor == 0.2
 
 
+class Registro:
+    def __init__(self):
+        self.registrados = []
+
+    def registrar(self, resultado):
+        self.registrados.append(resultado)
+
+
+def test_cada_resultado_deja_un_registro_auditable():
+    """ADR 0055 / WP-04: la predicción debe poder reconstruirse después del lote."""
+    registro = Registro()
+    lecturas, alertas, almacen = Lecturas((1,)), Alertas(), AlmacenEnMemoria()
+    evaluar = EvaluarMaquina(lecturas, Modelo([1.0]), alertas, almacen, ahora=lambda: AHORA)
+    lote = EvaluarLote(evaluar, None, ahora=lambda: AHORA, registro=registro)
+
+    resultados = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)])
+
+    assert registro.registrados == resultados
+    assert registro.registrados[0].id.startswith("R-1-7-")
+
+
 def test_repetir_el_lote_en_la_misma_ventana_no_crea_otra_alerta_ni_otro_diagnostico():
     diagnosticos = Diagnosticos()
     lote, _, alertas, _ = construir([1.0, 9.0], diagnosticos=diagnosticos)

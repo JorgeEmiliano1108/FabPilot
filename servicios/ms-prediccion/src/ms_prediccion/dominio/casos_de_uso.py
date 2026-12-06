@@ -8,7 +8,8 @@ from .modelos import MaquinaAEvaluar, PuntajeDeRiesgo, ResultadoDeRiesgo
 
 if TYPE_CHECKING:  # Solo para anotar tipos (ADR 0012).
     from ..puertos.salida import (AlmacenDeRiesgo, ModeloDeRiesgo, ProveedorDeLecturas,
-                                  PublicadorDeAlertas, SolicitadorDeDiagnosticos)
+                                  ProveedorDeMaquinas, PublicadorDeAlertas, RegistroDePredicciones,
+                                  SolicitadorDeDiagnosticos)
 
 VENTANA_DE_LECTURAS = timedelta(hours=6)  # 24 lecturas a 15 min; misma ventana del entrenamiento (model card)
 
@@ -67,8 +68,8 @@ class EvaluarLote:
     """
 
     def __init__(self, evaluar: EvaluarMaquina, diagnosticos: "SolicitadorDeDiagnosticos | None" = None,
-                 ahora=lambda: datetime.now(timezone.utc)):
-        self._evaluar, self._diagnosticos, self._ahora = evaluar, diagnosticos, ahora
+                 ahora=lambda: datetime.now(timezone.utc), registro: "RegistroDePredicciones | None" = None):
+        self._evaluar, self._diagnosticos, self._ahora, self._registro = evaluar, diagnosticos, ahora, registro
         self._evaluadas: dict[tuple[int, int, datetime], ResultadoDeRiesgo] = {}
 
     def evaluar(self, maquinas: list[MaquinaAEvaluar], ahora: datetime | None = None) -> list[ResultadoDeRiesgo]:
@@ -96,9 +97,25 @@ class EvaluarLote:
                             pyme_id=resultado.pyme_id, maquina_id=resultado.maquina_id, alerta_id=resultado.alerta_creada_id)
                     except Exception:  # fallar cerrado: un fallo de C-04 no rompe el lote ni se propaga al temporizador
                         _registrar_fallo(resultado, "error_de_red")
+            if self._registro is not None:
+                self._registro.registrar(resultado)
             self._evaluadas[clave] = resultado
             resultados.append(resultado)
         return resultados
+
+
+class DispararLote:
+    """Módulo profundo del temporizador (ADR 0014): una sola operación sin argumentos.
+
+    El temporizador no sabe qué máquinas hay ni con qué umbral: C-03 se lo dice a C-05 y
+    C-05 evalúa. Así el disparo no acopla al borde con el dominio ni con la base.
+    """
+
+    def __init__(self, maquinas: "ProveedorDeMaquinas", evaluar: EvaluarLote):
+        self._maquinas, self._evaluar = maquinas, evaluar
+
+    def __call__(self) -> list[ResultadoDeRiesgo]:
+        return self._evaluar.evaluar(self._maquinas.listar())
 
 
 class ConsultarRiesgo:

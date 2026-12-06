@@ -3,7 +3,8 @@ from django.urls import path
 from aplicaciones.conocimiento.vistas import BuscadorConocimientoVista
 
 from .vistas import (AlertaInternaVista, BuscadorFichasVista, CatalogoRepuestosVista, CrearBorradorVista,
-                     DiagnosticoInternoVista, HistorialParosVista, PersonasDeLaPymeVista, ProgresoDelDiagnosticoVista)
+                     DiagnosticoInternoVista, HistorialParosVista, MaquinasInternasVista, PersonasDeLaPymeVista,
+                     ProgresoDelDiagnosticoVista)
 
 urlpatterns = [
     path("alertas/", AlertaInternaVista.as_view()),
@@ -15,4 +16,5 @@ urlpatterns = [
     path("fichas/", BuscadorFichasVista.as_view()),
     path("borradores/", CrearBorradorVista.as_view()),
     path("personas/", PersonasDeLaPymeVista.as_view()),
+    path("maquinas/", MaquinasInternasVista.as_view()),
 ]

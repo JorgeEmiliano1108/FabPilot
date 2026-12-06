@@ -23,7 +23,7 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 | DT-02 | «9 xfail hasta DT-16» | Hecha; el marcador no se usa | `nucleo/tests/test_alertas_internas.py:15` |
 | DT-16 | Alertas y paros 501 | Solo sincronización de paros 501 | `nucleo/aplicaciones/internos/vistas.py:48-87`, `paros/vistas.py:186-189` |
 | DT-19 | Hecha sin evidencia real | Hecha con `AlmacenPostgres` en producción | `adaptadores/salida/almacen_sql.py`, `principal.py:19`, `infra/quadlet/postgres-riesgo.container`; 109 pruebas de C-05 |
-| DT-23 | Hecha con disparo | Abierta: `EvaluarLote` sin invocar | `principal.py:58`, `api.py:26,30` |
+| DT-23 | Hecha sin disparo real | Hecha con temporizador, endpoint y registro | `infra/quadlet/ms-prediccion.timer`, `POST /v1/lote`, `GET /api/interno/v1/maquinas/`; 4 pruebas en C-03 y 116 en C-05 |
 | DT-47 | Abierta | Hecha: allowlist implementada | `adaptadores/salida/allowlist.py` |
 | DT-59 | Abierta | Parcial: resuelta en HTTP, vacía en memoria | `clientes_http.py:71-75`, `grafo_langgraph.py:104` |
 | DT-11, DT-46, DT-58, DT-63, DT-64, DT-66, DT-67, DT-83 | Abiertas | Siguen abiertas, con evidencia de código | véase la fila correspondiente |
@@ -40,4 +40,8 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 ## Persistencia del riesgo (WP-03)
 
-`AlmacenPostgres` implementa el puerto `AlmacenDeRiesgo`, usa `pg-riesgo` y sustituye al almacén en memoria en la ruta HTTP. El contrato se ejecuta contra ambos adaptadores: `pruebas/ejecutar_servicio.sh ms-prediccion` → **109 passed**, incluida la prueba de supervivencia al recrear el adaptador. Infraestructura nueva: red `datos-riesgo`, volumen `pg-riesgo`, contenedor `postgres-riesgo`, secretos `pg_riesgo_*` y `init-riesgo.sh`.
+`AlmacenPostgres` implementa el puerto `AlmacenDeRiesgo`, usa `pg-riesgo` y sustituye al almacén en memoria en la ruta HTTP. El contrato se ejecuta contra ambos adaptadores: `pruebas/ejecutar_servicio.sh ms-prediccion` → **116 passed** tras WP-04, incluidas supervivencia al recrear el adaptador e idempotencia del registro de predicciones. Infraestructura nueva: red `datos-riesgo`, volumen `pg-riesgo`, contenedor `postgres-riesgo`, secretos `pg_riesgo_*` y `init-riesgo.sh`.
+
+## Disparo del lote (WP-04)
+
+`infra/quadlet/ms-prediccion.timer` dispara cada 15 minutos la unidad one-shot `ms-prediccion-lote.container`, que llama a `POST /v1/lote` con `X-Lote-Clave`. C-03 publica `GET /api/interno/v1/maquinas/` solo para SA-03 con `maquinas:leer:todas`; C-05 obtiene ahí las máquinas y umbrales, ejecuta `EvaluarLote` y persiste cada `ResultadoDeRiesgo` en la tabla `prediccion` de `pg-riesgo`. Verificado con `pruebas/ejecutar_nucleo.sh -q tests/test_maquinas_internas.py` → 4 passed, `pruebas/ejecutar_servicio.sh ms-prediccion -q` → 116 passed y `pruebas/seguridad/temporizador.sh`.

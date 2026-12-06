@@ -38,6 +38,72 @@
         "title": "SolicitudAceptada",
         "type": "object"
       },
+      "SolicitudDeConversacion": {
+        "additionalProperties": false,
+        "description": "ADR 0052: el contexto lo fija C-03; el modelo nunca elige PYME ni Máquina.",
+        "properties": {
+          "alerta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alerta Id"
+          },
+          "historial": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Historial",
+            "type": "array"
+          },
+          "mantenimiento_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mantenimiento Id"
+          },
+          "maquina_id": {
+            "title": "Maquina Id",
+            "type": "integer"
+          },
+          "marca": {
+            "default": "",
+            "title": "Marca",
+            "type": "string"
+          },
+          "modelo": {
+            "default": "",
+            "title": "Modelo",
+            "type": "string"
+          },
+          "pregunta": {
+            "title": "Pregunta",
+            "type": "string"
+          },
+          "pyme_id": {
+            "title": "Pyme Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pyme_id",
+          "maquina_id",
+          "pregunta"
+        ],
+        "title": "SolicitudDeConversacion",
+        "type": "object"
+      },
       "SolicitudDeDiagnostico": {
         "additionalProperties": false,
         "properties": {
@@ -110,6 +176,45 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/conversaciones": {
+      "post": {
+        "operationId": "conversar_v1_conversaciones_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudDeConversacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conversar",
+        "tags": [
+          "conversacion"
+        ]
+      }
+    },
     "/v1/diagnosticos": {
       "post": {
         "operationId": "diagnosticar_v1_diagnosticos_post",
