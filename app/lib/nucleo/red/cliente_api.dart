@@ -9,8 +9,25 @@ import '../sesion/almacen_de_tokens.dart';
 import '../sesion/sesion.dart';
 import 'rutas_de_auth.dart';
 
-/// URL del proxy C-02. Solo configuración de build; usuario nunca la elige.
-const urlDelProxy = String.fromEnvironment('API_URL', defaultValue: 'https://10.0.2.2:8443');
+/// URL del proxy C-02. Flutter NUNCA llama a un microservicio directo (RNF-01); solo existe esta base.
+/// Sin valor por defecto: el build debe pasar `--dart-define=API_URL=https://<proxy>:8443` (F-02).
+const urlDelProxy = String.fromEnvironment('API_URL');
+
+/// Valida la base antes de crear el cliente. Falla cerrado: una URL vacía, HTTP o relativa no llega a la red.
+/// El mensaje es accionable para quien compila y para quien despliega; nunca se muestra al usuario final.
+String validarUrlDelProxy(String valor) {
+  final uri = Uri.tryParse(valor);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    throw StateError(
+      'API_URL debe ser una URL HTTPS absoluta al proxy C-02 '
+      '(por ejemplo, --dart-define=API_URL=https://10.0.2.2:8443); recibido: "$valor".',
+    );
+  }
+  if (uri.hasQuery || uri.hasFragment) {
+    throw StateError('API_URL no admite consulta ni fragmento: "$valor".');
+  }
+  return valor.replaceFirst(RegExp(r'/+$'), '');
+}
 
 /// Base de los fallos de transporte. Quien solo necesita fallar cerrado captura esta
 /// interfaz sin enumerar causas; quien informa al usuario elige el mensaje según la causa.
@@ -165,7 +182,7 @@ class ClienteApi {
 final almacenDeTokensProvider = Provider<AlmacenDeTokens>((ref) => AlmacenDeTokens.porPlataforma());
 
 final clienteApiProvider = Provider<ClienteApi>((ref) => ClienteApi(
-      base: urlDelProxy,
+      base: validarUrlDelProxy(urlDelProxy),
       tokens: ref.watch(almacenDeTokensProvider),
       alVencerSesion: () => ref.read(sesionProvider.notifier).marcarVencida(),
       alCambiarConexion: (v) => ref.read(conexionProvider.notifier).fijar(v),

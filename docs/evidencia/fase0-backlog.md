@@ -38,6 +38,23 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `infra/proxy/nginx.conf.tpl`: C-02 genera y propaga `X-Request-ID` en las tres ubicaciones y descarta la cabecera del destino. Verificado con `pruebas/seguridad/correlacion.sh` y con `nginx -t` sobre la plantilla renderizada.
 
+## Integración de ramas (WP-01, ADR 0056)
+
+**WP-01a.** `main` pasó de `1cb173f` a `1ac22fe` por `git merge --ff-only area/app`: 51 commits, 0 conflictos. No se reescribió historia. Los gates `estado_del_backlog.sh`, `trazabilidad.sh`, `paridad_ci.sh`, `contratos_congelados.sh` y `correlacion.sh` pasaron sobre `main`.
+
+**WP-01b.** No se fusionó `area/observabilidad` (33 archivos en conflicto). Se portaron cuatro capacidades con test rojo previo y rollback:
+
+| Rebanada | Capacidad portada | Prueba | Rollback |
+|---|---|---|---|
+| S1 | Acceso JSON en C-02 con `request_id`, `$uri` y `escape=json`, sin `$request_uri` | `pruebas/seguridad/log_json.sh` | quitar `log_format` |
+| S2 | `Tmpfs=/run/secrets` en 13 Quadlet y `--tmpfs /run/secrets` en 3 scripts one-shot | `pruebas/seguridad/modo_de_produccion.sh` | revertir el commit de Quadlet |
+| S3 | Release exige `key.properties`, nunca debug; `API_URL` HTTPS obligatoria y validada | `flutter test test/arquitectura/compilacion_android_test.dart` | restaurar el fallback de firma y el `defaultValue` |
+| S4 | `kid` saneado antes de registrarse y `429` auditado como `limite_de_ritmo` | `pruebas/ejecutar_libs.sh` (42) y test de ms-agentes | restaurar `verificador.py` y regenerar |
+
+Se conservaron las capacidades de `area/app` que el linaje de observabilidad habría retrocedido: reintento por arranque en frío, `TiempoAgotado`, `ErrorDeCertificado`, `patch`, `getTexto` y la correlación `solicitud`. `pruebas/integracion_de_ramas.sh` dejó de medir ancestralidad y verifica las cinco capacidades.
+
+Además se corrigió un defecto funcional detectado al ejecutar las suites: `ms-conocimiento` y `ms-ingesta` no tenían `.containerignore`, así que el `.venv` local con rutas absolutas se copiaba a la imagen y `pytest` no podía arrancar. Con `.containerignore`, **13** y **14** pruebas pasan respectivamente.
+
 ## Persistencia del riesgo (WP-03)
 
 `AlmacenPostgres` implementa el puerto `AlmacenDeRiesgo`, usa `pg-riesgo` y sustituye al almacén en memoria en la ruta HTTP. El contrato se ejecuta contra ambos adaptadores: `pruebas/ejecutar_servicio.sh ms-prediccion` → **116 passed** tras WP-04, incluidas supervivencia al recrear el adaptador e idempotencia del registro de predicciones. Infraestructura nueva: red `datos-riesgo`, volumen `pg-riesgo`, contenedor `postgres-riesgo`, secretos `pg_riesgo_*` y `init-riesgo.sh`.

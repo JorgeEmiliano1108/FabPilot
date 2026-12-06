@@ -11,6 +11,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Secret=jwt_sa06_publica,type=mount,target=/run/secrets/jwt_sa06_publica
 Environment=JWT_SA_06_PUBLICA_FILE=/run/secrets/jwt_sa06_publica
 Environment=URLS_PERMITIDAS=

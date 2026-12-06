@@ -73,6 +73,8 @@ etapa contratos    contratos
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 etapa libs         pruebas/ejecutar_libs.sh
 etapa modo         pruebas/seguridad/modo_de_produccion.sh
+etapa logjson      pruebas/seguridad/log_json.sh
+etapa integracion  pruebas/integracion_de_ramas.sh
 etapa acciones     pruebas/seguridad/acciones_por_sha.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar

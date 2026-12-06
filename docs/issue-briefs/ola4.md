@@ -13,23 +13,26 @@ Estos briefs no crean un backlog paralelo: cada uno referencia el issue existent
 
 ### What to build
 
-Que `main` contenga la app auditada y la rama de observabilidad. Hoy `git merge-base --is-ancestor area/app main` falla y `area/observabilidad` diverge 54/15, con 32 rutas en conflicto.
+Que `main` contenga la app auditada y las capacidades de observabilidad. `area/app` divergía 51/0 de `main` (fast-forward, 0 conflictos) y `area/observabilidad` 57/15, con 33 archivos en conflicto. ADR 0056: se absorben capacidades, no linaje.
 
 ### Acceptance criteria
 
-- [ ] `pruebas/integracion_de_ramas.sh` pasa.
-- [ ] `pruebas/seguridad/paridad_ci.sh`, `pruebas/trazabilidad.sh` y `pruebas/contratos_congelados.sh` pasan sobre `main`.
-- [ ] `cd app && flutter analyze && flutter test` pasa sobre `main`.
-- [ ] `pruebas/ejecutar_nucleo.sh -q` pasa sobre `main`.
-- [ ] No hay marcadores de conflicto ni historial reescrito.
+- [x] `main` contiene `area/app` por fast-forward desde `1cb173f` (WP-01a).
+- [x] `pruebas/integracion_de_ramas.sh` pasa midiendo capacidades, no ancestralidad (WP-01b).
+- [x] `pruebas/seguridad/paridad_ci.sh`, `pruebas/trazabilidad.sh` y `pruebas/contratos_congelados.sh` pasan sobre `main`.
+- [x] `cd app && flutter analyze && flutter test` pasa sobre `main` (236 pruebas).
+- [x] `pruebas/ejecutar_nucleo.sh -q` pasa sobre `main` (757 pruebas).
+- [x] No hay marcadores de conflicto ni historial reescrito.
 
 ### Blocked by
 
-None - can start immediately.
+None - se ejecutó de inmediato.
 
 ### Rollback
 
-`git revert -m 1 <merge>`; nunca reescribir historia compartida.
+WP-01a: `git -C <worktree-main> reset --hard 1cb173f` (solo si nadie más ha avanzado `main`). WP-01b: revertir los cuatro commits por capacidad; nunca reescribir historia compartida.
+
+**Estado:** implementado el 2026-12-05. WP-01b se entregó en cuatro rebanadas: S1 log JSON en C-02, S2 secretos sobre tmpfs, S3 firma de release y `API_URL`, S4 saneado de `kid` y auditoría del 429. `area/observabilidad` queda absorbida en `77927ba`.
 
 ## WP-02 · Reconciliar verdad documental
 

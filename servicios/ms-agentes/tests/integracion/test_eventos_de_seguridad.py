@@ -44,3 +44,22 @@ def test_un_202_y_un_404_no_son_eventos_de_seguridad(eventos, cliente):
     assert cliente.post(URL, json=CUERPO, headers=cab()).status_code == 202
     assert cliente.post("/v1/no-existe", json=CUERPO, headers=cab()).status_code == 404
     assert eventos() == []
+
+
+def test_un_kid_con_arroba_se_sanea_y_no_llega_al_log(eventos, caplog, cliente):
+    """WP-01b/S4: capacidades portadas de `area/observabilidad` sin perder la correlación de `area/app`."""
+    rechazado = cliente.post(URL, json=CUERPO, headers=cab(kid="a@b"))
+    assert rechazado.status_code == 401
+    [e] = eventos()
+    assert e["kid"] == "a_b" and "@" not in caplog.text
+
+
+def test_un_429_se_registra_como_limite_de_ritmo(eventos, caplog):
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from ms_agentes.adaptadores.entrada.seguridad import registrar_denegacion
+    peticion = Request({"type": "http", "method": "GET", "path": "/v1/x", "headers": [], "client": ("127.0.0.1", 1)})
+    registrar_denegacion(peticion, HTTPException(429))
+    [e] = eventos()
+    assert e["evento"] == "limite_de_ritmo" and e["estado"] == 429
+    assert [r for r in caplog.records if r.name == "seguridad"][-1].levelname == "WARNING"

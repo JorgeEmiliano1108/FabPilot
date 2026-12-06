@@ -12,6 +12,7 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
 Secret=pg_conocimiento_svc,type=mount,target=/run/secrets/db_password
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
