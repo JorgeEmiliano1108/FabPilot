@@ -1,7 +1,6 @@
 """F2.4 · Solo el Manual aprobado por R-01 entra al índice; un cambio de hash exige reaprobación."""
 import pytest
 from django.db import connections
-from nucleo_comun.roles import Rol
 from rest_framework import status
 
 from aplicaciones.bitacora.models import Entrada

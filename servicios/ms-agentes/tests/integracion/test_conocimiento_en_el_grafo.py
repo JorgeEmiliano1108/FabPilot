@@ -5,7 +5,7 @@ from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.controlador import ControlDeEjecucion
 from ms_agentes.dominio.herramientas import HerramientasDeAlerta
 from ms_agentes.dominio.modelos import (ContextoDeAlerta, EstadoDiagnostico, FragmentoDeConocimiento,
-                                        MetadatosDeMaquina, PropuestaDeDiagnostico, PropuestaDeRepuesto)
+                                        MetadatosDeMaquina)
 
 from tests.integracion.test_grafo import AHORA, Modelo, Mundo, Trazador
 

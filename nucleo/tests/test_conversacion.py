@@ -2,7 +2,6 @@
 from decimal import Decimal
 
 import pytest
-from nucleo_comun.roles import Rol
 from rest_framework import status
 
 from aplicaciones.alertas.models import Alerta

@@ -9,7 +9,7 @@ import uuid
 from typing import TYPE_CHECKING
 
 from .modelos import (CitaDeConversacion, ContextoDeConversacion, EstadoDeConversacion,
-                      PropuestaDeConversacion, RespuestaDeConversacion)
+                      RespuestaDeConversacion)
 from .privacidad import enmascarar, enmascarar_texto
 
 if TYPE_CHECKING:  # ADR 0012: solo para anotar tipos.

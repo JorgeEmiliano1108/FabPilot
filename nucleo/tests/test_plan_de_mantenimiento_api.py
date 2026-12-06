@@ -6,7 +6,6 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 from nucleo_comun.roles import Rol
-from rest_framework import status
 
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.componentes.models import FichaDeModelo

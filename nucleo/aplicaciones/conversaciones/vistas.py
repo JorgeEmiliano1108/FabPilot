@@ -2,12 +2,11 @@
 from django.conf import settings
 from django.core.cache import cache
 from drf_spectacular.utils import extend_schema
-from rest_framework import serializers, status, viewsets
+from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
 
-from nucleo_comun.permisos import RolPermitido
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
