@@ -22,6 +22,10 @@ class RepositorioApi {
 
   Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
 
+  /// RF-10: indicadores del mes. El filtro de máquina lo decide el servidor (BOLA → 404).
+  Future<TableroIndicadores> tablero() async => TableroIndicadores.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/tablero/') as Map));
+
   /// S7: feedback humano sobre el Diagnóstico o el Repuesto propuesto.
   Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
       String nota = ''}) => _api.post('/api/v1/feedback/', {

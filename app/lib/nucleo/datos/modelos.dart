@@ -466,6 +466,31 @@ class EntradaPlataforma {
       );
 }
 
+/// RF-10: indicadores del tablero. `sin_datos` manda sobre los números: sin datos son `null`, no ceros.
+class TableroIndicadores {
+  const TableroIndicadores({
+    required this.sinDatos, required this.mes, required this.horasParo, required this.disponibilidad,
+    required this.mtbf, required this.mttr, required this.precision,
+  });
+  final bool sinDatos;
+  final String mes;
+  final double? horasParo;
+  final double? disponibilidad;
+  final double? mtbf;
+  final double? mttr;
+  final double? precision;
+
+  factory TableroIndicadores.fromJson(Map<String, dynamic> j) => TableroIndicadores(
+        sinDatos: j['sin_datos'] as bool? ?? true,
+        mes: (j['mes'] ?? '').toString(),
+        horasParo: (j['horas_paro_no_planificado'] as num?)?.toDouble(),
+        disponibilidad: (j['disponibilidad_pct'] as num?)?.toDouble(),
+        mtbf: (j['mtbf_horas'] as num?)?.toDouble(),
+        mttr: (j['mttr_horas'] as num?)?.toDouble(),
+        precision: (j['precision_alertas_pct'] as num?)?.toDouble(),
+      );
+}
+
 class EntradaBitacoraItem {
   const EntradaBitacoraItem({required this.id, this.maquinaId, required this.accion, required this.creado});
   final int id;

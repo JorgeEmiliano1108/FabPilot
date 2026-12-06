@@ -2027,6 +2027,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+  /api/v1/tablero/:
+    get:
+      operationId: tablero_retrieve
+      description: 'RF-10: indicadores del mes para R-01 (Matriz §6.1). Sin datos
+        no inventa ceros.'
+      summary: Indicadores del tablero
+      parameters:
+      - in: query
+        name: maquina
+        schema:
+          type: integer
+        description: Id de máquina; si falta, todas.
+      - in: query
+        name: mes
+        schema:
+          type: string
+        description: Mes en formato AAAA-MM; si falta, el actual.
+      tags:
+      - tablero
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/webhooks/stripe/:
     post:
       operationId: api_webhooks_stripe_create

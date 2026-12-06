@@ -759,6 +759,27 @@ class TextosEs extends Textos {
   @override
   String get conocimientoAprobado =>
       'Revisado por el Administrador · Fuente citada';
+
+  @override
+  String get tableroHorasParo => 'Horas de paro no planificado';
+
+  @override
+  String get tableroDisponibilidad => 'Disponibilidad';
+
+  @override
+  String get tableroMtbf => 'MTBF';
+
+  @override
+  String get tableroMttr => 'MTTR';
+
+  @override
+  String get tableroPrecision => 'Precisión de alertas';
+
+  @override
+  String get tableroSinDatos => 'Sin datos para este mes';
+
+  @override
+  String get tableroError => 'No se pudo cargar el tablero. Reintenta.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

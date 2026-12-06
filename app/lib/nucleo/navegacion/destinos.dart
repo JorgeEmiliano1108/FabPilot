@@ -5,7 +5,8 @@ import '../sesion/rol.dart';
 
 /// Destinos principales y pantalla inicial por rol (DESIGN §3.2, ADR 0033). Lo que el rol no puede hacer NO se muestra.
 /// D-33 / ADR 0021: el servidor solo emite R-01 (Administrador), R-04 (Técnico) y R-05. Los valores r02/r03 siguen en el enum
-/// solo para no romper pruebas viejas; se comportan como r01. RF-25 (tablero O-01…O-04) queda fuera del MVP.
+/// solo para no romper pruebas viejas; se comportan como r01. RF-10 se reabrió en la Ola 4: el tablero
+/// de indicadores es un destino secundario de R-01 (los O-01…O-04 originales siguen fuera).
 enum Destino {
   maquinas('/maquinas', Icons.precision_manufacturing_outlined, Icons.precision_manufacturing),
   paros('/paros', Icons.build_circle_outlined, Icons.build_circle),
@@ -15,7 +16,8 @@ enum Destino {
   bitacora('/bitacora', Icons.history_toggle_off_outlined, Icons.history_toggle_off),
   historial('/historial', Icons.history_outlined, Icons.history),
   informe('/informe', Icons.description_outlined, Icons.description),
-  panel('/panel', Icons.monitor_heart_outlined, Icons.monitor_heart);
+  panel('/panel', Icons.monitor_heart_outlined, Icons.monitor_heart),
+  tablero('/tablero', Icons.insights_outlined, Icons.insights);
 
   const Destino(this.ruta, this.icono, this.iconoActivo);
   final String ruta;
@@ -31,6 +33,7 @@ enum Destino {
         Destino.historial => t.tituloHistorial,
         Destino.informe => t.tituloInforme,
         Destino.panel => t.tituloPanel,
+        Destino.tablero => t.tituloTablero,
       };
 
   /// La barra inferior de 3–5 destinos no tiene espacio para los nombres largos: a 1080 px
@@ -46,6 +49,7 @@ enum Destino {
         Destino.historial => t.tituloHistorialCompacto,
         Destino.informe => t.tituloInformeCompacto,
         Destino.panel => t.tituloPanel,
+        Destino.tablero => t.tituloTablero,
       };
 }
 
@@ -55,7 +59,7 @@ const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
 /// Nunca se repite un destino principal en el cajón.
-const _secundariosAdmin = [Destino.historial, Destino.informe];
+const _secundariosAdmin = [Destino.historial, Destino.informe, Destino.tablero];
 const _secundariosTecnico = [Destino.maquinas, Destino.bitacora];
 
 const _vigilante = [Destino.panel];

@@ -34,6 +34,10 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `docs/adr/0055-pg-riesgo-y-disparo-externo.md`: riesgo en contenedor propio, disparo por temporizador Quadlet (cron de Render solo para demo), outbox diferido a la Ola 5.
 
+## WP-09/WP-13 · Matriz por acción y tablero de indicadores (DT-36/18)
+
+La matriz de denegación cubre ahora **25 acciones** de §6.1 (cada una con ruta o exclusión declarada) y 71 rutas; `generar_matriz_de_acceso.py --comprobar` sigue en verde. El tablero RF-10 se reabrió con ADR 0059 y se entrega como `GET /api/v1/tablero/`, con cálculo puro en `activos/tablero.py`, `sin_datos` con valores `null`, BOLA 404 y rol R-01. La app añade el destino secundario y una pantalla que consume el endpoint. Verificado con 286 pruebas de matriz y tablero y 238 de Flutter; contrato regenerado.
+
 ## WP-10c/d/e/f · Paginación, secretos, Semgrep y limpieza (DT-64/66/67/73)
 
 `PaginacionDelNucleo` fija `PAGE_SIZE=100` y `MAX_PAGE_SIZE=100`, ordena el queryset para que la página 2 sea estable y entrega `{count, results}`. La app acepta tanto la forma paginada como una lista plana para no romper una transición desplegada a medias; el contrato OpenAPI se regeneró. Todos los secretos montados en las 13 unidades pasan a `uid=<usuario del contenedor>,mode=0400`, y `montajes_de_claves.sh` lo comprueba para cada uno. Semgrep usa `p/python`, `p/django` y `p/dockerfile` con `--metrics=off` en los tres sitios que lo ejecutan. `limpiar-tokens.sh` ejecuta `flushexpiredtokens` como `migraciones_nucleo` con un timer diario.

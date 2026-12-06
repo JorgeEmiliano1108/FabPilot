@@ -5,7 +5,7 @@ from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.activos.vistas import MaquinaVista, TableroVista
 from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
 from aplicaciones.bitacora.vistas import BitacoraVista
 from aplicaciones.conocimiento.vistas_ingesta import IngestaVista
@@ -61,6 +61,7 @@ urlpatterns = [
     path("api/v1/pagos/<int:pago_id>/", EstadoDePagoVista.as_view()),
     path("api/webhooks/stripe/", WebhookVista.as_view()),
     path("api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/", PlanDeMantenimientoVista.as_view()),
+    path("api/v1/tablero/", TableroVista.as_view({"get": "list"})),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
     path("api/observacion/v1/", include("aplicaciones.observacion.urls")),
 ]

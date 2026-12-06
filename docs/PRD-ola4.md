@@ -57,7 +57,7 @@ Una ola corta que alinea código, operación y evidencia antes de añadir funcio
 
 ## Out of Scope
 
-Sensores, PLC/SCADA, iOS y escritorio, ERP, pagos reales, aprobación autónoma, notificaciones push, OCR, scraping masivo, GPU y el tablero O-01…O-04. Tampoco se incluyen el outbox durable ni la enmienda del ADR 0048, que se revisan en la Ola 5. Stripe sigue en sandbox con el interruptor desactivado y la ingesta, la conversación, el CAG y el pago permanecen deshabilitados por defecto.
+Sensores, PLC/SCADA, iOS y escritorio, ERP, pagos reales, aprobación autónoma, notificaciones push, OCR, scraping masivo, GPU y el tablero O-01…O-04. RF-10 se reabrió por decisión del responsable (2026-12-06) como indicadores del tablero (`GET /api/v1/tablero/`), sin recuperar los cuatro tableros originales. Tampoco se incluyen el outbox durable ni la enmienda del ADR 0048, que se revisan en la Ola 5. Stripe sigue en sandbox con el interruptor desactivado y la ingesta, la conversación, el CAG y el pago permanecen deshabilitados por defecto.
 
 ## Further Notes
 
