@@ -44,6 +44,10 @@ if [ -z "$citados" ]; then mal "no se encontraron scripts citados en ci.yml ni e
   for s in $citados; do [ -e "$raiz/$s" ] || faltan="$faltan $s"; done
   if [ -z "$faltan" ]; then ok "los $(echo "$citados" | wc -l) scripts citados por ci.yml y ci-local.sh existen"
   else mal "se citan scripts que no existen:$faltan"; fi
+  no_exec=""
+  for s in $citados; do [ -x "$raiz/$s" ] || no_exec="$no_exec $s"; done
+  if [ -z "$no_exec" ]; then ok "todos los scripts citados tienen permiso de ejecución"
+  else mal "sin permiso de ejecución:$no_exec"; fi
 fi
 
 # 6. DT-67: Semgrep con reglas fijadas y métricas desactivadas en los tres lugares que lo ejecutan.
