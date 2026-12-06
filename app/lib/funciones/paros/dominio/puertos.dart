@@ -13,8 +13,9 @@ abstract class RepositorioLocalDeParos {
 
 enum ResultadoDelServidor { creado, duplicado, aRevision }
 
-/// Contrato PROPUESTO con C-03 (aún no existe; HU-13): POST /api/v1/paros/sincronizar/ con {paros:[...]} →
-/// {resultados:[{uuid_cliente, estado: creado|duplicado|revision|error, detalle}]}. Ver docs/contratos.
+/// Contrato con C-03 (RF-13, WP-08): POST /api/v1/paros/sincronizar/ con {paros:[...]} →
+/// {resultados:[{uuid_cliente, id?, estado: creado|duplicado|revision|error, detalle?}]}. El servidor
+/// prevalece: `revision` y `error` significan que NO guardó el paro y hay que revisarlo (Matriz §3.3).
 abstract class EnviadorDeParos {
   Future<Map<String, ResultadoDelServidor>> enviar(List<ParoLocal> lote);
 }

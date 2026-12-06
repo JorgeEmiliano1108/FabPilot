@@ -12,7 +12,7 @@
 
 | Cambio | Dónde |
 |---|---|
-| Requisito RF-13: registro de paros sin conexión en Android [propuesto] | 3.1, 3.3, 4.1 |
+| Requisito RF-13: registro de paros sin conexión en Android [implementado en Ola 4] | 3.1, 3.3, 4.1 |
 | Decisiones D-09, D-10 y D-11 [propuesto] | 7 |
 | Columna de característica ISO/IEC 25010 en la trazabilidad | 4.1 |
 | Pruebas nuevas P-U07, P-U08, P-I05, P-E03 y P-S14 [propuesto] | 4.2 |
@@ -243,7 +243,7 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-10 (Won't 30-nov) | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
 | RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
-| **RF-13** [propuesto, fuera del MVP] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
+| **RF-13** [implementado en Ola 4] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
 | RNF-01 | O-05 | L2 · C-02; L0 · redes Podman | — | A02:2025, API9:2023 | Seguridad | — | P-S09 |
 | RNF-02 | O-05 | L4 · C-04, C-05, C-06 | — | A06:2025 | Mantenibilidad | — | P-U06 |
 | RNF-03 | O-05 | Todas las capas | T-01 a T-05 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
@@ -647,7 +647,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | APK release firmado en dispositivo | — (verificado el 26-nov-2026) | APK firmado con keystore de desarrollo, `apksigner verify` en verde e instalado vía `adb install -r` en el dispositivo |
 | Llamada real a NVIDIA NIM | — (verificada el 2026-11-23) | `GET /v1/models` → 200 (32 modelos) y smoke real de `ModeloNim.diagnosticar` con `poolside/laguna-xs-2.1`: causa e IDs citados válidos. Cadena de fallback fijada al catálogo real de la cuenta; ADR 0028 actualizado |
 | T4-bis promovido | Ingeniero de ML | No aplica: la red alcanzó Spearman 0.8673 y recall 0.875; `ModeloEstadistico` queda implementado pero no promovido (model card) |
-| Sincronización de paros sin conexión (RF-13) | Ingeniero frontend + backend | Fuera del alcance del MVP redefinido; el servidor sigue respondiendo 501 |
+| Sincronización de paros sin conexión (RF-13) | Ingeniero frontend + backend | Implementada en la Ola 4: `POST /api/v1/paros/sincronizar/` con UUID idempotente, dos tiempos y reglas de la §3.3 |
 
 Todo lo anterior tiene dueño y justificación; no hay tareas «se hará después» sin dueño, fecha y motivo.
 
@@ -657,7 +657,7 @@ Todo lo anterior tiene dueño y justificación; no hay tareas «se hará despué
 
 ### 9.5 Ampliación para la entrega ante el asesor (27-nov / 01-dic-2026)
 
-Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, offline real (RF-13), scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos.
+Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos. La sincronización de paros (RF-13) se incorporó en la Ola 4 con las reglas de la §3.3.
 
 | Capacidad | Implementación | Evidencia |
 |---|---|---|

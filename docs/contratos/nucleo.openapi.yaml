@@ -1712,8 +1712,12 @@ paths:
   /api/v1/paros/sincronizar/:
     post:
       operationId: paros_sincronizar_create
-      description: 'Esqueleto: la sincronización (UUID idempotente, captured_at/received_at,
-        reglas §3.3) es HU-13.'
+      description: |-
+        RF-13 / Matriz §3.3: un lote por PYME con UUID idempotente, dos tiempos y reglas de conflicto.
+
+        El servidor prevalece: un UUID conocido nunca se sobrescribe. Una discrepancia en el cierre
+        deja entrada de Bitácora y se conserva el primer cierre válido. Un reloj desfasado más de
+        5 minutos va a revisión antes de entrar al análisis.
       tags:
       - paros
       requestBody:
@@ -1732,11 +1736,11 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LoteParosSerializador'
-          description: ''
+          description: 'Un resultado por UUID: creado, duplicado, revision o error.'
+        '403':
+          description: El rol no puede sincronizar.
+        '422':
+          description: Lote vacío,UUID repetido, más de 100 paros o dato inválido.
   /api/v1/repuestos/:
     get:
       operationId: repuestos_list
@@ -2519,12 +2523,13 @@ components:
         * `fallida` - Fallida
     LoteParosSerializador:
       type: object
+      description: 'Un lote acotado y sin UUID repetidos: un cuerpo grande no puede
+        agotar el servidor (API4:2023).'
       properties:
         paros:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/ParoDelLoteSerializador'
       required:
       - paros
     MaquinaAltaSerializador:
@@ -2659,6 +2664,40 @@ components:
       required:
       - access
       - refresh
+    ParoDelLoteSerializador:
+      type: object
+      description: 'RF-13: el dispositivo manda identificador, dos tiempos y los datos
+        del paro; nunca la PYME.'
+      properties:
+        uuid_cliente:
+          type: string
+          format: uuid
+        maquina_id:
+          type: integer
+          minimum: 1
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+          nullable: true
+        tipo:
+          $ref: '#/components/schemas/TipoB9cEnum'
+        causa:
+          type: string
+          maxLength: 200
+          minLength: 1
+        captured_at:
+          type: string
+          format: date-time
+      required:
+      - captured_at
+      - causa
+      - inicio
+      - maquina_id
+      - tipo
+      - uuid_cliente
     ParoSerializador:
       type: object
       description: 'RF-05: inicio, fin, tipo y causa. `fin` posterior a `inicio` o

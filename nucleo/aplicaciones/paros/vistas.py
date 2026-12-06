@@ -1,7 +1,8 @@
 import re
 from dataclasses import asdict
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_field
@@ -15,6 +16,7 @@ from nucleo_comun.errores import Conflicto
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
+from aplicaciones.activos.models import Maquina
 from aplicaciones.bitacora.models import Entrada
 
 from . import importar, importacion
@@ -183,10 +185,67 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
             self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}")
         return Response(self.get_serializer(paro).data)
 
+    @extend_schema(
+        request=LoteParosSerializador,
+        responses={200: OpenApiResponse(description="Un resultado por UUID: creado, duplicado, revision o error."),
+                   403: OpenApiResponse(description="El rol no puede sincronizar."),
+                   422: OpenApiResponse(description="Lote vacío,UUID repetido, más de 100 paros o dato inválido.")},
+    )
     @action(detail=False, methods=["post"], url_path="sincronizar")
     def sincronizar(self, request):
-        """Esqueleto: la sincronización (UUID idempotente, captured_at/received_at, reglas §3.3) es HU-13."""
-        return Response({"detalle": "La sincronización de paros aún no está implementada."}, status=status.HTTP_501_NOT_IMPLEMENTED)
+        """RF-13 / Matriz §3.3: un lote por PYME con UUID idempotente, dos tiempos y reglas de conflicto.
+
+        El servidor prevalece: un UUID conocido nunca se sobrescribe. Una discrepancia en el cierre
+        deja entrada de Bitácora y se conserva el primer cierre válido. Un reloj desfasado más de
+        5 minutos va a revisión antes de entrar al análisis.
+        """
+        serializador = LoteParosSerializador(data=request.data)
+        if not serializador.is_valid():
+            return Response(serializador.errors, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        pyme = request.user.pyme
+        ahora = timezone.now()
+        resultados = []
+
+        for dato in serializador.validated_data["paros"]:
+            uuid = dato["uuid_cliente"]
+            base = {"uuid_cliente": str(uuid)}
+            maquina = Maquina.objects.de(pyme).filter(pk=dato["maquina_id"]).first()
+            if maquina is None:
+                resultados.append({**base, "estado": "error", "detalle": "La máquina no pertenece a la PYME."})
+                continue
+
+            existente = Paro.objects.de(pyme).filter(uuid_cliente=uuid).first()
+            if existente is not None:
+                if (dato.get("fin") is not None and existente.fin is not None
+                        and dato["fin"] != existente.fin):
+                    Entrada.objects.create(
+                        pyme=pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
+                        cuenta_servicio="", maquina=maquina,
+                        accion=f"sincronizacion:{str(uuid)[:16]} cierre doble",
+                        referencia=f"paro:{existente.pk}",
+                    )
+                resultados.append({**base, "estado": "duplicado", "id": existente.pk})
+                continue
+
+            if abs((ahora - dato["captured_at"]).total_seconds()) > 300:
+                resultados.append({**base, "estado": "revision", "detalle": "Reloj del dispositivo desfasado más de 5 minutos."})
+                continue
+
+            try:
+                with transaction.atomic():
+                    paro = Paro.objects.create(
+                        pyme=pyme, maquina=maquina, inicio=dato["inicio"], fin=dato.get("fin"),
+                        tipo=dato["tipo"], causa=dato["causa"], uuid_cliente=uuid,
+                        captured_at=dato["captured_at"], registrado_por=request.user,
+                    )
+            except IntegrityError:
+                # Otro dispositivo ganó la carrera por el UUID: el servidor prevalece sin duplicar.
+                ganador = Paro.objects.de(pyme).filter(uuid_cliente=uuid).first()
+                resultados.append({**base, "estado": "duplicado", "id": ganador.pk if ganador else None})
+                continue
+            resultados.append({**base, "estado": "creado", "id": paro.pk})
+
+        return Response({"resultados": resultados})
 
     @extend_schema(
         request={"multipart/form-data": ImportacionSerializador},

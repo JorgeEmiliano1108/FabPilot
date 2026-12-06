@@ -97,12 +97,15 @@ void main() {
       expect(env.vistos, ['uuid-1'], reason: 'una vez sincronizado ya no viaja');
     });
 
-    test('«duplicado» y «a revisión» cuentan como llegado (el servidor ya lo tiene)', () async {
+    test('«duplicado» cuenta como llegado, pero «a revisión» NO: el servidor no guardó el paro', () async {
       final a = await registrar(maquinaId: 7, causa: 'a');
       final b = await registrar(maquinaId: 7, causa: 'b');
       final env = EnviadorFalso()..respuestaFija = {a.uuid: ResultadoDelServidor.duplicado, b.uuid: ResultadoDelServidor.aRevision};
-      await Sincronizador(repo, env).sincronizar();
-      expect(repo.datos.values.map((p) => p.estado).toSet(), {EstadoDeEnvio.sincronizado});
+      final resumen = await Sincronizador(repo, env).sincronizar();
+      expect(repo.datos[a.uuid]!.estado, EstadoDeEnvio.sincronizado);
+      expect(repo.datos[b.uuid]!.estado, EstadoDeEnvio.errorDeEnvio);
+      expect(repo.datos[b.uuid]!.ultimoError, contains('revisión'));
+      expect((resumen.enviados, resumen.conError), (1, 1));
     });
 
     test('un paro con error queda «Error de envío», no frena a los demás, y Reintentar lo envía', () async {

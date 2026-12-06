@@ -38,6 +38,12 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `infra/proxy/nginx.conf.tpl`: C-02 genera y propaga `X-Request-ID` en las tres ubicaciones y descarta la cabecera del destino. Verificado con `pruebas/seguridad/correlacion.sh` y con `nginx -t` sobre la plantilla renderizada.
 
+## Sincronización de paros (WP-08)
+
+`POST /api/v1/paros/sincronizar/` acepta lotes de hasta 100 paros con `uuid_cliente`, `captured_at` y `received_at`. Aplica la Matriz §3.3: el servidor prevalece ante un UUID conocido, un cierre doble conserva el primero y deja entrada en Bitácora, y un reloj desfasado más de 5 minutos va a `revision` sin escribir. Un resultado por UUID (`creado|duplicado|revision|error`) permite a la app decidir. La app envía un lote y **no** da por sincronizado lo que el servidor no guardó: corrigió una pérdida silenciosa que el diseño anterior tenía al tratar `aRevision` como éxito.
+
+Verificado con `nucleo/tests/test_sincronizacion_de_paros.py` (**8 passed**), `app/test/funciones/paros` (**15 passed**) y contrato OpenAPI regenerado. Se actualizó `tests/test_roles_y_permisos.py`: el criterio de R-04 pasa de `501` a `200` porque el lote ya existe; el de R-01 sigue siendo `403`. `DT-16` cerrada y RF-13 deja de figurar como fuera del MVP en la Matriz. Durante una corrida con carga del sistema, `test_el_sexto_intento_fallido_es_429_con_retry_after` falló por una pausa de 30 minutos entre intentos que venció la ventana de bloqueo; aislado vuelve a verde (32 pruebas de roles, bloqueo y sincronización).
+
 ## Interruptor de los agentes (WP-06)
 
 `AGENTES_HABILITADOS_FILE` se lee en cada petición desde `principal.py`; `/run/secrets/agentes_habilitados` está en `tmpfs`, así que escribir `false` apaga el grafo sin reconstruir ni redesplegar la imagen. `diagnosticos` y `conversaciones` devuelven 503 con estado `deshabilitado` antes de lanzar trabajo o llamar a NIM, y dejan `evento=agente_deshabilitado` en el logger `trazas`. `/v1/salud` sigue 200 e informa el estado. Verificado con 3 pruebas nuevas en `servicios/ms-agentes/tests/integracion/test_api.py` (**206 passed**) y `pruebas/seguridad/interruptor.sh`. Runbook: `docs/operacion/interruptor-agentes.md`. `DT-44` cerrada.

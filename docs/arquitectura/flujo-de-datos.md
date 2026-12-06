@@ -81,4 +81,4 @@ Alcance: MVP software-first. «Control» remite a la Matriz §5 (OWASP); «Resid
 | R-5 | Sin escaneo automático de dependencias, imágenes ni secretos | P-S11, P-S13 | Pipeline de CI (`devops.md` §5) |
 | R-6 | Certificado TLS autofirmado y `--inseguro-dev` en el simulador | `infra/scripts/secretos.sh` | CA real y retirar la bandera fuera de desarrollo |
 | R-7 | Sin ID de correlación entre servicios (README §7 lo exige) | — | Cabecera `X-Request-ID` en proxy y servicios |
-| R-8 | RF-13 (sincronización offline) fuera de alcance: el servidor responde 501 | Matriz §9.3 | Implementar UUID idempotente, `captured_at`/`received_at` y P-I05 en el siguiente sprint |
+| R-8 | RF-13 (sincronización offline) implementada en la Ola 4 | Matriz §3.3, WP-08 | Verificada con `tests/test_sincronizacion_de_paros.py` (8 pruebas) y P-I05 |

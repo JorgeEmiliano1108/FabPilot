@@ -5,8 +5,37 @@ from aplicaciones.activos.models import Maquina
 from .models import Paro
 
 
+class ParoDelLoteSerializador(serializers.Serializer):
+    """RF-13: el dispositivo manda identificador, dos tiempos y los datos del paro; nunca la PYME."""
+
+    uuid_cliente = serializers.UUIDField()
+    maquina_id = serializers.IntegerField(min_value=1)
+    inicio = serializers.DateTimeField()
+    fin = serializers.DateTimeField(required=False, allow_null=True)
+    tipo = serializers.ChoiceField(choices=Paro.Tipo.choices)
+    causa = serializers.CharField(max_length=200, min_length=1, trim_whitespace=True)
+    captured_at = serializers.DateTimeField()
+
+    def validate(self, datos):
+        if datos.get("fin") is not None and datos["fin"] <= datos["inicio"]:
+            raise serializers.ValidationError("El fin debe ser posterior al inicio.")
+        return datos
+
+
 class LoteParosSerializador(serializers.Serializer):
-    paros = serializers.ListField(child=serializers.DictField())
+    """Un lote acotado y sin UUID repetidos: un cuerpo grande no puede agotar el servidor (API4:2023)."""
+
+    paros = ParoDelLoteSerializador(many=True)
+
+    def validate_paros(self, paros):
+        if not paros:
+            raise serializers.ValidationError("El lote está vacío.")
+        if len(paros) > 100:
+            raise serializers.ValidationError("Un lote no puede traer más de 100 paros.")
+        uuids = [str(p["uuid_cliente"]) for p in paros]
+        if len(set(uuids)) != len(uuids):
+            raise serializers.ValidationError("El lote repite un uuid_cliente.")
+        return paros
 
 
 class ParoSerializador(serializers.ModelSerializer):
