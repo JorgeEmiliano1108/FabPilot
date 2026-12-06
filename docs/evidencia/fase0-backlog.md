@@ -34,6 +34,10 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `docs/adr/0055-pg-riesgo-y-disparo-externo.md`: riesgo en contenedor propio, disparo por temporizador Quadlet (cron de Render solo para demo), outbox diferido a la Ola 5.
 
+## CI de GitHub · primera corrida del PR
+
+La primera corrida del PR `ola4-verdad-operativa` terminó en fallo en `gitleaks`: una huella `generic-api-key` en `pruebas/auditoria/app_auditoria.sh:43` era la clave fija de un Django desechable de CI. Se añadió **solo esa huella exacta** a `.gitleaksignore`, con justificación; no se excluyó la regla ni el archivo. `gitleaks` local vuelve a `no leaks found`. Semgrep terminó con 0 hallazgos (56 reglas, 314 archivos).
+
 ## Ola 5 · Outbox durable (ADR 0061, enmienda de 0048)
 
 `Diagnostico` pasa a ser la fila durable con `intentos`, `disponible_en` y `bloqueado_hasta` (migración `alertas/0007`). `POST /api/interno/v1/diagnosticos/reclamar/` usa `SELECT … FOR UPDATE SKIP LOCKED` con lease de 90 s; `liberar/` devuelve la fila con espera `30 s × intentos` y la cierra como `Incompleto` tras 3 intentos. C-04 ejecuta el worker con `OUTBOX_DURABLE=true` y reutiliza `EjecutarDiagnostico` y `RegistroDeDiagnosticos`, sin segunda definición del grafo. Verificado con 6 pruebas de C-03 (incluidas carrera por lease, PYME ajena y agotamiento de intentos) y 3 del recuperador en C-04; contrato regenerado.

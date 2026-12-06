@@ -18,6 +18,10 @@ e4054f649537de1357419bdd542fee50f64bebaa:pruebas/seguridad/reconciliacion_deuda.
 fc134f3a343803426b3b1ab047d58dff2f4b77d1:nucleo/tests/test_signing_key.py:generic-api-key:11
 0df4641e1bd15a8ad679fd28b453b8975a8c173b:pruebas/ejecutar_nucleo.sh:generic-api-key:15
 
+# 2026-12-06. `clave-de-pruebas-de-al-menos-32-bytes` es la clave fija de un PostgreSQL/Django
+# desechable de CI, no un secreto de despliegue; se ignora SOLO esta huella del commit 59508ffd.
+59508ffd94da1a7e4fba6d6f72e33f7dd9762daf:pruebas/auditoria/app_auditoria.sh:generic-api-key:43
+
 # 2026-11-30. Cuatro hallazgos que dejaban el job «seguridad» del CI en rojo (19 corridas, 0 en verde).
 # (1) Es la construcción del encabezado PEM a partir de una clave leída de un secreto: el literal no incluye cuerpo de clave.
 0c24d721d0f0b6e23bb51a6c91d1c86c54a7fb3c:servicios/ms-prediccion/src/ms_prediccion/adaptadores/salida/claves_de_servicio.py:private-key:41
