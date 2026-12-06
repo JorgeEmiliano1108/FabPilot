@@ -4,11 +4,13 @@ from aplicaciones.conocimiento.vistas import BuscadorConocimientoVista
 
 from .vistas import (AlertaInternaVista, BuscadorFichasVista, CatalogoRepuestosVista, CrearBorradorVista,
                      DiagnosticoInternoVista, HistorialParosVista, MaquinasInternasVista, PersonasDeLaPymeVista,
-                     ProgresoDelDiagnosticoVista)
+                     ProgresoDelDiagnosticoVista, ReclamarDiagnosticoVista, LiberarDiagnosticoVista)
 
 urlpatterns = [
     path("alertas/", AlertaInternaVista.as_view()),
     path("diagnosticos/progreso/", ProgresoDelDiagnosticoVista.as_view()),
+    path("diagnosticos/reclamar/", ReclamarDiagnosticoVista.as_view()),
+    path("diagnosticos/liberar/", LiberarDiagnosticoVista.as_view()),
     path("diagnosticos/", DiagnosticoInternoVista.as_view()),
     path("conocimiento/buscar/", BuscadorConocimientoVista.as_view()),
     path("paros/", HistorialParosVista.as_view()),

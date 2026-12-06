@@ -4,10 +4,11 @@ Cada vista declara la cuenta de servicio y el alcance que la pueden llamar. La P
 siempre sale del token firmado, nunca del cuerpo: un servicio no puede actuar sobre
 otra PYME aunque conozca sus identificadores.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils import timezone
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
@@ -132,6 +133,81 @@ class ProgresoDelDiagnosticoVista(APIView):
         diagnostico.traza_id = datos["traza_id"]
         diagnostico.save(update_fields=["etapa", "traza_id"])
         return Response({"id": diagnostico.pk, "estado": diagnostico.estado, "etapa": diagnostico.etapa})
+
+
+class ReclamarDiagnosticoVista(APIView):
+    """Ola 5 / ADR 0048 enmendada: C-04 reclama una fila durable En proceso con un lease.
+
+    `SKIP LOCKED` evita que dos workers ejecuten el mismo diagnóstico; la PYME sale del token.
+    """
+
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-02"}
+    alcance = "diagnosticos:crear"
+    LEASE = timedelta(seconds=90)
+
+    @extend_schema(responses={200: None}, summary="Reclamar un Diagnóstico pendiente (outbox)")
+    def post(self, request):
+        ahora = timezone.now()
+        # SA-02 con `pyme=0` es el worker del outbox: reclama de cualquier PYME. El token de
+        # escritura del resultado sigue llevando la PYME real (ADR 0048 enmendada).
+        base = (Diagnostico.objects.sin_filtro_de_pyme() if pyme_de(request) == 0
+                else Diagnostico.objects.de(pyme_de(request)))
+        with transaction.atomic():
+            diagnostico = (base
+                           .select_for_update(skip_locked=True)
+                           .filter(estado=EstadoDiagnostico.EN_PROCESO, disponible_en__lte=ahora)
+                           .filter(Q(bloqueado_hasta__isnull=True) | Q(bloqueado_hasta__lt=ahora))
+                           .order_by("creado_en").first())
+            if diagnostico is None:
+                return Response({"pendiente": False})
+            diagnostico.bloqueado_hasta = ahora + self.LEASE
+            diagnostico.intentos += 1
+            diagnostico.save(update_fields=["bloqueado_hasta", "intentos"])
+        return Response({
+            "pendiente": True,
+            "diagnostico_id": diagnostico.pk,
+            "alerta_id": diagnostico.alerta_id,
+            "maquina_id": diagnostico.alerta.maquina_id,
+            "pyme_id": pyme_de(request),
+            "traza_id": diagnostico.traza_id,
+            "intento": diagnostico.intentos,
+        })
+
+
+class LiberarDiagnosticoVista(APIView):
+    """Devuelve la fila al outbox si el worker falló, o la cierra como Incompleta tras 3 intentos."""
+
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-02"}
+    alcance = "diagnosticos:crear"
+    INTENTOS_MAXIMOS = 3
+
+    @extend_schema(responses={200: None, 404: None, 409: None, 422: None},
+                   summary="Liberar un Diagnóstico reclamado (outbox)")
+    def post(self, request):
+        try:
+            diagnostico_id = int(request.data.get("diagnostico_id", 0))
+        except (TypeError, ValueError):
+            raise SolicitudInvalida() from None
+        base = (Diagnostico.objects.sin_filtro_de_pyme() if pyme_de(request) == 0
+                else Diagnostico.objects.de(pyme_de(request)))
+        diagnostico = get_object_or_404(base, pk=diagnostico_id)
+        ahora = timezone.now()
+        if diagnostico.estado != EstadoDiagnostico.EN_PROCESO or diagnostico.bloqueado_hasta is None \
+                or diagnostico.bloqueado_hasta <= ahora:
+            raise ConflictoDeDiagnostico()
+        if diagnostico.intentos >= self.INTENTOS_MAXIMOS:
+            diagnostico.estado = EstadoDiagnostico.INCOMPLETO
+            diagnostico.bloqueado_hasta = None
+            diagnostico.save(update_fields=["estado", "bloqueado_hasta"])
+            return Response({"estado": diagnostico.estado, "reintentar": False})
+        diagnostico.bloqueado_hasta = None
+        diagnostico.disponible_en = ahora + timedelta(seconds=30 * diagnostico.intentos)
+        diagnostico.save(update_fields=["bloqueado_hasta", "disponible_en"])
+        return Response({"estado": diagnostico.estado, "reintentar": True})
 
 
 class HistorialParosVista(APIView):

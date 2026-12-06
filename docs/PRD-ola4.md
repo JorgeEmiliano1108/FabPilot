@@ -45,7 +45,7 @@ Una ola corta que alinea código, operación y evidencia antes de añadir funcio
 - El interruptor del Asistente es una configuración de arranque, no un despliegue; apagado devuelve un estado explícito y deja constancia en la traza.
 - La clave de NIM se entrega como archivo de secreto, sin materialización en directorios temporales y con runbook de rotación.
 - La sincronización de paros agrega un lote con identificadores de cliente, marcas de captura y recepción, y reglas de conflicto; el envío por paro queda como respaldo.
-- El outbox durable y la enmienda del ADR de diagnóstico asíncrono se deferían a la Ola 5; no se implementan aquí.
+- El outbox durable y la enmienda del ADR de diagnóstico asíncrono se entregaron en la Ola 5 (`docs/adr/0061-outbox-durable-de-diagnosticos.md`); la Ola 4 los dejó fuera.
 - Cada rebanada se publica como una historia independiente con su propio rollback; ninguna depende de un despliegue simultáneo de todas.
 
 ## Testing Decisions
