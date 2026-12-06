@@ -80,13 +80,13 @@ jobs:
       - name: gitleaks (secretos)
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes
-        run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
+        run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador
       - name: Trivy sobre las imágenes propias
         # Escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría los hallazgos de las demás.
         # `podman save -o` no sobrescribe un archivo existente, por eso se borra antes.
         run: |
           rc=0
-          for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
+          for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do
             rm -f "$c.tar"
             podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
             echo "--- trivy: $c"
