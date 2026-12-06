@@ -36,7 +36,7 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 ## CI de GitHub · primera corrida del PR
 
-La primera corrida del PR `ola4-verdad-operativa` terminó en fallo en `gitleaks`: una huella `generic-api-key` en `pruebas/auditoria/app_auditoria.sh:43` era la clave fija de un Django desechable de CI. Se añadió **solo esa huella exacta** a `.gitleaksignore`, con justificación; no se excluyó la regla ni el archivo. `gitleaks` local vuelve a `no leaks found`. Semgrep terminó con 0 hallazgos (56 reglas, 314 archivos).
+La primera corrida del PR `ola4-verdad-operativa` terminó en fallo en `gitleaks`: una huella `generic-api-key` en `pruebas/auditoria/app_auditoria.sh:43` era la clave fija de un Django desechable de CI. Se añadió **solo esa huella exacta** a `.gitleaksignore`, con justificación; no se excluyó la regla ni el archivo. `gitleaks` local vuelve a `no leaks found`. Semgrep terminó con 0 hallazgos (56 reglas, 314 archivos). La segunda corrida falló en Trivy: 14 HIGH en la imagen del proxy (Alpine) y 7 en cada imagen Debian por OpenSSL/zstd. Se actualizó el digest de `python:3.14-slim`, se amplió la actualización de paquetes (`libssl3t64`, `openssl`, `libzstd1`, `openssl-provider-legacy`) y se cambió `apk upgrade` por `apk update && apk upgrade -a` en el proxy. `pruebas/ci-local.sh --seguridad --solo trivy` y `base_de_imagenes.sh` en verde: 6 imágenes sin hallazgos CRITICAL/HIGH.
 
 ## Ola 5 · Outbox durable (ADR 0061, enmienda de 0048)
 
