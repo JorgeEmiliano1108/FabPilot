@@ -238,4 +238,4 @@ Retirar la acción `sincronizar` y restaurar el enviador por paro; los paros ya 
 
 Cada uno conserva la estructura de brief del template: *What to build*, *Acceptance criteria*, *Blocked by* y *Rollback*, y se publicará por separado cuando se apruebe esta granularidad.
 
-**Estado 2026-12-06:** WP-10 (issues 10 y 11: `SIGNING_KEY`, claims de servicio, paginación, secretos `0400`, Semgrep fijo y limpieza de tokens), WP-11 (DT-58) y WP-12 (DT-11/46) implementados y verificados en local. WP-09 y WP-13 siguen pendientes; el tablero RF-25 se reabrió por decisión del responsable y necesita ADR y fila en la Matriz antes de escribir código.
+**Estado 2026-12-06:** WP-09, WP-10 (issues 10 y 11), WP-11, WP-12 y WP-13 implementados y verificados en local. El tablero RF-10 se reabrió por decisión del responsable con ADR 0059; RF-25 (O-01…O-04) sigue fuera. Quedan H3 (TLS interno), H4 (evaluación con NIM real), la Ola 5 (outbox durable y enmienda de ADR 0048) y la corrida de GitHub, que requiere push autorizado.

@@ -1499,6 +1499,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Revisado por el Administrador · Fuente citada'**
   String get conocimientoAprobado;
+
+  /// No description provided for @tableroHorasParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Horas de paro no planificado'**
+  String get tableroHorasParo;
+
+  /// No description provided for @tableroDisponibilidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponibilidad'**
+  String get tableroDisponibilidad;
+
+  /// No description provided for @tableroMtbf.
+  ///
+  /// In es, this message translates to:
+  /// **'MTBF'**
+  String get tableroMtbf;
+
+  /// No description provided for @tableroMttr.
+  ///
+  /// In es, this message translates to:
+  /// **'MTTR'**
+  String get tableroMttr;
+
+  /// No description provided for @tableroPrecision.
+  ///
+  /// In es, this message translates to:
+  /// **'Precisión de alertas'**
+  String get tableroPrecision;
+
+  /// No description provided for @tableroSinDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos para este mes'**
+  String get tableroSinDatos;
+
+  /// No description provided for @tableroError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el tablero. Reintenta.'**
+  String get tableroError;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -174,7 +174,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 | RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
 | RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
 | RF-09 | Permitir aprobar, editar o rechazar borradores solo al Administrador (R-01, D-33) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
-| RF-10 (Won't 30-nov) | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
+| RF-10 (reabierto en Ola 4) | Mostrar el tablero de indicadores por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
 | RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su ejecución en el registro local (TrazadorEnLog) |
 | RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
 | RF-13 [propuesto] | Permitir a R-04, solo en Android, registrar paros sin conexión, guardarlos en la base local cifrada y enviarlos al reconectar | Un paro registrado sin conexión se guarda en el teléfono, se envía al reconectar y el servidor no crea duplicados aunque el mismo lote se reenvíe dos veces; se conservan captured_at y received_at (CV9) |
@@ -240,7 +240,7 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
 | RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
 | RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-01 | P-S07, P-E02 |
-| RF-10 (Won't 30-nov) | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
+| RF-10 (reabierto en Ola 4) | Indicadores del tablero | L1 · C-01 → L3 · C-03 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
 | RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
 | **RF-13** [implementado en Ola 4] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
@@ -340,7 +340,7 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-07 | HU-06 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-08 | HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-09, RF-11 | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
-| RF-10 (Won't 30-nov) | HU-10 | Won't | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
+| RF-10 (reabierto en Ola 4) | HU-10 | Hecho | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
 | RF-12 | HU-12 | Should | Brecha: sin CQ asignado | — |
 | RF-13 [propuesto] | HU-13 | Should | Brecha: sin CQ; se verifica con CV9 y CV10 del Protocolo | — |
 | RF-18 [propuesto] | HU-20 [propuesto] | Should | Brecha: sin CQ; se verifica con P-S18, P-U11 y P-I06 | — |
@@ -622,7 +622,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 
 | Ítem | Decisión | Alternativa entregada |
 |---|---|---|
-| RF-25 tablero O-01…O-04 | Fuera del MVP | Panel de componentes por PYME (ADR 0033) |
+| RF-25 tablero O-01…O-04 | Fuera del MVP; RF-10 se reabre en Ola 4 como indicadores del tablero | Panel de componentes por PYME (ADR 0033) + `GET /api/v1/tablero/` |
 | RF-16 scraping en vivo | Fuera del MVP (ADR 0030) | `BuscadorCatalogoSemilla` + stub `BuscadorFuenteVerificada` |
 | Puerto 443 / red borde interna (D-19, DT-46) | Fuera del MVP | Proxy documentado en 8443 |
 | P-I04 / RNF-08 | Fuera del MVP | Declarado no verificable |
@@ -657,7 +657,7 @@ Todo lo anterior tiene dueño y justificación; no hay tareas «se hará despué
 
 ### 9.5 Ampliación para la entrega ante el asesor (27-nov / 01-dic-2026)
 
-Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos. La sincronización de paros (RF-13) se incorporó en la Ola 4 con las reglas de la §3.3.
+Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos. La sincronización de paros (RF-13) se incorporó en la Ola 4 con las reglas de la §3.3; RF-10 se reabrió como indicadores del tablero (resolución del responsable, 2026-12-06)
 
 | Capacidad | Implementación | Evidencia |
 |---|---|---|

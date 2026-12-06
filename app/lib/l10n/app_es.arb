@@ -326,5 +326,12 @@
   "cadaCuanto": "Cada cuánto",
   "proxima": "Próxima",
   "verComo": "Cómo",
-  "conocimientoAprobado": "Revisado por el Administrador · Fuente citada"
+  "conocimientoAprobado": "Revisado por el Administrador · Fuente citada",
+  "tableroHorasParo": "Horas de paro no planificado",
+  "tableroDisponibilidad": "Disponibilidad",
+  "tableroMtbf": "MTBF",
+  "tableroMttr": "MTTR",
+  "tableroPrecision": "Precisión de alertas",
+  "tableroSinDatos": "Sin datos para este mes",
+  "tableroError": "No se pudo cargar el tablero. Reintenta."
 }
