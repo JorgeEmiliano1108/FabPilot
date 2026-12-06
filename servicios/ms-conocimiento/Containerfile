@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS base
+FROM docker.io/library/python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/src
 WORKDIR /app
 
@@ -15,7 +15,7 @@ CMD ["pytest"]
 FROM base AS final
 # PL-19b: la base fijada trae apt corregido pero zlib1g vulnerable; se actualiza solo ese paquete (ADR/PL-19b).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g libssl3t64 openssl libzstd1 openssl-provider-legacy \
  && rm -rf /var/lib/apt/lists/*
 
 USER 10001
