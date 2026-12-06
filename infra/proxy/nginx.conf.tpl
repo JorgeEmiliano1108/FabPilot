@@ -75,8 +75,11 @@ http {
     location = /api/v1/paros/importar/ {
       client_max_body_size 2m;
       limit_req zone=api burst=40 nodelay;
-      set $django http://django:8000;
+      set $django https://django:8000;
       proxy_pass $django;
+      proxy_ssl_verify on;
+      proxy_ssl_trusted_certificate /run/secrets/ca.crt;
+      proxy_ssl_name django;
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
@@ -84,8 +87,11 @@ http {
     }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
-      set $django http://django:8000;
+      set $django https://django:8000;
       proxy_pass $django;
+      proxy_ssl_verify on;
+      proxy_ssl_trusted_certificate /run/secrets/ca.crt;
+      proxy_ssl_name django;
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
@@ -93,9 +99,12 @@ http {
     }
     location /ingesta/ {
       limit_req zone=ingesta burst=100 nodelay;
-      set $telemetria http://ms-telemetria:8000;
+      set $telemetria https://ms-telemetria:8000;
       rewrite ^/ingesta/(.*)$ /v1/ingesta/$1 break;
       proxy_pass $telemetria;
+      proxy_ssl_verify on;
+      proxy_ssl_trusted_certificate /run/secrets/ca.crt;
+      proxy_ssl_name ms-telemetria;
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Request-ID $request_id;

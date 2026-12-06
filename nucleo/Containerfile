@@ -33,4 +33,4 @@ COPY . .
 RUN DJANGO_SECRET_KEY=solo-para-collectstatic DB_PASSWORD=solo-para-collectstatic python manage.py collectstatic --noinput -v0
 USER 10001
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--worker-tmp-dir", "/tmp", "--access-logfile", "-"]
+CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--certfile", "/run/secrets/tls.crt", "--keyfile", "/run/secrets/tls.key", "--workers", "2", "--worker-tmp-dir", "/tmp", "--access-logfile", "-"]

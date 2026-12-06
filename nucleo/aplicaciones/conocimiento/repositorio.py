@@ -13,6 +13,7 @@ import jwt
 from cryptography.hazmat.primitives import serialization
 from django.db import connections
 from nucleo_comun.entorno import leer
+from nucleo_comun.tls_interno import contexto_tls_interno
 
 ALIAS = "conocimiento"
 _URL = leer("URL_CONOCIMIENTO", "")  # si está definida, C-03 habla con ms-conocimiento (extracción de C-10)
@@ -37,7 +38,7 @@ def _llamar(metodo: str, ruta: str, pyme_id: int, alcance: str, cuerpo: dict | N
         _URL.rstrip("/") + ruta, data=datos, method=metodo,
         headers={"Authorization": f"Bearer {_token(pyme_id, alcance)}", "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(peticion, timeout=5.0) as respuesta:
+    with urllib.request.urlopen(peticion, timeout=5.0, context=contexto_tls_interno()) as respuesta:
         contenido = respuesta.read()
         return json.loads(contenido) if contenido else None
 COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,

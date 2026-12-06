@@ -34,6 +34,12 @@ Los cinco pasan a categoría `bug` y estado `needs-triage`, con notas que siguen
 
 `docs/adr/0055-pg-riesgo-y-disparo-externo.md`: riesgo en contenedor propio, disparo por temporizador Quadlet (cron de Render solo para demo), outbox diferido a la Ola 5.
 
+## H3/H4 · TLS interno y evaluación con NIM real (DT-08/70)
+
+TLS servidor con CA local (ADR 0060): una hoja por proceso generada desde `certificados.sh`, los siete servidores con certificado, clientes que verifican la CA y proxy con `proxy_ssl_verify`. `pruebas/seguridad/tls_interno.sh` y `hardening_tls.sh` (`nginx -t`) en verde; las 6 suites de servicios siguen pasando. **Pendiente operativo:** rotar los certificados de la pila viva y capturar tráfico para demostrar que no hay texto claro.
+
+La evaluación LLM01 con NIM real está preparada: `test_inyeccion_con_nim_real` lee la clave por `NIM_API_KEY_FILE` y `infra/scripts/evaluar-nim.sh` la monta desde el Podman secret. `pruebas/seguridad/evaluacion_nim.sh` verifica que el registro `docs/seguridad/evaluacion-nim-2026-12.md` declara honestamente que la corrida está **pendiente**: no se afirma conformidad sin clave rotada y ejecución real.
+
 ## WP-09/WP-13 · Matriz por acción y tablero de indicadores (DT-36/18)
 
 La matriz de denegación cubre ahora **25 acciones** de §6.1 (cada una con ruta o exclusión declarada) y 71 rutas; `generar_matriz_de_acceso.py --comprobar` sigue en verde. El tablero RF-10 se reabrió con ADR 0059 y se entrega como `GET /api/v1/tablero/`, con cálculo puro en `activos/tablero.py`, `sin_datos` con valores `null`, BOLA 404 y rol R-01. La app añade el destino secundario y una pantalla que consume el endpoint. Verificado con 286 pruebas de matriz y tablero y 238 de Flutter; contrato regenerado.
