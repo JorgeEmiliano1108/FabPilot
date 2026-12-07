@@ -45,12 +45,15 @@ def main():
                 perfiles[ruta] = {"total": respuesta["total"], "paros": respuesta["paros"]}
             elif isinstance(respuesta, list):
                 perfiles[ruta] = {"total": len(respuesta), "items": respuesta}
+            elif isinstance(respuesta, dict) and "count" in respuesta and "results" in respuesta:
+                # DT-64: las listas de C-03 llegan paginadas ({count, results}); la app acepta ambas formas.
+                perfiles[ruta] = {"total": respuesta["count"], "items": respuesta["results"]}
             else:
                 perfiles[ruta] = respuesta
         except urllib.error.HTTPError as error:
             perfiles[ruta] = {"http": error.code}
 
-    paros = perfiles.get("/paros/", {}).get("paros", [])
+    paros = perfiles.get("/paros/", {}).get("paros") or perfiles.get("/paros/", {}).get("items", [])
     encontrados = [p for p in paros if args.causa and args.causa in str(p.get("causa", ""))]
     resumen = {
         "correo": correo,
