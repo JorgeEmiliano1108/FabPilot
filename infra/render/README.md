@@ -4,8 +4,9 @@
 
 ## Estado local
 
-- APK release ya compilada con `API_URL=https://fabpilot-demo.onrender.com`:
-  `app/build/app/outputs/flutter-apk/app-release.apk`.
+- El APK release **se compila con la URL del proxy**, nunca a mano: `pruebas/render/construir_apk.sh`.
+  El script exige `API_URL` y verifica el artefacto con `pruebas/render/verificar_apk.sh`. Un APK sin
+  `--dart-define=API_URL` arranca pero falla en el acceso sin emitir ninguna petición (2026-12-06).
 - Firma verificada: `CN=FabPilot Dev`. Sin cadena `10.42.0.1`.
 - Trust anchors: ISRG Root X1 (Let's Encrypt) y GTS Root R4 (Google Trust Services). Sin cleartext.
 - **No desplegado**: esta máquina no tiene Render CLI ni credenciales.
