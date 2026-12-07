@@ -56,8 +56,8 @@ services:
         sync: false
       - key: JWT_SA_03_PRIVADA
         sync: false
-      # Render no monta secretos como archivo: entrypoint.sh materializa esta
-      # variable en /tmp/nim_api_key (0600) y el código lee NIM_API_KEY_FILE.
+      # Render no monta secretos como archivo: entrypoint.sh entrega esta clave
+      # a C-04 por un pipe (/dev/stdin). Nunca se escribe en /tmp ni queda en el entorno del hijo.
       - key: NIM_API_KEY
         sync: false
 

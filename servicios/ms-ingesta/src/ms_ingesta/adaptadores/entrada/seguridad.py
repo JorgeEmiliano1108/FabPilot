@@ -1,0 +1,93 @@
+# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
+"""Autenticación de las llamadas: token de dispositivo (SA-05) y token de servicio (D-07, ADR 0006)."""
+import json
+import logging
+import re
+from dataclasses import dataclass
+
+import jwt
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from fastapi import HTTPException, Request
+
+from ...correlacion import campo_de_correlacion
+
+registro = logging.getLogger("seguridad")
+AUTENTICACION = {"WWW-Authenticate": "Bearer"}
+MENSAJE_DE_SERVICIO = "Credenciales de servicio no válidas."
+NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
+
+
+def sanear_identificador(valor, maximo: int = 40):
+    """Dato de cliente que va al log: solo letras, dígitos, punto, guion, dos puntos y guion bajo (WP-01b/S4)."""
+    if valor is None:
+        return None
+    return re.sub(r"[^A-Za-z0-9_.:-]", "_", str(valor))[:maximo]
+
+
+@dataclass(frozen=True)
+class CuentaDeServicio:
+    cuenta: str
+    alcances: frozenset[str]
+    pyme_id: int
+
+
+def token_bearer(request: Request) -> str | None:
+    cabecera = request.headers.get("authorization", "")
+    esquema, _, token = cabecera.partition(" ")
+    return token.strip() if esquema.lower() == "bearer" and token.strip() else None
+
+
+def exigir_token(request: Request) -> str:
+    token = token_bearer(request)
+    if not token:
+        raise HTTPException(401, "Falta el token del dispositivo.", headers=AUTENTICACION)
+    return token
+
+
+def _rechazo(kid) -> HTTPException:
+    """401 de un token de servicio. `registrar_denegacion` lee `evento` y `kid`; el `kid` lo manda el cliente y se recorta a 40 caracteres."""
+    rechazo = HTTPException(401, MENSAJE_DE_SERVICIO, headers=AUTENTICACION)
+    rechazo.evento, rechazo.kid = "token_de_servicio_rechazado", None if kid is None else str(kid)[:40]
+    return rechazo
+
+
+def registrar_denegacion(request: Request, exc: HTTPException) -> None:
+    """Una línea JSON en el logger `seguridad` por cada 401, 403 y 429 (A09:2025, WP-01b/S4).
+
+    Nunca el token, las cabeceras ni el cuerpo. El `kid` lo manda el cliente: se sanea aquí para que
+    no pueda cerrar la línea ni falsificar otro evento, incluso aunque el emisor ya lo haya recortado.
+    """
+    if exc.status_code not in NOMBRE_POR_ESTADO:
+        return
+    datos = {"evento": getattr(exc, "evento", NOMBRE_POR_ESTADO[exc.status_code]),
+             "estado": exc.status_code, "metodo": request.method,
+             "ruta": request.url.path, "ip": request.client.host if request.client else None}
+    datos.update(campo_de_correlacion())
+    if hasattr(exc, "kid"):
+        datos["kid"] = sanear_identificador(exc.kid)
+    registro.warning(json.dumps(datos, ensure_ascii=False))
+
+
+def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: str = "fabpilot"):
+    """Valida un token de servicio (ADR 0006 v2 + DT-62): `kid` elige la pública, solo EdDSA, `sub` = `kid`,
+    `aud` = servicio destino, `iss`/`iat`/`jti` obligatorios y vida ≤ 300 s."""
+    def verificar(request: Request) -> CuentaDeServicio:
+        token = token_bearer(request)
+        if not token:
+            raise HTTPException(401, MENSAJE_DE_SERVICIO, headers=AUTENTICACION)
+        kid = None
+        try:
+            kid = jwt.get_unverified_header(token).get("kid")
+            publica = publicas.get(kid)
+            if publica is None:
+                raise _rechazo(kid)
+            datos = jwt.decode(token, publica, algorithms=["EdDSA"], audience=audiencia,
+                               options={"require": ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"]})
+        except jwt.PyJWTError:
+            raise _rechazo(kid)
+        pyme = datos["pyme"]
+        if (datos["sub"] != kid or not isinstance(pyme, int) or isinstance(pyme, bool)
+                or not datos["iss"] or not datos["jti"] or datos["exp"] - datos["iat"] > 300):
+            raise _rechazo(kid)
+        return CuentaDeServicio(kid, frozenset(str(datos["scope"]).split()), pyme)
+    return verificar

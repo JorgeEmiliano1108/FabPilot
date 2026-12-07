@@ -42,7 +42,7 @@ class FabricaMemoria:
         self._rechazos = memoria.RegistroDeRechazosMemoria()
         return self._rechazos
 
-    def rechazos_registrados(self) -> list[tuple[str | None, str]]:
+    def rechazos_registrados(self) -> list[tuple[str | None, str, int]]:
         return list(self._rechazos.registros)
 
 
@@ -72,9 +72,10 @@ class FabricaPostgres:
     def rechazos(self):
         return RegistroDeRechazosSQL(self._motor)
 
-    def rechazos_registrados(self) -> list[tuple[str | None, str]]:
+    def rechazos_registrados(self) -> list[tuple[str | None, str, int]]:
         with self._motor.connect() as c:
-            return [(f.dispositivo_id, f.motivo) for f in c.execute(text("select dispositivo_id, motivo from rechazo order by id"))]
+            return [(f.clave, f.motivo, f.conteo)
+                    for f in c.execute(text("select clave, motivo, conteo from rechazo_agregado order by id"))]
 
 
 @pytest.fixture(scope="module")

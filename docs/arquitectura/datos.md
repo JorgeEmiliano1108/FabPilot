@@ -13,7 +13,7 @@ Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servic
 | `nucleo` (C-07) | PostgreSQL 18 | C-03 Django (`svc_django`) | `nucleo` | `svc_django`: SELECT/INSERT/UPDATE · `migraciones_nucleo`: dueño, solo para migrar |
 | `telemetria` (C-08) | PostgreSQL 18 | C-06 ms-telemetría | `telemetria` | análogo (`infra/postgres/init-servicio.sh`) |
 
-C-05 mantiene el último puntaje en `AlmacenEnMemoria` y lo expone por `/v1/riesgo` a SA-02. `pg-riesgo` sigue sin implementarse: ADR 0014 lo describe como pieza pendiente y la documentación que lo daba por cerrado estaba desfasada. El artefacto `riesgo-v1` está versionado; métricas y límites en `calidad/model-card.md`.
+C-05 mantiene el último puntaje en `pg-riesgo` y lo expone por `/v1/riesgo` a SA-02 (ADR 0055). El adaptador `AlmacenPostgres` implementa el puerto `AlmacenDeRiesgo`; el de memoria queda para desarrollo y pruebas. El artefacto `riesgo-v1` está versionado; métricas y límites en `calidad/model-card.md`.
 
 ## 2. Diagrama entidad-relación
 
@@ -37,7 +37,7 @@ erDiagram
   ORDEN_BORRADOR ||--o{ APROBACION : decide
 ```
 
-El riesgo se calcula por `(pyme_id, maquina_id)` en C-05 y se mantiene en memoria durante el proceso; la persistencia duradera prevista en `pg-riesgo` no está en esta entrega. El diagnóstico cita como `Evidencia` lecturas (`L-…`), paros (`P-…`), fichas (`F-…`) y componentes (`C-…`), según `CONTEXT.md`.
+El riesgo se calcula por `(pyme_id, maquina_id)` en C-05 y se persiste en `pg-riesgo`, detrás del puerto `AlmacenDeRiesgo`, así que sobrevive al reinicio del servicio. El diagnóstico cita como `Evidencia` lecturas (`L-…`), paros (`P-…`), fichas (`F-…`) y componentes (`C-…`), según `CONTEXT.md`.
 
 Telemetría (otra base; los `pyme_id`/`maquina_id` son referencias lógicas sin llave foránea entre bases):
 
@@ -121,7 +121,7 @@ RF-13 (paros sin conexión) queda fuera del alcance del 30-nov: el cliente está
 | Retención de lecturas | No definida; consultas limitadas a 30 días (T-01, `[meta propuesta]`) | Política de purga o partición por mes en `lectura` |
 | Retención de paros | No definida; historial de agentes de 12 meses (T-03) | Conservar mientras exista la máquina |
 | Bitácora | Solo inserción; sin purga | Plazo legal/contractual con la PYME |
-| Respaldo | Volúmenes `pg-nucleo` y `pg-telemetria` (Quadlet); sin respaldo automático | RPO/RTO y simulacro sin fijar (D-30, Matriz §9.3): `pg_dump` programado y prueba de restauración |
+| Respaldo | `pg_dump` cifrado diario de `nucleo`, `telemetria`, `riesgo` y `conocimiento` (`fabpilot-respaldo.timer`); retención 7 diarias + 4 semanales | RPO 24 h / RTO 4 h fijados (D-30, 2026-12-06); simulacro de restauración con conteos idénticos en tres bases; repetir la de riesgo al arrancar `postgres-riesgo` en la pila viva |
 | Migraciones | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh`, con usuario de migraciones distinto | Documentar orden y reversa en `devops.md` |
 | Datos personales | Nombre y correo de Usuario y `numero_serie` de Máquina: no salen a NIM ni a trazas (RNF-06, ADR 0032) | Aviso de privacidad y derechos ARCO de la PYME |
 | App Android | Paros pendientes + caché de máquinas en SQLite3 Multiple Ciphers; clave en almacén seguro (ADR 0003 provisional) | Spike en dispositivo (P-S14) |

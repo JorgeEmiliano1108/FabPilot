@@ -1,0 +1,37 @@
+[Unit]
+Description=ms-conocimiento C-10 (pgvector local, ADR 0044)
+After=postgres-conocimiento.service
+
+[Container]
+ContainerName=ms-conocimiento
+Image=sha256:8d9fdac7b3a0485b60f429b9b10944367b9e68538a270e3277cf0581e8a5b54b
+Network=app.network
+Network=datos-conocimiento.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Tmpfs=/run/secrets
+Secret=jwt_sa02_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_publica
+Secret=pg_conocimiento_svc,type=mount,uid=10001,mode=0400,target=/run/secrets/db_password
+Secret=tls_ms-conocimiento_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_ms-conocimiento_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
+Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
+Environment=DB_PASSWORD_FILE=/run/secrets/db_password
+Environment=DB_HOST=postgres-conocimiento
+Environment=DB_NAME=conocimiento
+Environment=DB_USER=svc_conocimiento
+HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/v1/salud',context=ctx,timeout=3).status==200 else 1)"
+HealthInterval=15s
+HealthStartPeriod=20s
+
+[Service]
+MemoryMax=512M
+TasksMax=200
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

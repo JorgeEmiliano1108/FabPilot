@@ -271,6 +271,10 @@ class TextosEs extends Textos {
       'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.';
 
   @override
+  String get appSinConfigurar =>
+      'La app no está configurada para este servidor. Contacta a tu administrador.';
+
+  @override
   String get accesoFallido => 'No pudimos iniciar sesión. Inténtalo de nuevo.';
 
   @override
@@ -498,6 +502,171 @@ class TextosEs extends Textos {
   String get diagnosticoPendiente => 'El diagnóstico aún no está listo.';
 
   @override
+  String get diagnosticoEtapaLeyendo => 'Leyendo datos y paros…';
+
+  @override
+  String get diagnosticoEtapaRedactando => 'Redactando la causa probable…';
+
+  @override
+  String get diagnosticoEtapaGuardando => 'Guardando el diagnóstico…';
+
+  @override
+  String get manualesParaRevisar => 'Manuales para revisar';
+
+  @override
+  String get verManual => 'Ver manual';
+
+  @override
+  String get sinManualesParaRevisar =>
+      'No hay manuales pendientes de revisión.';
+
+  @override
+  String get ingestaTitulo => 'Buscar manual en la web';
+
+  @override
+  String get ingestaAyuda =>
+      'Solo fuentes permitidas. Revisa el contenido antes de aprobarlo.';
+
+  @override
+  String get ingestaUrl => 'URL del manual';
+
+  @override
+  String get ingestaMarca => 'Marca';
+
+  @override
+  String get ingestaModelo => 'Modelo';
+
+  @override
+  String get ingestaBoton => 'Solicitar manual';
+
+  @override
+  String get ingestaSolicitada =>
+      'La fuente quedó en cola. Revisa el resultado en esta bandeja.';
+
+  @override
+  String get ingestasParaRevisar => 'Fuentes solicitadas';
+
+  @override
+  String get verIngesta => 'Ver contenido extraído';
+
+  @override
+  String get verTareas => 'Ver tareas detectadas';
+
+  @override
+  String get consultarBorrador => 'Consultar borrador';
+
+  @override
+  String get guardarTareas => 'Guardar revisión';
+
+  @override
+  String get preguntaBorrador => 'Pregunta sobre el borrador';
+
+  @override
+  String get consultar => 'Consultar';
+
+  @override
+  String get respuestaNoAprobada =>
+      'Contenido no aprobado. No se puede citar como Manual.';
+
+  @override
+  String get sinRespuestaBorrador =>
+      'No encontré esa información en el borrador.';
+
+  @override
+  String get verPlan => 'Ver plan de mantenimiento';
+
+  @override
+  String get planDeMantenimiento => 'Plan de mantenimiento';
+
+  @override
+  String get fechaCompraApp => 'Fecha de compra';
+
+  @override
+  String get nivelDeRiesgo => 'Nivel de riesgo';
+
+  @override
+  String get estadoAlDia => 'Al día';
+
+  @override
+  String get estadoProximo => 'Próximo';
+
+  @override
+  String get estadoVencido => 'Vencido';
+
+  @override
+  String get estadoSinFecha => 'Sin fecha de compra';
+
+  @override
+  String get estadoSinConocimiento => 'Sin conocimiento aprobado';
+
+  @override
+  String get estadoSinHorometro => 'Sin contador de horas';
+
+  @override
+  String get fuenteCita => 'Fuente';
+
+  @override
+  String get preguntarAlAsistente => 'Preguntar al Asistente';
+
+  @override
+  String get chatTitulo => 'Conversación con el Asistente';
+
+  @override
+  String get chatTu => 'Tú';
+
+  @override
+  String get chatAsistente => 'Asistente de IA';
+
+  @override
+  String get chatEnProceso => 'En proceso';
+
+  @override
+  String get chatSinEvidencia => 'Sin evidencia suficiente';
+
+  @override
+  String get chatEnviar => 'Enviar pregunta';
+
+  @override
+  String get chatPregunta => 'Escribe tu pregunta';
+
+  @override
+  String get chatAviso =>
+      'El Asistente solo explica: no aprueba, no crea Borradores ni paga.';
+
+  @override
+  String get chatCerrar => 'Cerrar conversación';
+
+  @override
+  String get feedbackUtilidad => '¿Te sirvió el diagnóstico?';
+
+  @override
+  String get feedbackSi => 'Sí';
+
+  @override
+  String get feedbackNo => 'No';
+
+  @override
+  String get feedbackRepuesto => '¿Era correcto el repuesto?';
+
+  @override
+  String get feedbackGracias => 'Gracias. Tu opinión quedó registrada.';
+
+  @override
+  String get pagarPrueba => 'Pagar en modo de prueba';
+
+  @override
+  String get modoPruebaAviso => 'Modo de prueba: no se hará ningún cargo.';
+
+  @override
+  String get confirmarPagoTitulo => 'Confirmar pago de prueba';
+
+  @override
+  String get abrirCheckout => 'Abrir checkout';
+
+  @override
+  String get pagoPreparado => 'La página de pago de prueba está lista.';
+
+  @override
   String get tituloAdministrar => 'Administrar';
 
   @override
@@ -565,6 +734,56 @@ class TextosEs extends Textos {
 
   @override
   String get ejecuciones => 'Ejecuciones';
+
+  @override
+  String get fichaDelModelo => 'Ficha del modelo';
+
+  @override
+  String get usoPrevisto => 'Uso previsto';
+
+  @override
+  String get mantenimientoRecomendado => 'Mantenimiento recomendado';
+
+  @override
+  String get sinFichaAprobada =>
+      'Aún no hay una ficha aprobada para esta máquina.';
+
+  @override
+  String get tarea => 'Tarea';
+
+  @override
+  String get cadaCuanto => 'Cada cuánto';
+
+  @override
+  String get proxima => 'Próxima';
+
+  @override
+  String get verComo => 'Cómo';
+
+  @override
+  String get conocimientoAprobado =>
+      'Revisado por el Administrador · Fuente citada';
+
+  @override
+  String get tableroHorasParo => 'Horas de paro no planificado';
+
+  @override
+  String get tableroDisponibilidad => 'Disponibilidad';
+
+  @override
+  String get tableroMtbf => 'MTBF';
+
+  @override
+  String get tableroMttr => 'MTTR';
+
+  @override
+  String get tableroPrecision => 'Precisión de alertas';
+
+  @override
+  String get tableroSinDatos => 'Sin datos para este mes';
+
+  @override
+  String get tableroError => 'No se pudo cargar el tablero. Reintenta.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

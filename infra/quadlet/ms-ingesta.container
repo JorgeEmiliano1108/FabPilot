@@ -1,0 +1,32 @@
+[Unit]
+Description=ms-ingesta C-11 (extracción web acotada, ADR 0050)
+
+[Container]
+ContainerName=ms-ingesta
+Image=sha256:35afaecad7d774ab64b004675497f2a4dc5f844f0e3df0a62d1ecb7114f12ae8
+Network=app.network
+Network=salida.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Tmpfs=/run/secrets
+Secret=jwt_sa06_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa06_publica
+Secret=tls_ms-ingesta_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_ms-ingesta_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
+Environment=JWT_SA_06_PUBLICA_FILE=/run/secrets/jwt_sa06_publica
+Environment=URLS_PERMITIDAS=
+HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/v1/salud',context=ctx,timeout=3).status==200 else 1)"
+HealthInterval=15s
+HealthStartPeriod=20s
+
+[Service]
+MemoryMax=256M
+TasksMax=100
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

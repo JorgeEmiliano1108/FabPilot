@@ -11,7 +11,7 @@ def test_emite_token_de_acceso_y_refresco(crear_usuario, pyme_a):
     u = crear_usuario(Rol.TECNICO, pyme_a)
     r = APIClient().post("/api/v1/auth/token/", {"email": u.email, "password": CLAVE}, format="json")
     assert r.status_code == 200 and {"access", "refresh"} <= set(r.json())
-    assert jwt.decode(r.json()["access"], options={"verify_signature": False})["rol"] == "R-04"
+    assert jwt.decode(r.json()["access"], options={"verify_signature": False, "verify_aud": False})["rol"] == "R-04"
 
 
 def test_credenciales_incorrectas_son_401_sin_pistas(crear_usuario, pyme_a):

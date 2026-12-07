@@ -2,6 +2,7 @@
 Tiempo límite corto y sin seguir redirecciones (API7:2023). Los tokens de servicio
 se firman en el momento del envío y nunca se registran.
 """
+import os
 import json
 import logging
 from datetime import datetime
@@ -10,7 +11,7 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion, campo_de_correlacion
-from ...dominio.modelos import LecturaResumen, PuntajeDeRiesgo
+from ...dominio.modelos import LecturaResumen, MaquinaAEvaluar, PuntajeDeRiesgo
 from .claves_de_servicio import clave_privada
 from .token_servicio import emitir
 
@@ -23,21 +24,49 @@ def _registrar_fallo(alerta_id: int, motivo: str, estado: int | None = None) -> 
     logging.getLogger("seguridad").warning(json.dumps(evento, ensure_ascii=False, sort_keys=True))
 
 
+def _verificar_tls():
+    """DT-08: en producción los clientes verifican a los servidores con la CA local; en pruebas no hay archivo."""
+    ruta = os.environ.get("CA_CERT_FILE", "/run/secrets/ca.crt")
+    return ruta if os.path.exists(ruta) else True
+
+
 class ClienteTelemetria:
     def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa03
 
     def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id, "desde": desde.isoformat(), "hasta": hasta.isoformat()},
-                           headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id)}", **cabecera_de_correlacion()})
+                           headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id, audiencia='ms-telemetria')}", **cabecera_de_correlacion()})
         r.raise_for_status()
         return [LecturaResumen(id=x["id"], marca_de_tiempo=x["marca_de_tiempo"], valores=x["valores"]) for x in r.json()]
 
 
+class ClienteMaquinasNucleo:
+    """ADR 0014/0055: lista `(pyme, máquina, umbral)` desde C-03 para alimentar el lote.
+
+    El token de SA-03 lleva `pyme=0` porque el ámbito `maquinas:leer:todas` es de plataforma:
+    el número identifica a la cuenta de servicio, no filtra datos. La ruta es interna y C-02
+    devuelve 404 para `/api/interno/`.
+    """
+
+    def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
+        self._clave = privada_sa03
+
+    def listar(self) -> list[MaquinaAEvaluar]:
+        clave = self._clave or clave_privada("SA-03")
+        r = self._http.get("/api/interno/v1/maquinas/",
+                           headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'maquinas:leer:todas', 0, audiencia='nucleo')}",
+                                    **cabecera_de_correlacion()})
+        r.raise_for_status()
+        return [MaquinaAEvaluar(pyme_id=m["pyme_id"], maquina_id=m["maquina_id"], umbral=m["umbral"])
+                for m in r.json()["maquinas"]]
+
+
 class ClienteAlertasNucleo:
     def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa03
 
     def crear(self, puntaje: PuntajeDeRiesgo) -> int | None:
@@ -50,7 +79,7 @@ class ClienteAlertasNucleo:
                 }, sort_keys=True))
                 return None
             r = self._http.post("/api/interno/v1/alertas/", json={"maquina_id": puntaje.maquina_id, "puntaje": puntaje.valor, "umbral": puntaje.umbral},
-                                headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id)}", **cabecera_de_correlacion()})
+                                headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id, audiencia='nucleo')}", **cabecera_de_correlacion()})
             r.raise_for_status()
             try:
                 id_alerta = r.json().get("id")
@@ -75,7 +104,7 @@ class ClienteDiagnosticosC04:
     RUTA = "/v1/diagnosticos"
 
     def __init__(self, url_base: str, privada_sa01: Ed25519PrivateKey | None = None, http: httpx.Client | None = None):
-        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False)
+        self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa01
 
     def solicitar(self, *, pyme_id: int, maquina_id: int, alerta_id: int) -> str | None:
@@ -84,7 +113,7 @@ class ClienteDiagnosticosC04:
             if clave is None:
                 _registrar_fallo(alerta_id, "sin_token")
                 return None
-            token = emitir("SA-01", clave, "diagnosticos:iniciar", pyme_id)
+            token = emitir("SA-01", clave, "diagnosticos:iniciar", pyme_id, audiencia="ms-agentes")
             r = self._http.post(self.RUTA, json={"pyme_id": pyme_id, "maquina_id": maquina_id, "alerta_id": alerta_id},
                                 headers={"Authorization": f"Bearer {token}", **cabecera_de_correlacion()})
             if not 200 <= r.status_code < 300:

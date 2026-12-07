@@ -7,7 +7,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; etq=base
 APT_MIN="3.0.4"; ZLIB_MIN="1:1.3.dfsg+really1.3.1-1+deb13u1"
-declare -A CTX=( [nucleo]=nucleo [ms-telemetria]=servicios/ms-telemetria [ms-prediccion]=servicios/ms-prediccion [ms-agentes]=servicios/ms-agentes [simulador]=simulador )
+declare -A CTX=( [nucleo]=nucleo [ms-telemetria]=servicios/ms-telemetria [ms-prediccion]=servicios/ms-prediccion [ms-agentes]=servicios/ms-agentes [ms-conocimiento]=servicios/ms-conocimiento [ms-ingesta]=servicios/ms-ingesta [simulador]=simulador )
 fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
 
 digests=$(for c in "${CTX[@]}"; do grep -h '^FROM docker.io/library/python:3.14-slim@' "$raiz/$c/Containerfile" | sed 's/.*@\(sha256:[0-9a-f]*\).*/\1/'; done | sort | uniq -c)

@@ -1,0 +1,61 @@
+"""S7 - API de Feedback y metricas de calidad. PYME del token, roles acotados."""
+from django.apps import apps
+from django.db import IntegrityError
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers, status
+from rest_framework.exceptions import NotFound
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from nucleo_comun.permisos import RolPermitido
+from nucleo_comun.roles import Rol
+
+from . import servicio
+from .models import Feedback
+
+class SolicitudFeedback(serializers.Serializer):
+    tipo = serializers.ChoiceField(choices=("utilidad", "repuesto"))
+    referencia_id = serializers.IntegerField(min_value=1)
+    valor = serializers.ChoiceField(choices=("util", "no_util", "correcto", "incorrecto"))
+    nota = serializers.CharField(max_length=500, allow_blank=True, required=False, default="")
+
+
+class FeedbackVista(APIView):
+    permission_classes = [RolPermitido]
+    action = "create"
+    roles_por_accion = {"create": {Rol.ADMIN, Rol.TECNICO}}
+
+    @extend_schema(request=SolicitudFeedback, responses={201: None}, summary="Dejar feedback sobre el Asistente")
+    def post(self, request):
+        esquema = SolicitudFeedback(data=request.data)
+        esquema.is_valid(raise_exception=True)
+        datos = esquema.validated_data
+        if datos["tipo"] == "repuesto" and request.user.rol != Rol.ADMIN:
+            return Response({"detalle": "Solo R-01 puede opinar del Repuesto."}, status=403)
+        modelo_ref = apps.get_model("alertas", "Alerta") if datos["tipo"] == "utilidad" \
+            else apps.get_model("ordenes", "Borrador")
+        if not modelo_ref.objects.de(request.user.pyme).filter(pk=datos["referencia_id"]).exists():
+            raise NotFound("Ese objeto no existe en tu PYME.")
+        permitidos = ("util", "no_util") if datos["tipo"] == "utilidad" else ("correcto", "incorrecto")
+        if datos["valor"] not in permitidos:
+            return Response({"detalle": "Valor no válido para este tipo."}, status=400)
+        try:
+            Feedback.objects.create(
+                pyme=request.user.pyme, usuario=request.user, tipo=datos["tipo"],
+                referencia_id=datos["referencia_id"], valor=datos["valor"],
+                nota=servicio.enmascarar(datos["nota"], request.user.pyme),
+            )
+        except IntegrityError:
+            return Response({"detalle": "Ya dejaste tu opinión sobre este objeto."}, status=409)
+        return Response({"tipo": datos["tipo"], "referencia_id": datos["referencia_id"], "valor": datos["valor"]},
+                        status=status.HTTP_201_CREATED)
+
+
+class MetricasVista(APIView):
+    permission_classes = [RolPermitido]
+    action = "retrieve"
+    roles_por_accion = {"retrieve": {Rol.ADMIN}}
+
+    @extend_schema(responses={200: None}, summary="Métricas de calidad de la PYME (tipo Lanham)")
+    def get(self, request):
+        return Response(servicio.metricas(request.user.pyme))

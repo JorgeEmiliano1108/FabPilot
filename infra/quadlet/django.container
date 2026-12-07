@@ -13,12 +13,27 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
-Secret=django_secret_key,type=mount,target=/run/secrets/django_secret_key
-Secret=pg_nucleo_svc,type=mount,target=/run/secrets/db_password
+Tmpfs=/run/secrets
+Secret=django_secret_key,type=mount,uid=10001,mode=0400,target=/run/secrets/django_secret_key
+# DT-63: clave de firma de JWT separada de la clave de sesiones.
+Secret=django_signing_key,type=mount,uid=10001,mode=0400,target=/run/secrets/django_signing_key
+Secret=pg_nucleo_svc,type=mount,uid=10001,mode=0400,target=/run/secrets/db_password
 # ADR 0006 v2: solo verifica (SA-02 y SA-03). La privada de SA-01 se monta cuando exista el cliente HTTP del núcleo hacia C-04 y C-06.
-Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
-Secret=jwt_sa03_publica,type=mount,target=/run/secrets/jwt_sa03_publica
+Secret=jwt_sa02_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_publica
+Secret=jwt_sa03_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa03_publica
+# ADR 0049: C-03 emite SA-02 solo para el microservicio de conocimiento.
+Secret=jwt_sa02_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_privada
+# ADR 0050: SA-06 solo firma `ingesta:extraer` hacia C-11; la ingesta queda apagada hasta revisión legal.
+Secret=jwt_sa06_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa06_privada
+# ADR 0053: Stripe solo sandbox. El responsable entrega las claves; nunca se generan ni se versionan.
+Secret=stripe_clave_secreta,type=mount,uid=10001,mode=0400,target=/run/secrets/stripe_clave_secreta
+Secret=stripe_secreto_webhook,type=mount,uid=10001,mode=0400,target=/run/secrets/stripe_secreto_webhook
+Secret=tls_django_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_django_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
 Environment=DJANGO_SECRET_KEY_FILE=/run/secrets/django_secret_key
+Environment=DJANGO_SIGNING_KEY_FILE=/run/secrets/django_signing_key
 Environment=DB_HOST=postgres-nucleo
 Environment=DB_NAME=nucleo
 Environment=DB_USER=svc_django
@@ -26,7 +41,20 @@ Environment=DB_PASSWORD_FILE=/run/secrets/db_password
 Environment=ADMIN_HABILITADO=false
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 Environment=JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica
-HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud',timeout=3).status==200 else 1)"
+Environment=JWT_SA_02_PRIVADA_FILE=/run/secrets/jwt_sa02_privada
+Environment=URL_CONOCIMIENTO=https://ms-conocimiento:8000
+Environment=URL_AGENTES=https://ms-agentes:8000
+Environment=JWT_SA_06_PRIVADA_FILE=/run/secrets/jwt_sa06_privada
+Environment=URL_INGESTA=https://ms-ingesta:8000
+Environment=INGESTA_HABILITADA=false
+Environment=STRIPE_SANDBOX_HABILITADO=false
+Environment=CONVERSACION_HABILITADA=false
+Environment=CAG_HABILITADA=false
+Environment=STRIPE_MODO=test
+Environment=STRIPE_CLAVE_SECRETA_FILE=/run/secrets/stripe_clave_secreta
+Environment=STRIPE_SECRETO_WEBHOOK_FILE=/run/secrets/stripe_secreto_webhook
+Environment=MANUALES_HOSTS_PERMITIDOS=
+HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s
 

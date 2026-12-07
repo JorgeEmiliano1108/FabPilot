@@ -25,7 +25,7 @@ def test_t01_usa_token_de_sa02_con_alcance_de_lectura_y_pyme():
     r = ClienteTelemetria("http://x", CLAVE, http(m)).leer(1, 7, datetime(2026, 10, 24, tzinfo=timezone.utc), datetime(2026, 10, 25, tzinfo=timezone.utc))
     tk = vistas[0].headers["authorization"].split()[1]
     assert {k: jwt.get_unverified_header(tk)[k] for k in ("alg", "kid")} == {"alg": "EdDSA", "kid": "SA-02"}  # B9
-    d = jwt.decode(tk, CLAVE.public_key(), algorithms=["EdDSA"])
+    d = jwt.decode(tk, CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
     assert r[0].id == "L-1" and (d["sub"], d["scope"], d["pyme"]) == ("SA-02", "lecturas:leer", 1)
 
 
@@ -37,7 +37,7 @@ def test_t03_t04_t05_usan_el_alcance_correcto_y_la_pyme_del_contexto():
     vistos = []
 
     def m(req):
-        vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"]))
+        vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False}))
         if req.url.path.endswith("/borradores/"):
             return httpx.Response(201, json={"id": "B-1"})
         return httpx.Response(200, json={"paros": [], "repuestos": []})
@@ -54,7 +54,7 @@ def test_los_nombres_se_piden_con_sa02_y_alcance_personas():
     vistos = []
 
     def m(req):
-        vistos.append((req.url.path, jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])))
+        vistos.append((req.url.path, jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})))
         return httpx.Response(200, json={"nombres": ["Ana López", "Marco Díaz"]})
 
     nombres = ClienteNucleo("http://x", CLAVE, http(m)).nombres(1)

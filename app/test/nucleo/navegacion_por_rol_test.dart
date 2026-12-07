@@ -59,6 +59,24 @@ void main() {
       expect(c.read(sesionProvider).rol, Rol.r04);
     });
 
+    testWidgets('R-05 no entra al tablero: lo regresan a su pantalla inicial', (t) async {
+      final c = await montar(t, Rol.r05);
+      final router = GoRouterAyuda.de(t);
+      router.go('/tablero');
+      await t.pumpAndSettle();
+      expect(router.state.uri.path, '/panel', reason: 'tablero');
+      expect(c.read(sesionProvider).rol, Rol.r05);
+    });
+
+    testWidgets('R-01 entra al tablero: la guarda no puede rebotar un destino que el cajón ofrece (RF-10)', (t) async {
+      final c = await montar(t, Rol.r01);
+      final router = GoRouterAyuda.de(t);
+      router.go('/tablero');
+      await t.pumpAndSettle();
+      expect(router.state.uri.path, '/tablero', reason: 'tablero');
+      expect(c.read(sesionProvider).rol, Rol.r01);
+    });
+
     testWidgets('R-04 entra a Máquinas y al detalle de una Alerta', (t) async {
       await montar(t, Rol.r04);
       final router = GoRouterAyuda.de(t);
@@ -141,6 +159,13 @@ void main() {
       expect(find.text('Informe técnico'), findsOneWidget);
       // Los destinos principales están en la barra, no se repiten dentro del cajón.
       expect(find.descendant(of: find.byType(Drawer), matching: find.text('Borradores')), findsNothing);
+    });
+
+    testWidgets('el cajón del Administrador ofrece Tablero como destino secundario (RF-10, P6)', (t) async {
+      await montar(t, Rol.r01);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      expect(find.text('Tablero'), findsOneWidget);
     });
 
     testWidgets('elegir un destino secundario cierra el cajón (DESIGN §3.1)', (t) async {

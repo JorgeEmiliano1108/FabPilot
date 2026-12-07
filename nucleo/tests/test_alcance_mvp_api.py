@@ -127,5 +127,5 @@ def test_informe_markdown_aisla_por_pyme_y_enmascara_numero_de_serie(crear_usuar
 def test_listados_de_observabilidad_aislan_por_pyme(crear_usuario, cliente_de, pyme_a, pyme_b, maquina_b):
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
     Alerta.objects.create(pyme=pyme_b, maquina=maquina_b, puntaje=Decimal("0.9"), umbral=Decimal("0.7"))
-    assert cliente.get("/api/v1/alertas/").json() == []
-    assert cliente.get("/api/v1/diagnosticos/").json() == []
+    assert cliente.get("/api/v1/alertas/").json()["results"] == []
+    assert cliente.get("/api/v1/diagnosticos/").json()["results"] == []

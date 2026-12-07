@@ -28,7 +28,7 @@ def test_r01_y_r04_ven_solo_sus_notificaciones_de_mas_reciente_a_mas_antigua(
         cliente = cliente_de(crear_usuario(rol, pyme_a))
         r = cliente.get(URL)
         assert r.status_code == 200, r.content
-        assert [n["titulo"] for n in r.json()] == ["Reciente", "Anterior"]
+        assert [n["titulo"] for n in r.json()["results"]] == ["Reciente", "Anterior"]
 
 
 def test_sin_leer_cuenta_solo_las_no_leidas_de_la_pyme(crear_usuario, cliente_de, pyme_a, pyme_b):
@@ -51,8 +51,9 @@ def test_marcar_leida_devuelve_la_notificacion_y_no_expone_la_pyme(crear_usuario
     r = cliente.post(f"/api/v1/notificaciones/{nota.pk}/leer/")
 
     assert r.status_code == 200, r.content
-    assert set(r.json()) == {"id", "tipo", "titulo", "cuerpo", "leida", "creado"}
+    assert set(r.json()) == {"id", "tipo", "titulo", "cuerpo", "leida", "creado", "contexto"}
     assert r.json()["leida"] is True
+    assert r.json()["contexto"] == {}
     nota.refresh_from_db()
     assert nota.leida is True
 

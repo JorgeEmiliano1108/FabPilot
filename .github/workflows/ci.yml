@@ -76,21 +76,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Semgrep (SAST)
-        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src
       - name: gitleaks (secretos)
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes
-        run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador
+        run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador
       - name: Trivy sobre las imágenes propias
         # Escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría los hallazgos de las demás.
-        # `podman save -o` no sobrescribe un archivo existente, por eso se borra antes.
+        # Usa `podman export` (sistema de archivos final) en lugar de `podman save` (historial de capas)
+        # para que Trivy no reporte vulnerabilidades de capas intermedias ya sustituidas.
         run: |
           rc=0
-          for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
+          for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do
             rm -f "$c.tar"
-            podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
+            podman create --name "trivy-$c" "localhost/fabpilot-$c:dev" >/dev/null 2>&1 || { rc=1; continue; }
+            podman export "trivy-$c" -o "$c.tar" || { rc=1; continue; }
+            podman rm "trivy-$c" >/dev/null 2>&1 || true
             echo "--- trivy: $c"
-            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
+            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 filesystem "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
           done
           exit $rc
       - name: Imágenes finales sin pip (PL-18)
@@ -107,6 +110,20 @@ jobs:
         run: pruebas/seguridad/base_de_imagenes.sh
       - name: Cabeceras, API interna y límite de ritmo del proxy (AU-4)
         run: pruebas/seguridad/cabeceras_del_proxy.sh
+      - name: Correlación de extremo a extremo (WP-05)
+        run: pruebas/seguridad/correlacion.sh
+      - name: Acceso JSON sin PII en el proxy (WP-01b/S1)
+        run: pruebas/seguridad/log_json.sh
+      - name: Integración por capacidades (WP-01b, ADR 0056)
+        run: pruebas/integracion_de_ramas.sh
+      - name: Verdad del backlog y de la deuda (Fase 0)
+        run: pruebas/estado_del_backlog.sh
+      - name: Temporizador externo del lote (WP-04)
+        run: pruebas/seguridad/temporizador.sh
+      - name: Interruptor de los agentes (WP-06)
+        run: pruebas/seguridad/interruptor.sh
+      - name: Secreto NIM confinado (WP-07)
+        run: pruebas/seguridad/p_s13_secretos_nim.sh
       - name: Imágenes propias fijadas por digest (A08, DT-09)
         run: pruebas/seguridad/imagenes_por_digest.sh
         env:

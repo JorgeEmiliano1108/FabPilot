@@ -16,3 +16,5 @@ Estado: aceptada (2026-11-23). Cierra D-05 y D-28; sustituye la propuesta del AD
 **Consecuencias.** `ModeloNoConfigurado` se retira del camino crítico; se añade `modelo_nim.py` como adaptador de salida sin tocar el dominio (seam `ModeloDeLenguaje`). La Matriz §2/§6.2 y `docs/arquitectura/c4.md` pasan E-01 a NIM.
 
 **Alternativas descartadas.** Modelo local en GPU (D-32 sin confirmar); adaptador demo determinista (no demuestra un proveedor real); proveedor externo sin allowlist (API7:2023).
+
+**Enmienda (2026-12-05, WP-07).** Render no ofrece secretos montados como archivo. La excepción ya no es materializar la clave en `/tmp`: `entrypoint.sh` la entrega a C-04 por un pipe en memoria (`NIM_API_KEY_FILE=/dev/stdin`) y borra `NIM_API_KEY` antes del `fork`, así que el hijo no la hereda y no queda archivo con el secreto. Sigue prohibido exponerla como variable en el proceso de C-04. La rotación de la clave filtrada es HITL de Seguridad (DT-83).

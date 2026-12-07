@@ -17,7 +17,8 @@ CONSULTA = f"pyme_id=1&maquina_id=7&desde={(AHORA - timedelta(days=1)).isoformat
 OBJETIVOS = [
     ("ms-telemetria", "http://falsif-telemetria:8000", "GET", f"/v1/lecturas?{CONSULTA}", None, {"sa01", "sa02", "sa03"}, "lecturas:leer", 200),
     ("ms-prediccion", "http://falsif-prediccion:8000", "GET", "/v1/riesgo?pyme_id=1&maquina_id=7", None, {"sa02"}, "riesgo:leer", 404),
-    ("ms-agentes", "http://falsif-agentes:8000", "POST", "/v1/diagnosticos", {"pyme_id": 1, "maquina_id": 7, "alerta_id": 42}, {"sa01"}, "diagnosticos:iniciar", 200),
+    # ADR 0048: la petición legítima se acepta con 202; el grafo termina después en segundo plano.
+    ("ms-agentes", "http://falsif-agentes:8000", "POST", "/v1/diagnosticos", {"pyme_id": 1, "maquina_id": 7, "alerta_id": 42}, {"sa01"}, "diagnosticos:iniciar", 202),
 ]
 fallos = 0
 

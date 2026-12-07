@@ -30,6 +30,22 @@ Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sis
 | 5 | Pensado para planta | Objetivos grandes, una mano, poco texto, mínimo de formularios | CQ-04 |
 | 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13 (fuera del alcance 30-nov, Matriz §9.3); guía p. 130 |
 | 7 | Accesible por defecto | WCAG 2.2 AA, TalkBack, texto escalable al 200 % | ISO 25010: capacidad de interacción |
+| 8 | La Decisión surge de las otras cinco mentes | una acción principal, vocabulario del glosario, estado visible y tono neutral | Whalen, *Design for How People Think* (ADR 0047) |
+
+### 1.1 Rejilla de las seis mentes (ADR 0047)
+
+Whalen describe seis procesos: **Vision, Wayfinding, Language, Memory, Decision, Emotion**. La Decisión aparece cuando los otros cinco funcionan; si el usuario no ve, no sabe dónde está, no entiende las palabras, no recuerda el patrón o está bloqueado emocionalmente, no decide bien. Se usa como rejilla de aceptación, no como pantalla nueva:
+
+| Mente | Cómo se verifica |
+|---|---|
+| Vision | Jerarquía causa → evidencia → ficha; contraste; nunca solo color |
+| Wayfinding | Título con la Máquina, flecha atrás y ruta desde la notificación |
+| Language | Solo términos de `CONTEXT.md`: «causa probable», «Borrador», «sin evidencia suficiente» |
+| Memory | El chip y la evidencia persisten al recargar; same pattern en todas las pantallas |
+| Decision | Una acción principal por pantalla; aprobar y rechazar pesan igual |
+| Emotion | Tono neutral en «sin evidencia» y «en proceso»; sin urgencia ni culpa |
+
+Wayfinding y Memory se cubren con widget tests; Vision, Language, Decision y Emotion se revisan en la prueba de usabilidad.
 
 ---
 
@@ -339,14 +355,15 @@ Rol: R-01 y R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha a
 
 1. Encabezado: máquina, chip de riesgo, puntaje contra umbral, fecha y hora de la alerta.
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
-3. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
-4. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
+3. Tarjeta **Ficha del modelo** (solo si R-01 aprobó una ficha): uso previsto y tabla de mantenimiento recomendado con tarea, cada cuánto y próxima fecha calculada. Texto fijo: «Revisado por el Administrador · Fuente citada». Si no hay ficha aprobada, no se muestra la tarjeta ni se inventa contenido.
+4. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
+5. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
 
 | Estado propio | Comportamiento |
 |---|---|
-| En proceso | Indicador continuo y «Analizando la alerta… puede tardar hasta un minuto» |
+| En proceso | Indicador continuo y «Analizando la alerta… puede tardar hasta un minuto»; la etapa real del Servicio se muestra como texto («Leyendo datos», «Redactando la causa», «Guardando»). El Diagnóstico existe desde que se crea la Alerta, con estado En proceso (ADR 0048) |
 | Sin evidencia suficiente | «No hay datos suficientes para explicar esta alerta», tono neutral |
-| Incompleto | Mensaje claro y botón «Reintentar diagnóstico» |
+| Incompleto | Mensaje claro y botón «Reintentar diagnóstico»; el watchdog marca el estado tras 90 s si el Asistente no terminó |
 
 Sin botones de aprobación en esta pantalla.
 

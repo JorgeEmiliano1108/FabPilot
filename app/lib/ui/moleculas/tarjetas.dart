@@ -15,12 +15,14 @@ BoxDecoration _borde(BuildContext c) => BoxDecoration(
     );
 
 class TarjetaDeMaquina extends StatelessWidget {
-  const TarjetaDeMaquina({super.key, required this.maquina, this.alTocar});
+  const TarjetaDeMaquina({super.key, required this.maquina, this.alTocar, this.alVerPlan});
   final MaquinaPanel maquina;
   final VoidCallback? alTocar;
+  final VoidCallback? alVerPlan;
 
   @override
   Widget build(BuildContext context) {
+    final t = Textos.of(context);
     final nivel = nivelDeRiesgoDesde(maquina.nivelDeRiesgo);
     return InkWell(
       onTap: alTocar,
@@ -42,6 +44,12 @@ class TarjetaDeMaquina extends StatelessWidget {
               NivelDeRiesgo.sinDato => EstadoDeDominio.sinDato,
             }),
           ])),
+          if (alVerPlan != null)
+            IconButton(
+              icon: const Icon(Icons.event_available_outlined),
+              tooltip: t.verPlan,
+              onPressed: alVerPlan,
+            ),
           const Icon(Icons.chevron_right),
         ]),
       ),
@@ -77,6 +85,56 @@ class TarjetaDeAlerta extends StatelessWidget {
           ],
         ]),
       ),
+    );
+  }
+}
+
+/// RF-15/RF-16: ficha curada y aprobada por R-01. Solo lectura, con lenguaje de planta.
+class TarjetaDeFicha extends StatelessWidget {
+  const TarjetaDeFicha({super.key, required this.ficha});
+  final FichaTecnicaItem ficha;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t.fichaDelModelo, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: Tokens.e2),
+        Text(ficha.nombre.isEmpty ? '${ficha.marca} ${ficha.modelo}'.trim() : ficha.nombre,
+            style: Theme.of(context).textTheme.bodyLarge),
+        if (ficha.usoPrevisto.isNotEmpty) ...[
+          const SizedBox(height: Tokens.e3),
+          Text(t.usoPrevisto, style: Theme.of(context).textTheme.labelLarge),
+          Text(ficha.usoPrevisto, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+        const SizedBox(height: Tokens.e3),
+        Text(t.mantenimientoRecomendado, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: Tokens.e2),
+        if (ficha.mantenimiento.isEmpty)
+          Text(t.sinDato, style: Theme.of(context).textTheme.bodyMedium)
+        else
+          Table(
+            columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(2), 2: FlexColumnWidth(2)},
+            children: [
+              TableRow(children: [
+                Text(t.tarea, style: Theme.of(context).textTheme.labelMedium),
+                Text(t.cadaCuanto, style: Theme.of(context).textTheme.labelMedium),
+                Text(t.proxima, style: Theme.of(context).textTheme.labelMedium),
+              ]),
+              for (final item in ficha.mantenimiento)
+                TableRow(children: [
+                  Padding(padding: const EdgeInsets.only(top: Tokens.e1, right: Tokens.e1), child: Text(item.tarea)),
+                  Padding(padding: const EdgeInsets.only(top: Tokens.e1, right: Tokens.e1), child: Text(item.cadaCuanto)),
+                  Padding(padding: const EdgeInsets.only(top: Tokens.e1), child: Text(item.proxima.isEmpty ? t.sinDato : item.proxima)),
+                ]),
+            ],
+          ),
+        const SizedBox(height: Tokens.e3),
+        Text(t.conocimientoAprobado, style: Theme.of(context).textTheme.bodySmall),
+      ]),
     );
   }
 }
@@ -174,10 +232,52 @@ class TarjetaDeComponente extends StatelessWidget {
 
 /// RF-12: una notificación muestra tipo, título, cuerpo y fecha. El color nunca es la única señal:
 /// las leídas llevan etiqueta y las no leídas conservan la acción (molécula pura, sin providers).
+/// S4: tarea del Plan con fecha, estado y fuente verificable. Componente puro.
+class TarjetaDeTareaDeMantenimiento extends StatelessWidget {
+  const TarjetaDeTareaDeMantenimiento({super.key, required this.tarea});
+  final TareaDePlanItem tarea;
+
+  String _estado(Textos t) => switch (tarea.estado) {
+        'al_dia' => t.estadoAlDia,
+        'proximo' => t.estadoProximo,
+        'vencido' => t.estadoVencido,
+        'sin_fecha_de_compra' => t.estadoSinFecha,
+        'sin_conocimiento_aprobado' => t.estadoSinConocimiento,
+        'sin_contador_de_horas' => t.estadoSinHorometro,
+        _ => tarea.estado.replaceAll('_', ' '),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final fecha = tarea.fechaSugerida ?? _estado(t);
+    final fuente = tarea.pagina != null ? '${t.fuenteCita}: ${tarea.fuente} · p.${tarea.pagina}' : '${t.fuenteCita}: ${tarea.fuente}';
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e3),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.build_circle_outlined),
+          const SizedBox(width: Tokens.e3),
+          Expanded(child: Text(tarea.tarea, style: Theme.of(context).textTheme.titleMedium)),
+        ]),
+        const SizedBox(height: Tokens.e2),
+        Text('${tarea.cadaCuanto} · $fecha', style: Theme.of(context).textTheme.bodyLarge),
+        if (tarea.fuente.isNotEmpty) ...[
+          const SizedBox(height: Tokens.e2),
+          Text(fuente, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ]),
+    );
+  }
+}
+
 class TarjetaDeNotificacion extends StatelessWidget {
-  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar});
+  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar, this.alVerPlan, this.alPreguntar});
   final Notificacion notificacion;
   final VoidCallback? alMarcar;
+  final VoidCallback? alVerPlan;
+  final VoidCallback? alPreguntar;
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +298,16 @@ class TarjetaDeNotificacion extends StatelessWidget {
         Text(notificacion.titulo, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Tokens.e2),
         Text(notificacion.cuerpo, style: Theme.of(context).textTheme.bodyMedium),
+        if ((notificacion.contextoTipo == 'alerta' && notificacion.contextoAlertaId != null ||
+                notificacion.contextoTipo == 'mantenimiento' && notificacion.contextoMaquinaId != null) &&
+            alPreguntar != null) ...[
+          const SizedBox(height: Tokens.e4),
+          BotonSecundario(texto: t.preguntarAlAsistente, alPulsar: alPreguntar),
+        ],
+        if (notificacion.contextoTipo == 'mantenimiento' && notificacion.contextoMaquinaId != null && alVerPlan != null) ...[
+          const SizedBox(height: Tokens.e4),
+          BotonSecundario(texto: t.verPlan, alPulsar: alVerPlan),
+        ],
         if (!notificacion.leida && alMarcar != null) ...[
           const SizedBox(height: Tokens.e4),
           BotonSecundario(texto: t.marcarLeida, alPulsar: alMarcar),

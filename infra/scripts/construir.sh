@@ -9,6 +9,8 @@ for c in "$@"; do
     ms-telemetria)  ctx="$raiz/servicios/ms-telemetria" ;;
     ms-prediccion)  ctx="$raiz/servicios/ms-prediccion" ;;
     ms-agentes)     ctx="$raiz/servicios/ms-agentes" ;;
+    ms-conocimiento) ctx="$raiz/servicios/ms-conocimiento" ;;
+    ms-ingesta)     ctx="$raiz/servicios/ms-ingesta" ;;
     simulador)      ctx="$raiz/simulador" ;;
     *) echo "componente desconocido: $c"; exit 2 ;;
   esac

@@ -1,6 +1,7 @@
 """Adaptadores de salida contra PostgreSQL real (migraciones incluidas). Se omite sin TEST_DB_HOST."""
 import os
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 import pytest
 from alembic import command
@@ -47,7 +48,12 @@ def test_guarda_y_lista_solo_de_su_pyme_y_maquina(motor):
     assert lecturas.listar(2, 7, AHORA - timedelta(hours=1), AHORA + timedelta(hours=1), 10) == []  # aislamiento por PYME
 
 
-def test_registra_rechazos(motor):
-    RegistroDeRechazosSQL(motor).registrar("sim-01", "prueba")
+def test_registra_rechazos_agregados(motor):
+    """DT-58: varias peticiones del mismo minuto suman el conteo en una sola fila."""
+    r = RegistroDeRechazosSQL(motor)
+    motivo = f"prueba-{uuid4().hex[:8]}"
+    for _ in range(3):
+        r.registrar("sim-01", motivo)
     with motor.connect() as c:
-        assert c.execute(text("select count(*) from rechazo where motivo='prueba'")).scalar() == 1
+        assert c.execute(text("select count(*) from rechazo_agregado where motivo=:m"), {"m": motivo}).scalar() == 1
+        assert c.execute(text("select conteo from rechazo_agregado where motivo=:m"), {"m": motivo}).scalar() == 3

@@ -49,6 +49,6 @@ Fuente de verdad: `MATRIZ_TRAZABILIDAD.md` §3, §4, §9 y §9.5, `sprint-review
 - **RF-20 a RF-23:** bitácora técnica, historial paginado, informe técnico Markdown y CRUD de `Componente`/`Repuesto` (ADR 0034); panel por PYME (ADR 0033).
 - **Verificación:** recorrido E2E en backend (login → paro → alerta → borrador → aprobación R-01 → bitácora → informe) y cuatro contratos congelados (`contratos/CONGELADOS.md`).
 - **App:** Flutter 3.47.4 / Dart 3.13.3, 196 pruebas en verde y `flutter analyze` limpio. Inventario oficial P-01…P-27 (ADR-0041); implementados el acceso, máquinas, paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana; ver `seguridad/evidencia-mvp-entrega.md`.
-- **Recortes vigentes (Matriz §9.5):** tablero RF-25, RF-13 (servidor 501), RF-16 scraping, RNF-08 y push FCM. RF-12 se entrega como notificación in-app y RF-19 como mantenimiento sugerido.
-- También fuera: GPU, RPO/RTO. En Render el proxy usa 443 gestionado por la plataforma; el 8443 local queda solo para el hotspot. Cada recorte tiene dueño en la Matriz §9.3.
+- **Recortes vigentes (Matriz §9.5):** tablero O-01…O-04 (RF-25), RF-16 scraping, RNF-08 y push FCM. RF-12 se entrega como notificación in-app y RF-19 como mantenimiento sugerido. RF-13 se implementó en Ola 4 y RF-10 se reabrió como indicadores del tablero.
+- También fuera: GPU. RPO 24 h / RTO 4 h quedaron fijados el 2026-12-06 con simulacro. En Render el proxy usa 443 gestionado por la plataforma; el 8443 local queda solo para el hotspot. Cada recorte tiene dueño en la Matriz §9.3.
 - La deuda técnica sigue en `deuda-tecnica.md`; el estado de los controles OWASP y su evidencia, en `seguridad/owasp.md`.

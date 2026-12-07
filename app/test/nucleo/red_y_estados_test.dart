@@ -30,8 +30,24 @@ ClienteApi cliente(MockClient http, Registro r, {String? token = 'acceso-1', Alm
 }
 
 void main() {
-  test('URL del proxy por defecto es HTTPS (zero trust)', () {
-    expect(urlDelProxy, startsWith('https://'));
+  group('Base del proxy (F-02, RNF-01)', () {
+    test('sin API_URL falla cerrado con un mensaje accionable', () {
+      expect(
+        () => validarUrlDelProxy(''),
+        throwsA(isA<StateError>().having((e) => e.message, 'mensaje', contains('--dart-define=API_URL'))),
+      );
+    });
+
+    test('solo acepta una URL HTTPS absoluta, sin consulta ni fragmento', () {
+      for (final malo in ['http://proxy:8443', 'proxy:8443', '/api', 'https://', 'https://proxy:8443?x=1', 'https://proxy:8443#x']) {
+        expect(() => validarUrlDelProxy(malo), throwsStateError, reason: malo);
+      }
+    });
+
+    test('normaliza las barras finales para que las rutas no lleven //', () {
+      expect(validarUrlDelProxy('https://10.0.2.2:8443/'), 'https://10.0.2.2:8443');
+      expect(validarUrlDelProxy('https://10.0.2.2:8443///'), 'https://10.0.2.2:8443');
+    });
   });
 
   group('Cliente HTTP único (RNF-01, MASVS-AUTH)', () {

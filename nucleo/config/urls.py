@@ -5,10 +5,16 @@ from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from aplicaciones.activos.vistas import MaquinaVista
+from aplicaciones.activos.vistas import MaquinaVista, TableroVista
 from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
 from aplicaciones.bitacora.vistas import BitacoraVista
-from aplicaciones.componentes.vistas import ComponenteVista, RepuestoVista
+from aplicaciones.conocimiento.vistas_ingesta import IngestaVista
+from aplicaciones.conocimiento.vistas_manual import ManualVista
+from aplicaciones.conversaciones.vistas import ConversacionVista
+from aplicaciones.feedback.vistas import FeedbackVista, MetricasVista
+from aplicaciones.pagos.vistas import EstadoDePagoVista, PagoVista, WebhookVista
+from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista, RepuestoVista
+from aplicaciones.mantenimiento.vistas import PlanDeMantenimientoVista
 from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
 from aplicaciones.notificaciones.vistas import NotificacionVista
@@ -35,7 +41,11 @@ router.register("diagnosticos", DiagnosticoVista, basename="diagnostico")
 router.register("bitacora", BitacoraVista, basename="bitacora")
 router.register("componentes", ComponenteVista, basename="componente")
 router.register("repuestos", RepuestoVista, basename="repuesto")
+router.register("fichas-modelo", FichaDeModeloVista, basename="fichademodelo")
 router.register("notificaciones", NotificacionVista, basename="notificacion")
+router.register("manuales", ManualVista, basename="manual")
+router.register("ingestas", IngestaVista, basename="ingesta")
+router.register("conversaciones", ConversacionVista, basename="conversacion")
 
 urlpatterns = [
     path("api/v1/salud", salud),
@@ -45,6 +55,13 @@ urlpatterns = [
     path("api/v1/auth/yo/", Perfil.as_view()),
     path("api/v1/", include(router.urls)),
     path("api/v1/informes/tecnico/", InformeTecnicoVista.as_view()),
+    path("api/v1/feedback/", FeedbackVista.as_view()),
+    path("api/v1/metricas/calidad/", MetricasVista.as_view()),
+    path("api/v1/borradores/<int:borrador_id>/pago/", PagoVista.as_view()),
+    path("api/v1/pagos/<int:pago_id>/", EstadoDePagoVista.as_view()),
+    path("api/webhooks/stripe/", WebhookVista.as_view()),
+    path("api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/", PlanDeMantenimientoVista.as_view()),
+    path("api/v1/tablero/", TableroVista.as_view({"get": "list"})),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
     path("api/observacion/v1/", include("aplicaciones.observacion.urls")),
 ]

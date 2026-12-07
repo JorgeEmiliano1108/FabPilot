@@ -5,7 +5,8 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 syft="docker.io/anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a"
 salida="$raiz/sbom"
-componentes=(proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador app)
+imagenes=(proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador)
+componentes=("${imagenes[@]}" app)
 comprobar=0
 [ "${1:-}" = "--comprobar" ] && comprobar=1
 
@@ -13,7 +14,7 @@ fallos=0
 if [ "$comprobar" -eq 0 ]; then
   mkdir -p "$salida"
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-  for c in "${componentes[@]:0:6}"; do
+  for c in "${imagenes[@]}"; do
     podman save "localhost/fabpilot-$c:dev" -o "$tmp/$c.tar" || { echo "FALLA  no se pudo guardar $c"; fallos=$((fallos + 1)); continue; }
     docker run --rm --security-opt label=disable --user "$(id -u):$(id -g)" --tmpfs "/tmp:uid=$(id -u),gid=$(id -g),mode=1777" -e HOME=/tmp -v "$tmp:/entrada:ro" -v "$salida:/salida" "$syft" \
       "docker-archive:/entrada/$c.tar" -o "cyclonedx-json=/salida/$c.cdx.json" >/dev/null 2>&1 \

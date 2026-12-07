@@ -1,0 +1,27 @@
+[Unit]
+Description=Disparo del lote de C-05 (ADR 0014/0055)
+After=ms-prediccion.service
+
+[Container]
+ContainerName=ms-prediccion-lote
+Image=sha256:8ed0c99175fcf1da6fc5f04c7993bfc49cd770db9d0265783e6536103906ddae
+Network=app.network
+User=10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+Tmpfs=/run/secrets
+Secret=lote_clave,type=mount,uid=10001,mode=0400,target=/run/secrets/lote_clave
+Secret=tls_ms-prediccion_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_ms-prediccion_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
+Environment=URL_PREDICCION=https://ms-prediccion:8000
+Environment=LOTE_CLAVE_FILE=/run/secrets/lote_clave
+Exec=python -m ms_prediccion.disparador
+
+[Service]
+Type=oneshot
+MemoryMax=256M
+TasksMax=64

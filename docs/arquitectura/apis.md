@@ -66,8 +66,9 @@ Nunca se publica en el proxy. La PYME la fija el token firmado (SA-02 o SA-03), 
 |---|---|---|
 | `GET /v1/riesgo?pyme_id&maquina_id` | solo SA-02 con alcance `riesgo:leer` y `pyme` del token | Último puntaje persistido en `pg-riesgo`; 404 si aún no existe |
 | `GET /v1/salud` | — | Salud |
+| `POST /v1/lote` | temporizador interno, con `X-Lote-Clave` | Dispara el lote con las máquinas que devuelve C-03; 503 si no hay clave configurada, 401 si es errónea |
 
-El cálculo usa `ModeloRedNeuronal` (`riesgo-v1`, versionado y con `sin_evidencia` sin lecturas). El disparo del lote y la creación de la `Alerta` están implementados (DT-23 cerrado, ADR 0014; la alerta la crea C-03 por `POST /api/interno/v1/alertas/` con SA-03). El plazo de 60 s sigue sin medir (CQ-03). Métricas y límites: `calidad/model-card.md`.
+El cálculo usa `ModeloRedNeuronal` (`riesgo-v1`, versionado y con `sin_evidencia` sin lecturas). El disparo lo hace `infra/quadlet/ms-prediccion.timer` cada 15 minutos contra `POST /v1/lote`; la creación de la `Alerta` la hace C-03 por `POST /api/interno/v1/alertas/` con SA-03 (DT-23 cerrado, ADR 0014 y ADR 0055). Cada resultado se registra en `pg-riesgo`. El plazo de 60 s sigue sin medir (CQ-03). Métricas y límites: `calidad/model-card.md`.
 
 ## 5. C-04 ms-agentes — interno `/v1`
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Limpieza diaria de la lista negra de tokens (DT-73)
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=true
+Unit=limpiar-tokens.service
+
+[Install]
+WantedBy=timers.target

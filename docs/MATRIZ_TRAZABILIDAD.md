@@ -12,7 +12,7 @@
 
 | Cambio | Dónde |
 |---|---|
-| Requisito RF-13: registro de paros sin conexión en Android [propuesto] | 3.1, 3.3, 4.1 |
+| Requisito RF-13: registro de paros sin conexión en Android [implementado en Ola 4] | 3.1, 3.3, 4.1 |
 | Decisiones D-09, D-10 y D-11 [propuesto] | 7 |
 | Columna de característica ISO/IEC 25010 en la trazabilidad | 4.1 |
 | Pruebas nuevas P-U07, P-U08, P-I05, P-E03 y P-S14 [propuesto] | 4.2 |
@@ -128,6 +128,9 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | C-09 | Simulador IoT | Externo a la planta | Python | Generar lecturas sintéticas por dispositivo |
 | E-01 | Proveedor LLM | Externo | Por decidir (D-05) | Modelo de lenguaje para los agentes |
 | E-02 | TrazadorEnLog | Interno | logging JSON | Trazas y evaluaciones de los agentes; LangSmith fuera de producción (§9.3) |
+| C-10 | ms-conocimiento | L4/L5 Datos | FastAPI + psycopg + pgvector local (ADR 0044/0049) | Buscar Fragmentos aprobados por PYME, marca y modelo; indexar Manuales aprobados |
+| C-11 | ms-ingesta | L4 Servicios de dominio | FastAPI + httpx, sin base y con salida acotada (ADR 0050) | Extraer Markdown de una URL permitida, con `robots.txt`, hash y procedencia; C-03 decide la aprobación |
+| E-03 | Stripe sandbox | Externo | Checkout hospedado (ADR 0046) | Intención de pago solo tras aprobación humana; sin dinero real (post-MVP, F5) |
 
 L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
 
@@ -156,7 +159,7 @@ En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herr
 
 ## 3. Requisitos del MVP
 
-Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10/RF-25 están **Won't 30-nov**. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
+Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10 se reabrió en Ola 4 como tablero de indicadores (ADR 0059); RF-25 (O-01…O-04) sigue fuera. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
 
 ### 3.1. Requisitos funcionales
 
@@ -171,7 +174,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 | RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
 | RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
 | RF-09 | Permitir aprobar, editar o rechazar borradores solo al Administrador (R-01, D-33) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
-| RF-10 (Won't 30-nov) | Mostrar el tablero de indicadores de O-01 a O-04 por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
+| RF-10 (reabierto en Ola 4) | Mostrar el tablero de indicadores por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
 | RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su ejecución en el registro local (TrazadorEnLog) |
 | RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
 | RF-13 [propuesto] | Permitir a R-04, solo en Android, registrar paros sin conexión, guardarlos en la base local cifrada y enviarlos al reconectar | Un paro registrado sin conexión se guarda en el teléfono, se envía al reconectar y el servidor no crea duplicados aunque el mismo lote se reenvíe dos veces; se conservan captured_at y received_at (CV9) |
@@ -237,10 +240,10 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
 | RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
 | RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-01 | P-S07, P-E02 |
-| RF-10 (Won't 30-nov) | O-01 a O-04 | L1 · C-01 → L3 · C-03, que consulta C-06 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
+| RF-10 (reabierto en Ola 4) | Indicadores del tablero | L1 · C-01 → L3 · C-03 | — | A01:2025 | Adecuación funcional | R-01 (lectura) | P-U05 |
 | RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-01 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
-| **RF-13** [propuesto, fuera del MVP] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
+| **RF-13** [implementado en Ola 4] | O-02 | L1 · C-01 (BD local cifrada, solo Android) → L3 · C-03 | — | A01:2025, API1:2023, MASVS-STORAGE, MASVS-CRYPTO | Fiabilidad; seguridad | R-04 crea; R-01 corrige | P-U07 [propuesto], P-U08 [propuesto], P-I05 [propuesto], P-E03 [propuesto], P-S14 [propuesto] |
 | RNF-01 | O-05 | L2 · C-02; L0 · redes Podman | — | A02:2025, API9:2023 | Seguridad | — | P-S09 |
 | RNF-02 | O-05 | L4 · C-04, C-05, C-06 | — | A06:2025 | Mantenibilidad | — | P-U06 |
 | RNF-03 | O-05 | Todas las capas | T-01 a T-05 | A01:2025, API5:2023, LLM06:2025 | Seguridad (derivada) | Sección 6 completa | P-S10 |
@@ -337,7 +340,7 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-07 | HU-06 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-08 | HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-09, RF-11 | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
-| RF-10 (Won't 30-nov) | HU-10 | Won't | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
+| RF-10 (reabierto en Ola 4) | HU-10 | Hecho | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
 | RF-12 | HU-12 | Should | Brecha: sin CQ asignado | — |
 | RF-13 [propuesto] | HU-13 | Should | Brecha: sin CQ; se verifica con CV9 y CV10 del Protocolo | — |
 | RF-18 [propuesto] | HU-20 [propuesto] | Should | Brecha: sin CQ; se verifica con P-S18, P-U11 y P-I06 | — |
@@ -453,10 +456,12 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Cuenta | La usa | Puede | No puede |
 |---|---|---|---|
 | SA-01 svc-django | C-03 | Leer y escribir solo en C-07; llamar a C-04 para iniciar un diagnóstico y a C-06 para consultar lecturas | Acceder a C-08; salir a internet |
-| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-05; salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
+| SA-02 svc-agentes (C-03, solo conocimiento) | C-03 → C-10 | Firmar tokens con alcance `conocimiento:editar` para crear, aprobar y rechazar Manuales (ADR 0049) | Usar esa privada para `diagnosticos:*` ni para iniciar diagnósticos |
+| SA-02 svc-agentes | C-04 | Usar los endpoints de T-01 a T-07 (`conocimiento:leer`); persistir su Diagnóstico y su progreso en C-03 con `diagnosticos:crear` (ADR 0043/0048); salir solo a E-01 y E-02 | Conectarse a cualquier base de datos; aprobar, editar o borrar órdenes |
 | SA-03 svc-predicción | C-05 | Leer lecturas de C-06; crear alertas en C-03 por su endpoint interno | Escribir lecturas; leer órdenes o usuarios; salir a internet |
 | SA-04 svc-telemetría | C-06 | Leer y escribir solo en C-08 | Llamar a otros servicios; salir a internet |
 | SA-05 token de dispositivo | C-09 | Enviar lecturas de su propio dispositivo a /ingesta | Leer cualquier dato; escribir lecturas de otro dispositivo |
+| SA-06 svc-ingesta | C-03 → C-11 | Firmar tokens con alcance `ingesta:extraer` para pedir la extracción de una URL permitida (ADR 0050) | Leer la base de conocimiento; salir a internet desde C-03; aprobar Manuales |
 
 Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDATE sobre su propio esquema (la bitácora, solo INSERT); las migraciones usan un usuario distinto que no corre en producción.
 
@@ -470,6 +475,11 @@ Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDA
 | T-03 leer_historial_paros | AG-03 Diagnóstico | C-03 | Lectura | Solo la máquina de la alerta; últimos 12 meses [meta propuesta] |
 | T-04 buscar_repuesto | AG-04 Abastecimiento | C-03 | Lectura | Solo el catálogo de la PYME de la alerta |
 | T-05 crear_borrador_orden | AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
+| T-06 consultar_ficha | AG-05 Conocimiento | C-03 | Lectura | Solo fichas aprobadas de la PYME y el modelo de la Máquina (ADR 0030/0031) |
+| — persistir Diagnóstico | C-04 → C-03 | C-03 | Escritura | No es herramienta del modelo: la PYME sale del token, idempotente por Alerta, evidencia verificada y enmascarada (ADR 0043) |
+| — informar progreso | C-04 → C-03 | C-03 | Escritura | Solo sobre Diagnóstico `en_proceso` de la PYME del token; un estado final no retrocede (ADR 0048) |
+| T-07 buscar conocimiento (F2) | AG-05 Conocimiento | C-10 | Lectura | Solo Fragmentos aprobados de la PYME, marca y modelo; `M-<id>#p<n>` debe estar en el conjunto recuperado |
+| — indexar Manual (F3) | R-01 → C-03 | C-10 | Escritura | Solo con `aprobado=true` y hash vigente; nunca automático por cron ni por alta de Máquina |
 
 ### 6.4. Contenedores Podman
 
@@ -484,6 +494,8 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 | ms-telemetría (C-06) | app, datos-telemetría | No | Credencial de C-08, claves públicas de SA-01, SA-02 y SA-03 |
 | postgres-núcleo (C-07) | datos-núcleo | No | Contraseña de la base |
 | postgres-telemetría (C-08) | datos-telemetría | No | Contraseña de la base |
+| postgres-conocimiento (C-10) | datos-conocimiento | No | Contraseña de la base; extensión `vector` creada por el rol de migraciones |
+| ms-conocimiento (C-10) | app, datos-conocimiento | No | Pública de SA-02 y credencial de la base del conocimiento |
 | simulador (C-09) | borde | No (objetivo). **Hoy sí:** `borde` tiene `Internal=false` (DT-46) | Token de dispositivo |
 
 ### 6.5. Datos locales en la app (solo Android) [propuesto]
@@ -583,6 +595,18 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-06 red neuronal + `sin_evidencia` | C-05 (`ModeloRedNeuronal`, T4) | P-U04, `test_modelo_riesgo_correlaciona_con_rampa` (Spearman ≥ 0.7) |
 | RF-06.1–06.4 (entrenamiento, versión, persistencia, partición sin fuga) | `datos/{generar,entrenar,particion}.py`, `pg-riesgo` (T4/T5) | `test_modelo_de_riesgo.py`, contrato `AlmacenDeRiesgo` |
 | RF-07 con metadatos y ficha citada (AG-05) | C-04 `grafo_langgraph.py` + T-06 + `BuscadorCatalogoSemilla` (T15) | `test_grafo.py`, `test_t06_buscador_de_fichas.py`, P-E04 |
+| RF-07 diagnóstico persistido y evidencia legible (S10/S11) | C-04 `RegistroDeDiagnosticos` → C-03 `/api/interno/v1/diagnosticos/` (ADR 0043) | `test_diagnostico_interno.py`, `test_evidencia_legible.py`, `test_persistencia_del_diagnostico.py`, AUD-01 |
+| RF-07 diagnóstico sin bloqueo y etapas visibles (F1) | C-04 `202` + segundo plano y C-03 Diagnóstico `en_proceso` con progreso (ADR 0048) | `test_diagnostico_asincrono.py`, `test_progreso_del_diagnostico.py`, widget de P-10, traza en logs |
+| RF-07 Manual aprobado citado por página (F2) | C-10 `ms-conocimiento` sobre pgvector, T-07 en C-04 y aprobación de R-01 en C-03 (ADR 0044/0045/0049) | `test_conocimiento.py`, `test_aprobacion_de_manual.py`, `test_buscador_de_conocimiento.py`, `test_conocimiento_en_el_grafo.py`, `servicios/ms-conocimiento/tests/`, `pruebas/base_vectorial.sh`, AUD-01 |
+| RF-16 Ingesta web bajo demanda y revisada (S1) | C-11 `ms-ingesta`, SA-06, `IngestaDeManual` en C-03 y bandeja de S1 en la app (ADR 0050) | `test_ingesta_de_manual.py`, `servicios/ms-ingesta/tests/`, widget de S1, `test_matriz_de_denegacion.py` |
+| RF-16 Tareas extraídas y consulta previa (S3) | KDD determinista en C-11, revisión `I-` en C-03 y Ficha aprobada solo con tareas confirmadas por R-01 (ADR 0050) | `test_kdd_en_ingesta.py`, `servicios/ms-ingesta/tests/test_kdd.py`, widget/AUD-11, `test_matriz_de_denegacion.py` |
+| RF-19 Plan de mantenimiento y avisos (S4) | Módulo determinista en C-03, Ficha aprobada, fecha de compra, Nivel de riesgo y notificación por tarea (ADR 0037/0051) | `test_plan_de_mantenimiento.py`, `test_plan_de_mantenimiento_api.py`, `test_mantenimiento.py`, widget/AUD-12, `test_matriz_de_denegacion.py` |
+| RF-20 Conversación de solo lectura (S5) | C-04 con T-01/T-02/T-03/T-06/T-07 y citas validadas; C-03 persiste mensajes con 202 y límite de ritmo (ADR 0052) | `tests/contrato/test_conversacion.py`, `test_conversacion.py`, `test_matriz_de_denegacion.py` |
+| RF-20 Hoja de chat en la app (S6) | Hoja modal desde P-10 y notificaciones con `PanelDeChat` puro, citas visibles y sin acciones (ADR 0022/0052) | widget de S6, `app_auditoria_test.dart` (AUD-13) |
+| RF-21 Feedback y métricas de calidad (S7) | `Feedback` en C-03, métricas tipo Lanham y export anonimizado; LangSmith solo en dev/CI (ADR 0047) | `test_feedback_y_metricas.py`, widget/AUD-14, `exportar_dataset_calidad` |
+| RF-22 Pago de prueba (S8/S9) | Checkout Session hospedada, webhook firmado e idempotente, importe del Borrador y botón secundario en P5 (ADR 0046/0053) | `test_pago_de_prueba.py`, widget/AUD-15, `test_matriz_de_denegacion.py` |
+| RF-23 Calidad de respuesta (S11) | Re-ranking en C-10, CAG selectivo de Ficha con hash y latencia observada de C-04 a C-03 (ADR 0054) | `test_reranking.py`, `test_conversacion.py`, `test_feedback_y_metricas.py`, `pruebas/evaluacion/evaluar.py` |
+| RF-16 Manual importado y revisado por R-01 (F3, spike local) | `importar_manual` + bandeja P27 + C-10 (ADR 0045) | `test_importar_manual.py`, widget de P27, `pruebas/flujo_conocimiento.sh` contra pgvector real |
 | RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-01 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |
 | RF-20 bitácora técnica del Técnico | `POST /api/v1/bitacora/` (T17) | matriz de denegación, P-E04 |
@@ -598,7 +622,7 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 
 | Ítem | Decisión | Alternativa entregada |
 |---|---|---|
-| RF-25 tablero O-01…O-04 | Fuera del MVP | Panel de componentes por PYME (ADR 0033) |
+| RF-25 tablero O-01…O-04 | Fuera del MVP; RF-10 se reabre en Ola 4 como indicadores del tablero | Panel de componentes por PYME (ADR 0033) + `GET /api/v1/tablero/` |
 | RF-16 scraping en vivo | Fuera del MVP (ADR 0030) | `BuscadorCatalogoSemilla` + stub `BuscadorFuenteVerificada` |
 | Puerto 443 / red borde interna (D-19, DT-46) | Fuera del MVP | Proxy documentado en 8443 |
 | P-I04 / RNF-08 | Fuera del MVP | Declarado no verificable |
@@ -615,11 +639,15 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | GPU para entrenamiento (D-32) | Responsable de infraestructura | Red neuronal entrena y sirve en CPU |
 | RPO/RTO y simulacro (D-30) | DevOps | Sin copias programadas en el corte |
 | LangSmith E-02 en producción | Ingeniero de agentes | RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo |
-| App Flutter en dispositivo | — (verificada el 26-nov-2026) | Motorola moto g52 / Android 13; recorrido completo comprobado: login, Máquinas, Alerta, Paros, Borradores, Componentes, Bitácora, Historial e Informe. 168 pruebas de widget y `flutter analyze` limpio. Evidencia en `docs/seguridad/evidencia-apk.md` |
+| RAG con pgvector y citas por página (F2) | Ingeniero de agentes + responsable de producto | Requiere base `conocimiento` local; LangSmith solo en dev/CI (ADR 0044/0047) |
+| Manuales bajo demanda y aprobados (F3) | Responsable de producto + asesor legal | Sin contrato de fuente en el MVP; revisión legal HITL (ADR 0045) |
+| Stripe sandbox y pago tras aprobación (F5) | Responsable de producto + ingeniero backend | Pagos reales y agente que paga están fuera de alcance (ADR 0046) |
+| MCP, memoria por agente y streaming (F6) | Arquitecto de agentes | Los `Protocol` tipados bastan hoy; MCP añade ASI02 sin segundo consumidor |
+| App Flutter en dispositivo | — (verificada el 26-nov y el 02-dic-2026) | Motorola moto g52 / Android 13; recorrido completo comprobado: login, Máquinas, Alerta, Paros, Borradores, Componentes, Bitácora, Historial e Informe. El 02-dic pasaron además las 4 pruebas de `app_auditoria_test.dart` (AUD-01 a AUD-04) con evidencia legible. Evidencia en `docs/seguridad/evidencia-apk.md` |
 | APK release firmado en dispositivo | — (verificado el 26-nov-2026) | APK firmado con keystore de desarrollo, `apksigner verify` en verde e instalado vía `adb install -r` en el dispositivo |
 | Llamada real a NVIDIA NIM | — (verificada el 2026-11-23) | `GET /v1/models` → 200 (32 modelos) y smoke real de `ModeloNim.diagnosticar` con `poolside/laguna-xs-2.1`: causa e IDs citados válidos. Cadena de fallback fijada al catálogo real de la cuenta; ADR 0028 actualizado |
 | T4-bis promovido | Ingeniero de ML | No aplica: la red alcanzó Spearman 0.8673 y recall 0.875; `ModeloEstadistico` queda implementado pero no promovido (model card) |
-| Sincronización de paros sin conexión (RF-13) | Ingeniero frontend + backend | Fuera del alcance del MVP redefinido; el servidor sigue respondiendo 501 |
+| Sincronización de paros sin conexión (RF-13) | Ingeniero frontend + backend | Implementada en la Ola 4: `POST /api/v1/paros/sincronizar/` con UUID idempotente, dos tiempos y reglas de la §3.3 |
 
 Todo lo anterior tiene dueño y justificación; no hay tareas «se hará después» sin dueño, fecha y motivo.
 
@@ -629,7 +657,7 @@ Todo lo anterior tiene dueño y justificación; no hay tareas «se hará despué
 
 ### 9.5 Ampliación para la entrega ante el asesor (27-nov / 01-dic-2026)
 
-Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, offline real (RF-13), scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos.
+Esta sección **manda sobre §9.2 y §9.3** donde estas contradigan. Decisiones: ADR 0036–0040. Alcance prometido: notificaciones in-app, mantenimiento sugerido por riesgo y fecha, alta de máquinas por R-01, nota técnica en el informe, y evidencia de riesgo → alerta → diagnóstico mediante sembrador. Sigue fuera: push FCM, scraping (RF-16), tablero O-01…O-04 (RF-25), hardware propio y pagos. La sincronización de paros (RF-13) se incorporó en la Ola 4 con las reglas de la §3.3; RF-10 se reabrió como indicadores del tablero (resolución del responsable, 2026-12-06)
 
 | Capacidad | Implementación | Evidencia |
 |---|---|---|
@@ -653,7 +681,7 @@ Esta sección fija la jerarquía para que los cuatro artefactos del MVP digan lo
 
 Los identificadores oficiales de pantalla son **P-01 a P-27**. Los alias P1…P7 y las rutas del código se publican en `DESIGN.md §8.1`. El inventario completo, con RF y estado al 28-nov, está en esa tabla; toda pantalla nueva cita un RF y todo RF del MVP cita una pantalla o una excepción.
 
-Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-10/RF-25 (Won't 30-nov; responsable de producto), RF-13 (fuera del MVP; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
+Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta; actor externo), RF-25 (O-01…O-04 fuera; responsable de producto), RF-13 (implementada en Ola 4; frontend y backend), RF-18 (CSV sin interfaz; frontend), RF-15 (catálogo semilla sin pantalla propia; backend). RF-19 se manifiesta como notificación en P-20.
 
 Los identificadores **RNF-10, RNF-11 y RNF-12**, usados en `El diseño de Fab.docx` pero nunca definidos en esta Matriz, se retiran. Sus significados se cubren con RF-08 (límite de monto por borrador), INT-01 (objetivos táctiles y contraste) e INT-03/RF-13 (funcionamiento sin conexión, fuera del MVP). No se crean nuevas filas RNF con esos números; UC-02 cita ahora INT-01.
 

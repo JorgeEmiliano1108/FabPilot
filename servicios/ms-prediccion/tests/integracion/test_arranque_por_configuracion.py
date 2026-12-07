@@ -45,16 +45,19 @@ def test_una_clave_desconocida_falla_nombrando_las_validas():
 
 
 def test_el_lote_queda_disponible_para_el_temporizador_externo(monkeypatch):
-    """ADR 0014: crear_app ya no construye y descarta el evaluador: expone el lote sin cambiar rutas."""
+    """ADR 0014/0055: crear_app expone el lote compuesto y lo protege con clave compartida."""
     monkeypatch.setenv("JWT_SA_03_PRIVADA", _pem_privada(PARES["SA-03"]))
+    monkeypatch.delenv("LOTE_CLAVE", raising=False)
 
+    from ms_prediccion.dominio.casos_de_uso import DispararLote
     app = crear_app()
 
     assert isinstance(app.state.evaluar_lote, EvaluarLote)
+    assert isinstance(app.state.disparar_lote, DispararLote)
     from fastapi.testclient import TestClient
     cliente = TestClient(app)
     assert cliente.get("/v1/salud").status_code == 200
-    assert cliente.post("/v1/lote").status_code == 404  # sin cambiar rutas: no hay contrato nuevo
+    assert cliente.post("/v1/lote").status_code == 503  # sin clave configurada: fallback cerrado
 
 
 def test_el_mismo_caso_de_uso_evalua_con_los_adaptadores_de_memoria(en_desarrollo):

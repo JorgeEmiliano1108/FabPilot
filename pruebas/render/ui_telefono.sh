@@ -42,6 +42,11 @@ $api | tee "$salida/00_antes.json"
 if [ "$instalar" = 1 ]; then
   apk="$raiz/app/build/app/outputs/flutter-apk/app-release.apk"
   [ -f "$apk" ] || { echo "Falta $apk: compila primero con flutter build apk --release" >&2; exit 1; }
+  # Un APK sin API_URL falla en el primer acceso y parece un fallo de credenciales.
+  "$raiz/pruebas/render/verificar_apk.sh" "$apk" || {
+    echo "No se instala un APK sin API_URL." >&2
+    exit 1
+  }
   adb -s "$dispositivo" install -r "$apk" >/dev/null || { echo "No se pudo instalar la APK" >&2; exit 1; }
 fi
 if [ "$limpiar" = 1 ]; then

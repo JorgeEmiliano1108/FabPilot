@@ -44,6 +44,32 @@ if [ -z "$citados" ]; then mal "no se encontraron scripts citados en ci.yml ni e
   for s in $citados; do [ -e "$raiz/$s" ] || faltan="$faltan $s"; done
   if [ -z "$faltan" ]; then ok "los $(echo "$citados" | wc -l) scripts citados por ci.yml y ci-local.sh existen"
   else mal "se citan scripts que no existen:$faltan"; fi
+  no_exec=""
+  for s in $citados; do [ -x "$raiz/$s" ] || no_exec="$no_exec $s"; done
+  if [ -z "$no_exec" ]; then ok "todos los scripts citados tienen permiso de ejecución"
+  else mal "sin permiso de ejecución:$no_exec"; fi
+fi
+
+# 6. DT-67: Semgrep con reglas fijadas y métricas desactivadas en los tres lugares que lo ejecutan.
+programado="$raiz/.github/workflows/seguridad-programada.yml"
+for f in "$ci" "$local_sh" "$programado"; do
+  [ -f "$f" ] || { mal "falta $f"; continue; }
+  if grep -q 'semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off' "$f"; then
+    ok "$(basename "$f"): Semgrep con reglas fijadas y --metrics=off"
+  else
+    mal "$(basename "$f"): Semgrep sin reglas fijadas o con métricas activas"
+  fi
+  grep -q -- '--config auto' "$f" && mal "$(basename "$f"): sigue usando --config auto"
+done
+
+# 7. DT-73: la limpieza de refresh vencidos usa el rol de migraciones, nunca svc_django (sin DELETE).
+limpieza="$raiz/infra/scripts/limpiar-tokens.sh"
+if [ -x "$limpieza" ] && grep -q 'flushexpiredtokens' "$limpieza" \
+   && grep -q 'DB_USER=migraciones_nucleo' "$limpieza" && ! grep -q 'svc_django' "$limpieza" \
+   && [ -f "$raiz/infra/quadlet/limpiar-tokens.timer" ]; then
+  ok "limpieza de tokens programada con el rol de migraciones"
+else
+  mal "falta la limpieza de tokens programada o usa un rol con DELETE"
 fi
 
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi

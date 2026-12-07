@@ -4,7 +4,7 @@ After=ms-telemetria.service ms-prediccion.service
 
 [Container]
 ContainerName=ms-agentes
-Image=sha256:da1704c1655defedf576d1b2a6afd827a7a4271d032aa1b954f254b9ae213ff3
+Image=sha256:60f8d09505d0340fc26f968f0d6c97ad0ba1f0a564dbf7751fb0cf8e44335268
 # Único contenedor con red de salida (Matriz §6.4, ADR 0009).
 Network=app.network
 Network=salida.network
@@ -13,18 +13,29 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
+Tmpfs=/run/secrets
 # ADR 0006 v2: firma como SA-02 con su privada y verifica a SA-01 con su pública. Ninguna otra clave de servicio.
 Secret=jwt_sa02_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_privada
-Secret=jwt_sa01_publica,type=mount,target=/run/secrets/jwt_sa01_publica
+Secret=jwt_sa01_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa01_publica
 # ADR 0028: NIM es E-01. La API key solo se lee como archivo (NIM_API_KEY_FILE); nunca como variable de entorno.
 Secret=nim_api_key,type=mount,uid=10001,mode=0400,target=/run/secrets/nim_api_key
+Secret=tls_ms-agentes_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_ms-agentes_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
 Environment=NIM_API_KEY_FILE=/run/secrets/nim_api_key
-Environment=URL_NUCLEO=http://django:8000
-Environment=URL_TELEMETRIA=http://ms-telemetria:8000
-Environment=URL_PREDICCION=http://ms-prediccion:8000
+# WP-06 / DT-44: interruptor leído en cada petición. `/run/secrets` es tmpfs: escribir `false`
+# en este archivo apaga el grafo sin reconstruir ni redesplegar la imagen.
+Environment=AGENTES_HABILITADOS_FILE=/run/secrets/agentes_habilitados
+# Ola 5 / ADR 0048 enmendada: recupera diagnósticos En proceso tras un reinicio de C-04.
+Environment=OUTBOX_DURABLE=true
+Environment=URL_NUCLEO=https://django:8000
+Environment=URL_TELEMETRIA=https://ms-telemetria:8000
+Environment=URL_PREDICCION=https://ms-prediccion:8000
+Environment=URL_CONOCIMIENTO=https://ms-conocimiento:8000
 Environment=JWT_SA_02_PRIVADA_FILE=/run/secrets/jwt_sa02_privada
 Environment=JWT_SA_01_PUBLICA_FILE=/run/secrets/jwt_sa01_publica
-HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
+HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s
 

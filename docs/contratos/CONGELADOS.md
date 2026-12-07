@@ -4,7 +4,7 @@ Los cuatro contratos quedan congelados en T0. Cuando un cambio de T2, T15, T16 o
 
 | Archivo | SHA-256 |
 |---|---|
-| `docs/contratos/nucleo.openapi.yaml` | `db7082df60579f8c987176d655a639d4b9d2ff8bdc960da021ad4392c07fe2de` |
-| `docs/contratos/ms-agentes.openapi.json` | `db8eb5ae9b58e6dac08bdbd4840068f2403378477cbb63d3a2a5cdd4ddaf18a6` |
-| `docs/contratos/ms-prediccion.openapi.json` | `23d148ed6e414bf80f034bd63c7891abc6bdf0463ac9d1008311b4ae4b7efc78` |
+| `docs/contratos/nucleo.openapi.yaml` | `9fb3038084847878d6d6cd6afda65148c8ffaeacfd71511e0a2ef2755708f31e` |
+| `docs/contratos/ms-agentes.openapi.json` | `6810ebca8a423f437bd654329cdaec3204babadad5e8a87d29e84d23faff19d5` |
+| `docs/contratos/ms-prediccion.openapi.json` | `ec77c7a88eb5c1df96f84f663c55c1cecda3cb1ad3614c2d732d20f92a6db32f` |
 | `docs/contratos/ms-telemetria.openapi.json` | `c506eadae2f20d63ed12535f2e9a7888bd4b79b996394b1d4a48afbf3deb5ba5` |
