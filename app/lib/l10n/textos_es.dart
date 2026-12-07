@@ -271,6 +271,10 @@ class TextosEs extends Textos {
       'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.';
 
   @override
+  String get appSinConfigurar =>
+      'La app no está configurada para este servidor. Contacta a tu administrador.';
+
+  @override
   String get accesoFallido => 'No pudimos iniciar sesión. Inténtalo de nuevo.';
 
   @override

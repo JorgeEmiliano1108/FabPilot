@@ -104,6 +104,9 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/historial': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/informe': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/panel': {Rol.r05},
+  // RF-10 (Ola 4): destino secundario del Administrador en el cajón; sin esta entrada la guarda
+  // rebota el toque a /maquinas aunque el cajón lo muestre.
+  '/tablero': {Rol.r01, Rol.r02, Rol.r03},
   '/notificaciones': {Rol.r01, Rol.r02, Rol.r03},
 };
 

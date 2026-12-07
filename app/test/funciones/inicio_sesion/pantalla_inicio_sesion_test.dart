@@ -107,6 +107,18 @@ void main() {
     expect(find.textContaining('Internal'), findsNothing);
   });
 
+  testWidgets('una build sin API_URL lo dice: no lo disfraza de credenciales incorrectas', (t) async {
+    final s = ServicioFalso()
+      ..errorAlIniciar = StateError('API_URL debe ser una URL HTTPS absoluta al proxy C-02; recibido: "".');
+    await montarSinSesion(t, servicio: s);
+    await acceder(t);
+    expect(
+      find.text('La app no está configurada para este servidor. Contacta a tu administrador.'),
+      findsOneWidget,
+    );
+    expect(find.text('Correo o contraseña incorrectos.'), findsNothing);
+  });
+
   testWidgets('timeout al iniciar sesión: dice que el servidor está despertando, no que no hay red', (t) async {
     final s = ServicioFalso()..errorAlIniciar = TiempoAgotado();
     await montarSinSesion(t, servicio: s);

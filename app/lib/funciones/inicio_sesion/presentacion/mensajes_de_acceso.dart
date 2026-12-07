@@ -18,6 +18,9 @@ String mensajeDeAcceso(Textos t, Object error, DateTime ahora) => switch (error)
       SinConexion() => t.accesoSinConexion,
       TiempoAgotado() => t.servidorDespertando,
       ErrorDeCertificado() => t.servidorNoVerificado,
+      // Una build sin --dart-define=API_URL falla cerrada al construir el cliente: el
+      // acceso ni siquiera sale a la red. Decirlo evita que parezca una contraseña mala.
+      StateError() => t.appSinConfigurar,
       _ => t.accesoFallido,
     };
 
