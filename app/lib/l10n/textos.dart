@@ -558,6 +558,12 @@ abstract class Textos {
   /// **'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.'**
   String get servidorNoVerificado;
 
+  /// No description provided for @appSinConfigurar.
+  ///
+  /// In es, this message translates to:
+  /// **'La app no está configurada para este servidor. Contacta a tu administrador.'**
+  String get appSinConfigurar;
+
   /// No description provided for @accesoFallido.
   ///
   /// In es, this message translates to:
