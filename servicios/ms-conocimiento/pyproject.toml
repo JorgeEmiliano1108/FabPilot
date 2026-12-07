@@ -10,6 +10,10 @@ dependencies = [
   "psycopg[binary]==3.3.6",
   "pyjwt[crypto]==2.15.1",
   "httpx==0.28.1",
+  # DT-09/Trivy: versiones mínimas para evitar vulnerabilidades HIGH en dependencias transitivas.
+  "msgpack>=1.2.3",
+  "setuptools>=78.1.1",
+  "urllib3>=2.8.0",
 ]
 
 [dependency-groups]

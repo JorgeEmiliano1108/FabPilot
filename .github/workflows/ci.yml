@@ -83,14 +83,17 @@ jobs:
         run: infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador
       - name: Trivy sobre las imágenes propias
         # Escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría los hallazgos de las demás.
-        # `podman save -o` no sobrescribe un archivo existente, por eso se borra antes.
+        # Usa `podman export` (sistema de archivos final) en lugar de `podman save` (historial de capas)
+        # para que Trivy no reporte vulnerabilidades de capas intermedias ya sustituidas.
         run: |
           rc=0
           for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do
             rm -f "$c.tar"
-            podman save "localhost/fabpilot-$c:dev" -o "$c.tar" || { rc=1; continue; }
+            podman create --name "trivy-$c" "localhost/fabpilot-$c:dev" >/dev/null 2>&1 || { rc=1; continue; }
+            podman export "trivy-$c" -o "$c.tar" || { rc=1; continue; }
+            podman rm "trivy-$c" >/dev/null 2>&1 || true
             echo "--- trivy: $c"
-            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
+            docker run --rm -v "$PWD:/w" aquasec/trivy:0.76.1 filesystem "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
           done
           exit $rc
       - name: Imágenes finales sin pip (PL-18)

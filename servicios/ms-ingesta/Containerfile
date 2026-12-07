@@ -18,8 +18,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade zlib1g libssl3t64 openssl libzstd1 openssl-provider-legacy \
  && rm -rf /var/lib/apt/lists/*
 
-USER 10001
 COPY --from=construccion /app/.venv /app/.venv
+
+USER 10001
 COPY src ./src
 EXPOSE 8000
 CMD ["uvicorn", "ms_ingesta.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--ssl-certfile", "/run/secrets/tls.crt", "--ssl-keyfile", "/run/secrets/tls.key"]
