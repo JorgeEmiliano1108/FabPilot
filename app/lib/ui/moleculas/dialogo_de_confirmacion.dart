@@ -27,11 +27,13 @@ class DialogoDeConfirmacion extends StatelessWidget {
     void aceptar() => Navigator.of(context).pop(true);
     return AlertDialog(
       title: Text(titulo),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final r in resumen) Padding(padding: const EdgeInsets.only(bottom: Tokens.e1), child: Text(r, style: Theme.of(context).textTheme.bodyLarge)),
-        const SizedBox(height: Tokens.e3),
-        Text(consecuencia, style: Theme.of(context).textTheme.bodyMedium),
-      ]),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final r in resumen) Padding(padding: const EdgeInsets.only(bottom: Tokens.e1), child: Text(r, style: Theme.of(context).textTheme.bodyLarge)),
+          const SizedBox(height: Tokens.e3),
+          Text(consecuencia, style: Theme.of(context).textTheme.bodyMedium),
+        ]),
+      ),
       actionsOverflowButtonSpacing: Tokens.e4,
       actions: [
         BotonSecundario(texto: t.cancelar, alPulsar: () => Navigator.of(context).pop(false)),

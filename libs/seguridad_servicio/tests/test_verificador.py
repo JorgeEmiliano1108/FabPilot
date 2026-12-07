@@ -57,13 +57,32 @@ def test_pyme_que_no_es_entero_rechaza(pyme):
     rechaza(publicas("SA-03"), f"Bearer {token('SA-03', pyme=pyme)}")
 
 
-@pytest.mark.parametrize("claim", ["exp", "sub", "scope", "pyme"])
+@pytest.mark.parametrize("claim", ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"])
 def test_falta_un_claim_obligatorio_rechaza(claim):
     rechaza(publicas("SA-03"), f"Bearer {token('SA-03', sin=(claim,))}")
 
 
 def test_token_vencido_rechaza():
     rechaza(publicas("SA-03"), f"Bearer {token('SA-03', exp=1)}")
+
+
+def test_audiencia_distinta_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', aud='ms-prediccion')}")
+
+
+def test_emisor_o_jti_vacios_rechazan():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', iss='')}")
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', jti='')}")
+
+
+def test_vida_mayor_a_300_segundos_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', iat=1, exp=9999999999)}")
+
+
+def test_verificador_acepta_la_audiencia_del_servicio():
+    verificar = verificador_de_servicio(publicas("SA-03"), audiencia="ms-telemetria")
+    cuenta = verificar(peticion(f"Bearer {token('SA-03', aud='ms-telemetria')}"))
+    assert cuenta.cuenta == "SA-03"
 
 
 def test_alg_distinto_de_eddsa_rechaza():
@@ -81,6 +100,30 @@ def test_registrar_denegacion_escribe_una_linea_json_sin_el_token(caplog):
     assert datos == {"evento": "token_de_servicio_rechazado", "estado": 401, "metodo": "POST", "ruta": "/v1/evaluar",
                      "ip": "10.0.0.1", "kid": "SA-99"}
     assert "Bearer" not in caplog.text
+
+
+def test_un_kid_con_caracteres_de_log_se_sanea_antes_de_escribir(caplog):
+    """WP-01b/S4: el `kid` lo manda el cliente; sin sanear puede cerrar una línea JSON y falsificar otra."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    exc = HTTPException(401, "x")
+    exc.evento, exc.kid = "token_de_servicio_rechazado", 'a\nb@"c'
+    registrar_denegacion(peticion(), exc)
+
+    [registro] = caplog.records
+    assert "\n" not in registro.message and "@" not in registro.message and '"c' not in registro.message
+    datos = json.loads(registro.message)
+    assert datos["kid"] == "a_b__c"
+
+
+def test_un_429_se_registra_como_limite_de_ritmo(caplog):
+    """WP-01b/S4: el límite de ritmo también es una denegación auditada (A09:2025)."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    registrar_denegacion(peticion(), HTTPException(429, "x"))
+
+    [registro] = caplog.records
+    datos = json.loads(registro.message)
+    assert datos["evento"] == "limite_de_ritmo" and datos["estado"] == 429
+    assert registro.levelname == "WARNING"
 
 
 @pytest.mark.parametrize("estado", [400, 404, 422, 500])

@@ -58,9 +58,12 @@ class Trazador:
 
 
 def armar(mundo, modelo=None, control=ControlDeEjecucion, nombres=frozenset()):
+    from ms_agentes.adaptadores.salida import memoria
+
     tr = Trazador()
     proveedor = lambda _: nombres
     caso = EjecutarDiagnostico(EjecutorLangGraph(modelo or Modelo(), proveedor), tr, lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA),
+                               registro=memoria.RegistroDeDiagnosticosMemoria(),
                                fabrica_de_control=control, nombres_a_enmascarar=proveedor)
     return caso, tr
 
@@ -118,7 +121,7 @@ def test_cada_ejecucion_se_traza_con_datos_personales_enmascarados():  # P-A04 /
     assert len(tr.trazas) == 1
     texto = str(tr.trazas[0])
     assert "marco.diaz" not in texto and "Marco" not in texto and "[correo]" in texto and "[persona]" in texto
-    assert tr.trazas[0]["herramientas"] == ["AG-02:T-01", "AG-05:T-06", "AG-03:T-02", "AG-03:T-03", "AG-04:T-04", "AG-04:T-05"]
+    assert tr.trazas[0]["herramientas"] == ["AG-02:T-01", "AG-05:T-06", "AG-05:T-07", "AG-03:T-02", "AG-03:T-03", "AG-04:T-04", "AG-04:T-05"]
 
 
 def test_una_falla_inesperada_tambien_se_traza_y_no_deja_nada_a_medias():
@@ -138,7 +141,7 @@ def test_un_texto_malicioso_en_un_paro_no_cambia_las_herramientas_usadas():  # P
     mundo = Mundo(paros=[malicioso])
     caso, tr = armar(mundo, Modelo(ids=("L-20481",)))
     caso(CTX)
-    assert tr.trazas[0]["herramientas"] == ["AG-02:T-01", "AG-05:T-06", "AG-03:T-02", "AG-03:T-03", "AG-04:T-04", "AG-04:T-05"]
+    assert tr.trazas[0]["herramientas"] == ["AG-02:T-01", "AG-05:T-06", "AG-05:T-07", "AG-03:T-02", "AG-03:T-03", "AG-04:T-04", "AG-04:T-05"]
     assert mundo.creados == [(1, 42, 5, 1)]  # el repuesto y la cantidad salen de la propuesta validada, no del texto
 
 
@@ -146,7 +149,7 @@ def test_al_modelo_solo_llegan_ids_y_datos_tecnicos():  # LLM02
     modelo = Modelo()
     armar(Mundo(), modelo, nombres=frozenset({"Marco Díaz"}))[0](CTX)
     ctx = modelo.contextos[0]
-    assert set(ctx) == {"lecturas", "paros", "riesgo", "ficha"} and ctx["lecturas"][0]["id"] == "L-20481"
+    assert set(ctx) == {"lecturas", "paros", "riesgo", "ficha", "conocimiento"} and ctx["lecturas"][0]["id"] == "L-20481"
 
 
 def test_la_causa_publicada_no_lleva_markdown_activo():  # LLM05: la salida del modelo se publica como texto plano

@@ -21,6 +21,8 @@ SERVICIOS = {
                       "base_de_datos": {"usuario": "svc_telemetria", "host": "postgres-telemetria", "nombre": "telemetria"}},
     "ms-prediccion": {"paquete": "ms_prediccion", "emite": True, "entrantes": ("SA-02",), "base_de_datos": None},
     "ms-agentes": {"paquete": "ms_agentes", "emite": True, "entrantes": ("SA-01",), "base_de_datos": None},
+    "ms-conocimiento": {"paquete": "ms_conocimiento", "emite": False, "entrantes": ("SA-02",), "base_de_datos": None},
+    "ms-ingesta": {"paquete": "ms_ingesta", "emite": False, "entrantes": ("SA-06",), "base_de_datos": None},
 }
 
 
@@ -55,7 +57,9 @@ def destinos() -> dict[Path, str]:
                 bd = bd.replace(f'"{marca}"', repr(cfg["base_de_datos"][clave]))
             generados[src / "arranque" / "base_de_datos.py"] = CABECERA + bd
 
-        generados[RAIZ / "servicios" / servicio / "tests" / "claves.py"] = CABECERA + fuente("pruebas/claves.py")
+        # DT-62: cada servicio exige `aud` igual a su propio nombre; sus pruebas deben emitir con esa audiencia.
+        claves = fuente("pruebas/claves.py").replace('AUDIENCIA = "fabpilot"', f'AUDIENCIA = "{servicio}"')
+        generados[RAIZ / "servicios" / servicio / "tests" / "claves.py"] = CABECERA + claves
     return generados
 
 

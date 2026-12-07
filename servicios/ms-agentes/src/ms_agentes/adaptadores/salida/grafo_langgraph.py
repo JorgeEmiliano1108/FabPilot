@@ -11,8 +11,8 @@ from ...dominio.controlador import ControlDeEjecucion
 from ...dominio.errores import CitaInventada, MontoExcedeLimite, PropuestaInvalida
 from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
-from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, ResultadoDeEjecucion
-from ...dominio.privacidad import enmascarar
+from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, EvidenciaCita, ResultadoDeEjecucion
+from ...dominio.privacidad import enmascarar, enmascarar_texto
 from ...dominio.texto_publico import sanear_para_mostrar
 
 MAX_CAUSA = 200  # el texto libre de un paro se recorta antes de llegar al modelo
@@ -24,6 +24,7 @@ class Estado(TypedDict, total=False):
     paros: list
     riesgo: Any
     ficha: Any
+    fragmentos: list
     diagnostico: Diagnostico
     abastecimiento_hecho: bool
     borrador_id: str | None
@@ -40,14 +41,60 @@ def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] | None = None) 
         "lecturas": [{"id": x.id, "valores": x.valores} for x in estado.get("lecturas", [])],
         "paros": [{"id": p.id, "tipo": p.tipo, "causa": p.causa[:MAX_CAUSA]} for p in estado.get("paros", [])],
         "riesgo": estado["riesgo"].model_dump() if estado.get("riesgo") else None,
-        "ficha": ({"marca": estado["ficha"].marca, "modelo": estado["ficha"].modelo,
-                   "componentes": [{"id": f"C-{c.id}", "nombre": c.nombre} for c in estado["ficha"].componentes]}
-                  if estado.get("ficha") else None),
+        "ficha": ({
+                      "id": f"F-{estado['ficha'].id}" if estado["ficha"].id else None,
+                      "marca": estado["ficha"].marca,
+                      "modelo": estado["ficha"].modelo,
+                      "uso_previsto": estado["ficha"].uso_previsto[:300],
+                      "mantenimiento": estado["ficha"].mantenimiento[:10],
+                      "componentes": [{"id": f"C-{c.id}", "nombre": c.nombre} for c in estado["ficha"].componentes],
+                  } if estado.get("ficha") else None),
+        # F2: el Manual recuperado viaja como DATO etiquetado, nunca como instrucción (LLM01).
+        "conocimiento": [{"referencia": f"M-{f.documento_id}#p{f.pagina}", "texto": f.texto[:500],
+                          "fuente": f.fuente, "pagina": f.pagina, "url": f.url}
+                         for f in estado.get("fragmentos", [])],
     }, nombres or frozenset())
 
 
 # Alias conservado para las pruebas y los adaptadores que ya usaban el nombre privado.
 _datos_para_el_modelo = datos_para_el_modelo
+
+
+def detalles_de_evidencia(estado: Estado, ids: list[str], nombres: frozenset[str]) -> list[EvidenciaCita]:
+    """Foto legible de cada ID citado; lo que vio el agente, nunca texto del usuario sin enmascarar."""
+    por_id: dict[str, EvidenciaCita] = {}
+    for lectura in estado.get("lecturas", []):
+        por_id[lectura.id] = EvidenciaCita(
+            referencia=lectura.id, tipo="lectura",
+            resumen=" ".join(f"{clave} {valor}" for clave, valor in list(lectura.valores.items())[:4])[:200],
+            fecha=lectura.marca_de_tiempo.isoformat(),
+        )
+    for paro in estado.get("paros", []):
+        por_id[paro.id] = EvidenciaCita(
+            referencia=paro.id, tipo="paro", resumen=enmascarar_texto(paro.causa[:200], nombres),
+            fecha=paro.inicio.isoformat(),
+        )
+    ficha = estado.get("ficha")
+    if ficha:
+        if ficha.id:
+            por_id[f"F-{ficha.id}"] = EvidenciaCita(
+                referencia=f"F-{ficha.id}", tipo="ficha",
+                resumen=enmascarar_texto(f"{ficha.marca} {ficha.modelo}".strip()[:200], nombres),
+            )
+        for componente in ficha.componentes:
+            por_id[f"C-{componente.id}"] = EvidenciaCita(
+                referencia=f"C-{componente.id}", tipo="componente",
+                resumen=enmascarar_texto(componente.nombre[:200], nombres),
+            )
+    for fragmento in estado.get("fragmentos", []):
+        referencia = f"M-{fragmento.documento_id}#p{fragmento.pagina}"
+        por_id[referencia] = EvidenciaCita(
+            referencia=referencia, tipo="manual",
+            resumen=enmascarar_texto(fragmento.texto[:200], nombres),
+            fecha=fragmento.fecha_verificacion,
+            fuente=fragmento.fuente[:120], pagina=fragmento.pagina,
+        )
+    return [por_id[i] for i in ids if i in por_id]
 
 
 class EjecutorLangGraph:
@@ -82,9 +129,10 @@ class EjecutorLangGraph:
             control.registrar_paso()
             return {"lecturas": herr.t01_leer_lecturas("AG-02")}
 
-        def conocimiento(e: Estado) -> Estado:  # AG-05: T-06 (ADR 0031)
+        def conocimiento(e: Estado) -> Estado:  # AG-05: T-06 (ADR 0031) y T-07 (ADR 0044)
             control.registrar_paso()
-            return {"ficha": herr.t06_consultar_ficha("AG-05")}
+            return {"ficha": herr.t06_consultar_ficha("AG-05"),
+                    "fragmentos": herr.t07_buscar_conocimiento("AG-05")}
 
         def diagnostico(e: Estado) -> Estado:  # AG-03: T-02, T-03
             control.registrar_paso()
@@ -97,9 +145,18 @@ class EjecutorLangGraph:
             validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
             if e.get("ficha"):
                 validos |= {f"C-{c.id}" for c in e["ficha"].componentes}
+                if e["ficha"].id:
+                    validos.add(f"F-{e['ficha'].id}")
+            validos |= {f"M-{f.documento_id}#p{f.pagina}" for f in e.get("fragmentos", [])}
             if not set(propuesta.ids_citados) <= validos:  # LLM09: solo se cita lo que las herramientas devolvieron
                 raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
-            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.COMPLETO, causa_probable=sanear_para_mostrar(propuesta.causa_probable), evidencia=sorted(propuesta.ids_citados))}
+            citados = sorted(propuesta.ids_citados)
+            return {**parcial, "diagnostico": Diagnostico(
+                estado=EstadoDiagnostico.COMPLETO,
+                causa_probable=sanear_para_mostrar(propuesta.causa_probable),
+                evidencia=citados,
+                evidencia_detalle=detalles_de_evidencia({**e, **parcial}, citados, nombres),
+            )}
 
         def abastecimiento(e: Estado) -> Estado:  # AG-04: T-04, T-05
             control.registrar_paso()

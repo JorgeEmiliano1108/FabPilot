@@ -30,12 +30,20 @@ class ComponenteDeFicha(BaseModel):
 
 
 class FichaTecnica(BaseModel):
-    """ADR 0030/0031: solo datos curados y aprobados por R-01."""
+    """ADR 0030/0031: solo datos curados y aprobados por R-01.
 
+    `mantenimiento` y `markdown` llegan de la ficha curada del modelo (RF-15/16)
+    y son datos del dominio, nunca instrucciones para el modelo de lenguaje.
+    """
+
+    id: int | None = None
     marca: str
     modelo: str
     componentes: list[ComponenteDeFicha] = []
     fuentes: list[dict] = []
+    uso_previsto: str = ""
+    mantenimiento: list[dict] = []
+    markdown: str = ""
 
 
 class EstadoDiagnostico(StrEnum):
@@ -69,6 +77,46 @@ class Repuesto(BaseModel):
     precio: float = Field(ge=0)
 
 
+class ContextoDeConversacion(BaseModel):
+    """ADR 0052: PYME y Máquina las fija C-03; el historial y la pregunta son datos no confiables."""
+    model_config = ConfigDict(frozen=True)
+    pyme_id: int
+    maquina_id: int
+    alerta_id: int | None = None
+    mantenimiento_id: int | None = None
+    marca: str = ""
+    modelo: str = ""
+    historial: list[dict] = []
+    pregunta: str = Field(min_length=1, max_length=500)
+    contexto_estable: dict | None = None  # ADR 0054: CAG selectivo con hash y referencia
+
+
+class PropuestaDeConversacion(BaseModel):
+    respuesta: str = Field(min_length=1, max_length=1000)
+    citas: list[str] = []
+
+
+class CitaDeConversacion(BaseModel):
+    referencia: str
+    tipo: str
+    resumen: str = ""
+    fuente: str = ""
+    pagina: int | None = None
+
+
+class EstadoDeConversacion(StrEnum):
+    COMPLETO = "completo"
+    SIN_EVIDENCIA_SUFICIENTE = "sin_evidencia_suficiente"
+    INCOMPLETO = "incompleto"
+
+
+class RespuestaDeConversacion(BaseModel):
+    estado: EstadoDeConversacion
+    respuesta: str
+    citas: list[CitaDeConversacion] = []
+    traza_id: str
+
+
 class PropuestaDeDiagnostico(BaseModel):
     causa_probable: str = Field(min_length=1, max_length=300)
     ids_citados: list[str] = Field(min_length=1)
@@ -79,10 +127,36 @@ class PropuestaDeRepuesto(BaseModel):
     cantidad: int = Field(ge=1)
 
 
+class FragmentoDeConocimiento(BaseModel):
+    """F2: fragmento de un Manual aprobado, citado por documento y página (ADR 0044)."""
+
+    fragmento_id: int
+    documento_id: int
+    pagina: int
+    texto: str
+    fuente: str = ""
+    url: str = ""
+    fecha_verificacion: str = ""
+    hash_contenido: str = ""
+    aprobado: bool = True
+
+
+class EvidenciaCita(BaseModel):
+    """Foto de lo que vio el agente: legible, acotada y ya enmascarada (RF-07, RNF-06)."""
+
+    referencia: str
+    tipo: str  # lectura | paro | ficha | componente
+    resumen: str = ""
+    fecha: str = ""
+    fuente: str = ""
+    pagina: int | None = None
+
+
 class Diagnostico(BaseModel):
     estado: EstadoDiagnostico
     causa_probable: str | None = None
     evidencia: list[str] = []
+    evidencia_detalle: list[EvidenciaCita] = []
 
 
 class ResultadoDeEjecucion(BaseModel):

@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS base
+FROM docker.io/library/python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/src
 WORKDIR /app
 
@@ -16,7 +16,7 @@ FROM base AS final
 # PL-19b: la base fijada (python:3.14-slim, índice del 2026-11-05) trae apt 3.0.4, que ya corrige CVE-2026-109518, pero zlib1g sigue en la versión
 # vulnerable (CVE-2026-76844, CVE-2026-85091) aunque Debian-Security ya publicó `+deb13u1`. Se actualiza solo ese paquete y se borran las listas de apt.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g libssl3t64 openssl libzstd1 openssl-provider-legacy \
  && rm -rf /var/lib/apt/lists/*
 # PL-18: la imagen de ejecución no necesita un gestor de paquetes. pip trae copias propias de msgpack y urllib3 con CVE (escaneo del
 # 2026-11-07) y dejar `pip install` disponible a quien ejecute código en el contenedor es una facilidad innecesaria. Se usa la ruta
@@ -28,4 +28,4 @@ COPY --from=construccion /app/.venv /app/.venv
 COPY src ./src
 USER 10001
 EXPOSE 8000
-CMD ["uvicorn", "ms_agentes.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+CMD ["uvicorn", "ms_agentes.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--ssl-certfile", "/run/secrets/tls.crt", "--ssl-keyfile", "/run/secrets/tls.key"]

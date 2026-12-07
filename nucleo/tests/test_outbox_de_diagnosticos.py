@@ -1,0 +1,82 @@
+"""Ola 5 / ADR 0048 enmendada: el Diagnóstico En proceso es una fila durable con lease e intentos."""
+from datetime import timedelta
+from decimal import Decimal
+
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from aplicaciones.alertas.models import Alerta, Diagnostico, EstadoDiagnostico
+from tests.claves import token as firmar
+
+
+def cliente_de(pyme_id):
+    c = APIClient()
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_id)}")
+    return c
+
+
+def crear_diagnostico(pyme, maquina):
+    alerta = Alerta.objects.sin_filtro_de_pyme().create(
+        pyme=pyme, maquina=maquina, puntaje=Decimal("0.82"), umbral=Decimal("0.70"))
+    return Diagnostico.objects.create(
+        pyme=pyme, alerta=alerta, estado=EstadoDiagnostico.EN_PROCESO, etapa="leyendo_datos")
+
+
+def test_reclamar_devuelve_la_fila_y_la_bloquea(pyme_a, maquina_a):
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    cliente = cliente_de(pyme_a.pk)
+    r = cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert r.status_code == 200, r.content
+    assert r.json() == {
+        "pendiente": True, "diagnostico_id": diagnostico.pk, "alerta_id": diagnostico.alerta_id,
+        "maquina_id": maquina_a.pk, "pyme_id": pyme_a.pk, "traza_id": "", "intento": 1,
+    }
+    diagnostico.refresh_from_db()
+    assert diagnostico.intentos == 1 and diagnostico.bloqueado_hasta > timezone.now()
+
+    # Un segundo worker no puede llevarse la misma fila mientras el lease está vivo.
+    assert cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json").json() == {"pendiente": False}
+
+
+def test_otra_pyme_no_puede_reclamar_la_fila(pyme_a, pyme_b, maquina_a):
+    crear_diagnostico(pyme_a, maquina_a)
+    r = cliente_de(pyme_b.pk).post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert r.status_code == 200 and r.json() == {"pendiente": False}
+
+
+def test_un_lease_vencido_se_reclama_otra_vez(pyme_a, maquina_a):
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    cliente = cliente_de(pyme_a.pk)
+    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    Diagnostico.objects.sin_filtro_de_pyme().filter(pk=diagnostico.pk).update(
+        bloqueado_hasta=timezone.now() - timedelta(seconds=1), disponible_en=timezone.now() - timedelta(seconds=1))
+    r = cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert r.json()["intento"] == 2
+
+
+def test_liberar_reintresa_con_espera_y_cierra_tras_tres_intentos(pyme_a, maquina_a):
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    cliente = cliente_de(pyme_a.pk)
+    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    r = cliente.post("/api/interno/v1/diagnosticos/liberar/", {"diagnostico_id": diagnostico.pk}, format="json")
+    assert r.status_code == 200 and r.json()["reintentar"] is True
+    diagnostico.refresh_from_db()
+    assert diagnostico.bloqueado_hasta is None and diagnostico.disponible_en > timezone.now()
+    assert cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json").json()["pendiente"] is False
+
+    Diagnostico.objects.sin_filtro_de_pyme().filter(pk=diagnostico.pk).update(disponible_en=timezone.now() - timedelta(seconds=1))
+    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    cliente.post("/api/interno/v1/diagnosticos/liberar/", {"diagnostico_id": diagnostico.pk}, format="json")
+    Diagnostico.objects.sin_filtro_de_pyme().filter(pk=diagnostico.pk).update(disponible_en=timezone.now() - timedelta(seconds=1))
+    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    r = cliente.post("/api/interno/v1/diagnosticos/liberar/", {"diagnostico_id": diagnostico.pk}, format="json")
+    assert r.json()["reintentar"] is False
+    diagnostico.refresh_from_db()
+    assert diagnostico.estado == EstadoDiagnostico.INCOMPLETO
+
+
+def test_liberar_sin_lease_vigente_es_409(pyme_a, maquina_a):
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    r = cliente_de(pyme_a.pk).post("/api/interno/v1/diagnosticos/liberar/",
+                                   {"diagnostico_id": diagnostico.pk}, format="json")
+    assert r.status_code == 409

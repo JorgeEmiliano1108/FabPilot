@@ -13,11 +13,16 @@ ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true
 Tmpfs=/tmp
-Secret=pg_telemetria_svc,type=mount,target=/run/secrets/db_password
+Tmpfs=/run/secrets
+Secret=pg_telemetria_svc,type=mount,uid=10001,mode=0400,target=/run/secrets/db_password
 # ADR 0006 v2: solo verifica (SA-01, SA-02 y SA-03); no firma, así que no monta ninguna privada.
-Secret=jwt_sa01_publica,type=mount,target=/run/secrets/jwt_sa01_publica
-Secret=jwt_sa02_publica,type=mount,target=/run/secrets/jwt_sa02_publica
-Secret=jwt_sa03_publica,type=mount,target=/run/secrets/jwt_sa03_publica
+Secret=jwt_sa01_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa01_publica
+Secret=jwt_sa02_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_publica
+Secret=jwt_sa03_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa03_publica
+Secret=tls_ms-telemetria_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
+Secret=tls_ms-telemetria_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.key
+Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
+Environment=CA_CERT_FILE=/run/secrets/ca.crt
 Environment=DB_HOST=postgres-telemetria
 Environment=DB_NAME=telemetria
 Environment=DB_USER=svc_telemetria
@@ -25,7 +30,7 @@ Environment=DB_PASSWORD_FILE=/run/secrets/db_password
 Environment=JWT_SA_01_PUBLICA_FILE=/run/secrets/jwt_sa01_publica
 Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 Environment=JWT_SA_03_PUBLICA_FILE=/run/secrets/jwt_sa03_publica
-HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/v1/salud',timeout=3).status==200 else 1)"
+HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=15s
 

@@ -1,8 +1,9 @@
+import hmac
 import logging
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -20,12 +21,24 @@ class RiesgoSalida(BaseModel):
     sin_evidencia: bool = False
 
 
-def crear_router(consultar_riesgo, verificar_servicio) -> APIRouter:
+def crear_router(consultar_riesgo, verificar_servicio, disparar_lote=None, clave_de_lote: str | None = None) -> APIRouter:
     router = APIRouter(prefix="/v1")
 
     @router.get("/salud")
     def salud():
         return {"estado": "ok"}
+
+    @router.post("/lote", tags=["riesgo"], summary="Disparar la evaluación (solo el temporizador interno)")
+    def lote(request: Request):
+        # El endpoint no se publica en C-02: la defensa en profundidad exige además una clave compartida.
+        if disparar_lote is None or not clave_de_lote:
+            raise HTTPException(503, "El disparo del lote no está configurado.")
+        recibida = request.headers.get("X-Lote-Clave", "")
+        if not hmac.compare_digest(recibida, clave_de_lote):
+            registrar_denegacion(request, HTTPException(401, "No autorizado."))
+            raise HTTPException(401, "No autorizado.")
+        resultados = disparar_lote()
+        return {"evaluaciones": [r.model_dump(mode="json") for r in resultados]}
 
     @router.get("/riesgo", response_model=RiesgoSalida, tags=["riesgo"])
     def riesgo(cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)], pyme_id: int, maquina_id: int):

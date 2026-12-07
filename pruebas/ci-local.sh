@@ -6,7 +6,7 @@
 #   Etapas por defecto (job «python» y contratos del job «seguridad»): lint (imports sin usar y errores de sintaxis, S1), generado (el código de seguridad de los servicios sale de una sola fuente, S2; va antes de las pruebas para que no prueben copias viejas), nucleo, arquitectura, servicios, contratos, montajes (claves de servicio por contenedor, PL-07), libs (las librerías compartidas, S2), modo (sin memoria en producción, PL-10), acciones (las acciones de GitHub van fijadas por SHA, DT-09), paridad (el CI de GitHub equivale a este script, AU-1), permisos (la matriz de acceso de las pruebas coincide con la Matriz §6.1, PL-14a)
 #   app            job «app»: flutter analyze y flutter test (se omite si Flutter no está instalado)
 #   --seguridad    añade semgrep, gitleaks, trivy, sinpip (imágenes finales sin pip, PL-18) roles (migraciones con el privilegio mínimo de svc_django, PL-08/09) pipaudit (vulnerabilidades en los uv.lock, PL-20) dartapp (vulnerabilidades en el pubspec.lock de la app, DT-41) base (base de las imágenes Python al día, PL-19b) y proxy (cabeceras, API interna y límite de ritmo, AU-4) (descargan imágenes y reglas de la red; Semgrep con
-#                  `--config auto` envía métricas, igual que el CI)
+#                  las reglas fijadas y --metrics=off evitan descargas cambiantes y métricas)
 #   --solo ...     ejecuta solo las etapas indicadas, por ejemplo: --solo arquitectura,servicios
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,15 +51,17 @@ contratos() {
 app() { (cd app && flutter pub get && flutter analyze && flutter test); }
 
 # Job «seguridad» (opcional): mismas versiones que el CI. --security-opt label=disable evita reetiquetar el repo con SELinux.
-semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config auto --severity ERROR --error /src; }
+semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src; }
 gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
 trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría las demás
-  infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador || return 1
+  infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador || return 1
   local c rc=0
-  for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador; do
-    podman save "localhost/fabpilot-$c:dev" -o "$tmp/$c.tar" || return 1
+  for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do
+    podman create --name "trivy-$c" "localhost/fabpilot-$c:dev" >/dev/null 2>&1 || return 1
+    podman export "trivy-$c" -o "$tmp/$c.tar" || return 1
+    podman rm "trivy-$c" >/dev/null 2>&1 || true
     echo "--- trivy: $c"
-    podman run --rm --security-opt label=disable -v "$tmp:/w" docker.io/aquasec/trivy:0.76.1 image --input "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
+    podman run --rm --security-opt label=disable -v "$tmp:/w" docker.io/aquasec/trivy:0.76.1 filesystem "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
   done
   return $rc
 }
@@ -73,6 +75,8 @@ etapa contratos    contratos
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 etapa libs         pruebas/ejecutar_libs.sh
 etapa modo         pruebas/seguridad/modo_de_produccion.sh
+etapa logjson      pruebas/seguridad/log_json.sh
+etapa integracion  pruebas/integracion_de_ramas.sh
 etapa acciones     pruebas/seguridad/acciones_por_sha.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
@@ -91,8 +95,10 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa secretosproceso pruebas/seguridad/secretos_por_proceso.sh
   etapa limites pruebas/seguridad/limites_de_recursos.sh
   etapa tls pruebas/seguridad/hardening_tls.sh
+  etapa interruptor pruebas/seguridad/interruptor.sh
+  etapa nim pruebas/seguridad/p_s13_secretos_nim.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"; omitir interruptor "usa --seguridad"; omitir nim "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"

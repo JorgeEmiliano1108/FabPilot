@@ -70,6 +70,10 @@ Hallazgos corregidos durante la validación (TDD rojo → verde + prueba en disp
 4. `GET /api/v1/borradores/` devolvía 404: `BorradorVista` no tenía `list/retrieve`. Añadidos y trazados en la matriz de denegación.
 5. La base en vivo tenía historial de migraciones de otra versión: se reconciliaron los registros y columnas/tabulas (`numero_serie`, `traza_id`, `diagnostico_id`, `componentes_*`, `maquina_id`, `reloj_desfasado`) y se concedieron privilegios a `svc_django`.
 
+## Auditoría posterior (02-dic-2026, F1)
+
+`flutter test integration_test/app_auditoria_test.dart --device-id ZY22FWT7TP --no-uninstall` en el moto g52 conectado por USB: **4/4 en verde** (AUD-01 evidencia legible sin dato sensible, AUD-02 distribución de navegación de R-01, AUD-03 privilegio mínimo de R-04 y AUD-04 lenguaje/accesibilidad sin jerga de agente). La prueba de P-10 con etapa real del diagnóstico quedó cubierta además por widget test.
+
 ## Auditoría posterior (26-nov, segunda pasada)
 
 Correcciones aplicadas y verificadas:
@@ -94,3 +98,7 @@ Pendiente de verificación en dispositivo: pantalla «Servidor»/URL runtime. Se
 - Rebuild con `--dart-define=API_URL=https://<host-confiable>:8443`; certificado confiable por sistema.
 - Verificado en dispositivo: APK release reinstalado; login sin botón «Configurar servidor» (captura `/tmp/opencode/zerotrust-login.png`). Sin ruta `/servidor`, sin `shared_preferences`.
 - Suites finales: Flutter 170 green, núcleo 414, agentes 161, predicción 86, telemetría 102, simulador 5; contratos/matriz/secreto OK.
+
+## Auditoría dentro de la app (05-dic-2026, S1–S11)
+
+`flutter test integration_test/app_auditoria_test.dart --device-id ZY22FWT7TP --no-uninstall`: **AUD-01…04 y AUD-11…15, 9/9 en verde**, tanto con texto al 100 % como al 200 %. Se corrigieron desbordamientos en el diálogo de tareas, la confirmación de pago y `PantallaComponentes`, y se hicieron visibles antes de tocar la fila de evidencia y el botón «Sí». Sin `E/flutter`, tokens, correos ni serie en logcat. Detalle y captura en `docs/evidencia/auditoria-dispositivo-app.md`.

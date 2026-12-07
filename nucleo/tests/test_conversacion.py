@@ -1,0 +1,128 @@
+"""S5 - Conversaciones en C-03: 202, persistencia, PYME aislada y limite de ritmo."""
+from decimal import Decimal
+
+import pytest
+from rest_framework import status
+
+from aplicaciones.alertas.models import Alerta
+from aplicaciones.conversaciones import servicio
+from aplicaciones.conversaciones.models import Conversacion, MensajeDeConversacion
+
+URL = "/api/v1/conversaciones/"
+
+
+@pytest.fixture(autouse=True)
+def sin_hilo(monkeypatch, settings):
+    settings.CONVERSACION_HABILITADA = True
+    monkeypatch.setattr(servicio, "lanzar", lambda fn: None)
+RESPUESTA = {
+    "estado": "completo",
+    "respuesta": "Cambia el aceite cada 500 horas.",
+    "citas": [{"referencia": "M-11#p14", "tipo": "manual", "fuente": "Manual VF-2", "pagina": 14}],
+    "traza_id": "traza-s5",
+}
+
+
+@pytest.fixture
+def alerta(pyme_a, maquina_a):
+    maquina_a.marca, maquina_a.modelo = "Haas", "VF-2"
+    maquina_a.save()
+    return Alerta.objects.create(pyme=pyme_a, maquina=maquina_a,
+                                 puntaje=Decimal("0.85"), umbral=maquina_a.umbral)
+
+
+def falso_responder(contexto, traza_id):
+    return RESPUESTA
+
+
+def test_r01_encola_y_el_servicio_guarda_la_respuesta(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
+    monkeypatch.setattr(servicio, "_responder_por_http", falso_responder)
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    r = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+                           "pregunta": "¿cada cuánto cambiar el aceite?"}, format="json")
+    assert r.status_code == status.HTTP_202_ACCEPTED, r.content
+    datos = r.json()
+    assert datos["estado"] == "en_proceso"
+
+    conversacion = Conversacion.objects.de(pyme_a).get(pk=datos["id"])
+    mensaje = MensajeDeConversacion.objects.de(pyme_a).get(pk=datos["mensaje_id"])
+    servicio.procesar_mensaje(mensaje, responder=falso_responder)
+    mensaje.refresh_from_db()
+    conversacion.refresh_from_db()
+
+    assert mensaje.estado == "completo" and mensaje.citas[0]["referencia"] == "M-11#p14"
+    assert conversacion.estado == "completo" and conversacion.traza_id == "traza-s5"
+    assert cliente.get(f"{URL}{conversacion.pk}/").json()[-1]["contenido"] == RESPUESTA["respuesta"]
+
+
+def test_r04_puede_conversar_y_r05_no(cliente_de, crear_usuario, pyme_a, alerta):
+    tecnico = cliente_de(crear_usuario("R-04", pyme_a))
+    assert tecnico.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+                              "pregunta": "aceite"}, format="json").status_code == 202
+    from aplicaciones.cuentas.models import Usuario
+    vigilante_usuario = Usuario.objects.create_user(
+        email="vigilante-s5@prueba.mx", password="contrasena-solo-para-pruebas-1",
+        nombre="Vigilante", rol="R-05", pyme=None,
+    )
+    vigilante = cliente_de(vigilante_usuario)
+    assert vigilante.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+                                "pregunta": "aceite"}, format="json").status_code == 403
+
+
+def test_otra_pyme_no_ve_la_conversacion(cliente_de, crear_usuario, pyme_a, pyme_b, alerta):
+    admin = cliente_de(crear_usuario("R-01", pyme_a))
+    conversacion_id = admin.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+                                       "pregunta": "aceite"}, format="json").json()["id"]
+    otra = cliente_de(crear_usuario("R-01", pyme_b, email="otra-s5@prueba.mx"))
+    assert otra.get(f"{URL}{conversacion_id}/").status_code == 404
+
+
+def test_se_reutiliza_la_conversacion_abierta(cliente_de, crear_usuario, pyme_a, alerta):
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cuerpo = {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}
+    primera = cliente.post(URL, cuerpo, format="json").json()
+    segunda = cliente.post(URL, {**cuerpo, "pregunta": "filtro"}, format="json").json()
+    assert primera["id"] == segunda["id"]
+    mensajes = cliente.get(f"{URL}{primera['id']}/").json()
+    assert len([m for m in mensajes if m['rol'] == 'persona']) == 2
+
+
+def test_limite_de_ritmo_por_usuario(cliente_de, crear_usuario, pyme_a, alerta):
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cuerpo = {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}
+    for _ in range(20):
+        assert cliente.post(URL, {**cuerpo, "pregunta": "aceite"}, format="json").status_code == 202
+    assert cliente.post(URL, cuerpo, format="json").status_code == 429
+
+
+def test_contexto_de_mantenimiento_lleva_la_maquina(cliente_de, crear_usuario, pyme_a, maquina_a, monkeypatch):
+    vistos = []
+
+    def responder(contexto, traza_id):
+        vistos.append(contexto)
+        return RESPUESTA
+
+    monkeypatch.setattr(servicio, "_responder_por_http", responder)
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    r = cliente.post(URL, {"contexto_tipo": "mantenimiento", "contexto_id": maquina_a.pk,
+                           "pregunta": "¿qué mantenimiento toca?"}, format="json")
+    assert r.status_code == 202
+    mensaje = MensajeDeConversacion.objects.de(pyme_a).get(pk=r.json()["mensaje_id"])
+    servicio.procesar_mensaje(mensaje, responder=responder)
+    assert vistos[0]["maquina_id"] == maquina_a.pk and vistos[0]["alerta_id"] is None
+
+
+def test_contexto_estable_tiene_hash_e_invalida_al_cambiar(pyme_a, maquina_a, settings):
+    from aplicaciones.componentes.models import FichaDeModelo
+    maquina_a.marca, maquina_a.modelo = "Haas", "VF-2"
+    maquina_a.save()
+    ficha = FichaDeModelo.objects.create(pyme=pyme_a, marca="Haas", modelo="VF-2", aprobado=True,
+                                         mantenimiento=[{"tarea": "Cambiar aceite", "meses": 6}])
+    settings.CAG_HABILITADA = True
+    primero = servicio.contexto_estable(pyme_a, maquina_a.pk)
+    assert primero["referencia"] == f"F-{ficha.pk}" and primero["hash"]
+    ficha.mantenimiento = [{"tarea": "Cambiar aceite", "meses": 12}]
+    ficha.save()
+    assert servicio.contexto_estable(pyme_a, maquina_a.pk)["hash"] != primero["hash"]
+    settings.CAG_HABILITADA = False
+    assert servicio.contexto_estable(pyme_a, maquina_a.pk) is None

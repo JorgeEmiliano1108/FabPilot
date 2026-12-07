@@ -9,8 +9,11 @@ class RepositorioApi {
   const RepositorioApi(this._api);
   final ClienteApi _api;
 
+  /// DT-64: las listas de C-03 llegan paginadas (`{count, results}`). Se acepta también una lista
+  /// plana para no romper despliegues con un núcleo anterior durante la transición.
   List<T> _lista<T>(dynamic cuerpo, T Function(Map<String, dynamic>) desdeJson) {
-    final filas = cuerpo as List<dynamic>;
+    final filas = cuerpo is Map ? (cuerpo['results'] as List?) : cuerpo as List<dynamic>?;
+    if (filas == null) return <T>[];
     return filas.map((f) => desdeJson(Map<String, dynamic>.from(f as Map))).toList();
   }
 
@@ -18,6 +21,39 @@ class RepositorioApi {
       _lista((await _api.get('/api/v1/maquinas/panel/'))['maquinas'], MaquinaPanel.fromJson);
 
   Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
+
+  /// RF-10: indicadores del mes. El filtro de máquina lo decide el servidor (BOLA → 404).
+  Future<TableroIndicadores> tablero() async => TableroIndicadores.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/tablero/') as Map));
+
+  /// S7: feedback humano sobre el Diagnóstico o el Repuesto propuesto.
+  Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
+      String nota = ''}) => _api.post('/api/v1/feedback/', {
+        'tipo': tipo, 'referencia_id': referenciaId, 'valor': valor, 'nota': nota,
+      });
+
+  Future<Map<String, dynamic>> metricasDeCalidad() async =>
+      Map<String, dynamic>.from(await _api.get('/api/v1/metricas/calidad/') as Map);
+
+  /// S6: Conversación con el Asistente (solo lectura, citas verificadas).
+  Future<ConversacionCreada> crearConversacion({required String contextoTipo, required int contextoId,
+      required String pregunta}) async => ConversacionCreada.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/conversaciones/', {
+          'contexto_tipo': contextoTipo, 'contexto_id': contextoId, 'pregunta': pregunta,
+        }) as Map));
+
+  Future<ConversacionCreada> enviarMensaje(int conversacionId, {required String contextoTipo,
+      required int contextoId, required String pregunta}) async => ConversacionCreada.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/conversaciones/$conversacionId/mensajes/', {
+          'contexto_tipo': contextoTipo, 'contexto_id': contextoId, 'pregunta': pregunta,
+        }) as Map));
+
+  Future<List<MensajeDeConversacionItem>> conversacion(int conversacionId) async =>
+      _lista(await _api.get('/api/v1/conversaciones/$conversacionId/'), MensajeDeConversacionItem.fromJson);
+
+  /// S4: Plan de mantenimiento por Máquina (con fechas y fuentes aprobadas).
+  Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/maquinas/$maquinaId/plan-de-mantenimiento/') as Map));
 
   Future<List<ParoItem>> paros({int? maquinaId}) async {
     final ruta = maquinaId == null ? '/api/v1/paros/' : '/api/v1/paros/?maquina_id=$maquinaId';
@@ -42,10 +78,46 @@ class RepositorioApi {
 
   Future<List<BorradorItem>> borradores() async => _lista(await _api.get('/api/v1/borradores/'), BorradorItem.fromJson);
 
+  /// S8/S9: Checkout Session hospedada, sin campos de tarjeta.
+  Future<PagoDePruebaItem> crearPagoDePrueba(int borradorId) async => PagoDePruebaItem.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/borradores/$borradorId/pago/', {}) as Map));
+
+  Future<PagoDePruebaItem> estadoPago(int pagoId) async => PagoDePruebaItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/pagos/$pagoId/') as Map));
+
   Future<void> decidirBorrador(int id, {required bool aprobar}) =>
       _api.post('/api/v1/borradores/$id/${aprobar ? 'aprobar' : 'rechazar'}/', {});
 
   Future<List<ComponenteItem>> componentes() async => _lista(await _api.get('/api/v1/componentes/'), ComponenteItem.fromJson);
+
+  /// S1: ingesta web bajo demanda, con vista previa antes de aprobar.
+  Future<List<IngestaItem>> ingestas() async => _lista(await _api.get('/api/v1/ingestas/'), IngestaItem.fromJson);
+
+  Future<IngestaItem> crearIngesta({required String url, required String marca, required String modelo}) async =>
+      IngestaItem.fromJson(Map<String, dynamic>.from(await _api.post('/api/v1/ingestas/', {
+            'url': url, 'marca': marca, 'modelo': modelo,
+          }) as Map));
+
+  Future<IngestaItem> vistaPreviaIngesta(int id) async => IngestaItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/ingestas/$id/vista-previa/') as Map));
+
+  Future<List<TareaExtraidaItem>> tareasDeIngesta(int id) async =>
+      _lista(await _api.get('/api/v1/ingestas/$id/tareas/'), TareaExtraidaItem.fromJson);
+
+  Future<void> guardarTareasIngesta(int id, List<TareaExtraidaItem> tareas) =>
+      _api.patch('/api/v1/ingestas/$id/tareas/', {'tareas': tareas.map((t) => t.aJson()).toList()});
+
+  Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => ConsultaBorrador.fromJson(
+        Map<String, dynamic>.from(await _api.post('/api/v1/ingestas/$id/consultar/', {'pregunta': pregunta}) as Map));
+
+  /// F3: bandeja de Manuales pendientes de aprobación de R-01.
+  Future<List<ManualItem>> manuales() async => _lista(await _api.get('/api/v1/manuales/'), ManualItem.fromJson);
+
+  Future<ManualItem> manual(int id) async => ManualItem.fromJson(
+        Map<String, dynamic>.from(await _api.get('/api/v1/manuales/$id/') as Map));
+
+  Future<void> decidirManual(int id, {required bool aprobar}) =>
+      _api.post('/api/v1/manuales/$id/${aprobar ? 'aprobar' : 'rechazar'}/', {});
 
   Future<void> crearComponente({
     required String nombre, required String tipo, String fuente = '', String url = '', String? fecha,

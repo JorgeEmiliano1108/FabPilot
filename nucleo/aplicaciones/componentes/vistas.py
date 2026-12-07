@@ -11,8 +11,8 @@ from rest_framework.response import Response
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
-from .models import Componente, Repuesto
-from .serializadores import ComponenteSerializador, RepuestoSerializador
+from .models import Componente, FichaDeModelo, Repuesto
+from .serializadores import ComponenteSerializador, FichaDeModeloSerializador, RepuestoSerializador
 
 
 class _CatalogoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
@@ -56,6 +56,17 @@ class ComponenteVista(_CatalogoVista):
 class RepuestoVista(_CatalogoVista):
     modelo = Repuesto
     serializer_class = RepuestoSerializador
+    roles_por_accion = {
+        "list": {Rol.ADMIN, Rol.TECNICO}, "retrieve": {Rol.ADMIN, Rol.TECNICO},
+        "create": {Rol.ADMIN}, "update": {Rol.ADMIN}, "partial_update": {Rol.ADMIN}, "desactivar": {Rol.ADMIN},
+    }
+
+
+class FichaDeModeloVista(_CatalogoVista):
+    """RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta."""
+
+    modelo = FichaDeModelo
+    serializer_class = FichaDeModeloSerializador
     roles_por_accion = {
         "list": {Rol.ADMIN, Rol.TECNICO}, "retrieve": {Rol.ADMIN, Rol.TECNICO},
         "create": {Rol.ADMIN}, "update": {Rol.ADMIN}, "partial_update": {Rol.ADMIN}, "desactivar": {Rol.ADMIN},

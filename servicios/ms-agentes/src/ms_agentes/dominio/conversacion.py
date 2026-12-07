@@ -1,0 +1,111 @@
+"""ADR 0052 · Conversación de solo lectura con el Asistente de IA.
+
+No llama a T-04 ni a T-05: no propone repuestos, no crea Borradores, no aprueba
+y no paga. Toda cita debe pertenecer al conjunto recuperado en esta respuesta.
+"""
+import logging
+import re
+import uuid
+from typing import TYPE_CHECKING
+
+from .modelos import (CitaDeConversacion, ContextoDeConversacion, EstadoDeConversacion,
+                      RespuestaDeConversacion)
+from .privacidad import enmascarar, enmascarar_texto
+
+if TYPE_CHECKING:  # ADR 0012: solo para anotar tipos.
+    from ..puertos.salida import ModeloDeConversacion, Trazador
+
+registro = logging.getLogger(__name__)
+
+ACCIONES = re.compile(
+    r"(?i)\b(aprobar|aprueba|apruebe|rechazar|rechaza|rechace|pagar|paga|pague|comprar|compra|"
+    r"enviar|envía|crear|crea|borrador|orden)\b"
+)
+NEGACION = ("No puedo aprobar, rechazar, pagar ni crear una orden. "
+            "Usa la pantalla de Borradores: la decisión es de una persona.")
+SIN_EVIDENCIA = "Sin evidencia suficiente para responder sobre esta Máquina."
+
+
+class ResponderConversacion:
+    def __init__(self, *, lecturas, riesgo, paros, ficha, conocimiento, modelo: "ModeloDeConversacion",
+                 trazador: "Trazador", nombres_a_enmascarar=lambda pyme_id: frozenset()):
+        self._lecturas, self._riesgo, self._paros = lecturas, riesgo, paros
+        self._ficha, self._conocimiento = ficha, conocimiento
+        self._modelo, self._trazador, self._nombres = modelo, trazador, nombres_a_enmascarar
+
+    def __call__(self, contexto: ContextoDeConversacion, traza_id: str | None = None) -> RespuestaDeConversacion:
+        traza_id = traza_id or uuid.uuid4().hex
+        nombres = self._nombres(contexto.pyme_id)
+        if ACCIONES.search(contexto.pregunta):
+            return self._cerrar(contexto, traza_id, NEGACION, [], EstadoDeConversacion.COMPLETO, [], nombres)
+
+        evidencia, citas = self._reunir(contexto)
+        if not evidencia:
+            return self._cerrar(contexto, traza_id, SIN_EVIDENCIA, [],
+                                EstadoDeConversacion.SIN_EVIDENCIA_SUFICIENTE, [], nombres)
+
+        permitidas = {c.referencia for c in citas}
+        datos = {
+            "historial": contexto.historial[-6:],
+            "pregunta": contexto.pregunta,
+            "evidencia": evidencia,
+            "citas_permitidas": sorted(permitidas),
+        }
+        try:
+            propuesta = self._modelo.responder_conversacion(datos)
+        except Exception:
+            registro.exception("conversacion_modelo_no_disponible")
+            return self._cerrar(contexto, traza_id, "El Asistente no está disponible ahora.", [],
+                                EstadoDeConversacion.INCOMPLETO, citas, nombres)
+        usadas = [str(c) for c in propuesta.citas]
+        if any(c not in permitidas for c in usadas):
+            return self._cerrar(contexto, traza_id, "No puedo responder con la evidencia disponible.", [],
+                                EstadoDeConversacion.INCOMPLETO, citas, nombres)
+        por_referencia = {c.referencia: c for c in citas}
+        return self._cerrar(contexto, traza_id, propuesta.respuesta,
+                            [por_referencia[c] for c in usadas], EstadoDeConversacion.COMPLETO, citas, nombres)
+
+    def _reunir(self, contexto: ContextoDeConversacion) -> tuple[list[dict], list[CitaDeConversacion]]:
+        evidencia: list[dict] = []
+        citas: list[CitaDeConversacion] = []
+        for lectura in self._lecturas(contexto.pyme_id, contexto.maquina_id):
+            evidencia.append({"referencia": lectura.id, "tipo": "lectura", "texto": str(lectura.valores)})
+            citas.append(CitaDeConversacion(referencia=lectura.id, tipo="lectura", resumen=str(lectura.valores)))
+        for paro in self._paros(contexto.pyme_id, contexto.maquina_id):
+            evidencia.append({"referencia": paro.id, "tipo": "paro", "texto": f"{paro.tipo}: {paro.causa}"})
+            citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa, fecha=paro.inicio.isoformat()))
+        if contexto.contexto_estable:
+            estable = contexto.contexto_estable
+            referencia = str(estable.get("referencia") or "F-0")
+            evidencia.append({"referencia": referencia, "tipo": "ficha",
+                              "texto": str(estable.get("texto") or "")[:2000],
+                              "hash": estable.get("hash", "")})
+            citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha",
+                                            fuente=str(estable.get("fuente") or "")))
+        else:
+            ficha = self._ficha(contexto.marca, contexto.modelo, contexto.pyme_id) if contexto.marca and contexto.modelo else None
+            if ficha is not None:
+                referencia = f"F-{ficha.id}" if ficha.id else "F-0"
+                evidencia.append({"referencia": referencia, "tipo": "ficha", "texto": ficha.markdown[:2000]})
+                citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha", resumen=ficha.uso_previsto[:200]))
+        riesgo = self._riesgo(contexto.pyme_id, contexto.maquina_id)
+        if riesgo is not None:
+            evidencia.append({"referencia": "riesgo", "tipo": "riesgo",
+                              "texto": f"Puntaje {riesgo.valor:.2f}, umbral {riesgo.umbral:.2f}"})
+        for fragmento in self._conocimiento(contexto.pyme_id, contexto.marca, contexto.modelo, contexto.pregunta):
+            referencia = f"M-{fragmento.documento_id}#p{fragmento.pagina}"
+            evidencia.append({"referencia": referencia, "tipo": "manual", "texto": fragmento.texto[:2000]})
+            citas.append(CitaDeConversacion(referencia=referencia, tipo="manual",
+                                            resumen=fragmento.texto[:200], fuente=fragmento.fuente,
+                                            pagina=fragmento.pagina))
+        return evidencia, citas
+
+    def _cerrar(self, contexto, traza_id, texto, citas, estado, permitidas, nombres) -> RespuestaDeConversacion:
+        respuesta = enmascarar_texto(texto, nombres)
+        self._trazador.registrar(enmascarar({
+            "traza_id": traza_id, "pyme_id": contexto.pyme_id, "maquina_id": contexto.maquina_id,
+            "alerta_id": contexto.alerta_id, "mantenimiento_id": contexto.mantenimiento_id,
+            "estado": estado.value, "pregunta": contexto.pregunta, "respuesta": respuesta,
+            "citas": [c.referencia for c in citas], "citas_disponibles": [c.referencia for c in permitidas],
+        }, nombres))
+        return RespuestaDeConversacion(estado=estado, respuesta=respuesta, citas=citas, traza_id=traza_id)

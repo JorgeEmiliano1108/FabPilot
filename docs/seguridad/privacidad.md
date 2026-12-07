@@ -25,15 +25,16 @@ Estado técnico real al 2026-11-14:
 | Cancelación | **No se puede borrar un usuario con historial**: sus decisiones y la bitácora apuntan a él con claves protegidas, y la bitácora es de solo inserción (P-S08) | Falta una regla de anonimización (conservar el hecho, quitar nombre y correo) y su prueba |
 | Oposición | Desactivar la cuenta (`is_active`) impide acceder y conserva el historial | Sin procedimiento escrito |
 
-## 3. Retención y respaldo (decisión D-30, por fijar)
+## 3. Retención y respaldo (decisión D-30, fijada el 2026-12-06)
 
-Ninguna cifra está decidida; el repositorio solo registra que la retención de lecturas, paros y bitácora no está definida (`datos.md` §5). Se necesita fijar:
-
-| Decisión | Opciones | Recomendación |
+| Decisión | Valor acordado | Evidencia |
 |---|---|---|
-| RPO (cuánto dato se puede perder) | Respaldo diario; por hora | Elegir según lo que la PYME tolera perder; hoy no hay respaldo programado, solo `respaldar.sh` manual |
-| RTO (cuánto tarda recuperar) | Medir con `restaurar.sh` y fijar un compromiso | Registrar el tiempo real del simulacro antes de comprometer una cifra |
-| Retención de respaldos | Número de copias o antigüedad | Fijar con la PYME; más copias, más datos personales guardados |
+| RPO (cuánto dato se puede perder) | **24 h**: respaldo cifrado diario a las 02:17 (`fabpilot-respaldo.timer`, `Persistent=true`) | `infra/quadlet/fabpilot-respaldo.timer`, `pruebas/seguridad/respaldo_programado.sh` |
+| RTO (cuánto tarda recuperar) | **4 h**: simulacro de restauración en PostgreSQL desechable; medido en 4–5 s por base el 2026-12-06 | `infra/scripts/restaurar.sh`, `docs/evidencia/fase0-backlog.md` §H2 |
+| Retención de respaldos | **7 copias diarias + la primera de cada semana durante 4 semanas**; cifradas AES-256 con clave aparte | `infra/scripts/respaldar.sh` (`RESPALDO_RETENCION_DIAS`, `RESPALDO_RETENCION_SEMANAS`) |
+| Bases cubiertas | `nucleo`, `telemetria`, `riesgo` y `conocimiento` | Antes solo las dos primeras: se podía perder riesgo y conocimiento sin evidencia |
+
+Pendiente operativo: el 2026-12-06 la pila viva no tenía `postgres-riesgo` arrancado, así que el simulacro cubrió tres bases y la de riesgo queda por repetir al aplicar ADR 0055 a la pila. No se afirma lo contrario.
 | Retención de datos operativos | Conservar mientras exista la máquina; purgar lecturas antiguas | `datos.md` §5 ya propone partición mensual de lecturas |
 | Bitácora | Plazo legal o contractual | Lo fija la PYME; no se purga hoy |
 

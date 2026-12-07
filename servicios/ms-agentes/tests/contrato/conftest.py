@@ -29,7 +29,7 @@ XFAIL_D05 = pytest.mark.xfail(strict=True, reason="D-05: sin proveedor LLM; Mode
 
 
 def _credenciales(req: httpx.Request) -> dict:
-    return jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+    return jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
 
 
 class FalsoC06:
@@ -116,8 +116,15 @@ class FabricaMemoria:
             def buscar(self, marca, modelo, pyme_id):
                 if pyme_id != 1:
                     return None
-                return FichaTecnica(marca=marca, modelo=modelo, componentes=[ComponenteDeFicha(id=7, nombre="Husillo", tipo="mecanico")],
-                                    fuentes=[{"fuente": "Catálogo semilla", "url_oficial": "https://ejemplo.mx", "fecha_verificacion": "2026-11-23"}])
+                return FichaTecnica(
+                    id=12, marca=marca, modelo=modelo,
+                    componentes=[ComponenteDeFicha(id=7, nombre="Husillo", tipo="mecanico")],
+                    fuentes=[{"fuente": "Manual fabricante", "url_oficial": "https://ejemplo.mx", "fecha_verificacion": "2026-11-23"}],
+                    uso_previsto="Mecanizado de acero",
+                    mantenimiento=[{"tarea": "Cambio de aceite", "como": "Drenar y cargar", "cada_cuanto": "6 meses",
+                                    "meses": 6, "fuente": "Manual fabricante"}],
+                    markdown="# Ficha de modelo\n\nUso previsto: mecanizado de acero.",
+                )
         return Fichas()
 
     def modelo(self):
@@ -160,7 +167,7 @@ class FalsoC03:
         self.creados: list[tuple] = []
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
-        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"])
+        credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
         pyme = credenciales["pyme"]
         if credenciales["sub"] != "SA-02":
             return httpx.Response(403)

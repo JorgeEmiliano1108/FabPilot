@@ -41,12 +41,16 @@ Explicación de la causa probable de una alerta, generada por el asistente de IA
 _Avoid_: análisis, predicción, resultado de IA
 
 **Evidencia**:
-Lecturas y paros, citados por su ID (L-20481, P-318), en los que se apoya un diagnóstico.
-_Avoid_: fuentes, datos de entrada
+Lecturas y paros, citados por su ID (L-20481, P-318), y fragmentos de un Manual aprobado, citados por documento y página (M-12#p14), en los que se apoya un diagnóstico.
+_Avoid_: fuentes, datos de entrada, manual scrapeado
 
 **Asistente de IA**:
 Nombre visible de los agentes que diagnostican y proponen borradores.
 _Avoid_: agente, bot, modelo, LLM
+
+**En proceso**:
+Estado del Diagnóstico mientras el Asistente de IA trabaja; aún no es un resultado y no se muestra como fallo.
+_Avoid_: cargando, esperando, pendiente
 
 **Sin evidencia suficiente**:
 Resultado válido del diagnóstico cuando los datos no alcanzan para explicar la alerta.
@@ -80,6 +84,38 @@ _Avoid_: refacción, pieza, parte
 Importe máximo en MXN por borrador definido por la PYME.
 _Avoid_: umbral, tope
 
+**Ficha de modelo**:
+Contenido técnico curado de una marca y modelo (uso previsto y mantenimiento recomendado) que el Administrador (R-01) aprueba antes de que el Asistente de IA lo use. No es scraping.
+_Avoid_: manual scrapeado, documentación automática, wiki
+
+**Manual**:
+Documento técnico del fabricante, obtenido bajo demanda desde una fuente permitida, que R-01 aprueba antes de que el Asistente de IA lo use. Se cita por documento y página; no se confunde con la Ficha de modelo.
+_Avoid_: ficha scrapeada, wiki, documentación automática
+
+**Fragmento de conocimiento**:
+Parte de un Manual aprobado, de unas 500 tokens, que conserva documento, página, URL y hash. Solo un fragmento aprobado puede aparecer como Evidencia.
+_Avoid_: chunk, embedding, vector
+
+**Fuente citada**:
+Referencia verificable de la Evidencia: `L-`, `P-`, `F-` o `C-` para datos de la PYME y `M-<documento>#p<n>` para un Manual aprobado. `I-<ingesta>#s<n>` cita un borrador no aprobado solo durante su revisión; nunca es Evidencia de un Diagnóstico.
+_Avoid_: link, referencia externa, cita web
+
+**Ingesta de Manual**:
+Acción bajo demanda con la que R-01 pide una fuente web permitida. Valida dominio y `robots.txt`, extrae texto a Markdown con procedencia y lo deja pendiente de aprobación. No es scraping ni rastreo automático.
+_Avoid_: scraping, crawling, minería automática
+
+**Plan de mantenimiento**:
+Lista de tareas con fecha sugerida, estado y fuente, calculada desde la fecha de compra o el último Paro planificado, las tareas aprobadas y el Nivel de riesgo. No es una probabilidad de falla.
+_Avoid_: predicción, calendario de fallas, probabilidad
+
+**Conversación**:
+Hilo de preguntas y respuestas con el Asistente de IA, anclado a una Alerta, un Mantenimiento sugerido o una Ingesta en revisión. Es de solo lectura: no aprueba, crea Borradores ni paga.
+_Avoid_: chat con el agente, bot de compras, asistente que decide
+
+**Pago de prueba**:
+Intención de pago creada en sandbox del Borrador ya aprobado por R-01. No mueve dinero real y la interfaz lo dice.
+_Avoid_: compra, orden pagada, checkout real
+
 **Bitácora**:
 Registro de solo inserción de quién hizo qué y cuándo. La nota técnica más reciente se muestra dentro del Informe técnico.
 _Avoid_: historial, log, auditoría (en pantalla)
@@ -110,6 +146,10 @@ _Avoid_: suplantación, modo técnico, impersonación
 - Una **Alerta**, un **Borrador** y un **Mantenimiento sugerido** pueden originar una **Notificación** en la PYME
 - Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Administrador, R-01)
 - Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
+- Una **Ficha de modelo** se aprueba por **R-01** y puede ser citada como **Evidencia** por un **Diagnóstico**
+- Un **Manual** se obtiene bajo demanda y se aprueba por **R-01**; sus **Fragmentos de conocimiento** se citan como **Evidencia** con documento y página
+- Un **Diagnóstico** en **En proceso** termina en **Completo**, **Incompleto** o **Sin evidencia suficiente**; el primer resultado final gana
+- Un **Borrador** aprobado puede originar un **Pago de prueba**, nunca antes de la aprobación
 
 ## Example dialogue
 
@@ -129,3 +169,5 @@ _Avoid_: suplantación, modo técnico, impersonación
 - "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).
 - "notificación" y "alerta" — resuelto: **Alerta** es el evento de riesgo; **Notificación** es el mensaje en la campana. Una Alerta puede generar una Notificación.
 - "reporte redactado" y "nota técnica" — resuelto: el informe es Markdown generado; la contribución humana es la **Nota técnica** en la Bitácora.
+- "manual scrapeado" y "ficha de modelo" — resuelto: el **Manual** es el documento del fabricante citado por página; la **Ficha de modelo** es contenido curado y aprobado. Ninguno entra sin aprobación de R-01.
+- "LangSmith" y "Lanham" — resuelto: LangSmith es una herramienta de trazas en dev/CI; **Lanham** es el marco de evaluación y feedback, no un proveedor.

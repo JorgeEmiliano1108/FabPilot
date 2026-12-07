@@ -41,9 +41,9 @@ flowchart LR
   AG -- "12 traza enmascarada" --> TRZ
 ```
 
-Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + operativo); 2 lecturas (técnico); 3 y 4 datos de cada dominio; 5 lecturas; 6 puntaje y umbral (en memoria en C-05; `pg-riesgo` pendiente, ADR 0014); 7 alerta y PYME; 8 a 10 datos de una sola máquina y PYME; 11 y 12 **sin nombres, correos ni `numero_serie`** (RNF-06, ADR 0032, LLM02:2025).
+Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + operativo); 2 lecturas (técnico); 3 y 4 datos de cada dominio; 5 lecturas; 6 puntaje y umbral (persistidos en `pg-riesgo`, ADR 0055); 7 alerta y PYME; 8 a 10 datos de una sola máquina y PYME; 11 y 12 **sin nombres, correos ni `numero_serie`** (RNF-06, ADR 0032, LLM02:2025).
 
-El disparo de la flecha 6 en la demo lo hace `infra/scripts/sembrar-demo.sh` (ADR 0040), no un temporizador de producción. Tras crear la alerta, C-05 solicita el diagnóstico a C-04 con SA-01; si C-04 no responde, el lote continúa y queda evento de seguridad sin token.
+El disparo de la flecha 6 en producción lo hace `infra/quadlet/ms-prediccion.timer` cada 15 minutos contra `POST /v1/lote` (ADR 0014/0055); el sembrador `infra/scripts/sembrar-demo.sh` solo prepara la demo (ADR 0040). C-03 entrega las máquinas y sus umbrales por `GET /api/interno/v1/maquinas/` con SA-03. Tras crear la alerta, C-05 solicita el diagnóstico a C-04 con SA-01; si C-04 no responde, el lote continúa y queda evento de seguridad sin token.
 
 ## 2. Fronteras de confianza y qué cruza cada una
 
@@ -81,4 +81,4 @@ Alcance: MVP software-first. «Control» remite a la Matriz §5 (OWASP); «Resid
 | R-5 | Sin escaneo automático de dependencias, imágenes ni secretos | P-S11, P-S13 | Pipeline de CI (`devops.md` §5) |
 | R-6 | Certificado TLS autofirmado y `--inseguro-dev` en el simulador | `infra/scripts/secretos.sh` | CA real y retirar la bandera fuera de desarrollo |
 | R-7 | Sin ID de correlación entre servicios (README §7 lo exige) | — | Cabecera `X-Request-ID` en proxy y servicios |
-| R-8 | RF-13 (sincronización offline) fuera de alcance: el servidor responde 501 | Matriz §9.3 | Implementar UUID idempotente, `captured_at`/`received_at` y P-I05 en el siguiente sprint |
+| R-8 | RF-13 (sincronización offline) implementada en la Ola 4 | Matriz §3.3, WP-08 | Verificada con `tests/test_sincronizacion_de_paros.py` (8 pruebas) y P-I05 |

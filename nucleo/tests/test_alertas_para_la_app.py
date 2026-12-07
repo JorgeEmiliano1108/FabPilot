@@ -16,7 +16,7 @@ def test_la_lista_de_alertas_incluye_el_nombre_de_la_maquina(crear_usuario, clie
     respuesta = cliente.get("/api/v1/alertas/")
 
     assert respuesta.status_code == 200
-    fila = next(a for a in respuesta.json() if a["id"] == alerta.pk)
+    fila = next(a for a in respuesta.json()["results"] if a["id"] == alerta.pk)
     assert fila["maquina"] == maquina_a.pk
     assert fila["maquina_nombre"] == "Torno CNC 03"
 
@@ -26,4 +26,4 @@ def test_una_alerta_ajena_no_revela_el_nombre_de_su_maquina(crear_usuario, clien
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
     assert cliente.get(f"/api/v1/alertas/{alerta_ajena.pk}/").status_code == 404
-    assert all(a["id"] != alerta_ajena.pk for a in cliente.get("/api/v1/alertas/").json())
+    assert all(a["id"] != alerta_ajena.pk for a in cliente.get("/api/v1/alertas/").json()["results"])

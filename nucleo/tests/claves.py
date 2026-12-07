@@ -1,5 +1,6 @@
 """Pares Ed25519 de prueba, generados en memoria en cada ejecución (ADR 0006 v2). Nunca se escribe un PEM en el repositorio."""
 import time
+import uuid
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -13,7 +14,9 @@ def publicas(*cuentas):
 
 def token(cuenta, *, kid=None, clave=None, alg="EdDSA", sin=(), **claims):
     """Token de servicio de `cuenta`. Por defecto, bien formado; cada argumento permite estropear una parte."""
-    datos = {"sub": cuenta, "scope": "alertas:crear", "pyme": 1, "exp": int(time.time()) + 300, **claims}
+    ahora = int(time.time())
+    datos = {"sub": cuenta, "scope": "alertas:crear", "pyme": 1, "iat": ahora, "exp": ahora + 300,
+             "aud": "nucleo", "iss": "fabpilot", "jti": uuid.uuid4().hex, **claims}
     for c in sin:
         datos.pop(c)
     cabecera = {} if kid is False else {"kid": kid or cuenta}

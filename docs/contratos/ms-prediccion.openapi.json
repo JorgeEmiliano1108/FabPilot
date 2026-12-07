@@ -21,6 +21,11 @@
             "title": "Calculado En",
             "type": "string"
           },
+          "sin_evidencia": {
+            "default": false,
+            "title": "Sin Evidencia",
+            "type": "boolean"
+          },
           "umbral": {
             "title": "Umbral",
             "type": "number"
@@ -28,11 +33,6 @@
           "valor": {
             "title": "Valor",
             "type": "number"
-          },
-          "sin_evidencia": {
-            "title": "Sin Evidencia",
-            "type": "boolean",
-            "default": false
           }
         },
         "required": [
@@ -91,6 +91,25 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/lote": {
+      "post": {
+        "operationId": "lote_v1_lote_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Disparar la evaluación (solo el temporizador interno)",
+        "tags": [
+          "riesgo"
+        ]
+      }
+    },
     "/v1/riesgo": {
       "get": {
         "operationId": "riesgo_v1_riesgo_get",

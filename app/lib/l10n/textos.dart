@@ -558,6 +558,12 @@ abstract class Textos {
   /// **'No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.'**
   String get servidorNoVerificado;
 
+  /// No description provided for @appSinConfigurar.
+  ///
+  /// In es, this message translates to:
+  /// **'La app no está configurada para este servidor. Contacta a tu administrador.'**
+  String get appSinConfigurar;
+
   /// No description provided for @accesoFallido.
   ///
   /// In es, this message translates to:
@@ -990,6 +996,324 @@ abstract class Textos {
   /// **'El diagnóstico aún no está listo.'**
   String get diagnosticoPendiente;
 
+  /// No description provided for @diagnosticoEtapaLeyendo.
+  ///
+  /// In es, this message translates to:
+  /// **'Leyendo datos y paros…'**
+  String get diagnosticoEtapaLeyendo;
+
+  /// No description provided for @diagnosticoEtapaRedactando.
+  ///
+  /// In es, this message translates to:
+  /// **'Redactando la causa probable…'**
+  String get diagnosticoEtapaRedactando;
+
+  /// No description provided for @diagnosticoEtapaGuardando.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando el diagnóstico…'**
+  String get diagnosticoEtapaGuardando;
+
+  /// No description provided for @manualesParaRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Manuales para revisar'**
+  String get manualesParaRevisar;
+
+  /// No description provided for @verManual.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver manual'**
+  String get verManual;
+
+  /// No description provided for @sinManualesParaRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay manuales pendientes de revisión.'**
+  String get sinManualesParaRevisar;
+
+  /// No description provided for @ingestaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar manual en la web'**
+  String get ingestaTitulo;
+
+  /// No description provided for @ingestaAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo fuentes permitidas. Revisa el contenido antes de aprobarlo.'**
+  String get ingestaAyuda;
+
+  /// No description provided for @ingestaUrl.
+  ///
+  /// In es, this message translates to:
+  /// **'URL del manual'**
+  String get ingestaUrl;
+
+  /// No description provided for @ingestaMarca.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca'**
+  String get ingestaMarca;
+
+  /// No description provided for @ingestaModelo.
+  ///
+  /// In es, this message translates to:
+  /// **'Modelo'**
+  String get ingestaModelo;
+
+  /// No description provided for @ingestaBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitar manual'**
+  String get ingestaBoton;
+
+  /// No description provided for @ingestaSolicitada.
+  ///
+  /// In es, this message translates to:
+  /// **'La fuente quedó en cola. Revisa el resultado en esta bandeja.'**
+  String get ingestaSolicitada;
+
+  /// No description provided for @ingestasParaRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuentes solicitadas'**
+  String get ingestasParaRevisar;
+
+  /// No description provided for @verIngesta.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver contenido extraído'**
+  String get verIngesta;
+
+  /// No description provided for @verTareas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver tareas detectadas'**
+  String get verTareas;
+
+  /// No description provided for @consultarBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultar borrador'**
+  String get consultarBorrador;
+
+  /// No description provided for @guardarTareas.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar revisión'**
+  String get guardarTareas;
+
+  /// No description provided for @preguntaBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Pregunta sobre el borrador'**
+  String get preguntaBorrador;
+
+  /// No description provided for @consultar.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultar'**
+  String get consultar;
+
+  /// No description provided for @respuestaNoAprobada.
+  ///
+  /// In es, this message translates to:
+  /// **'Contenido no aprobado. No se puede citar como Manual.'**
+  String get respuestaNoAprobada;
+
+  /// No description provided for @sinRespuestaBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontré esa información en el borrador.'**
+  String get sinRespuestaBorrador;
+
+  /// No description provided for @verPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver plan de mantenimiento'**
+  String get verPlan;
+
+  /// No description provided for @planDeMantenimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan de mantenimiento'**
+  String get planDeMantenimiento;
+
+  /// No description provided for @fechaCompraApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de compra'**
+  String get fechaCompraApp;
+
+  /// No description provided for @nivelDeRiesgo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel de riesgo'**
+  String get nivelDeRiesgo;
+
+  /// No description provided for @estadoAlDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Al día'**
+  String get estadoAlDia;
+
+  /// No description provided for @estadoProximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximo'**
+  String get estadoProximo;
+
+  /// No description provided for @estadoVencido.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencido'**
+  String get estadoVencido;
+
+  /// No description provided for @estadoSinFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin fecha de compra'**
+  String get estadoSinFecha;
+
+  /// No description provided for @estadoSinConocimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conocimiento aprobado'**
+  String get estadoSinConocimiento;
+
+  /// No description provided for @estadoSinHorometro.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin contador de horas'**
+  String get estadoSinHorometro;
+
+  /// No description provided for @fuenteCita.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get fuenteCita;
+
+  /// No description provided for @preguntarAlAsistente.
+  ///
+  /// In es, this message translates to:
+  /// **'Preguntar al Asistente'**
+  String get preguntarAlAsistente;
+
+  /// No description provided for @chatTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Conversación con el Asistente'**
+  String get chatTitulo;
+
+  /// No description provided for @chatTu.
+  ///
+  /// In es, this message translates to:
+  /// **'Tú'**
+  String get chatTu;
+
+  /// No description provided for @chatAsistente.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente de IA'**
+  String get chatAsistente;
+
+  /// No description provided for @chatEnProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'En proceso'**
+  String get chatEnProceso;
+
+  /// No description provided for @chatSinEvidencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin evidencia suficiente'**
+  String get chatSinEvidencia;
+
+  /// No description provided for @chatEnviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar pregunta'**
+  String get chatEnviar;
+
+  /// No description provided for @chatPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu pregunta'**
+  String get chatPregunta;
+
+  /// No description provided for @chatAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'El Asistente solo explica: no aprueba, no crea Borradores ni paga.'**
+  String get chatAviso;
+
+  /// No description provided for @chatCerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar conversación'**
+  String get chatCerrar;
+
+  /// No description provided for @feedbackUtilidad.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Te sirvió el diagnóstico?'**
+  String get feedbackUtilidad;
+
+  /// No description provided for @feedbackSi.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí'**
+  String get feedbackSi;
+
+  /// No description provided for @feedbackNo.
+  ///
+  /// In es, this message translates to:
+  /// **'No'**
+  String get feedbackNo;
+
+  /// No description provided for @feedbackRepuesto.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Era correcto el repuesto?'**
+  String get feedbackRepuesto;
+
+  /// No description provided for @feedbackGracias.
+  ///
+  /// In es, this message translates to:
+  /// **'Gracias. Tu opinión quedó registrada.'**
+  String get feedbackGracias;
+
+  /// No description provided for @pagarPrueba.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagar en modo de prueba'**
+  String get pagarPrueba;
+
+  /// No description provided for @modoPruebaAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo de prueba: no se hará ningún cargo.'**
+  String get modoPruebaAviso;
+
+  /// No description provided for @confirmarPagoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar pago de prueba'**
+  String get confirmarPagoTitulo;
+
+  /// No description provided for @abrirCheckout.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir checkout'**
+  String get abrirCheckout;
+
+  /// No description provided for @pagoPreparado.
+  ///
+  /// In es, this message translates to:
+  /// **'La página de pago de prueba está lista.'**
+  String get pagoPreparado;
+
   /// No description provided for @tituloAdministrar.
   ///
   /// In es, this message translates to:
@@ -1127,6 +1451,102 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Ejecuciones'**
   String get ejecuciones;
+
+  /// No description provided for @fichaDelModelo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ficha del modelo'**
+  String get fichaDelModelo;
+
+  /// No description provided for @usoPrevisto.
+  ///
+  /// In es, this message translates to:
+  /// **'Uso previsto'**
+  String get usoPrevisto;
+
+  /// No description provided for @mantenimientoRecomendado.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento recomendado'**
+  String get mantenimientoRecomendado;
+
+  /// No description provided for @sinFichaAprobada.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay una ficha aprobada para esta máquina.'**
+  String get sinFichaAprobada;
+
+  /// No description provided for @tarea.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarea'**
+  String get tarea;
+
+  /// No description provided for @cadaCuanto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada cuánto'**
+  String get cadaCuanto;
+
+  /// No description provided for @proxima.
+  ///
+  /// In es, this message translates to:
+  /// **'Próxima'**
+  String get proxima;
+
+  /// No description provided for @verComo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo'**
+  String get verComo;
+
+  /// No description provided for @conocimientoAprobado.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisado por el Administrador · Fuente citada'**
+  String get conocimientoAprobado;
+
+  /// No description provided for @tableroHorasParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Horas de paro no planificado'**
+  String get tableroHorasParo;
+
+  /// No description provided for @tableroDisponibilidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponibilidad'**
+  String get tableroDisponibilidad;
+
+  /// No description provided for @tableroMtbf.
+  ///
+  /// In es, this message translates to:
+  /// **'MTBF'**
+  String get tableroMtbf;
+
+  /// No description provided for @tableroMttr.
+  ///
+  /// In es, this message translates to:
+  /// **'MTTR'**
+  String get tableroMttr;
+
+  /// No description provided for @tableroPrecision.
+  ///
+  /// In es, this message translates to:
+  /// **'Precisión de alertas'**
+  String get tableroPrecision;
+
+  /// No description provided for @tableroSinDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos para este mes'**
+  String get tableroSinDatos;
+
+  /// No description provided for @tableroError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el tablero. Reintenta.'**
+  String get tableroError;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

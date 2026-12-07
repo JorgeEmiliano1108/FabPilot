@@ -38,8 +38,15 @@ class Sincronizador {
             if (r == null) {
               await _repo.actualizar(p.copyWith(estado: EstadoDeEnvio.errorDeEnvio, ultimoError: 'El servidor no respondió por este paro.'));
               conError++;
+            } else if (r == ResultadoDelServidor.aRevision) {
+              // «Revisión» NO significa «llegó»: el servidor no guardó el paro (reloj desfasado o máquina ajena).
+              // Marcarlo sincronizado perdería el registro; se deja pendiente con un mensaje accionable.
+              await _repo.actualizar(p.copyWith(
+                estado: EstadoDeEnvio.errorDeEnvio,
+                ultimoError: 'El servidor pidió revisión. Revisa la hora del teléfono y reintenta.',
+              ));
+              conError++;
             } else {
-              // creado, duplicado (ya lo tenía) y a revisión (reloj desfasado) significan lo mismo para el teléfono: ya llegó.
               await _repo.actualizar(p.copyWith(estado: EstadoDeEnvio.sincronizado, borrarError: true));
               enviados++;
             }

@@ -77,7 +77,8 @@ class ServicioFalso implements ServicioDeAutenticacion {
 }
 
 /// Monta la app con una sesión ya iniciada del rol dado y un tamaño de pantalla (dp).
-Future<ProviderContainer> montar(WidgetTester t, Rol rol, {Size tam = const Size(412, 915), ServicioDeAutenticacion? servicio}) async {
+Future<ProviderContainer> montar(WidgetTester t, Rol rol,
+    {Size tam = const Size(412, 915), ServicioDeAutenticacion? servicio, RepositorioApi? repositorio}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -85,7 +86,7 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol, {Size tam = const Size
   // Las pruebas de widgets no abren la base cifrada (necesita el almacén seguro del sistema); eso lo cubre test/datos.
   final c = ProviderContainer(overrides: [
     repositorioLocalProvider.overrideWith((ref) => throw StateError('La base local no debe abrirse al arrancar (RF-13 fuera del MVP)')),
-    repositorioApiProvider.overrideWithValue(RepositorioVacio()),
+    repositorioApiProvider.overrideWithValue(repositorio ?? RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(falso),
   ]);
   if (falso is ServicioFalso) falso.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
