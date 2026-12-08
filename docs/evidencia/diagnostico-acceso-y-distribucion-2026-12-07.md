@@ -53,10 +53,27 @@ El informe **no incluye** correo, contraseña ni tokens (una prueba lo comprueba
 |---|---|
 | Release con el APK | https://github.com/JorgeEmiliano1108/FabPilot/releases/tag/v0.1.1 |
 | Descarga estable (última versión) | https://github.com/JorgeEmiliano1108/FabPilot/releases/latest/download/fabpilot.apk |
-| Página de instalación | https://jorgeemiliano1108.github.io/FabPilot/ (pendiente del despliegue) |
+| Página de instalación | https://jorgeemiliano1108.github.io/FabPilot/ |
 
 Instrucciones para el tester: abrir el enlace en el teléfono, descargar, permitir instalar apps desconocidas
 para el navegador, «Instalar de todos modos» si Play Protect avisa y, si había otra firma, desinstalar antes.
+
+## Cierre de la publicación (08-dic-2026)
+
+El push inicial falló por un corte de red hacia GitHub (ni HTTPS ni SSH: `no route to host`), por eso la
+página respondía **404**: Pages estaba habilitado pero sin artefacto. Al volver la red se publicó y se
+verificó el circuito completo:
+
+| Comprobación | Resultado |
+|---|---|
+| `git push origin HEAD:main` | `7a66058..21b87c3` |
+| Workflow `pagina` | `completed success` (run 47964789631) |
+| `GET https://jorgeemiliano1108.github.io/FabPilot/` | **200**, con el título, el botón «Descargar FabPilot (APK)» y el enlace al release |
+| `GET …/releases/latest/download/fabpilot.apk` | **200**, `application/vnd.android.package-archive`, 62 545 459 bytes |
+| SHA-256 del APK descargado del enlace | `756862efa2f64e9495cf1b740807e1f9b0fdcc8d055baeafbf050ed494c888af` (idéntico al probado) |
+| Tag `v0.1.1` | re-apuntado a `21b87c3` (`target=main`), para que el release apunte al código publicado |
+
+El 404 que vio el usuario era, por tanto, consecuencia del corte de red y no de la página ni del enlace.
 
 ## Cómo se confirma el fallo remoto la próxima vez
 
