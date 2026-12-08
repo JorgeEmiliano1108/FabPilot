@@ -38,8 +38,8 @@
   <a class="descarga" href="https://github.com/JorgeEmiliano1108/FabPilot/releases/latest/download/fabpilot.apk">
     Descargar FabPilot (APK)
   </a>
-  <p class="version" id="version">Versión <strong>v0.1.1</strong> · 60 MB · 7 dic 2026</p>
-  <p class="huella" id="huella">SHA-256: <code>756862efa2f64e9495cf1b740807e1f9b0fdcc8d055baeafbf050ed494c888af</code></p>
+  <p class="version" id="version">Versión <strong>v0.1.2</strong> · 62 MB · 8 dic 2026</p>
+  <p class="huella" id="huella">SHA-256: <code>5608407d5ae2632bccce398dfddc03277f96d6797617698d2d517cef7f6fae57</code></p>
 
   <h2>Cómo instalarla</h2>
   <ol>
@@ -80,7 +80,7 @@
     .then((r) => (r.ok ? r.json() : null))
     .then((rel) => {
       if (!rel || !rel.tag_name) return;
-      const publicado = 'v0.1.1';
+      const publicado = 'v0.1.2';
       const fecha = new Date(rel.published_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
       const mb = rel.assets && rel.assets[0] ? Math.round(rel.assets[0].size / 1048576) + ' MB' : '';
       document.getElementById('version').textContent = 'Versión ' + rel.tag_name + ' · ' + mb + ' · ' + fecha;
