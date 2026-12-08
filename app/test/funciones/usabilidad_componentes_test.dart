@@ -57,6 +57,8 @@ class RepoUsabilidad extends RepositorioApi {
   final creados = <(String, String, String)>[];
   final desactivados = <int>[];
   final escrituras = <(int, String)>[];
+  final lecturas = <(int?, String?)>[];
+  final maquinasPedidas = <int?>[];
 
   @override
   Future<List<MaquinaPanel>> panel() async {
@@ -68,13 +70,26 @@ class RepoUsabilidad extends RepositorioApi {
   Future<List<AlertaItem>> alertas() async => _alertasRespuesta;
 
   @override
+  Future<AlertaItem> alerta(int id) async =>
+      _alertasRespuesta.firstWhere((a) => a.id == id, orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'));
+
+  @override
   Future<List<ComponenteItem>> componentes() async => _componentesRespuesta;
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async => _parosRespuesta;
+  Future<List<ParoItem>> paros({int? maquinaId}) async {
+    maquinasPedidas.add(maquinaId);
+    return _parosRespuesta.where((p) => maquinaId == null || p.maquinaId == maquinaId).toList();
+  }
 
   @override
-  Future<List<EntradaBitacoraItem>> bitacora() async => _entradasRespuesta;
+  Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async {
+    lecturas.add((maquinaId, tipo));
+    return _entradasRespuesta
+        .where((e) => maquinaId == null || e.maquinaId == maquinaId)
+        .where((e) => tipo == null || e.tipo == tipo)
+        .toList();
+  }
 
   @override
   Future<String> informe(int maquinaId) async => _informeRespuesta;
@@ -125,12 +140,43 @@ void main() {
   group('Usabilidad básica · estados de pantalla', () {
     testWidgets('sin máquinas muestra un mensaje y una acción, no una lista vacía muda', (t) async {
       await montar(t, Rol.r01, RepoUsabilidad(maquinas: const []));
+      await ir(t, '/maquinas');
       expect(find.text('No hay máquinas registradas en tu PYME.'), findsOneWidget);
       expect(find.text('Actualizar'), findsOneWidget);
     });
 
+    testWidgets('P-23 busca por nombre y filtra por nivel de riesgo', (t) async {
+      await montar(t, Rol.r01, RepoUsabilidad());
+      await ir(t, '/maquinas');
+      expect(find.text('Torno CNC 03'), findsOneWidget);
+      expect(find.text('Prensa 200T'), findsOneWidget);
+
+      final buscar = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Buscar máquina');
+      await t.enterText(buscar, 'Torno');
+      await t.pumpAndSettle();
+      expect(find.text('Torno CNC 03'), findsOneWidget);
+      expect(find.text('Prensa 200T'), findsNothing);
+
+      await t.enterText(buscar, '');
+      await t.tap(find.widgetWithText(ChoiceChip, 'Bajo'));
+      await t.pumpAndSettle();
+      expect(find.text('Torno CNC 03'), findsNothing);
+      expect(find.text('Prensa 200T'), findsOneWidget);
+
+      await t.tap(find.widgetWithText(ChoiceChip, 'Alto'));
+      await t.enterText(buscar, 'Prensa');
+      await t.pumpAndSettle();
+      expect(find.text('Ninguna máquina coincide con la búsqueda.'), findsOneWidget);
+
+      await t.tap(find.text('Limpiar filtros'));
+      await t.pumpAndSettle();
+      expect(find.text('Torno CNC 03'), findsOneWidget);
+      expect(find.text('Prensa 200T'), findsOneWidget);
+    });
+
     testWidgets('un error se explica con lenguaje humano y permite reintentar', (t) async {
       await montar(t, Rol.r01, RepoUsabilidad(fallaPanel: true));
+      await ir(t, '/maquinas');
       expect(find.textContaining('No pudimos cargar la información.'), findsOneWidget);
       expect(find.text('Reintentar'), findsOneWidget);
     });
@@ -143,12 +189,12 @@ void main() {
         ),
       ]);
       await montar(t, Rol.r01, repo);
-      await ir(t, '/alerta/7');
+      await ir(t, '/alertas/42');
       expect(find.text('Sin evidencia suficiente'), findsWidgets);
       expect(find.text('El Asistente de IA no encontró suficiente evidencia para explicar esta alerta.'), findsOneWidget);
     });
 
-    testWidgets('P4 no muestra alerta de otra máquina y oculta el aviso de evidencia vacía cuando hay citas', (t) async {
+    testWidgets('una Alerta se abre por su ID y un ID inexistente se explica', (t) async {
       await montar(t, Rol.r01, RepoUsabilidad(alertas: [
         AlertaItem(
           id: 42, maquinaId: 9, puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
@@ -156,9 +202,9 @@ void main() {
               idsCitados: ['L-20481']),
         ),
       ]));
-      await ir(t, '/alerta/999');
-      expect(find.text('No hay alertas para mostrar.'), findsOneWidget);
-      await ir(t, '/alerta/9');
+      await ir(t, '/alertas/999');
+      expect(find.text('No encontramos esa alerta.'), findsOneWidget);
+      await ir(t, '/alertas/42');
       expect(find.text('L-20481'), findsOneWidget);
       expect(find.text('Sin evidencia citada.'), findsNothing);
     });
@@ -171,7 +217,7 @@ void main() {
               idsCitados: ['L-20481', 'P-318', 'C-7']),
         ),
       ]));
-      await ir(t, '/alerta/7');
+      await ir(t, '/alertas/42');
       expect(find.text('C-7'), findsOneWidget);
     });
   });
@@ -209,24 +255,66 @@ void main() {
       await elegirMaquina(t, 'Torno CNC 03');
       final campo = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Acción');
       await t.enterText(campo, 'Revisión de husillo');
+      await t.pump();
+      expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Escribir en bitácora')).onPressed, isNotNull);
       await t.tap(find.text('Escribir en bitácora'));
       await t.pumpAndSettle();
       expect(repo.escrituras, [(7, 'Revisión de husillo')]);
     });
+
+    testWidgets('R-04 lee la bitácora de la máquina elegida, no la de otra', (t) async {
+      final repo = RepoUsabilidad(entradas: [
+        EntradaBitacoraItem(id: 1, maquinaId: 7, maquinaNombre: 'Torno CNC 03', tipo: 'nota_tecnica',
+            accion: 'Nota del torno', actorNombre: 'Marco Díaz', creado: DateTime.utc(2026, 11, 25, 11)),
+        EntradaBitacoraItem(id: 2, maquinaId: 9, maquinaNombre: 'Prensa 200T', tipo: 'cierre_paro',
+            accion: 'Cierre de la prensa', creado: DateTime.utc(2026, 11, 25, 12)),
+      ]);
+      await montar(t, Rol.r04, repo);
+      await ir(t, '/bitacora');
+      expect(find.text('Elige una máquina para ver y escribir su bitácora.'), findsOneWidget);
+
+      await elegirMaquina(t, 'Torno CNC 03');
+
+      expect(find.text('Nota del torno'), findsOneWidget);
+      expect(find.text('Cierre de la prensa'), findsNothing);
+      expect(repo.lecturas.last.$1, 7);
+      expect(repo.lecturas.last.$2, isNull);
+    });
+
+    testWidgets('R-01 filtra la Bitácora por tipo', (t) async {
+      final repo = RepoUsabilidad(entradas: [
+        EntradaBitacoraItem(id: 1, maquinaId: 7, tipo: 'nota_tecnica', accion: 'Nota del torno',
+            creado: DateTime.utc(2026, 11, 25, 11)),
+        EntradaBitacoraItem(id: 2, maquinaId: 7, tipo: 'cierre_paro', accion: 'Cierre del torno',
+            creado: DateTime.utc(2026, 11, 25, 12)),
+      ]);
+      await montar(t, Rol.r01, repo);
+      await ir(t, '/bitacora');
+
+      await t.tap(find.widgetWithText(ChoiceChip, 'Nota técnica'));
+      await t.pumpAndSettle();
+
+      expect(repo.lecturas.last.$2, 'nota_tecnica');
+      expect(find.text('Nota del torno'), findsOneWidget);
+      expect(find.text('Cierre del torno'), findsNothing);
+    });
   });
 
   group('Usabilidad básica · historial e informe', () {
-    testWidgets('el Historial filtra por Máquina y no muestra la otra PYME', (t) async {
-      await montar(t, Rol.r04, RepoUsabilidad(paros: [
+    testWidgets('el Historial pide al servidor el filtro por Máquina', (t) async {
+      final repo = RepoUsabilidad(paros: [
         ParoItem(id: 1, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 9), fin: DateTime.utc(2026, 11, 25, 10),
             tipo: 'no_planificado', causa: 'Ruido en husillo'),
         ParoItem(id: 2, maquinaId: 9, inicio: DateTime.utc(2026, 11, 25, 8), fin: DateTime.utc(2026, 11, 25, 9),
             tipo: 'planificado', causa: 'Cambio programado'),
-      ]));
+      ]);
+      await montar(t, Rol.r04, repo);
       await ir(t, '/historial');
+      expect(repo.maquinasPedidas.last, isNull);
       expect(find.text('Ruido en husillo'), findsOneWidget);
       expect(find.text('Cambio programado'), findsOneWidget);
       await elegirMaquina(t, 'Torno CNC 03');
+      expect(repo.maquinasPedidas.last, 7, reason: 'el filtro lo decide el servidor, no el cliente');
       expect(find.text('Ruido en husillo'), findsOneWidget);
       expect(find.text('Cambio programado'), findsNothing);
     });

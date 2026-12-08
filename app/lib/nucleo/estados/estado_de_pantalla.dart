@@ -33,6 +33,7 @@ final class ConDatos<T> extends EstadoDePantalla<T> {
 
 /// Sin red: se muestran los datos guardados (si los hay) con el aviso de que pueden estar desactualizados.
 final class SinConexion<T> extends EstadoDePantalla<T> {
-  const SinConexion(this.guardados);
+  const SinConexion(this.guardados, {this.actualizadoEn});
   final T? guardados;
+  final DateTime? actualizadoEn;
 }

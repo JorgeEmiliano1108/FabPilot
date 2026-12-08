@@ -1,0 +1,6 @@
+[Unit]
+Description=Retención de logs del sistema (ADR 0042)
+
+[Service]
+Type=oneshot
+ExecStart=%h/FabPilot/infra/scripts/depurar-logs.sh

@@ -148,6 +148,25 @@ void main() {
         expect(e.detalle, isNot(contains('403')));
       }
     });
+
+    test('un 400 con errores por campo los conserva para pintarlos junto al campo', () async {
+      final c = cliente(
+        MockClient((_) async => h.Response(
+            '{"detalle":"Revisa los datos.","causa":["La causa es obligatoria."]}',
+            400,
+            headers: {'content-type': 'application/json'})),
+        Registro(),
+      );
+      try {
+        await c.post('/api/v1/paros/', {});
+        fail('debía lanzar');
+      } on ErrorDelServidor catch (e) {
+        expect(e.detalle, 'Revisa los datos.');
+        expect(e.erroresPorCampo['causa'], ['La causa es obligatoria.']);
+        expect(e.mensajeDeCampo('causa'), 'La causa es obligatoria.');
+        expect(e.mensajeDeCampo('fin'), isNull);
+      }
+    });
   });
 
   group('Refresh serializado (S8a): un solo refresh a la vez', () {
@@ -229,6 +248,10 @@ void main() {
     });
   });
 
+  // La pantalla de fondo puede tener otros campos; el diálogo de reautenticación se identifica por su etiqueta.
+  final campoDeContrasena =
+      find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Contraseña');
+
   group('Estados globales (DESIGN §7)', () {
     testWidgets('sesión vencida: diálogo SOBRE la pantalla en curso, sin navegar ni perder nada (RF-01)', (t) async {
       final c = await montar(t, Rol.r02);
@@ -240,7 +263,7 @@ void main() {
       expect(find.text(pyme), findsOneWidget, reason: 'la pantalla en curso sigue debajo');
       expect(c.read(sesionProvider).rol, Rol.r02);
 
-      await t.enterText(find.byType(TextField), 'contrasena');
+      await t.enterText(campoDeContrasena, 'contrasena');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsNothing);
@@ -251,12 +274,39 @@ void main() {
       final c = await montar(t, Rol.r02);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'incorrecta');
+      await t.enterText(campoDeContrasena, 'incorrecta');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsOneWidget);
       expect(find.text('Contraseña incorrecta. Inténtalo de nuevo.'), findsOneWidget);
       expect(c.read(sesionProvider).estado, EstadoSesion.vencida);
+    });
+
+    testWidgets('posponer: se cierra el diálogo, queda el aviso y se puede reanudar', (t) async {
+      final c = await montar(t, Rol.r02);
+      c.read(sesionProvider.notifier).marcarVencida();
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
+      expect(find.text('Tu sesión venció'), findsNothing);
+      expect(find.text('Sesión vencida. Puedes leer, pero no guardar cambios.'), findsOneWidget);
+
+      await t.tap(find.text('Reanudar sesión'));
+      await t.pumpAndSettle();
+      expect(find.text('Tu sesión venció'), findsOneWidget);
+    });
+
+    testWidgets('cerrar sesión desde el diálogo llama al servicio y sale al inicio de sesión', (t) async {
+      final servicio = ServicioFalso();
+      final c = await montar(t, Rol.r02, servicio: servicio);
+      c.read(sesionProvider.notifier).marcarVencida();
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Cerrar sesión'));
+      await t.pumpAndSettle();
+      expect(servicio.cierres, 1);
+      expect(find.text('Inicio de sesión'), findsOneWidget);
     });
 
     testWidgets('DT-50: sin verificador la reautenticación falla cerrada, nunca acepta', (t) async {
@@ -273,7 +323,7 @@ void main() {
           home: CapaDeSesionVencida(child: SizedBox()),
         ),
       ));
-      await t.enterText(find.byType(TextField), 'cualquiera');
+      await t.enterText(campoDeContrasena, 'cualquiera');
       await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(c.read(sesionProvider).estado, EstadoSesion.vencida);
@@ -286,6 +336,9 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Cerrar sesión'));
       await t.pumpAndSettle();
+      // La salida definitiva se confirma en el diálogo: el servicio solo se llama al aceptar.
+      await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cerrar sesión')).last);
+      await t.pumpAndSettle();
       expect(servicio.cierres, 1);
     });
 
@@ -293,10 +346,10 @@ void main() {
       final c = await montar(t, Rol.r02);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
-      expect(t.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      expect(t.widget<TextField>(campoDeContrasena).obscureText, isTrue);
       await t.tap(find.byTooltip('Mostrar contraseña'));
       await t.pump();
-      expect(t.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+      expect(t.widget<TextField>(campoDeContrasena).obscureText, isFalse);
     });
 
     testWidgets('sin conexión: aparece el banner y desaparece al reconectar', (t) async {

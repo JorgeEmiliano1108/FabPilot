@@ -16,6 +16,7 @@ def test_sin_alerta_el_nivel_es_sin_dato_no_bajo(crear_usuario, cliente_de, pyme
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     fila = cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]
     assert fila["nivel_de_riesgo"] == "sin_dato"
+    assert fila["puntaje"] is None
 
 
 def test_el_nivel_de_riesgo_viene_de_la_ultima_alerta(crear_usuario, cliente_de, pyme_a, maquina_a):
@@ -23,4 +24,6 @@ def test_el_nivel_de_riesgo_viene_de_la_ultima_alerta(crear_usuario, cliente_de,
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
     fila = cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]
     assert fila["nivel_de_riesgo"] == "alto"
+    # DESIGN §5: la tarjeta de máquina muestra el puntaje contra el umbral, no solo el nivel.
+    assert fila["puntaje"] == "0.85"
     assert fila["ultima_lectura"] is None  # declarado no verificable en la Matriz §9.3

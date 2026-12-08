@@ -38,6 +38,13 @@
   "apariencia": "Apariencia",
   "acercaDe": "Acerca de",
   "cerrarSesion": "Cerrar sesión",
+  "ayudaTexto": "Usa la barra inferior para tus tareas principales y el menú para el resto. Cada pantalla explica sus estados de carga, error y sin conexión.",
+  "acercaDeTexto": "FabPilot · Mantenimiento predictivo multiagente\nVersión 0.1.0",
+  "temaSistema": "Sistema",
+  "temaClaro": "Claro",
+  "temaOscuro": "Oscuro",
+  "cerrarSesionResumen": "Se cerrará tu sesión en este dispositivo.",
+  "cerrarSesionConsecuencia": "Tendrás que volver a iniciar sesión para continuar.",
   "rolR01": "Administrador",
   "rolR02": "Jefe de mantenimiento",
   "rolR03": "Compras",
@@ -49,6 +56,22 @@
   "estadoErrorCuerpo": "Algo falló al hablar con el servidor. Inténtalo de nuevo.",
   "reintentar": "Reintentar",
   "bannerSinConexion": "Sin conexión. Ves los datos guardados; pueden estar desactualizados.",
+  "paroGuardadoLocal": "Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.",
+  "pendientesDeEnvioTitulo": "Pendientes de envío",
+  "enviarAhora": "Enviar ahora",
+  "enviandoNDeM": "Enviando {actual} de {total}",
+  "@enviandoNDeM": {
+    "placeholders": {
+      "actual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "paroEnviado": "Paro enviado.",
+  "colaOfflineNoDisponibleEnWeb": "En web no se guardan paros sin conexión.",
   "bannerSinConexionParos": "Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.",
   "sesionVencidaTitulo": "Tu sesión venció",
   "sesionVencidaCuerpo": "Por seguridad, escribe de nuevo tu contraseña. Lo que estabas haciendo sigue abierto.",
@@ -98,6 +121,8 @@
   "maquina": "Máquina",
   "buscarMaquina": "Buscar máquina",
   "ningunaMaquina": "Ninguna máquina coincide con la búsqueda.",
+  "todos": "Todos",
+  "limpiarFiltros": "Limpiar filtros",
   "ultimaUsada": "Última usada",
   "elegirMaquina": "Elige una máquina",
   "puntajeContraUmbral": "{puntaje} / umbral {umbral}",
@@ -147,6 +172,12 @@
   "cuentaBloqueadaHasta": "Tu cuenta está bloqueada por un tiempo. Intenta de nuevo a las {hora}.",
   "cuentaBloqueada": "Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.",
   "accesoSinConexion": "No hay conexión. Revisa tu red e inténtalo de nuevo.",
+  "decisionSinConexion": "Necesitas conexión para aprobar o rechazar",
+  "fechaCompraSeRegistraAlAlta": "La fecha de compra se registra al dar de alta la máquina.",
+  "verMaquina": "Ver máquina",
+  "eligeMaquinaParaNota": "Elige una máquina para guardar la nota.",
+  "fechaCompraAyuda": "Ej. 2026-10-25",
+  "umbralAyuda": "Entre 0 y 1 (ej. 0.70)",
   "servidorDespertando": "El servidor está despertando. Espera un momento e inténtalo de nuevo.",
   "servidorNoVerificado": "No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.",
   "appSinConfigurar": "La app no está configurada para este servidor. Contacta a tu administrador.",
@@ -194,12 +225,111 @@
   "tituloInformeCompacto": "Informe",
   "sinMaquinas": "No hay máquinas registradas en tu PYME.",
   "sinAlertas": "No hay alertas para mostrar.",
+  "hubResumen": "Resumen",
+  "hubAlertas": "Alertas",
+  "hoy": "Hoy",
+  "hubTodoEnOrden": "Todo en orden",
+  "hubTodoEnOrdenDetalle": "Sin alertas ni paros abiertos.",
+  "hubRiesgoExplicacion": "El puntaje mide qué tan anómalo es el comportamiento reciente; no es una probabilidad de falla.",
+  "hubSinPuntaje": "Aún no hay una evaluación de riesgo para esta máquina.",
+  "hubMaquinaNoEncontrada": "Esta máquina ya no está en tu PYME.",
+  "hubVerSeccion": "Ver todo",
+  "hubVolverAlResumen": "Volver al resumen",
+  "hubParoAbierto": "Paro abierto",
+  "hubIrAParos": "Ver paros",
+  "hoyRequiereDecision": "Requiere tu decisión",
+  "hoyEnOperacion": "En operación",
+  "hoyEnAnalisis": "En análisis",
+  "hoyCargaParcial": "Algunas secciones no se actualizaron.",
+  "hoyBorradoresPendientes": "Borradores pendientes",
+  "hoyParosAbiertos": "Paros abiertos",
+  "revisar": "Revisar",
+  "verTodos": "Ver todos",
+  "yaHayParoAbierto": "Ya hay un paro abierto en {maquina}. Ciérralo antes de registrar otro.",
+  "@yaHayParoAbierto": {
+    "placeholders": {
+      "maquina": {
+        "type": "String"
+      }
+    }
+  },
+  "datosGuardadosHaceMinutos": "Mostrando datos de hace {n} min.",
+  "@datosGuardadosHaceMinutos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "datosGuardadosHaceHoras": "Mostrando datos de hace {n} h.",
+  "@datosGuardadosHaceHoras": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sesionVencidaBanner": "Sesión vencida. Puedes leer, pero no guardar cambios.",
+  "reanudarSesion": "Reanudar sesión",
+  "contrasenaIncorrecta": "Contraseña incorrecta. Inténtalo de nuevo.",
   "sinBorradores": "No hay borradores pendientes.",
   "sinParos": "No hay paros registrados para esta máquina.",
   "sinComponentes": "No hay componentes en el catálogo de tu PYME.",
   "sinBitacora": "Sin entradas registradas.",
+  "logs": "Logs",
+  "buscarEnLogs": "Buscar en logs",
+  "todosLosNiveles": "Todos",
+  "nivelInfo": "Info",
+  "nivelAviso": "Aviso",
+  "nivelError": "Error",
+  "nivelCritico": "Crítico",
+  "sinLogs": "No hay logs para mostrar.",
+  "detalleDelLog": "Detalle del log",
+  "solicitud": "Solicitud",
+  "actualizar": "Actualizar",
+  "nivel": "Nivel",
+  "componente": "Componente",
+  "evento": "Evento",
+  "mensaje": "Mensaje",
+  "fecha": "Fecha",
   "aprobar": "Aprobar",
   "rechazar": "Rechazar",
+  "origenSugerenciaIA": "Sugerencia del asistente",
+  "origenNoEjecutada": "No ejecutada",
+  "origenDatoRegistrado": "Registrado",
+  "origenRegistradoPor": "Registrado por {actor}",
+  "@origenRegistradoPor": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "origenDecisionHumana": "Decisión humana",
+  "origenDecididoPor": "Decidido por {actor}",
+  "@origenDecididoPor": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "origenSistema": "Generado por el sistema",
+  "propuestaEnProceso": "El asistente está analizando la alerta…",
+  "propuestaSinEvidencia": "No hay datos suficientes para respaldar una propuesta.",
+  "propuestaExcedeLimite": "El monto supera el límite de tu empresa. Gestiona la compra manualmente.",
+  "propuestaError": "El asistente no pudo completar la propuesta.",
+  "propuestaObsoleta": "Esta propuesta ya no está vigente.",
+  "propuestaBasadaEn": "Basada en {n} datos citados",
+  "@propuestaBasadaEn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "propuestaVerBitacora": "Ver bitácora",
+  "propuestaEnviando": "Enviando la decisión…",
   "descargarInforme": "Descargar informe",
   "registrarParo": "Registrar paro de línea",
   "cerrarParo": "Cerrar paro",
@@ -207,12 +337,23 @@
   "desactivarComponente": "Desactivar",
   "escribirBitacora": "Escribir en bitácora",
   "guardado": "Guardado.",
+  "notaGuardadaSinActualizar": "Nota guardada. No pudimos actualizar el informe.",
+  "eligeMaquinaBitacora": "Elige una máquina para ver y escribir su bitácora.",
+  "todasLasEntradas": "Todas",
+  "tipoNotaTecnica": "Nota técnica",
+  "tipoCierreParo": "Cierre de paro",
+  "tipoCorreccionParo": "Corrección de paro",
+  "tipoDecisionBorrador": "Decisión de borrador",
+  "tipoAgente": "Agente",
+  "tipoSistema": "Sistema",
+  "autor": "Autor",
   "marca": "Marca",
   "modelo": "Modelo",
   "nivelRiesgo": "Nivel de riesgo",
   "sinEvidenciaDetalle": "El Asistente de IA no encontró suficiente evidencia para explicar esta alerta.",
   "evidenciaVacia": "Sin evidencia citada.",
   "causa": "Causa",
+  "causaObligatoria": "Escribe la causa del paro.",
   "tipo": "Tipo",
   "planificado": "Planificado",
   "noPlanificado": "No planificado",
@@ -223,8 +364,29 @@
   "tituloPanel": "Panel operativo",
   "evidenciaCitada": "Evidencia citada",
   "evidenciaCitadaDetalle": "Identificador citado por el Asistente de IA.",
+  "evidenciaTituloParo": "Paro {referencia}",
+  "@evidenciaTituloParo": {
+    "placeholders": {
+      "referencia": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenciaTituloManual": "Manual {referencia}",
+  "@evidenciaTituloManual": {
+    "placeholders": {
+      "referencia": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenciaSoloLectura": "Dato original de solo lectura.",
+  "evidenciaManualAprobado": "Manual aprobado por el Administrador · solo lectura.",
+  "horaInicio": "Hora de inicio",
   "sinNotificaciones": "No tienes notificaciones.",
   "marcarLeida": "Marcar como leída",
+  "marcarTodas": "Marcar todo como leído",
+  "verAlerta": "Ver alerta",
   "notificacionLeida": "Leída",
   "registrarMaquina": "Registrar máquina",
   "nombre": "Nombre",
@@ -269,6 +431,7 @@
   "riesgoSinDatoSemantica": "Nivel de riesgo sin dato",
   "enProceso": "En proceso",
   "diagnosticoPendiente": "El diagnóstico aún no está listo.",
+  "diagnosticoAnalizando": "Analizando la alerta… puede tardar hasta un minuto.",
   "diagnosticoEtapaLeyendo": "Leyendo datos y paros…",
   "diagnosticoEtapaRedactando": "Redactando la causa probable…",
   "diagnosticoEtapaGuardando": "Guardando el diagnóstico…",
@@ -312,6 +475,17 @@
   "chatPregunta": "Escribe tu pregunta",
   "chatAviso": "El Asistente solo explica: no aprueba, no crea Borradores ni paga.",
   "chatCerrar": "Cerrar conversación",
+  "chatDiagnostico": "Diagnóstico",
+  "chatEvidencias": "Evidencias: {n}",
+  "@chatEvidencias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPreguntaPorQue": "Pregunta por qué el Asistente llegó a este diagnóstico.",
+  "chatSinRespuesta": "El Asistente tardó demasiado. Inténtalo de nuevo.",
   "feedbackUtilidad": "¿Te sirvió el diagnóstico?",
   "feedbackSi": "Sí",
   "feedbackNo": "No",
@@ -324,6 +498,8 @@
   "pagoPreparado": "La página de pago de prueba está lista.",
   "tituloAdministrar": "Administrar",
   "editar": "Editar",
+  "guardar": "Guardar",
+  "crearRepuesto": "Nuevo repuesto",
   "tituloRepuestos": "Repuestos",
   "estadoComponentes": "Estado de los componentes",
   "bitacoraPlataforma": "Bitácora de la plataforma",

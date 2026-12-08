@@ -13,7 +13,7 @@ Entorno verificado: Flutter 3.47.4 / Dart 3.13.3, 196 pruebas en verde el 28-nov
 | `nucleo/navegacion` | go_router con guarda por rol; cascarón con destinos. Roles: R-01 Administrador y R-04 Técnico; R-02/R-03 retirados (D-33, ADR 0021) | `enrutador.dart`, `cascaron.dart`, `destinos.dart` |
 | `nucleo/tema`, `nucleo/estados` | Tokens visuales, estados de pantalla (carga, vacío, error) | `tokens.dart`, `estados.dart` |
 | `datos/local` | Drift sobre SQLite3 Multiple Ciphers (solo nativo); clave en almacén seguro | `esquema_drift.dart`, `clave_de_cifrado.dart`, `base_local_{nativa,web}.dart` |
-| `funciones/<tema>` | Una carpeta por función. Hoy solo `paros/` tiene lógica, con `dominio/`, `datos/`, `presentacion/` | `registrar_paro.dart`, `sincronizador.dart` |
+| `funciones/<tema>` | Una carpeta por función, con `presentacion/` y, cuando aplica, `datos/` y `dominio/` (paros, alertas, borradores, hoy, maquinas, catálogo, mantenimiento, informe, bitácora). Los providers de datos viven en `datos/`, no en las pantallas | `paros/datos/paros_notifier.dart`, `hoy/datos/hoy_providers.dart` |
 | `l10n` | Textos en español | `textos_es.dart` |
 
 Regla de dependencia: `presentacion` → `dominio` ← `datos`. El dominio de paros usa los puertos `RepositorioLocalDeParos` y `EnviadorDeParos` (`puertos.dart`); Drift y HTTP los implementan.
@@ -40,7 +40,7 @@ Tablas Drift: `ParosPendientes` (uuid, maquina, tipo, causa, inicio, fin, `captu
 3. El servidor responde por UUID: `creado`, `duplicado` o `aRevision`; reenviar es idempotente (P-I05).
 4. Fallos dejan el paro en `errorDeEnvio` con `ultimoError` y permiten «Reintentar». `SesionVencida` conserva la pantalla bajo el diálogo de reautenticación.
 
-Estado: el cliente existe y está probado, pero **RF-13 queda fuera del alcance del MVP del 30-nov** (Matriz §9.3): el endpoint del servidor responde 501, así que el flujo completo es **[objetivo]** y no se cuenta como verificado en esta entrega.
+Estado: **implementada en la app** (`funciones/paros`). Al fallar la red, el paro se guarda en la base local cifrada con su UUID; la pantalla de Paros muestra los pendientes con su estado, envía al reconectar o a demanda, permite cerrar en el teléfono y conserva el error con su motivo. En web no hay base local (D-09) y la app lo explica al intentar guardar sin conexión. La base se abre de forma perezosa al entrar a Paros, no al arrancar.
 
 ## 4. Seguridad de la app (MASVS)
 

@@ -73,9 +73,14 @@ def generar(*, pyme, maquina, alertas, diagnosticos, paros, entradas) -> str:
     if not propias:
         lineas.append("Sin entradas.")
     for entrada in propias:
-        lineas.append(f"- {entrada.creado.isoformat(timespec='seconds')} · {_plano(entrada.accion)}")
+        tipo = entrada.get_tipo_display() if hasattr(entrada, "get_tipo_display") else getattr(entrada, "tipo", "")
+        lineas.append(
+            f"- {entrada.creado.isoformat(timespec='seconds')} · {tipo} · {_plano(entrada.accion)}"
+        )
 
-    mas_reciente = max(propias, key=lambda e: e.creado, default=None)
+    # RF-22: la Nota técnica es la última entrada de ese tipo, no la última actividad de la máquina.
+    notas = [e for e in propias if getattr(e, "tipo", "") == "nota_tecnica"]
+    mas_reciente = max(notas, key=lambda e: e.creado, default=None)
     nota = _plano(mas_reciente.accion) if mas_reciente else "Sin nota registrada"
     lineas += ["", "## Nota técnica del técnico", "", nota]
 

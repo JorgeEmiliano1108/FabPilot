@@ -24,6 +24,9 @@ services:
         value: "http://127.0.0.1:8002"
       - key: INTERVALO_MANTENIMIENTO_DIAS
         value: "180"
+      # ADR 0042: logs técnicos enmascarados visibles para R-05 en el panel.
+      - key: REGISTRAR_LOGS_EN_BD
+        value: "true"
       - key: DJANGO_SECRET_KEY
         sync: false
       # Demo (ADR 0040): correos fijos tecnico@demo.fabpilot.mx / admin@demo.fabpilot.mx.

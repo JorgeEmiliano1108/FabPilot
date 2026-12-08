@@ -14,6 +14,7 @@ import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 
 final componentesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentes());
+final repuestosProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).repuestos());
 final manualesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales());
 final ingestasProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).ingestas());
 
@@ -345,7 +346,8 @@ class _BandejaDeManuales extends ConsumerWidget {
   }
 }
 
-/// RF-23 / ADR 0034: catálogo de la PYME. R-01 crea y desactiva; R-04 solo consulta.
+/// RF-23 / ADR 0034 (P-27): una sola pantalla de catálogo para Componentes y Repuestos,
+/// más las bandejas de conocimiento que R-01 revisa. R-01 administra; R-04 solo consulta.
 class PantallaComponentes extends ConsumerStatefulWidget {
   const PantallaComponentes({super.key});
 
@@ -354,11 +356,16 @@ class PantallaComponentes extends ConsumerStatefulWidget {
 }
 
 class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
+  int _pestana = 0;
   bool _formulario = false;
   bool _enviando = false;
+  int? _editando;
   final _nombre = TextEditingController();
   final _tipo = TextEditingController();
   final _fuente = TextEditingController();
+
+  bool get _esRepuesto => _pestana == 1;
+  FutureProvider<List<ComponenteItem>> get _catalogo => _esRepuesto ? repuestosProvider : componentesProvider;
 
   @override
   void dispose() {
@@ -368,22 +375,39 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     super.dispose();
   }
 
+  void _abrirFormulario([ComponenteItem? item]) {
+    _editando = item?.id;
+    _nombre.text = item?.nombre ?? '';
+    _tipo.text = item?.tipo ?? '';
+    _fuente.text = item?.fuente ?? '';
+    setState(() => _formulario = true);
+  }
+
   Future<void> _guardar() async {
     final t = Textos.of(context);
     if (_nombre.text.trim().isEmpty || _tipo.text.trim().isEmpty) return;
     setState(() => _enviando = true);
+    final repo = ref.read(repositorioApiProvider);
     try {
-      await ref.read(repositorioApiProvider).crearComponente(
-            nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim(),
-          );
+      if (_esRepuesto) {
+        if (_editando == null) {
+          await repo.crearRepuesto(nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
+        } else {
+          await repo.editarRepuesto(_editando!, nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
+        }
+      } else {
+        if (_editando == null) {
+          await repo.crearComponente(nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
+        } else {
+          await repo.editarComponente(_editando!, nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
+        }
+      }
+      ref.invalidate(_catalogo);
       if (!mounted) return;
-      ref.invalidate(componentesProvider);
-      _nombre.clear();
-      _tipo.clear();
-      _fuente.clear();
       setState(() {
-        _enviando = false;
         _formulario = false;
+        _enviando = false;
+        _editando = null;
       });
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
@@ -396,6 +420,16 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     }
   }
 
+  Future<void> _desactivar(int id) async {
+    final repo = ref.read(repositorioApiProvider);
+    if (_esRepuesto) {
+      await repo.desactivarRepuesto(id);
+    } else {
+      await repo.desactivarComponente(id);
+    }
+    ref.invalidate(_catalogo);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
@@ -403,7 +437,7 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     if (_formulario) {
       return PlantillaDeFormulario(
         enviando: _enviando,
-        accion: t.crearComponente,
+        accion: _editando == null ? (_esRepuesto ? t.crearRepuesto : t.crearComponente) : t.guardar,
         alEnviar: _guardar,
         alCancelar: () => setState(() => _formulario = false),
         campos: [
@@ -420,27 +454,34 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
           if (esAdmin) const _FormularioDeIngesta(),
           if (esAdmin) const _BandejaDeIngestas(),
           if (esAdmin) const _BandejaDeManuales(),
+          Padding(
+            padding: const EdgeInsets.all(Tokens.margenLateral),
+            child: ControlSegmentado<int>(
+              opciones: [OpcionSegmentada(0, t.tituloComponentes), OpcionSegmentada(1, t.tituloRepuestos)],
+              seleccion: _pestana,
+              alCambiar: (v) => setState(() {
+                _pestana = v;
+                _formulario = false;
+              }),
+            ),
+          ),
           PlantillaDeLista(
             physics: const NeverScrollableScrollPhysics(),
-            estado: estadoDesdeAsync(ref.watch(componentesProvider)),
+            estado: estadoDesdeAsync(ref.watch(_catalogo)),
             mensajeVacio: t.sinComponentes,
             iconoVacio: Icons.settings_outlined,
-            alReintentar: () => ref.invalidate(componentesProvider),
-            constructor: (componentes) => Padding(
+            alReintentar: () => ref.invalidate(_catalogo),
+            constructor: (items) => Padding(
               padding: const EdgeInsets.all(Tokens.margenLateral),
               child: Column(
                 children: [
-                  for (final c in componentes)
+                  for (final item in items)
                     Padding(
                       padding: const EdgeInsets.only(bottom: Tokens.e3),
                       child: TarjetaDeComponente(
-                        componente: c,
-                        alDesactivar: esAdmin
-                            ? () async {
-                                await ref.read(repositorioApiProvider).desactivarComponente(c.id);
-                                if (mounted) ref.invalidate(componentesProvider);
-                              }
-                            : null,
+                        componente: item,
+                        alEditar: esAdmin ? () => _abrirFormulario(item) : null,
+                        alDesactivar: esAdmin ? () => _desactivar(item.id) : null,
                       ),
                     ),
                 ],
@@ -452,7 +493,10 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.all(Tokens.margenLateral),
-                child: BotonPrincipal(texto: t.crearComponente, alPulsar: () => setState(() => _formulario = true)),
+                child: BotonPrincipal(
+                  texto: _esRepuesto ? t.crearRepuesto : t.crearComponente,
+                  alPulsar: () => _abrirFormulario(),
+                ),
               ),
             ),
         ],

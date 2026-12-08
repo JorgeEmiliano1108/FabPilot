@@ -4,6 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
+import '../../../nucleo/estados/async.dart';
+import '../../../nucleo/tema/tokens.dart';
+import '../../../ui/moleculas/estado_vacio.dart';
+import '../../../ui/plantillas/plantillas.dart';
+
+final tableroProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).tablero());
 
 /// RF-10 (P6): indicadores del mes para R-01. Los números vienen de C-03; sin datos no se inventan ceros.
 class PantallaTablero extends ConsumerWidget {
@@ -12,54 +18,41 @@ class PantallaTablero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Textos.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(t.tituloTablero)),
-      body: FutureBuilder<TableroIndicadores>(
-        future: ref.watch(repositorioApiProvider).tablero(),
-        builder: (context, estado) {
-          if (estado.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (estado.hasError || estado.data == null) {
-            return Center(child: Semantics(header: true, child: Text(t.tableroError)));
-          }
-          final datos = estado.data!;
-          if (datos.sinDatos) {
-            return Center(child: Semantics(header: true, child: Text(t.tableroSinDatos)));
-          }
-          final filas = <(String, String?)>[
-            (t.tableroHorasParo, _numero(datos.horasParo)),
-            (t.tableroDisponibilidad, _porcentaje(datos.disponibilidad)),
-            (t.tableroMtbf, _numero(datos.mtbf)),
-            (t.tableroMttr, _numero(datos.mttr)),
-            (t.tableroPrecision, _porcentaje(datos.precision)),
-          ];
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Semantics(header: true, child: Text(datos.mes, style: Theme.of(context).textTheme.headlineSmall)),
-              const SizedBox(height: 12),
-              for (final (etiqueta, valor) in filas)
-                Card(
-                  child: ListTile(
-                    title: Text(etiqueta),
-                    trailing: Text(valor ?? '—'),
-                  ),
-                ),
-            ],
+    return PlantillaDeDetalle<TableroIndicadores>(
+      estado: estadoDesdeAsync(ref.watch(tableroProvider)),
+      mensajeVacio: t.tableroSinDatos,
+      iconoVacio: Icons.insights_outlined,
+      alReintentar: () => ref.invalidate(tableroProvider),
+      constructor: (datos) {
+        if (datos.sinDatos) {
+          return EstadoVacio(
+            icono: Icons.insights_outlined,
+            mensaje: t.tableroSinDatos,
+            accion: t.estadoVacioAccion,
+            alAccionar: () => ref.invalidate(tableroProvider),
           );
-        },
-      ),
+        }
+        final filas = <(String, String?)>[
+          (t.tableroHorasParo, _numero(datos.horasParo)),
+          (t.tableroDisponibilidad, _porcentaje(datos.disponibilidad)),
+          (t.tableroMtbf, _numero(datos.mtbf)),
+          (t.tableroMttr, _numero(datos.mttr)),
+          (t.tableroPrecision, _porcentaje(datos.precision)),
+        ];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text(datos.mes, style: Theme.of(context).textTheme.headlineSmall)),
+          const SizedBox(height: Tokens.e3),
+          for (final (etiqueta, valor) in filas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Tokens.e2),
+              child: Card(child: ListTile(title: Text(etiqueta), trailing: Text(valor ?? '—'))),
+            ),
+        ]);
+      },
     );
   }
 
-  static String? _numero(double? valor) {
-    if (valor == null) return null;
-    return valor.toStringAsFixed(1);
-  }
+  static String? _numero(double? valor) => valor?.toStringAsFixed(1);
 
-  static String? _porcentaje(double? valor) {
-    if (valor == null) return null;
-    return '${valor.toStringAsFixed(1)} %';
-  }
+  static String? _porcentaje(double? valor) => valor == null ? null : '${valor.toStringAsFixed(1)} %';
 }

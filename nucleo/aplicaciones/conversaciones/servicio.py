@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from django.apps import apps
 from django.conf import settings
 
-from aplicaciones.alertas.models import Alerta
+from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia
 from aplicaciones.bitacora.models import Entrada
 
 from . import cliente
@@ -42,8 +42,35 @@ def contexto_estable(pyme, maquina_id: int) -> dict | None:
     }
 
 
+def contexto_existe(pyme, tipo: str, contexto_id: int) -> bool:
+    """El contexto es un recurso de la PYME del token: si no es suyo, no existe (RF-02)."""
+    if tipo == "alerta":
+        return Alerta.objects.de(pyme).filter(pk=contexto_id).exists()
+    from aplicaciones.activos.models import Maquina
+    return Maquina.objects.de(pyme).filter(pk=contexto_id).exists()
+
+
+def _diagnostico_para_contexto(conversacion: Conversacion, alerta_id: int | None) -> dict | None:
+    """Foto de solo lectura del Diagnóstico que la persona está cuestionando (ADR 0052)."""
+    if alerta_id is None:
+        return None
+    diagnostico = Diagnostico.objects.de(conversacion.pyme).filter(alerta_id=alerta_id).first()
+    if diagnostico is None:
+        return None
+    return {
+        "id": diagnostico.pk,
+        "estado": diagnostico.estado,
+        "causa": diagnostico.causa_probable[:300],
+        "traza_id": diagnostico.traza_id[:64],
+        "evidencia": [
+            {"referencia": e.referencia[:64], "tipo": e.tipo, "resumen": e.resumen[:300],
+             "fuente": e.fuente[:120], "pagina": e.pagina}
+            for e in Evidencia.objects.de(conversacion.pyme).filter(diagnostico=diagnostico)[:20]
+        ],
+    }
+
+
 def contexto_para(conversacion: Conversacion) -> dict:
-    pyme_id = conversacion.pyme_id
     if conversacion.contexto_tipo == "alerta":
         alerta = Alerta.objects.de(conversacion.pyme).get(pk=conversacion.contexto_id)
         maquina = alerta.maquina
@@ -55,9 +82,10 @@ def contexto_para(conversacion: Conversacion) -> dict:
     else:
         raise ValueError("Contexto de conversación no soportado.")
     return {
-        "pyme_id": pyme_id, "maquina_id": maquina.pk, "alerta_id": alerta_id,
+        "pyme_id": conversacion.pyme_id, "maquina_id": maquina.pk, "alerta_id": alerta_id,
         "mantenimiento_id": conversacion.contexto_id if alerta_id is None else None,
         "marca": maquina.marca, "modelo": maquina.modelo,
+        "diagnostico": _diagnostico_para_contexto(conversacion, alerta_id),
     }
 
 
@@ -71,19 +99,20 @@ def enviar_mensaje(conversacion: Conversacion, pregunta: str) -> MensajeDeConver
     )
 
 
-def procesar_mensaje(mensaje: MensajeDeConversacion, responder=None) -> MensajeDeConversacion:
+def procesar_mensaje(mensaje: MensajeDeConversacion, pregunta: str, responder=None) -> MensajeDeConversacion:
     conversacion = mensaje.conversacion
+    # Historial de ambos roles: la pregunta de la persona también es contexto del Asistente.
     historial = [
         {"rol": m.rol, "contenido": m.contenido}
         for m in MensajeDeConversacion.objects.de(conversacion.pyme)
-        .filter(conversacion=conversacion, rol="asistente", estado="completo")
+        .filter(conversacion=conversacion, pk__lt=mensaje.pk, estado="completo")
         .order_by("-creado_en")[:6]
     ]
-    contexto = contexto_para(conversacion)
-    contexto["historial"] = list(reversed(historial))
-    contexto["contexto_estable"] = contexto_estable(conversacion.pyme, contexto["maquina_id"])
-    contexto["pregunta"] = mensaje.contenido
     try:
+        contexto = contexto_para(conversacion)
+        contexto["historial"] = list(reversed(historial))
+        contexto["contexto_estable"] = contexto_estable(conversacion.pyme, contexto["maquina_id"])
+        contexto["pregunta"] = pregunta[:500]
         datos = (responder or _responder_por_http)(contexto, f"conv-{mensaje.pk}")
     except Exception:
         mensaje.estado = "incompleto"
@@ -101,6 +130,7 @@ def procesar_mensaje(mensaje: MensajeDeConversacion, responder=None) -> MensajeD
     conversacion.save(update_fields=["estado", "traza_id", "actualizado_en"])
     Entrada.objects.create(
         pyme=conversacion.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=conversacion.usuario,
+        tipo=Entrada.Tipo.AGENTE,
         accion="consultar asistente", referencia=f"conversacion:{conversacion.pk}",
     )
     return mensaje

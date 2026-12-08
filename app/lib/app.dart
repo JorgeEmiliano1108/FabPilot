@@ -6,6 +6,7 @@ import 'l10n/textos.dart';
 import 'nucleo/estados/estados.dart';
 import 'nucleo/navegacion/enrutador.dart';
 import 'nucleo/sesion/autenticacion.dart';
+import 'nucleo/tema/modo_de_tema.dart';
 import 'nucleo/tema/tema.dart';
 
 class AplicacionMantenimiento extends ConsumerWidget {
@@ -13,13 +14,14 @@ class AplicacionMantenimiento extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // RF-13 está fuera del MVP: la base local cifrada solo se abrirá cuando esa función entre en alcance.
+    // RF-13: la base local cifrada se abre cuando la pantalla de Paros la necesita (solo Android);
+    // en web no existe y la app lo dice al intentar guardar sin conexión.
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (c) => Textos.of(c).nombreApp,
       theme: construirTema(Brightness.light),
       darkTheme: construirTema(Brightness.dark),
-      themeMode: ThemeMode.system, // [Supuesto S-4]
+      themeMode: ref.watch(modoDeTemaProvider), // [Supuesto S-4], elegible desde el cajón
       locale: const Locale('es', 'MX'),
       supportedLocales: Textos.supportedLocales,
       localizationsDelegates: const [

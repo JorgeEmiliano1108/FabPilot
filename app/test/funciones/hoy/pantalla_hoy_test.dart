@@ -1,0 +1,104 @@
+// Cola «Hoy» (Dirección A): inicio de R-01, priorización del servidor y carga
+// parcial por grupo. Un grupo con error no tumba a los demás.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/funciones/hoy/datos/hoy_providers.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
+import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+
+import '../../ayudas.dart';
+
+class RepoHoy extends RepositorioVacio {
+  RepoHoy({this.cola = ColaDeHoy.vacia});
+  ColaDeHoy cola;
+  bool falla = false;
+
+  @override
+  Future<ColaDeHoy> hoy() async {
+    if (falla) throw SinConexion();
+    return cola;
+  }
+}
+
+const _borrador = ItemDeHoy(
+  tipo: 'borrador', id: 3, maquinaId: 7, maquinaNombre: 'Torno CNC 03',
+  titulo: 'Rodamiento 6205', detalle: '2 · \$2,500.00 MXN', estado: 'pendiente',
+  creado: '2026-12-08T09:00:00Z', monto: 2500, cantidad: 2,
+);
+const _alerta = ItemDeHoy(
+  tipo: 'alerta', id: 11, maquinaId: 7, maquinaNombre: 'Torno CNC 03',
+  titulo: 'Torno CNC 03', detalle: 'Desgaste del husillo', estado: 'completo',
+  creado: '2026-12-08T08:50:00Z', puntaje: 0.82, umbral: 0.7,
+);
+const _paro = ItemDeHoy(
+  tipo: 'paro', id: 2, maquinaId: 8, maquinaNombre: 'Prensa 02',
+  titulo: 'Prensa 02', detalle: 'Atasco en husillo', estado: 'abierto',
+  creado: '2026-12-08T07:00:00Z',
+);
+const _conDatos = ColaDeHoy(
+  decision: GrupoDeHoy(items: [_borrador, _alerta]),
+  operacion: GrupoDeHoy(items: [_paro]),
+  analisis: GrupoDeHoy(items: []),
+);
+
+void main() {
+  testWidgets('R-01 inicia en la Cola «Hoy»', (t) async {
+    await montar(t, Rol.r01, repositorio: RepoHoy());
+    expect(GoRouterAyuda.de(t).state.uri.path, '/hoy');
+    expect(find.text('Hoy'), findsWidgets);
+  });
+
+  testWidgets('sin pendientes muestra «Todo en orden»', (t) async {
+    await montar(t, Rol.r01, repositorio: RepoHoy());
+    expect(find.text('Todo en orden. Sin alertas ni paros abiertos.'), findsOneWidget);
+  });
+
+  testWidgets('pinta los tres grupos que priorizó el servidor', (t) async {
+    await montar(t, Rol.r01, repositorio: RepoHoy(cola: _conDatos));
+    expect(find.text('Requiere tu decisión'), findsOneWidget);
+    expect(find.text('En operación'), findsOneWidget);
+    expect(find.text('Rodamiento 6205'), findsOneWidget);
+    expect(find.text('Desgaste del husillo'), findsOneWidget);
+    expect(find.text('Atasco en husillo'), findsOneWidget);
+  });
+
+  testWidgets('carga parcial: un grupo con error no oculta los otros', (t) async {
+    const cola = ColaDeHoy(
+      decision: GrupoDeHoy(items: [], error: 'No pudimos cargar esta sección.'),
+      operacion: GrupoDeHoy(items: [_paro]),
+      analisis: GrupoDeHoy(items: []),
+    );
+    await montar(t, Rol.r01, repositorio: RepoHoy(cola: cola));
+
+    expect(find.text('Algunas secciones no se actualizaron.'), findsOneWidget);
+    expect(find.text('No pudimos cargar esta sección.'), findsOneWidget);
+    expect(find.text('Atasco en husillo'), findsOneWidget);
+  });
+
+  testWidgets('un borrador abre Borradores y una alerta abre su Alerta', (t) async {
+    await montar(t, Rol.r01, repositorio: RepoHoy(cola: _conDatos));
+
+    await t.tap(find.text('Rodamiento 6205'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/borradores');
+
+    GoRouterAyuda.de(t).go('/hoy');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Desgaste del husillo'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/alertas/11');
+  });
+
+  testWidgets('sin conexión tras una lectura: conserva la cola cacheada y dice su antigüedad', (t) async {
+    final repo = RepoHoy(cola: _conDatos);
+    final c = await montar(t, Rol.r01, repositorio: repo);
+    expect(find.text('Rodamiento 6205'), findsOneWidget);
+
+    repo.falla = true;
+    c.invalidate(hoyProvider);
+    await t.pumpAndSettle();
+
+    expect(find.text('Rodamiento 6205'), findsOneWidget);
+    expect(find.textContaining('Mostrando datos de hace'), findsOneWidget);
+  });
+}

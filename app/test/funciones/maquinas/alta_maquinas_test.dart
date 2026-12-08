@@ -67,10 +67,8 @@ Future<void> montarMaquinas(WidgetTester t, Rol rol, RepoMaquinasFalso repo) asy
   c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Prueba', nombrePyme: pyme);
   await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
   await t.pumpAndSettle();
-  if (rol != Rol.r01) {
-    GoRouterAyuda.de(t).go('/maquinas');
-    await t.pumpAndSettle();
-  }
+  GoRouterAyuda.de(t).go('/maquinas');
+  await t.pumpAndSettle();
 }
 
 Finder campo(String etiqueta) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == etiqueta);
@@ -110,6 +108,14 @@ void main() {
     await montarMaquinas(t, Rol.r04, RepoMaquinasFalso());
     expect(find.text('Torno CNC 03'), findsOneWidget);
     expect(find.text('Registrar máquina'), findsNothing);
+  });
+
+  testWidgets('el formulario explica fecha y umbral en lenguaje de planta', (t) async {
+    await montarMaquinas(t, Rol.r01, RepoMaquinasFalso());
+    await t.tap(find.text('Registrar máquina'));
+    await t.pumpAndSettle();
+    expect(find.text('Ej. 2026-10-25'), findsOneWidget);
+    expect(find.text('Entre 0 y 1 (ej. 0.70)'), findsOneWidget);
   });
 
   testWidgets('un 400 del servidor muestra su detail en lenguaje humano', (t) async {

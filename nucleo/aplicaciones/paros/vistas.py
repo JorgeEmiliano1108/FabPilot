@@ -124,7 +124,7 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
             } for p in filas],
         })
 
-    def _bitacora(self, paro, accion):
+    def _bitacora(self, paro, accion, tipo=Entrada.Tipo.CIERRE_PARO):
         """RF-11: cada cierre o corrección deja una entrada de solo inserción con referencia al paro."""
         Entrada.objects.create(
             pyme=self.request.user.pyme,
@@ -132,7 +132,8 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
             usuario=self.request.user,
             cuenta_servicio="",
             maquina=paro.maquina,
-            accion=accion[:120],
+            tipo=tipo,
+            accion=accion,
             referencia=f"paro:{paro.pk}",
         )
 
@@ -182,7 +183,8 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
             for campo, valor in datos.items():
                 setattr(paro, campo, valor)
             paro.save(update_fields=list(datos))
-            self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}")
+            self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}",
+                           tipo=Entrada.Tipo.CORRECCION_PARO)
         return Response(self.get_serializer(paro).data)
 
     @extend_schema(
@@ -220,7 +222,7 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
                         and dato["fin"] != existente.fin):
                     Entrada.objects.create(
                         pyme=pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
-                        cuenta_servicio="", maquina=maquina,
+                        cuenta_servicio="", maquina=maquina, tipo=Entrada.Tipo.CIERRE_PARO,
                         accion=f"sincronizacion:{str(uuid)[:16]} cierre doble",
                         referencia=f"paro:{existente.pk}",
                     )

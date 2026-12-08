@@ -19,13 +19,13 @@ void main() {
 
     testWidgets('R-02: cinco destinos del Administrador y campana', (t) async {
       await montar(t, Rol.r02);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Administrar', 'Bitácora']);
+      expect(etiquetasDeBarra(t), ['Hoy', 'Máquinas', 'Paros', 'Borradores', 'Bitácora']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
     testWidgets('R-01 (Administrador, D-33): cinco destinos y campana', (t) async {
       await montar(t, Rol.r01);
-      expect(etiquetasDeBarra(t), ['Máquinas', 'Paros', 'Borradores', 'Administrar', 'Bitácora']);
+      expect(etiquetasDeBarra(t), ['Hoy', 'Máquinas', 'Paros', 'Borradores', 'Bitácora']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
 
@@ -80,7 +80,7 @@ void main() {
     testWidgets('R-04 entra a Máquinas y al detalle de una Alerta', (t) async {
       await montar(t, Rol.r04);
       final router = GoRouterAyuda.de(t);
-      for (final ruta in ['/maquinas', '/alerta/7']) {
+      for (final ruta in ['/maquinas', '/alertas/1']) {
         router.go(ruta);
         await t.pumpAndSettle();
         expect(router.state.uri.path, ruta, reason: ruta);
@@ -102,7 +102,7 @@ void main() {
       final router = GoRouterAyuda.de(t);
       router.go('/admin');
       await t.pumpAndSettle();
-      expect(router.state.uri.path, '/maquinas');
+      expect(router.state.uri.path, '/hoy');
     });
   });
 
@@ -125,6 +125,24 @@ void main() {
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byIcon(Icons.menu), findsNothing);
       expect(find.text('Cerrar sesión'), findsOneWidget);
+    });
+
+    testWidgets('un teléfono en horizontal sigue en modo compacto', (t) async {
+      await montar(t, Rol.r02, tam: const Size(915, 412));
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byIcon(Icons.menu), findsOneWidget);
+    });
+
+    testWidgets('una ruta secundaria no marca el primer destino como activo', (t) async {
+      await montar(t, Rol.r01);
+      GoRouterAyuda.de(t).go('/tablero');
+      await t.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsNothing);
+
+      GoRouterAyuda.de(t).go('/maquinas');
+      await t.pumpAndSettle();
+      expect(t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
     });
   });
 
@@ -178,13 +196,50 @@ void main() {
       expect(find.byType(Drawer), findsNothing);
     });
 
-    testWidgets('cerrar sesión regresa al inicio de sesión', (t) async {
+    testWidgets('cerrar sesión pide confirmación y regresa al inicio de sesión', (t) async {
       await montar(t, Rol.r02);
       await t.tap(find.byTooltip('Abrir menú'));
       await t.pumpAndSettle();
       await t.tap(find.text('Cerrar sesión'));
       await t.pumpAndSettle();
+      expect(find.text('Se cerrará tu sesión en este dispositivo.'), findsOneWidget);
+
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
+      expect(find.text('Inicio de sesión'), findsNothing);
+
+      await t.tap(find.text('Cerrar sesión'));
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cerrar sesión')).last);
+      await t.pumpAndSettle();
       expect(find.text('Inicio de sesión'), findsOneWidget);
+    });
+
+    testWidgets('Apariencia cambia el tema de la app', (t) async {
+      await montar(t, Rol.r02);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Apariencia'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Oscuro'));
+      await t.pumpAndSettle();
+      expect(t.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+    });
+
+    testWidgets('Ayuda y Acerca de explican algo en vez de no hacer nada', (t) async {
+      await montar(t, Rol.r02);
+      await t.tap(find.byTooltip('Abrir menú'));
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Ayuda'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('barra inferior'), findsOneWidget);
+      await t.tap(find.text('Cerrar').last);
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Acerca de'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Versión 0.1.0'), findsOneWidget);
     });
   });
 }

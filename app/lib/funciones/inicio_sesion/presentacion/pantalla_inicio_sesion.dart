@@ -66,12 +66,18 @@ class _EstadoInicioSesion extends ConsumerState<PantallaInicioSesion> {
         accion: t.iniciarSesion,
         alEnviar: _acceder,
         campos: [
-          CamposDeAcceso(
-            correo: _correo,
-            contrasena: _contrasena,
-            errorCorreo: _errorCorreo,
-            errorContrasena: _errorContrasena,
-            alVerDiagnostico: () => mostrarDiagnostico(context),
+          // En tablet y escritorio el acceso no se estira: tarjeta centrada de 480 dp como máximo.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: CamposDeAcceso(
+                correo: _correo,
+                contrasena: _contrasena,
+                errorCorreo: _errorCorreo,
+                errorContrasena: _errorContrasena,
+                alVerDiagnostico: () => mostrarDiagnostico(context),
+              ),
+            ),
           ),
         ],
       ),

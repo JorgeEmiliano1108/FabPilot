@@ -20,7 +20,15 @@ class RepositorioApi {
   Future<List<MaquinaPanel>> panel() async =>
       _lista((await _api.get('/api/v1/maquinas/panel/'))['maquinas'], MaquinaPanel.fromJson);
 
+  /// Cola «Hoy»: el servidor centraliza la prioridad y la carga parcial por grupo.
+  Future<ColaDeHoy> hoy() async =>
+      ColaDeHoy.fromJson(Map<String, dynamic>.from(await _api.get('/api/v1/hoy/') as Map));
+
   Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
+
+  /// Una Alerta por su ID: la pantalla de detalle no depende de la lista completa.
+  Future<AlertaItem> alerta(int id) async =>
+      AlertaItem.fromJson(Map<String, dynamic>.from(await _api.get('/api/v1/alertas/$id/') as Map));
 
   /// RF-10: indicadores del mes. El filtro de máquina lo decide el servidor (BOLA → 404).
   Future<TableroIndicadores> tablero() async => TableroIndicadores.fromJson(
@@ -60,12 +68,17 @@ class RepositorioApi {
     return _lista((await _api.get(ruta))['paros'], ParoItem.fromJson);
   }
 
+  Future<ParoItem> paro(int id) async =>
+      ParoItem.fromJson(Map<String, dynamic>.from(await _api.get('/api/v1/paros/$id/') as Map));
+
   Future<void> crearParo({
     required int maquina, required DateTime inicio, DateTime? fin, required String tipo, required String causa,
+    String? uuidCliente,
   }) async {
     await _api.post('/api/v1/paros/', {
       'maquina': maquina, 'inicio': inicio.toUtc().toIso8601String(),
       'fin': fin?.toUtc().toIso8601String(), 'tipo': tipo, 'causa': causa,
+      'uuid_cliente': ?uuidCliente,
     });
   }
 
@@ -146,8 +159,14 @@ class RepositorioApi {
 
   Future<void> desactivarRepuesto(int id) => _api.post('/api/v1/repuestos/$id/desactivar/', {});
 
-  Future<List<EntradaBitacoraItem>> bitacora() async =>
-      _lista(await _api.get('/api/v1/bitacora/'), EntradaBitacoraItem.fromJson);
+  Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async {
+    final consulta = [
+      if (maquinaId != null) 'maquina=$maquinaId',
+      if (tipo != null && tipo.isNotEmpty) 'tipo=$tipo',
+    ].join('&');
+    final ruta = consulta.isEmpty ? '/api/v1/bitacora/' : '/api/v1/bitacora/?$consulta';
+    return _lista(await _api.get(ruta), EntradaBitacoraItem.fromJson);
+  }
 
   Future<void> escribirBitacora({required int maquina, required String accion}) =>
       _api.post('/api/v1/bitacora/', {'maquina': maquina, 'accion': accion});
@@ -166,12 +185,31 @@ class RepositorioApi {
         Map<String, dynamic>.from(await _api.post('/api/v1/notificaciones/$id/leer/', {}) as Map),
       );
 
+  Future<int> marcarTodasNotificacionesLeidas() async {
+    final cuerpo = await _api.post('/api/v1/notificaciones/leer-todas/', {});
+    return int.tryParse((cuerpo is Map ? cuerpo['cantidad'] : null)?.toString() ?? '') ?? 0;
+  }
+
   Future<Map<String, dynamic>> trazasDelAsistente() async {
     final datos = await _api.get('/api/observacion/v1/trazas/') as Map<String, dynamic>;
     return {
       'trazas': (datos['trazas'] as List<dynamic>).map((x) => TrazaAsistente.fromJson(Map<String, dynamic>.from(x as Map))).toList(),
       'resumen': Map<String, dynamic>.from(datos['resumen'] as Map),
     };
+  }
+
+  Future<List<LogDeSistema>> logsDelSistema({String? nivel, String? componente, String? solicitud,
+      String? texto, int limite = 50, int offset = 0}) async {
+    final consulta = [
+      if (nivel != null && nivel.isNotEmpty) 'nivel=$nivel',
+      if (componente != null && componente.isNotEmpty) 'componente=${Uri.encodeQueryComponent(componente)}',
+      if (solicitud != null && solicitud.isNotEmpty) 'solicitud=${Uri.encodeQueryComponent(solicitud)}',
+      if (texto != null && texto.isNotEmpty) 'q=${Uri.encodeQueryComponent(texto)}',
+      'limite=$limite', 'offset=$offset',
+    ].join('&');
+    final cuerpo = await _api.get('/api/observacion/v1/logs/?$consulta');
+    final logs = (cuerpo is Map ? cuerpo['logs'] : null) as List<dynamic>? ?? const [];
+    return logs.map((x) => LogDeSistema.fromJson(Map<String, dynamic>.from(x as Map))).toList();
   }
 
   Future<List<EventoDeComponente>> eventosDeLaPlataforma({String? componente}) async {

@@ -40,7 +40,7 @@ class ResponderConversacion:
             return self._cerrar(contexto, traza_id, NEGACION, [], EstadoDeConversacion.COMPLETO, [], nombres)
 
         evidencia, citas = self._reunir(contexto)
-        if not evidencia:
+        if not evidencia and contexto.diagnostico is None:
             return self._cerrar(contexto, traza_id, SIN_EVIDENCIA, [],
                                 EstadoDeConversacion.SIN_EVIDENCIA_SUFICIENTE, [], nombres)
 
@@ -49,6 +49,7 @@ class ResponderConversacion:
             "historial": contexto.historial[-6:],
             "pregunta": contexto.pregunta,
             "evidencia": evidencia,
+            "diagnostico": contexto.diagnostico.model_dump() if contexto.diagnostico else None,
             "citas_permitidas": sorted(permitidas),
         }
         try:
@@ -68,6 +69,20 @@ class ResponderConversacion:
     def _reunir(self, contexto: ContextoDeConversacion) -> tuple[list[dict], list[CitaDeConversacion]]:
         evidencia: list[dict] = []
         citas: list[CitaDeConversacion] = []
+        if contexto.diagnostico is not None:
+            # La evidencia del Diagnóstico ya fue validada por C-04 al generarlo: es citable aquí.
+            for item in contexto.diagnostico.evidencia[-20:]:
+                referencia = str(item.get("referencia") or "")
+                if not referencia:
+                    continue
+                tipo = str(item.get("tipo") or "diagnostico")
+                resumen = str(item.get("resumen") or "")
+                pagina = item.get("pagina")
+                evidencia.append({"referencia": referencia, "tipo": tipo, "texto": resumen})
+                citas.append(CitaDeConversacion(
+                    referencia=referencia, tipo=tipo, resumen=resumen[:200],
+                    fuente=str(item.get("fuente") or "")[:120],
+                    pagina=pagina if isinstance(pagina, int) else None))
         for lectura in self._lecturas(contexto.pyme_id, contexto.maquina_id):
             evidencia.append({"referencia": lectura.id, "tipo": "lectura", "texto": str(lectura.valores)})
             citas.append(CitaDeConversacion(referencia=lectura.id, tipo="lectura", resumen=str(lectura.valores)))

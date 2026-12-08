@@ -10,6 +10,7 @@ import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/tarjetas.dart';
 import '../../../ui/plantillas/plantillas.dart';
+import 'logs_del_sistema.dart';
 
 final componentesPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentesDeLaPlataforma());
 final bitacoraPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).bitacoraDeLaPlataforma());
@@ -116,20 +117,39 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     return Column(children: [
-      Row(children: [
-        Expanded(child: Padding(padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: Text(t.tituloPanel, style: Theme.of(context).textTheme.titleLarge))),
-        IconButton(tooltip: t.interfazTecnico, icon: const Icon(Icons.visibility_outlined),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PantallaInterfazTecnico()))),
-      ]),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),
-        child: SegmentedButton<int>(segments: [
-          ButtonSegment(value: 0, label: Text(t.estadoComponentesCompacto), icon: const Icon(Icons.monitor_heart_outlined)),
-          ButtonSegment(value: 1, label: Text(t.tituloBitacora), icon: const Icon(Icons.list_alt_outlined)),
-          ButtonSegment(value: 2, label: Text(t.altas), icon: const Icon(Icons.add_circle_outline)),
-          ButtonSegment(value: 3, label: Text(t.eventos), icon: const Icon(Icons.event_note_outlined)),
-          ButtonSegment(value: 4, label: Text(t.ejecuciones), icon: const Icon(Icons.timeline_outlined)),
-        ], selected: {_pestana}, onSelectionChanged: (s) => setState(() => _pestana = s.first))),
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.only(right: Tokens.margenLateral, top: Tokens.e2),
+          child: IconButton(
+            tooltip: t.interfazTecnico,
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PantallaInterfazTecnico())),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),
+        // Se envuelve en varias líneas en vez de esconderse tras un scroll horizontal:
+        // a 412 dp y con texto al 200 % todas las secciones siguen siendo alcanzables.
+        child: Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, children: [
+          for (final (indice, etiqueta, icono) in [
+            (0, t.estadoComponentesCompacto, Icons.monitor_heart_outlined),
+            (5, t.logs, Icons.article_outlined),
+            (1, t.tituloBitacora, Icons.list_alt_outlined),
+            (3, t.eventos, Icons.event_note_outlined),
+            (4, t.ejecuciones, Icons.timeline_outlined),
+            (2, t.altas, Icons.add_circle_outline),
+          ])
+            ChoiceChip(
+              avatar: Icon(icono, size: 18),
+              label: Text(etiqueta),
+              selected: _pestana == indice,
+              onSelected: (_) => setState(() => _pestana = indice),
+            ),
+        ]),
+      ),
       Expanded(child: switch (_pestana) {
         0 => PlantillaDeLista(
             estado: estadoDesdeAsync(ref.watch(componentesPlataformaProvider)),
@@ -167,6 +187,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
                 subtitle: Text('${traza.causa} · ${traza.evidencias} evidencias · ${traza.creado}'),
               ),
             ]))),
+        5 => const LogsDelSistema(),
         2 => PlantillaDeFormulario(
             enviando: _enviando,
             accion: t.crearComponente,

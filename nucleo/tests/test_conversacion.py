@@ -46,7 +46,7 @@ def test_r01_encola_y_el_servicio_guarda_la_respuesta(cliente_de, crear_usuario,
 
     conversacion = Conversacion.objects.de(pyme_a).get(pk=datos["id"])
     mensaje = MensajeDeConversacion.objects.de(pyme_a).get(pk=datos["mensaje_id"])
-    servicio.procesar_mensaje(mensaje, responder=falso_responder)
+    servicio.procesar_mensaje(mensaje, "¿cada cuánto cambiar el aceite?", responder=falso_responder)
     mensaje.refresh_from_db()
     conversacion.refresh_from_db()
 
@@ -108,7 +108,7 @@ def test_contexto_de_mantenimiento_lleva_la_maquina(cliente_de, crear_usuario, p
                            "pregunta": "¿qué mantenimiento toca?"}, format="json")
     assert r.status_code == 202
     mensaje = MensajeDeConversacion.objects.de(pyme_a).get(pk=r.json()["mensaje_id"])
-    servicio.procesar_mensaje(mensaje, responder=responder)
+    servicio.procesar_mensaje(mensaje, "¿qué mantenimiento toca?", responder=responder)
     assert vistos[0]["maquina_id"] == maquina_a.pk and vistos[0]["alerta_id"] is None
 
 

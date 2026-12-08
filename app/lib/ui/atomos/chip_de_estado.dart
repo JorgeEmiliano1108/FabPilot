@@ -25,6 +25,14 @@ EstadoDeDominio estadoDeDiagnostico(String? estado) => switch (estado) {
       _ => EstadoDeDominio.enProceso,
     };
 
+/// Un solo mapeo de nivel de riesgo a chip para toda la app (CONTEXT.md: «Nivel de riesgo»).
+EstadoDeDominio estadoDeRiesgo(NivelDeRiesgo nivel) => switch (nivel) {
+      NivelDeRiesgo.alto => EstadoDeDominio.riesgoAlto,
+      NivelDeRiesgo.medio => EstadoDeDominio.riesgoMedio,
+      NivelDeRiesgo.bajo => EstadoDeDominio.riesgoBajo,
+      NivelDeRiesgo.sinDato => EstadoDeDominio.sinDato,
+    };
+
 /// Chip de estado: icono + texto, al menos 32 dp de alto. El color acompaña, nunca es la única señal.
 class ChipDeEstado extends StatelessWidget {
   const ChipDeEstado({super.key, required this.estado});

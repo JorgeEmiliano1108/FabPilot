@@ -8,8 +8,9 @@ from fastapi.testclient import TestClient
 from ms_agentes.adaptadores.salida import memoria
 from ms_agentes.arranque.principal import montar
 from ms_agentes.dominio.conversacion import ResponderConversacion
-from ms_agentes.dominio.modelos import (ContextoDeConversacion, EstadoDeConversacion, FichaTecnica,
-                                        FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion)
+from ms_agentes.dominio.modelos import (ContextoDeConversacion, DiagnosticoDeConversacion,
+                                        EstadoDeConversacion, FichaTecnica, FragmentoDeConocimiento,
+                                        LecturaResumen, ParoResumen, PropuestaDeConversacion)
 from tests.claves import PARES
 
 AHORA = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
@@ -56,6 +57,20 @@ def test_cita_valida_y_traza_enmascarada():
     assert [c.referencia for c in r.citas] == ["L-1", "M-11#p14"]
     assert "Laura" not in str(trazador.trazas[0])
     assert modelo.ultimo["citas_permitidas"] and "pregunta" in modelo.ultimo
+
+
+def test_el_diagnostico_es_contexto_y_su_evidencia_se_puede_citar():
+    modelo = ModeloFalso(PropuestaDeConversacion(respuesta="Por el rodamiento.", citas=["L-20481"]))
+    caso, _ = responder(modelo, lecturas=False, paros=False, ficha=False, conocimiento=False)
+    ctx = ContextoDeConversacion(
+        pyme_id=1, maquina_id=7, alerta_id=42, pregunta="¿por qué se diagnosticó?",
+        diagnostico=DiagnosticoDeConversacion(
+            id=9, estado="completo", causa="Desgaste del rodamiento", traza_id="traza-d",
+            evidencia=[{"referencia": "L-20481", "tipo": "lectura", "resumen": "Vibración alta"}]))
+    r = caso(ctx, "traza-d")
+    assert r.estado is EstadoDeConversacion.COMPLETO
+    assert [c.referencia for c in r.citas] == ["L-20481"]
+    assert modelo.ultimo["diagnostico"]["causa"] == "Desgaste del rodamiento"
 
 
 def test_cita_inventada_termina_incompleto_sin_citas():
@@ -111,6 +126,17 @@ def test_api_exige_sa02_alcance_y_pyme():
                   headers={"Authorization": f"Bearer {token()}"}).status_code == 403
     assert c.post("/v1/conversaciones", json=cuerpo,
                   headers={"Authorization": f"Bearer {token(scope='diagnosticos:crear')}"}).status_code == 403
+
+
+def test_api_acepta_el_diagnostico_y_rechaza_campos_desconocidos():
+    caso, _ = responder(ModeloFalso())
+    c = cliente(caso)
+    cabecera = {"Authorization": f"Bearer {token()}"}
+    cuerpo = {"pyme_id": 1, "maquina_id": 7, "pregunta": "¿por qué?",
+              "diagnostico": {"id": 9, "estado": "completo", "causa": "Desgaste", "evidencia": []}}
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera).status_code == 200
+    assert c.post("/v1/conversaciones", json={**cuerpo, "diagnostico": {**cuerpo["diagnostico"], "campo": "x"}},
+                  headers=cabecera).status_code == 422
 
 
 def test_cag_usa_la_ficha_precargada_sin_llamar_a_t06():

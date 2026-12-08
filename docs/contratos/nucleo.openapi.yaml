@@ -1202,6 +1202,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
+  /api/v1/hoy/:
+    get:
+      operationId: hoy_retrieve
+      description: GET /api/v1/hoy/ — solo R-01. Tres grupos ordenados y sus conteos.
+      tags:
+      - hoy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/v1/informes/tecnico/:
     get:
       operationId: informes_tecnico_retrieve

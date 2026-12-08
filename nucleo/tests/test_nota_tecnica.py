@@ -12,9 +12,9 @@ def nota_de(contenido):
 
 def test_la_nota_es_el_texto_de_la_entrada_mas_reciente(crear_usuario, cliente_de, pyme_a, maquina_a):
     Entrada.objects.create(pyme=pyme_a, maquina=maquina_a, actor_tipo=Entrada.ActorTipo.PERSONA,
-                           accion="Primera revisión del husillo")
+                           tipo=Entrada.Tipo.NOTA_TECNICA, accion="Primera revisión del husillo")
     Entrada.objects.create(pyme=pyme_a, maquina=maquina_a, actor_tipo=Entrada.ActorTipo.PERSONA,
-                           accion="Última revisión: se ajustó la correa")
+                           tipo=Entrada.Tipo.NOTA_TECNICA, accion="Última revisión: se ajustó la correa")
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
     r = cliente.get(URL, {"maquina_id": maquina_a.pk})
@@ -39,9 +39,9 @@ def test_sin_entradas_la_nota_es_texto_fijo(crear_usuario, cliente_de, pyme_a, m
 def test_la_nota_no_expone_otra_pyme_ni_correos(crear_usuario, cliente_de, pyme_a, pyme_b, maquina_a, maquina_b):
     tecnico = crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-privado@prueba.mx")
     Entrada.objects.create(pyme=pyme_a, maquina=maquina_a, actor_tipo=Entrada.ActorTipo.PERSONA,
-                           usuario=tecnico, accion="Revisión técnica")
+                           tipo=Entrada.Tipo.NOTA_TECNICA, usuario=tecnico, accion="Revisión técnica")
     Entrada.objects.create(pyme=pyme_b, maquina=maquina_b, actor_tipo=Entrada.ActorTipo.PERSONA,
-                           accion="Secreto de otra PYME")
+                           tipo=Entrada.Tipo.NOTA_TECNICA, accion="Secreto de otra PYME")
     cliente = cliente_de(tecnico)
 
     contenido = cliente.get(URL, {"maquina_id": maquina_a.pk}).content.decode()
@@ -53,7 +53,7 @@ def test_la_nota_no_expone_otra_pyme_ni_correos(crear_usuario, cliente_de, pyme_
 
 def test_un_correo_dentro_del_texto_de_la_entrada_no_se_publica(crear_usuario, cliente_de, pyme_a, maquina_a):
     Entrada.objects.create(pyme=pyme_a, maquina=maquina_a, actor_tipo=Entrada.ActorTipo.PERSONA,
-                           accion="Revisión con juan.perez@ejemplo.mx")
+                           tipo=Entrada.Tipo.NOTA_TECNICA, accion="Revisión con juan.perez@ejemplo.mx")
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
 
     contenido = cliente.get(URL, {"maquina_id": maquina_a.pk}).content.decode()

@@ -61,6 +61,17 @@ void main() {
       expect(t.getSize(find.byType(FilaDeEvidencia)).height, greaterThanOrEqualTo(Tokens.objetivoMinimo));
       await cumpleAccesibilidad(t);
     });
+
+    testWidgets('con destino abre el dato original y no se expande', (t) async {
+      var abiertas = 0;
+      await montarComponente(t, SizedBox(width: 380, child: FilaDeEvidencia(titulo: 'Paro P-318', detalle: 'Detalle interno', alAbrir: () => abiertas++)));
+      await t.tap(find.text('Paro P-318'));
+      await t.pumpAndSettle();
+      expect(abiertas, 1);
+      expect(find.text('Detalle interno'), findsNothing);
+      expect(find.byIcon(Icons.open_in_new), findsOneWidget);
+      await cumpleAccesibilidad(t);
+    });
   });
 
   group('DialogoDeConfirmacion', () {

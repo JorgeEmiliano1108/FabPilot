@@ -1,0 +1,161 @@
+// Interfaz del Técnico: paro abierto persistente con cronómetro, barra fija de
+// 56 dp y doble paro prevenido por máquina.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
+import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
+import 'package:mantenimiento_predictivo/ui/moleculas/moleculas.dart';
+
+import '../../ayudas.dart';
+import '../../ui/banco.dart';
+
+class RepoParos extends RepositorioVacio {
+  RepoParos({this.abierto = true});
+  final bool abierto;
+  final creados = <String>[];
+  Object? errorAlCrear;
+
+  @override
+  Future<List<MaquinaPanel>> panel() async => [
+    MaquinaPanel(
+      id: 7,
+      nombre: 'Torno CNC 03',
+      marca: 'Haas',
+      modelo: 'VF-2',
+      umbral: 0.7,
+      nivelDeRiesgo: 'medio',
+      puntaje: 0.5,
+    ),
+  ];
+
+  @override
+  Future<List<ParoItem>> paros({int? maquinaId}) async => [
+    ParoItem(
+      id: 1,
+      maquinaId: 7,
+      inicio: DateTime.now().subtract(const Duration(minutes: 5)),
+      fin: abierto ? null : DateTime.now(),
+      tipo: 'no_planificado',
+      causa: 'Atasco en husillo',
+    ),
+  ];
+
+  @override
+  Future<void> crearParo({
+    required int maquina,
+    required DateTime inicio,
+    DateTime? fin,
+    required String tipo,
+    required String causa,
+    String? uuidCliente,
+  }) async {
+    final error = errorAlCrear;
+    if (error != null) throw error;
+    creados.add(causa);
+  }
+
+  @override
+  Future<ParoItem> cerrarParo(int id, DateTime fin) async => ParoItem(
+    id: id,
+    maquinaId: 7,
+    inicio: DateTime.now(),
+    fin: fin,
+    tipo: 'no_planificado',
+    causa: 'Atasco en husillo',
+  );
+}
+
+void main() {
+  testWidgets('el cronómetro del paro abierto avanza con el reloj', (t) async {
+    var ahora = DateTime(2026, 12, 8, 10, 0, 0);
+    await montarComponente(
+      t,
+      TarjetaDeParoAbierto(
+        paro: ParoItem(
+          id: 1,
+          maquinaId: 7,
+          inicio: ahora.subtract(const Duration(seconds: 5)),
+          tipo: 'no_planificado',
+          causa: 'Atasco',
+        ),
+        maquina: 'Torno CNC 03',
+        ahora: () => ahora,
+        alCerrar: () {},
+      ),
+      tam: const Size(412, 600),
+    );
+    expect(find.text('00:00:05'), findsOneWidget);
+    ahora = ahora.add(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('00:00:08'), findsOneWidget);
+  });
+
+  testWidgets('la acción de registrar vive en una barra fija de 56 dp', (
+    t,
+  ) async {
+    await montar(t, Rol.r04, repositorio: RepoParos());
+    final boton = t.getSize(
+      find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'),
+    );
+    expect(boton.height, greaterThanOrEqualTo(56));
+    // Sigue visible aunque la lista se desplace.
+    await t.drag(find.byType(ListView).first, const Offset(0, -300));
+    await t.pumpAndSettle();
+    expect(
+      find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('no permite un segundo paro abierto en la misma máquina', (
+    t,
+  ) async {
+    final repo = RepoParos();
+    await montar(t, Rol.r04, repositorio: repo);
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+
+    await t.tap(find.byType(SelectorDeMaquina));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Torno CNC 03').last);
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining('Ya hay un paro abierto en Torno CNC 03'),
+      findsWidgets,
+    );
+
+    await t.enterText(find.byType(TextField).last, 'Ruido en husillo');
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(repo.creados, isEmpty);
+  });
+
+  testWidgets('un error de validación del servidor se pinta junto al campo y no pierde lo escrito', (
+    t,
+  ) async {
+    final repo = RepoParos(abierto: false)
+      ..errorAlCrear = ErrorDelServidor(
+        400,
+        'Revisa los datos.',
+        erroresPorCampo: const {
+          'causa': ['La causa es demasiado corta.'],
+        },
+      );
+    await montar(t, Rol.r04, repositorio: repo);
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+
+    await t.tap(find.byType(SelectorDeMaquina));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Torno CNC 03').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Ruido');
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+
+    expect(find.text('La causa es demasiado corta.'), findsOneWidget);
+    expect(find.text('Ruido'), findsOneWidget);
+  });
+}

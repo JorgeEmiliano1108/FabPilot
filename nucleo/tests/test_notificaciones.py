@@ -58,6 +58,24 @@ def test_marcar_leida_devuelve_la_notificacion_y_no_expone_la_pyme(crear_usuario
     assert nota.leida is True
 
 
+def test_marcar_todas_lee_solo_las_de_la_pyme(crear_usuario, cliente_de, pyme_a, pyme_b):
+    from aplicaciones.notificaciones.models import Notificacion
+
+    Notificacion.objects.create(pyme=pyme_a, tipo="alerta", titulo="Una", cuerpo="Uno")
+    Notificacion.objects.create(pyme=pyme_a, tipo="borrador", titulo="Dos", cuerpo="Dos")
+    Notificacion.objects.create(pyme=pyme_a, tipo="alerta", titulo="Ya leída", cuerpo="Tres", leida=True)
+    ajena = Notificacion.objects.create(pyme=pyme_b, tipo="alerta", titulo="Ajena", cuerpo="Cuatro")
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
+
+    r = cliente.post("/api/v1/notificaciones/leer-todas/")
+
+    assert r.status_code == 200, r.content
+    assert r.json() == {"cantidad": 2}
+    assert not Notificacion.objects.de(pyme_a).filter(leida=False).exists()
+    ajena.refresh_from_db()
+    assert ajena.leida is False
+
+
 def test_marcar_leida_de_otra_pyme_es_404_y_no_la_cambia(crear_usuario, cliente_de, pyme_a, pyme_b):
     from aplicaciones.notificaciones.models import Notificacion
 

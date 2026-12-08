@@ -21,6 +21,41 @@ class EventoDeComponente(models.Model):
         ordering = ["-creado"]
 
 
+class RegistroDeSistema(models.Model):
+    """Log técnico ya enmascarado. Sin PYME, sin máquina, sin personas: R-05 puede leerlo (ADR 0042)."""
+
+    class Nivel(models.TextChoices):
+        INFO = "info", "Info"
+        AVISO = "aviso", "Aviso"
+        ERROR = "error", "Error"
+        CRITICO = "critico", "Crítico"
+
+    creado = models.DateTimeField(auto_now_add=True)
+    nivel = models.CharField(max_length=10, choices=Nivel.choices, default=Nivel.INFO)
+    componente = models.CharField(max_length=40)
+    evento = models.CharField(max_length=64, blank=True)
+    mensaje = models.CharField(max_length=500)
+    solicitud = models.CharField(max_length=64, blank=True)
+    traza_id = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        db_table = "observacion_registro_sistema"
+        ordering = ["-creado"]
+        indexes = [
+            models.Index(fields=["-creado"], name="obs_log_creado_idx"),
+            models.Index(fields=["componente", "-creado"], name="obs_log_comp_creado_idx"),
+            models.Index(fields=["solicitud"], name="obs_log_solicitud_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise InmutableError("El registro de logs no admite cambios.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise InmutableError("El registro de logs no se borra desde el servicio.")
+
+
 class EntradaDePlataforma(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     accion = models.CharField(max_length=120)

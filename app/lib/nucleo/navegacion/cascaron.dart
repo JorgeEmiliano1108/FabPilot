@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/textos.dart';
+import '../../ui/atomos/atomos.dart';
+import '../../ui/moleculas/dialogo_de_confirmacion.dart';
 import '../datos/repositorio_api.dart';
 import '../estados/estados.dart';
 import '../sesion/autenticacion.dart';
 import '../sesion/rol.dart';
 import '../sesion/sesion.dart';
+import '../tema/modo_de_tema.dart';
 import '../tema/tokens.dart';
 import 'destinos.dart';
 
@@ -67,8 +70,16 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
     final destinos = destinosPorRol[rol]!;
     final secundarios = destinosSecundariosPorRol[rol]!;
     final indice = destinos.indexWhere((d) => ruta.startsWith(d.ruta));
-    final ancho = MediaQuery.sizeOf(context).width;
-    final expandido = ancho >= 840, mediano = ancho >= 600 && !expandido;
+    final tamano = MediaQuery.sizeOf(context);
+    final ancho = tamano.width;
+    // Un teléfono en horizontal no es «expandido»: la altura también decide (DESIGN §3.4).
+    final compacto = ancho < 600 || tamano.height < 480;
+    final expandido = ancho >= 840 && !compacto;
+    final mediano = !compacto && ancho >= 600 && !expandido;
+    final seleccion = indice < 0 ? null : indice;
+    // En pantallas muy anchas el contenido se centra en vez de estirarse sin límite.
+    final disponible = ancho - (expandido ? 360 : mediano ? 80 : 0);
+    final relleno = disponible > 1200 ? (disponible - 1200) / 2 : 0.0;
     final sinLeer = ref.watch(notificacionesSinLeerProvider);
 
     final barra = AppBar(
@@ -86,19 +97,26 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
           IconButton(
             tooltip: t.notificacionesConConteo(sinLeer),
             onPressed: () => context.push('/notificaciones'),
-            icon: Badge(isLabelVisible: sinLeer > 0, label: Text('$sinLeer'), child: const Icon(Icons.notifications_outlined)),
+            icon: Insignia(
+              cantidad: sinLeer,
+              etiqueta: t.notificacionesConConteo(sinLeer),
+              child: const Icon(Icons.notifications_outlined),
+            ),
           ),
       ],
     );
 
-    final contenido = Column(children: [const BannerSinConexion(), Expanded(child: widget.child)]);
+    final contenido = Column(children: [
+      const BannerSinConexion(),
+      Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: relleno), child: widget.child)),
+    ]);
 
     Widget cuerpo = contenido;
     if (mediano) {
       cuerpo = Row(children: [
         if (destinos.isNotEmpty)
           NavigationRail(
-            selectedIndex: indice < 0 ? 0 : indice,
+            selectedIndex: seleccion,
             onDestinationSelected: (i) => context.go(destinos[i].ruta),
             labelType: NavigationRailLabelType.all,
             destinations: [for (final d in destinos) NavigationRailDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: Text(d.etiqueta(t)))],
@@ -118,9 +136,10 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
       drawer: expandido ? null : Drawer(width: _anchoDeCajon(ancho), child: _ContenidoDelCajon(destinos: secundarios, indice: -1)),
       body: SafeArea(child: cuerpo),
       // Con un solo destino (R-04) no hay barra inferior; los destinos principales no se repiten en el cajón (DESIGN §3.1).
-      bottomNavigationBar: (!mediano && !expandido && destinos.length >= 2)
+      // En una ruta secundaria no se marca un destino falso: la barra no representa esa pantalla y el cajón sigue disponible.
+      bottomNavigationBar: (!mediano && !expandido && destinos.length >= 2 && indice >= 0)
           ? NavigationBar(
-              selectedIndex: indice < 0 ? 0 : indice,
+              selectedIndex: indice,
               onDestinationSelected: (i) => context.go(destinos[i].ruta),
               destinations: [for (final d in destinos) NavigationDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: d.etiquetaCompacta(t))],
             )
@@ -130,6 +149,60 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
 }
 
 double _anchoDeCajon(double ancho) => ancho * 0.85 < 360 ? ancho * 0.85 : 360;
+
+void _mostrarAyuda(BuildContext context, Textos t) => showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t.ayuda),
+        content: Text(t.ayudaTexto),
+        actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.cerrar))],
+      ),
+    );
+
+void _mostrarAcercaDe(BuildContext context, Textos t) => showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t.acercaDe),
+        content: Text(t.acercaDeTexto),
+        actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.cerrar))],
+      ),
+    );
+
+Future<void> _elegirTema(BuildContext context, WidgetRef ref, Textos t) async {
+  final actual = ref.read(modoDeTemaProvider);
+  final elegido = await showDialog<ThemeMode>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(t.apariencia),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final (modo, etiqueta) in [
+          (ThemeMode.system, t.temaSistema),
+          (ThemeMode.light, t.temaClaro),
+          (ThemeMode.dark, t.temaOscuro),
+        ])
+          ListTile(
+            title: Text(etiqueta),
+            trailing: actual == modo ? const Icon(Icons.check) : null,
+            onTap: () => Navigator.of(c).pop(modo),
+          ),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.cancelar))],
+    ),
+  );
+  if (elegido != null) ref.read(modoDeTemaProvider.notifier).cambiar(elegido);
+}
+
+Future<void> _confirmarCierre(BuildContext context, WidgetRef ref, Textos t) async {
+  final confirmado = await mostrarConfirmacion(
+    context,
+    titulo: t.cerrarSesion,
+    resumen: [t.cerrarSesionResumen],
+    consecuencia: t.cerrarSesionConsecuencia,
+    confirmar: t.cerrarSesion,
+    destructivo: true,
+  );
+  if (confirmado) await ref.read(servicioDeAutenticacionProvider).cerrar();
+}
 
 class _ContenidoDelCajon extends ConsumerWidget {
   const _ContenidoDelCajon({required this.destinos, required this.indice});
@@ -180,12 +253,12 @@ class _ContenidoDelCajon extends ConsumerWidget {
                 title: Text(destinos[i].etiqueta(t)),
                 onTap: () => irA(destinos[i].ruta),
               ),
-          elemento(Icons.info_outline, t.ayuda, () {}),
-          elemento(Icons.brightness_6_outlined, t.apariencia, () {}),
-          elemento(Icons.help_outline, t.acercaDe, () {}),
+          elemento(Icons.info_outline, t.ayuda, () => _mostrarAyuda(context, t)),
+          elemento(Icons.brightness_6_outlined, t.apariencia, () => _elegirTema(context, ref, t)),
+          elemento(Icons.help_outline, t.acercaDe, () => _mostrarAcercaDe(context, t)),
           const SizedBox(height: Tokens.e4),
           const Divider(height: 1),
-          elemento(Icons.logout, t.cerrarSesion, () => ref.read(servicioDeAutenticacionProvider).cerrar()),
+          elemento(Icons.logout, t.cerrarSesion, () => _confirmarCierre(context, ref, t)),
         ]),
         ),
       ),

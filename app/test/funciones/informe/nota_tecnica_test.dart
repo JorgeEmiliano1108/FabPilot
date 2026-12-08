@@ -24,6 +24,7 @@ class RepoInformeFalso extends RepositorioApi {
         ));
 
   Object? errorGuardar;
+  Object? errorInforme;
   String _markdown = '# Informe técnico\n\nDatos sintéticos.';
   final escrituras = <(int, String)>[];
 
@@ -33,7 +34,11 @@ class RepoInformeFalso extends RepositorioApi {
       ];
 
   @override
-  Future<String> informe(int maquinaId) async => _markdown;
+  Future<String> informe(int maquinaId) async {
+    final e = errorInforme;
+    if (e != null) throw e;
+    return _markdown;
+  }
 
   @override
   Future<void> escribirBitacora({required int maquina, required String accion}) async {
@@ -89,6 +94,21 @@ void main() {
     await t.enterText(find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Nota técnica'), 'Husillo ajustado');
     await t.pump();
     expect(t.widget<FilledButton>(boton('Guardar nota')).onPressed, isNotNull);
+  });
+
+  testWidgets('si el informe falla después de guardar, la nota se limpia y no se reenvía', (t) async {
+    final repo = RepoInformeFalso()
+      ..errorInforme = ErrorDelServidor(500, 'No pudimos actualizar el informe.');
+    await montarInforme(t, repo);
+    final campo = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Nota técnica');
+    await t.enterText(campo, 'Revisión de husillo');
+    await t.pump();
+    await t.tap(find.text('Guardar nota'));
+    await t.pumpAndSettle();
+
+    expect(repo.escrituras, [(7, 'Revisión de husillo')]);
+    expect(find.text('Nota guardada. No pudimos actualizar el informe.'), findsOneWidget);
+    expect(t.widget<TextField>(campo).controller!.text, isEmpty);
   });
 
   testWidgets('la nota admite como máximo 500 caracteres', (t) async {
