@@ -12,8 +12,7 @@ import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final panelProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).panel());
+import '../datos/maquinas_providers.dart';
 
 /// P2 · Máquinas y nivel de riesgo (DESIGN §8). Cada fila es una tarjeta con el chip único del glosario.
 /// RF-04: solo R-01 ve el alta. La guarda de la UI oculta; el servidor vuelve a decidir el POST.
@@ -35,10 +34,12 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
   final _modelo = TextEditingController();
   final _fechaCompra = TextEditingController();
   final _umbral = TextEditingController();
+  final _busqueda = TextEditingController();
+  String? _filtro;
 
   @override
   void dispose() {
-    for (final c in [_nombre, _numeroSerie, _marca, _modelo, _fechaCompra, _umbral]) {
+    for (final c in [_nombre, _numeroSerie, _marca, _modelo, _fechaCompra, _umbral, _busqueda]) {
       c.dispose();
     }
     super.dispose();
@@ -112,6 +113,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     final esAdmin = ref.watch(sesionProvider).rol == Rol.r01;
+    final consulta = _busqueda.text.trim().toLowerCase();
     if (esAdmin && _formulario) {
       return PlantillaDeFormulario(
         enviando: _enviando,
@@ -128,32 +130,86 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
           CampoDeTexto(etiqueta: t.numeroSerie, controlador: _numeroSerie, error: _errores[t.numeroSerie], habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.marca, controlador: _marca, error: _errores[t.marca], habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.modelo, controlador: _modelo, error: _errores[t.modelo], habilitado: !_enviando),
-          CampoDeTexto(etiqueta: t.fechaCompra, controlador: _fechaCompra, error: _errores[t.fechaCompra], ayuda: 'AAAA-MM-DD', habilitado: !_enviando),
-          CampoDeTexto(etiqueta: t.umbral, controlador: _umbral, error: _errores[t.umbral], ayuda: '0..1', teclado: TextInputType.numberWithOptions(decimal: true), habilitado: !_enviando),
+          CampoDeTexto(etiqueta: t.fechaCompra, controlador: _fechaCompra, error: _errores[t.fechaCompra], ayuda: t.fechaCompraAyuda, habilitado: !_enviando),
+          CampoDeTexto(etiqueta: t.umbral, controlador: _umbral, error: _errores[t.umbral], ayuda: t.umbralAyuda, teclado: TextInputType.numberWithOptions(decimal: true), habilitado: !_enviando),
         ],
       );
     }
     return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, 0),
+        child: Row(children: [
+          Expanded(
+            child: CampoDeTexto(
+              etiqueta: t.buscarMaquina,
+              controlador: _busqueda,
+              alCambiar: (_) => setState(() {}),
+            ),
+          ),
+          const SizedBox(width: Tokens.e2),
+          IconButton(
+            tooltip: t.actualizar,
+            icon: const Icon(Icons.refresh_outlined),
+            onPressed: () => ref.invalidate(panelProvider),
+          ),
+        ]),
+      ),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral, vertical: Tokens.e2),
+        child: Row(children: [
+          for (final (valor, etiqueta) in [
+            (null, t.todos), ('alto', t.riesgoAlto), ('medio', t.riesgoMedio),
+            ('bajo', t.riesgoBajo), ('sin_dato', t.sinDato),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(right: Tokens.e2),
+              child: ChoiceChip(
+                label: Text(etiqueta),
+                selected: _filtro == valor,
+                onSelected: (_) => setState(() => _filtro = valor),
+              ),
+            ),
+        ]),
+      ),
       Expanded(
         child: PlantillaDeLista(
           estado: estadoDesdeAsync(ref.watch(panelProvider)),
           mensajeVacio: t.sinMaquinas,
           iconoVacio: Icons.precision_manufacturing_outlined,
           alReintentar: () => ref.invalidate(panelProvider),
-          constructor: (maquinas) => Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: Column(children: [
-              for (final maquina in maquinas)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Tokens.e3),
-                  child: TarjetaDeMaquina(
-                    maquina: maquina,
-                    alTocar: () => context.push('/alerta/${maquina.id}'),
-                    alVerPlan: () => context.push('/plan-mantenimiento/${maquina.id}'),
+          constructor: (maquinas) {
+            final visibles = maquinas.where((m) {
+              final coincideTexto = consulta.isEmpty || m.nombre.toLowerCase().contains(consulta);
+              final coincideNivel = _filtro == null || m.nivelDeRiesgo == _filtro;
+              return coincideTexto && coincideNivel;
+            }).toList();
+            if (visibles.isEmpty) {
+              return EstadoVacio(
+                icono: Icons.search_off,
+                mensaje: t.ningunaMaquina,
+                accion: t.limpiarFiltros,
+                alAccionar: () => setState(() {
+                  _busqueda.clear();
+                  _filtro = null;
+                }),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.all(Tokens.margenLateral),
+              child: Column(children: [
+                for (final maquina in visibles)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Tokens.e3),
+                    child: TarjetaDeMaquina(
+                      maquina: maquina,
+                      alTocar: () => context.push('/maquinas/${maquina.id}'),
+                      alVerPlan: () => context.push('/plan-mantenimiento/${maquina.id}'),
+                    ),
                   ),
-                ),
-            ]),
-          ),
+              ]),
+            );
+          },
         ),
       ),
       if (esAdmin)

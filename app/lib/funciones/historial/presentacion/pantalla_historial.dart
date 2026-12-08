@@ -4,14 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
+import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
-import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-import '../../maquinas/presentacion/pantalla_maquinas.dart';
+import '../../maquinas/datos/maquinas_providers.dart';
 import '../../paros/datos/paros_notifier.dart';
 
-/// RF-21: historial de una Máquina, paginado por C-03. El servidor decide el filtro (RF-02).
+/// RF-21: el servidor filtra por Máquina. Reacciona al dueño único de Paros para que
+/// cerrar un paro en P-06 se vea aquí sin recargar a mano.
+final historialProvider = FutureProvider.family<List<ParoItem>, int?>((ref, maquinaId) {
+  ref.watch(parosProvider);
+  return ref.watch(repositorioApiProvider).paros(maquinaId: maquinaId);
+});
 class PantallaHistorial extends ConsumerStatefulWidget {
   const PantallaHistorial({super.key});
 
@@ -28,8 +33,10 @@ class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
     final t = Textos.of(context);
     final maquinasAsync = ref.watch(panelProvider);
     final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
-    final async = ref.watch(parosProvider);
-    final estado = _filtrado(async, _maquinaId);
+    final nombresDeMaquina = {
+      for (final m in maquinasAsync.value ?? const <MaquinaPanel>[]) m.id: m.nombre,
+    };
+    final estado = estadoDesdeAsync(ref.watch(historialProvider(_maquinaId)));
 
     return Column(children: [
       Padding(
@@ -47,30 +54,15 @@ class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
         ),
       ),
       Expanded(
-        child: PlantillaDeLista(
+        child: ListaPerezosa<ParoItem>(
           estado: estado,
           mensajeVacio: t.sinParos,
           iconoVacio: Icons.history_outlined,
-          alReintentar: () => ref.read(parosProvider.notifier).refrescar(),
-          constructor: (paros) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),
-            child: Column(children: [
-              for (final p in paros) Padding(padding: const EdgeInsets.only(bottom: Tokens.e3), child: TarjetaDeParo(paro: p)),
-            ]),
-          ),
+          alReintentar: () => ref.invalidate(historialProvider(_maquinaId)),
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),
+          itemBuilder: (context, p) => TarjetaDeParo(paro: p, nombreDeMaquina: nombresDeMaquina[p.maquinaId] ?? ''),
         ),
       ),
     ]);
-  }
-
-  EstadoDePantalla<List<ParoItem>> _filtrado(AsyncValue<List<ParoItem>> async, int? maquinaId) {
-    final estado = estadoDesdeAsync(async);
-    return switch (estado) {
-      ConDatos(:final datos) => ConDatos(datos.where((p) => maquinaId == null || p.maquinaId == maquinaId).toList()),
-      Cargando() => const Cargando<List<ParoItem>>(),
-      Vacio() => const Vacio<List<ParoItem>>(),
-      ErrorDePantalla(:final mensaje) => ErrorDePantalla<List<ParoItem>>(mensaje),
-      SinConexion() => const SinConexion<List<ParoItem>>(null),
-    };
   }
 }

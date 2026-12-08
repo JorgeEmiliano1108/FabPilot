@@ -5,16 +5,20 @@ import threading
 from pathlib import Path
 from typing import NamedTuple
 
+import httpx
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as HTTPException
 
 from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
-from ..correlacion import middleware_de_correlacion
+from ..correlacion import cabecera_de_correlacion, middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.catalogo_semilla import BuscadorCatalogoSemilla
 from ..adaptadores.salida.clientes_http import (ClienteConocimiento, ClienteNucleo, ClienteOutbox, ClientePrediccion,
-                                                ClienteTelemetria)
+                                                ClienteTelemetria, verificar_tls)
+from ..adaptadores.salida.registro_remoto import ManejadorRemotoDeLogs
+from ..adaptadores.salida.token_servicio import emitir
+from ..dominio.privacidad import enmascarar_texto
 from ..adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ..adaptadores.salida.modelo_nim import ModeloNim
 from ..adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
@@ -132,8 +136,29 @@ def agentes_habilitados() -> bool:
     return valor.lower() not in ("false", "0", "no", "off")
 
 
+def configurar_logs_remotos() -> None:
+    """Copia en C-03 de los eventos de seguridad del servicio para el panel de R-05.
+
+    Sin `URL_NUCLEO` no hace nada: las pruebas y el modo sin red no abren un hilo de envío.
+    """
+    url = leer("URL_NUCLEO", "")
+    if not url:
+        return
+    cliente = httpx.Client(base_url=url, timeout=2.0, follow_redirects=False, verify=verificar_tls())
+    clave = clave_privada("SA-02")
+
+    def enviar(eventos: list[dict]) -> None:
+        token = emitir("SA-02", clave, "logs:escribir", 0, audiencia="nucleo")
+        cliente.post("/api/interno/v1/logs/", json={"eventos": eventos},
+                     headers={"Authorization": f"Bearer {token}", **cabecera_de_correlacion()})
+
+    logging.getLogger("seguridad").addHandler(
+        ManejadorRemotoDeLogs(componente="ms-agentes", enviar=enviar, enmascarar=enmascarar_texto))
+
+
 def crear_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    configurar_logs_remotos()
     ejecutor = construir_ejecutor()
     # Ola 5: el outbox durable se activa explícitamente en producción; las pruebas lo dejan apagado.
     if (leer("OUTBOX_DURABLE", "false") or "false").lower() in {"1", "true", "si", "sí"}:

@@ -33,7 +33,7 @@ class RepositorioVacio extends RepositorioApi {
   @override Future<List<ParoItem>> paros({int? maquinaId}) async => const [];
   @override Future<List<BorradorItem>> borradores() async => const [];
   @override Future<List<ComponenteItem>> componentes() async => const [];
-  @override Future<List<EntradaBitacoraItem>> bitacora() async => const [];
+  @override Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async => const [];
   @override Future<List<Notificacion>> notificaciones() async => const [];
   @override Future<List<ComponenteSalud>> componentesDeLaPlataforma() async => [
         const ComponenteSalud(nombre: 'Núcleo Django', estado: 'operativo', detalle: 'HTTP 200'),
@@ -41,10 +41,14 @@ class RepositorioVacio extends RepositorioApi {
   @override Future<List<EntradaPlataforma>> bitacoraDeLaPlataforma() async => const [];
   @override Future<Map<String, dynamic>> trazasDelAsistente() async => {'trazas': const [], 'resumen': {}};
   @override Future<List<EventoDeComponente>> eventosDeLaPlataforma({String? componente}) async => const [];
+  @override Future<List<LogDeSistema>> logsDelSistema({String? nivel, String? componente, String? solicitud,
+      String? texto, int limite = 50, int offset = 0}) async => const [];
   @override Future<EventoDeComponente> comprobarComponente(String componente) async => EventoDeComponente(
         componente: componente, nivel: 'info', mensaje: 'Sin datos recientes', estado: 'sin_datos');
   @override Future<int> crearPyme({required String nombre, required String limiteMonto}) async => 1;
   @override Future<int> notificacionesSinLeer() async => 0;
+  @override Future<ColaDeHoy> hoy() async => ColaDeHoy.vacia;
+  @override Future<AlertaItem> alerta(int id) async => throw ErrorDelServidor(404, 'No encontramos esa alerta.');
   @override Future<String> informe(int maquinaId) async => '';
 }
 
@@ -84,9 +88,9 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol,
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final falso = servicio ?? ServicioFalso();
-  // Las pruebas de widgets no abren la base cifrada (necesita el almacén seguro del sistema); eso lo cubre test/datos.
-  final c = ProviderContainer(overrides: [
-    repositorioLocalProvider.overrideWith((ref) => throw StateError('La base local no debe abrirse al arrancar (RF-13 fuera del MVP)')),
+  // La base local se abre solo cuando una pantalla la usa (RF-13); en pruebas no hay almacén seguro.
+  final c = ProviderContainer(retry: (_, _) => null, overrides: [
+    repositorioLocalProvider.overrideWith((ref) async => null),
     repositorioApiProvider.overrideWithValue(repositorio ?? RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(falso),
   ]);
@@ -110,7 +114,7 @@ Future<ProviderContainer> montarSinSesion(WidgetTester t,
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final c = ProviderContainer(overrides: [
-    repositorioLocalProvider.overrideWith((ref) => throw StateError('La base local no debe abrirse al arrancar (RF-13 fuera del MVP)')),
+    repositorioLocalProvider.overrideWith((ref) async => null),
     repositorioApiProvider.overrideWithValue(RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(servicio),
     if (ahora != null) relojProvider.overrideWithValue(() => ahora),

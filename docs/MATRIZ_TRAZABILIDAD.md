@@ -436,6 +436,7 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Marcar notificación como leída | Sí | Sí | No |
 | Aprobar, editar o rechazar un borrador | Sí | No | No |
 | Ver el tablero de indicadores | Sí | No | No |
+| Ver la cola Hoy (priorización del Administrador) | Sí | No | No |
 | Leer la bitácora de auditoría | Sí | No | No |
 | Escribir bitácora técnica por máquina (RF-20) | Sí | Sí | No |
 | Consultar historial de una máquina (RF-21) | Sí | Sí | No |

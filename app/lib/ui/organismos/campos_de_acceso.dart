@@ -30,9 +30,9 @@ class CamposDeAcceso extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Tokens.e8),
-        Semantics(header: true, child: Text(t.nombreApp, style: estilos.headlineSmall, textAlign: TextAlign.center)),
+        Center(child: LogoFabPilot(tamano: 64, mostrarNombre: true)),
         const SizedBox(height: Tokens.e2),
-        Text(t.tituloInicioSesion, style: estilos.titleMedium, textAlign: TextAlign.center),
+        Semantics(header: true, child: Text(t.tituloInicioSesion, style: estilos.titleMedium, textAlign: TextAlign.center)),
         const SizedBox(height: Tokens.e8),
         CampoDeTexto(
           etiqueta: t.correoElectronico,

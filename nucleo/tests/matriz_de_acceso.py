@@ -18,6 +18,7 @@ ACCIONES = {
     'Marcar notificación como leída': frozenset(['R-01', 'R-04']),
     'Aprobar, editar o rechazar un borrador': frozenset(['R-01']),
     'Ver el tablero de indicadores': frozenset(['R-01']),
+    'Ver la cola Hoy (priorización del Administrador)': frozenset(['R-01']),
     'Leer la bitácora de auditoría': frozenset(['R-01']),
     'Escribir bitácora técnica por máquina (RF-20)': frozenset(['R-01', 'R-04']),
     'Consultar historial de una máquina (RF-21)': frozenset(['R-01', 'R-04']),

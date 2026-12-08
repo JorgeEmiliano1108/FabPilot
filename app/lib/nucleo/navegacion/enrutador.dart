@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../funciones/administrar/presentacion/pantalla_administrar.dart';
 import '../../funciones/alerta/presentacion/pantalla_alerta.dart';
 import '../../funciones/bitacora/presentacion/pantalla_bitacora.dart';
 import '../../funciones/borradores/presentacion/pantalla_borradores.dart';
 import '../../funciones/componentes/presentacion/pantalla_componentes.dart';
 import '../../funciones/historial/presentacion/pantalla_historial.dart';
+import '../../funciones/hoy/presentacion/pantalla_hoy.dart';
 import '../../funciones/informe/presentacion/pantalla_informe.dart';
 import '../../funciones/inicio_sesion/presentacion/pantalla_inicio_sesion.dart';
 import '../../funciones/mantenimiento/presentacion/pantalla_plan_de_mantenimiento.dart';
+import '../../funciones/maquinas/presentacion/pantalla_hub_maquina.dart';
 import '../../funciones/maquinas/presentacion/pantalla_maquinas.dart';
 import '../../funciones/notificaciones/presentacion/pantalla_notificaciones.dart';
 import '../../funciones/panel/presentacion/pantalla_panel.dart';
@@ -49,11 +50,11 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (_, _, hijo) => Cascaron(child: hijo),
         routes: [
+          GoRoute(path: '/hoy', builder: (_, _) => const PantallaHoy()),
           GoRoute(path: '/maquinas', builder: (_, _) => const PantallaMaquinas()),
           GoRoute(path: '/paros', builder: (_, _) => const PantallaParos()),
           GoRoute(path: '/borradores', builder: (_, _) => const PantallaBorradores()),
           GoRoute(path: '/componentes', builder: (_, _) => const PantallaComponentes()),
-          GoRoute(path: '/administrar', builder: (_, _) => const PantallaAdministrar()),
           GoRoute(path: '/bitacora', builder: (_, _) => const PantallaBitacora()),
           GoRoute(path: '/historial', builder: (_, _) => const PantallaHistorial()),
           GoRoute(path: '/informe', builder: (_, _) => const PantallaInforme()),
@@ -62,7 +63,15 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Pantallas de detalle: flecha atrás, sin barra inferior (DESIGN §3.1)
-      GoRoute(path: '/alerta/:maquinaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
+      // Hub de la Máquina (Dirección B): /maquinas/:id y sus secciones.
+      GoRoute(
+        path: '/maquinas/:maquinaId',
+        builder: (c, _) => detalle(c, const PantallaHubMaquina(), Textos.of(c).tituloMaquinas),
+        routes: [
+          GoRoute(path: ':seccion', builder: (c, _) => detalle(c, const PantallaHubMaquina(), Textos.of(c).tituloMaquinas)),
+        ],
+      ),
+      GoRoute(path: '/alertas/:alertaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
       GoRoute(path: '/plan-mantenimiento/:maquinaId',
           builder: (c, e) => detalle(c, const PantallaPlanDeMantenimiento(), Textos.of(c).planDeMantenimiento)),
       GoRoute(path: '/notificaciones', builder: (c, _) => detalle(c, const PantallaNotificaciones(), Textos.of(c).tituloNotificaciones)),

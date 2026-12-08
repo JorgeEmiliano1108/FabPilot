@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ...dominio.modelos import ContextoDeAlerta, ContextoDeConversacion
+from ...dominio.modelos import ContextoDeAlerta, ContextoDeConversacion, DiagnosticoDeConversacion
 from .seguridad import CuentaDeServicio, registrar_denegacion
 
 registro = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ class SolicitudDeConversacion(BaseModel):
     historial: list[dict] = []
     pregunta: str
     contexto_estable: dict | None = None
+    diagnostico: DiagnosticoDeConversacion | None = None
 
 
 class SolicitudAceptada(BaseModel):

@@ -32,6 +32,7 @@ class RepoNotificacionesFalso extends RepositorioApi {
   int cantidad;
   Object? errorListado;
   final leidas = <int>[];
+  int todasMarcadas = 0;
 
   @override
   Future<List<Notificacion>> notificaciones() async {
@@ -42,6 +43,16 @@ class RepoNotificacionesFalso extends RepositorioApi {
 
   @override
   Future<int> notificacionesSinLeer() async => cantidad;
+
+  @override
+  Future<AlertaItem> alerta(int id) async => AlertaItem(
+        id: id,
+        maquinaId: 7,
+        puntaje: 0.82,
+        umbral: 0.7,
+        creadaEn: DateTime.utc(2026, 11, 25, 10),
+        diagnostico: const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste del husillo'),
+      );
 
   @override
   Future<Notificacion> marcarNotificacionLeida(int id) async {
@@ -55,15 +66,29 @@ class RepoNotificacionesFalso extends RepositorioApi {
     cantidad = _notificaciones.where((n) => !n.leida).length;
     return _notificaciones.firstWhere((n) => n.id == id);
   }
+
+  @override
+  Future<int> marcarTodasNotificacionesLeidas() async {
+    todasMarcadas++;
+    final pendientes = _notificaciones.where((n) => !n.leida).length;
+    _notificaciones = [
+      for (final n in _notificaciones)
+        n.leida ? n : Notificacion(id: n.id, tipo: n.tipo, titulo: n.titulo, cuerpo: n.cuerpo,
+            leida: true, creado: n.creado, contexto: n.contexto),
+    ];
+    cantidad = 0;
+    return pendientes;
+  }
 }
 
-Notificacion notificacion({int id = 1, bool leida = false}) => Notificacion(
+Notificacion notificacion({int id = 1, bool leida = false, Map<String, dynamic> contexto = const {}}) => Notificacion(
       id: id,
       tipo: 'alerta',
       titulo: 'Riesgo alto detectado',
       cuerpo: 'Revisa el husillo del Torno CNC 03.',
       leida: leida,
       creado: DateTime.utc(2026, 11, 25, 10),
+      contexto: contexto,
     );
 
 Future<ProviderContainer> montarConNotificaciones(WidgetTester t, RepoNotificacionesFalso repo) async {
@@ -130,6 +155,33 @@ void main() {
     GoRouterAyuda.de(t).go('/maquinas');
     await t.pumpAndSettle();
     expect(find.byTooltip('Notificaciones, 1 sin leer'), findsOneWidget);
+  });
+
+  testWidgets('marcar todas actualiza la bandeja y el badge', (t) async {
+    final repo = RepoNotificacionesFalso(notificaciones: [notificacion(id: 1), notificacion(id: 2)], cantidad: 2);
+    final c = await montarConNotificaciones(t, repo);
+    await irANotificaciones(t);
+
+    await t.tap(find.text('Marcar todo como leído'));
+    await t.pumpAndSettle();
+
+    expect(repo.todasMarcadas, 1);
+    expect(c.read(notificacionesSinLeerProvider), 0);
+    expect(find.text('Marcar todo como leído'), findsNothing);
+    expect(find.text('Marcar como leída'), findsNothing);
+  });
+
+  testWidgets('una notificación de alerta abre la Alerta de su máquina', (t) async {
+    final repo = RepoNotificacionesFalso(notificaciones: [
+      notificacion(contexto: const {'tipo': 'alerta', 'maquina_id': 7, 'alerta_id': 42}),
+    ], cantidad: 1);
+    await montarConNotificaciones(t, repo);
+    await irANotificaciones(t);
+
+    await t.tap(find.text('Ver alerta'));
+    await t.pumpAndSettle();
+
+    expect(GoRouterAyuda.de(t).state.uri.path, '/alertas/42');
   });
 
   testWidgets('al entrar a notificaciones se refresca la cantidad', (t) async {

@@ -8,11 +8,11 @@ import '../sesion/rol.dart';
 /// solo para no romper pruebas viejas; se comportan como r01. RF-10 se reabrió en la Ola 4: el tablero
 /// de indicadores es un destino secundario de R-01 (los O-01…O-04 originales siguen fuera).
 enum Destino {
+  hoy('/hoy', Icons.today_outlined, Icons.today),
   maquinas('/maquinas', Icons.precision_manufacturing_outlined, Icons.precision_manufacturing),
   paros('/paros', Icons.build_circle_outlined, Icons.build_circle),
   borradores('/borradores', Icons.description_outlined, Icons.description),
   componentes('/componentes', Icons.settings_outlined, Icons.settings),
-  administrar('/administrar', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings),
   bitacora('/bitacora', Icons.history_toggle_off_outlined, Icons.history_toggle_off),
   historial('/historial', Icons.history_outlined, Icons.history),
   informe('/informe', Icons.description_outlined, Icons.description),
@@ -24,11 +24,11 @@ enum Destino {
   final IconData icono, iconoActivo;
 
   String etiqueta(Textos t) => switch (this) {
+        Destino.hoy => t.hoy,
         Destino.maquinas => t.tituloMaquinas,
         Destino.paros => t.tituloParos,
         Destino.borradores => t.tituloBorradores,
         Destino.componentes => t.tituloComponentes,
-        Destino.administrar => t.tituloAdministrar,
         Destino.bitacora => t.tituloBitacora,
         Destino.historial => t.tituloHistorial,
         Destino.informe => t.tituloInforme,
@@ -40,11 +40,11 @@ enum Destino {
   /// «Componentes» se partía en «Componente s» (UX-01). El riel y el cajón conservan la
   /// etiqueta oficial; aquí solo se acorta, sin cambiar la ruta ni el significado.
   String etiquetaCompacta(Textos t) => switch (this) {
+        Destino.hoy => t.hoy,
         Destino.maquinas => t.tituloMaquinas,
         Destino.paros => t.tituloParos,
         Destino.borradores => t.tituloBorradores,
         Destino.componentes => t.tituloComponenteCompacto,
-        Destino.administrar => t.tituloAdministrar,
         Destino.bitacora => t.tituloBitacoraCompacto,
         Destino.historial => t.tituloHistorialCompacto,
         Destino.informe => t.tituloInformeCompacto,
@@ -54,12 +54,12 @@ enum Destino {
 }
 
 /// Barra inferior / riel: objetivo de DESIGN §3.2 (5 para R-01, 3 para R-04). El resto vive en el cajón.
-const _admin = [Destino.maquinas, Destino.paros, Destino.borradores, Destino.administrar, Destino.bitacora];
+const _admin = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borradores, Destino.bitacora];
 const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
 /// Nunca se repite un destino principal en el cajón.
-const _secundariosAdmin = [Destino.historial, Destino.informe, Destino.tablero];
+const _secundariosAdmin = [Destino.componentes, Destino.historial, Destino.informe, Destino.tablero];
 const _secundariosTecnico = [Destino.maquinas, Destino.bitacora];
 
 const _vigilante = [Destino.panel];
@@ -81,9 +81,9 @@ const destinosSecundariosPorRol = <Rol, List<Destino>>{
 };
 
 const pantallaInicialPorRol = <Rol, String>{
-  Rol.r01: '/maquinas',
-  Rol.r02: '/maquinas',
-  Rol.r03: '/maquinas',
+  Rol.r01: '/hoy',
+  Rol.r02: '/hoy',
+  Rol.r03: '/hoy',
   Rol.r04: '/paros',
   Rol.r05: '/panel',
 };
@@ -93,13 +93,13 @@ bool tieneCampana(Rol r) => r == Rol.r01 || r == Rol.r02 || r == Rol.r03;
 
 /// Rutas permitidas por rol. Es solo ocultar: el servidor vuelve a decidir (RNF-03).
 const rolesPorPrefijo = <String, Set<Rol>>{
+  '/hoy': {Rol.r01, Rol.r02, Rol.r03},
   '/maquinas': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/paros': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/borradores': {Rol.r01, Rol.r02, Rol.r03},
-  '/alerta': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/alertas': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/plan-mantenimiento': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/componentes': {Rol.r01, Rol.r02, Rol.r03},
-  '/administrar': {Rol.r01, Rol.r02, Rol.r03},
   '/bitacora': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/historial': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/informe': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},

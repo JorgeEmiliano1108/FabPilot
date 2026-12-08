@@ -38,7 +38,9 @@ def test_r04_escribe_bitacora_tecnica_por_maquina(crear_usuario, cliente_de, pym
     assert r.status_code == 201, r.content
     entrada = Entrada.objects.de(pyme_a).get()
     assert entrada.actor_tipo == "persona" and entrada.maquina == maquina_a
-    assert tecnico.get("/api/v1/bitacora/").status_code == 403  # solo R-01 lee la bitácora de auditoría
+    # R-04 solo lee la bitácora de la máquina que elige; sin máquina la petición no tiene sentido (RF-20).
+    assert tecnico.get("/api/v1/bitacora/").status_code == 400
+    assert tecnico.get("/api/v1/bitacora/", {"maquina": maquina_a.pk}).status_code == 200
 
 
 def test_reenviar_un_paro_con_el_mismo_uuid_no_crea_duplicado(crear_usuario, cliente_de, pyme_a, maquina_a):

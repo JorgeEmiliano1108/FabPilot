@@ -33,8 +33,13 @@ String validarUrlDelProxy(String valor) {
 /// interfaz sin enumerar causas; quien informa al usuario elige el mensaje según la causa.
 abstract class FalloDeRed implements Exception {}
 
-/// No hay ruta hasta el servidor (DNS, red, conexión rechazada).
-class SinConexion implements FalloDeRed {}
+/// No hay ruta hasta el servidor (DNS, red, conexión rechazada). Cuando se relanza
+/// desde una caché de lectura lleva el último dato bueno y su hora.
+class SinConexion implements FalloDeRed {
+  const SinConexion([this.guardados, this.actualizadoEn]);
+  final Object? guardados;
+  final DateTime? actualizadoEn;
+}
 
 /// El servidor no respondió a tiempo. Con Render Free suele significar arranque en frío,
 /// no falta de internet: por eso se reintenta una vez antes de declararlo.
@@ -46,11 +51,15 @@ class ErrorDeCertificado implements FalloDeRed {}
 class SesionVencida implements Exception {}
 
 class ErrorDelServidor implements Exception {
-  ErrorDelServidor(this.estado, this.detalle, {this.reintentarEn});
+  ErrorDelServidor(this.estado, this.detalle, {this.reintentarEn, this.erroresPorCampo = const {}});
   final int estado;
   final String detalle; // texto en lenguaje humano que manda el servidor; nunca se muestran códigos (DESIGN §7)
   /// Solo en 429: la espera que indica `Retry-After` en segundos (DU-2). Una fecha HTTP u otro valor no se interpretan.
   final Duration? reintentarEn;
+  /// Errores de validación de DRF por campo (`{"causa": ["..."]}`), para pintarlos junto al campo.
+  final Map<String, List<String>> erroresPorCampo;
+
+  String? mensajeDeCampo(String campo) => erroresPorCampo[campo]?.firstOrNull;
 }
 
 Duration? _esperaDe(Map<String, String> cabeceras) {
@@ -101,6 +110,10 @@ class ClienteApi {
   /// (en ese caso borra los tokens: no se deja una credencial muerta). Ante un [FalloDeRed] conserva los tokens
   /// para reintentar; sin red [SinConexion], timeout [TiempoAgotado] y TLS [ErrorDeCertificado].
   Future<String?> _refrescar() => _refrescoEnVuelo ??= _hacerRefresco().whenComplete(() => _refrescoEnVuelo = null);
+
+  /// Renueva el acceso con el refresh guardado al arrancar la app. Devuelve el acceso
+  /// nuevo o `null` si el servidor ya no acepta el refresh (en ese caso borra los tokens).
+  Future<String?> renovarAcceso() => _refrescar();
 
   Future<String?> _hacerRefresco() async {
     final refresco = await tokens.leerRefresco();
@@ -173,7 +186,16 @@ class ClienteApi {
     final cuerpoJson = texto ? null : (r.body.isEmpty ? null : jsonDecode(cuerpoTexto));
     if (r.statusCode >= 400) {
       final d = cuerpoJson is Map ? (cuerpoJson['detalle'] ?? '').toString() : '';
-      throw ErrorDelServidor(r.statusCode, d, reintentarEn: r.statusCode == 429 ? _esperaDe(r.headers) : null);
+      final porCampo = <String, List<String>>{};
+      if (cuerpoJson is Map) {
+        for (final entrada in cuerpoJson.entries) {
+          if (entrada.key == 'detalle') continue;
+          final valor = entrada.value;
+          porCampo[entrada.key.toString()] =
+              valor is List ? valor.map((v) => v.toString()).toList() : [valor.toString()];
+        }
+      }
+      throw ErrorDelServidor(r.statusCode, d, reintentarEn: r.statusCode == 429 ? _esperaDe(r.headers) : null, erroresPorCampo: porCampo);
     }
     return texto ? cuerpoTexto : cuerpoJson;
   }

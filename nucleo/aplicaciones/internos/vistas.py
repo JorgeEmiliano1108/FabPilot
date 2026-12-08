@@ -405,6 +405,7 @@ class CrearBorradorVista(APIView):
             )
             Entrada.objects.create(
                 pyme=pyme, actor_tipo=Entrada.ActorTipo.AGENTE, cuenta_servicio="SA-02",
+                tipo=Entrada.Tipo.AGENTE,
                 accion="crear borrador", traza_id=datos["traza_id"], referencia=f"borrador:{borrador.pk}",
             )
         return Response({"id": borrador.pk}, status=status.HTTP_201_CREATED)

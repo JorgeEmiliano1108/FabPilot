@@ -44,5 +44,6 @@ void main() {
     expect(repo.lecturas, greaterThanOrEqualTo(2), reason: 'el Historial debe releer tras el cierre');
     expect(find.text('Abierto'), findsNothing);
     expect(find.text('Cerrado'), findsWidgets);
+    expect(find.text('Torno CNC 03'), findsOneWidget, reason: 'cada paro del historial dice de qué Máquina es');
   });
 }

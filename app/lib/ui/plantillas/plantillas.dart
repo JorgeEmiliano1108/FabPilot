@@ -35,6 +35,74 @@ class PlantillaDeLista<T> extends StatelessWidget {
       );
 }
 
+/// Lista perezosa: para listas que crecen (historial, bitácora, notificaciones…) solo
+/// construye las filas visibles. `PlantillaDeLista` sigue sirviendo para contenido
+/// arbitrario; esta variante fija el caso común «una fila por elemento».
+class ListaPerezosa<E> extends StatelessWidget {
+  const ListaPerezosa({
+    super.key,
+    required this.estado,
+    required this.itemBuilder,
+    required this.mensajeVacio,
+    required this.iconoVacio,
+    this.alReintentar,
+    this.padding = EdgeInsets.zero,
+    this.separacion = Tokens.e3,
+    this.encabezado = const [],
+  });
+  final EstadoDePantalla<List<E>> estado;
+  final Widget Function(BuildContext context, E elemento) itemBuilder;
+  final String mensajeVacio;
+  final IconData iconoVacio;
+  final VoidCallback? alReintentar;
+  final EdgeInsets padding;
+  final double separacion;
+
+  /// Widgets fijos que se desplazan junto con las filas (selectores, filtros, avisos).
+  final List<Widget> encabezado;
+
+  Widget _lista(BuildContext context, List<E> datos) => ListView.builder(
+        padding: padding,
+        itemCount: encabezado.length + datos.length,
+        itemBuilder: (context, i) {
+          if (i < encabezado.length) return encabezado[i];
+          return Padding(
+            padding: EdgeInsets.only(bottom: separacion),
+            child: itemBuilder(context, datos[i - encabezado.length]),
+          );
+        },
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return switch (estado) {
+      ConDatos(:final datos) => _lista(context, datos),
+      // Los datos guardados también se pintan en perezoso; el aviso de antigüedad va arriba.
+      SinConexion(:final guardados, :final actualizadoEn) => Column(children: [
+          ...encabezado,
+          BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
+          if (guardados != null)
+            Expanded(child: _lista(context, guardados))
+          else
+            EstadoVacio(icono: Icons.cloud_off, mensaje: t.sinDatosGuardados),
+        ]),
+      _ => SingleChildScrollView(
+          child: Column(children: [
+            ...encabezado,
+            CuerpoSegunEstado<List<E>>(
+              estado: estado,
+              constructor: (_) => const SizedBox.shrink(),
+              mensajeVacio: mensajeVacio,
+              iconoVacio: iconoVacio,
+              alReintentar: alReintentar,
+            ),
+          ]),
+        ),
+    };
+  }
+}
+
 /// Detalle (P4, detalle de borrador): el contenido y, solo con datos, un pie de acciones fijo abajo.
 class PlantillaDeDetalle<T> extends StatelessWidget {
   const PlantillaDeDetalle({

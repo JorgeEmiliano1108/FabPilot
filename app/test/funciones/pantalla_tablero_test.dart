@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
 
 import '../ayudas.dart';
 
@@ -43,12 +44,13 @@ Future<void> irAlTablero(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('mientras C-03 responde, muestra progreso y ningún indicador', (t) async {
+  testWidgets('mientras C-03 responde, muestra esqueleto y ningún indicador', (t) async {
     final pendiente = Completer<TableroIndicadores>();
     await montar(t, Rol.r01, repositorio: RepositorioTablero(() => pendiente.future));
     await irAlTablero(t);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(BloqueEsqueleto), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Horas de paro no planificado'), findsNothing);
     expect(find.text('Sin datos para este mes'), findsNothing);
   });
@@ -59,7 +61,8 @@ void main() {
     GoRouterAyuda.de(t).go('/tablero');
     await t.pumpAndSettle();
 
-    expect(find.text('No se pudo cargar el tablero. Reintenta.'), findsOneWidget);
+    expect(find.text('No pudimos cargar la información. Inténtalo de nuevo.'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
     expect(find.textContaining('500'), findsNothing);
     expect(find.text('Horas de paro no planificado'), findsNothing);
   });
@@ -72,6 +75,23 @@ void main() {
     expect(find.text('Sin datos para este mes'), findsOneWidget);
     expect(find.text('0.0'), findsNothing);
     expect(find.text('0.0 %'), findsNothing);
+  });
+
+  testWidgets('sin datos, el vacío ofrece actualizar y vuelve a pedir los indicadores', (t) async {
+    var llamadas = 0;
+    await montar(t, Rol.r01,
+        repositorio: RepositorioTablero(() async {
+          llamadas++;
+          return llamadas == 1 ? indicadores(sinDatos: true) : indicadores();
+        }));
+    GoRouterAyuda.de(t).go('/tablero');
+    await t.pumpAndSettle();
+
+    expect(find.text('Sin datos para este mes'), findsOneWidget);
+    await t.tap(find.text('Actualizar'));
+    await t.pumpAndSettle();
+    expect(llamadas, 2);
+    expect(find.text('Horas de paro no planificado'), findsOneWidget);
   });
 
   testWidgets('con datos, muestra el mes y los cinco indicadores con su formato', (t) async {

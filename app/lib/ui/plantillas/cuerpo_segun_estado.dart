@@ -46,8 +46,8 @@ class CuerpoSegunEstado<T> extends StatelessWidget {
           child: EstadoVacio(icono: Icons.error_outline, mensaje: mensaje, accion: reintentable && alReintentar != null ? t.reintentar : null, alAccionar: alReintentar),
         ),
       ConDatos(:final datos) => constructor(datos),
-      SinConexion(:final guardados) => Column(mainAxisSize: MainAxisSize.min, children: [
-          BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.bannerSinConexion),
+      SinConexion(:final guardados, :final actualizadoEn) => Column(mainAxisSize: MainAxisSize.min, children: [
+          BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
           if (guardados != null) constructor(guardados) else EstadoVacio(icono: Icons.cloud_off, mensaje: t.sinDatosGuardados),
         ]),
     };

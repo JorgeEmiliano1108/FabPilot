@@ -90,10 +90,10 @@ void main() {
     expect(rutaActual(t), '/paros');
   });
 
-  testWidgets('el Administrador entra a Máquinas', (t) async {
+  testWidgets('el Administrador entra a Hoy', (t) async {
     await montarSinSesion(t, servicio: ServicioFalso(), rolAlEntrar: Rol.r01);
     await acceder(t);
-    expect(rutaActual(t), '/maquinas');
+    expect(rutaActual(t), '/hoy');
   });
 
   testWidgets('credenciales incorrectas: mensaje sin contar intentos, borra la contraseña y conserva el correo', (t) async {

@@ -12,13 +12,28 @@ class Tokens {
     onPrimaryContainer: Color(0xFF0D3A6B),
     secondary: Color(0xFF1F5FA8),
     onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFDCE4EE),
+    onSecondaryContainer: Color(0xFF0D3A6B),
     error: Color(0xFFB3261E),
     onError: Color(0xFFFFFFFF),
+    errorContainer: Color(0xFFFFDAD6),
+    onErrorContainer: Color(0xFF410002),
     surface: Color(0xFFF7F9FC),
     onSurface: Color(0xFF1B1F24),
     onSurfaceVariant: Color(0xFF444B55),
     outline: Color(0xFF6B7480),
+    outlineVariant: Color(0xFFC3CAD3),
     surfaceContainerLowest: Color(0xFFFFFFFF), // surfaceCard
+    surfaceContainerLow: Color(0xFFF1F4F8),
+    surfaceContainer: Color(0xFFEBEFF5),
+    surfaceContainerHigh: Color(0xFFE5EAF1),
+    surfaceContainerHighest: Color(0xFFDEE4EC),
+    inverseSurface: Color(0xFF2E3135),
+    onInverseSurface: Color(0xFFF3F4F6),
+    inversePrimary: Color(0xFF9CC4F2),
+    surfaceTint: Color(0xFF1F5FA8),
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
   );
 
   static const oscuro = ColorScheme(
@@ -29,13 +44,28 @@ class Tokens {
     onPrimaryContainer: Color(0xFFD6E6F8),
     secondary: Color(0xFF9CC4F2),
     onSecondary: Color(0xFF08305A),
+    secondaryContainer: Color(0xFF0D3A6B),
+    onSecondaryContainer: Color(0xFFD6E6F8),
     error: Color(0xFFFFB4AB),
     onError: Color(0xFF690005),
+    errorContainer: Color(0xFF93000A),
+    onErrorContainer: Color(0xFFFFDAD6),
     surface: Color(0xFF12161B),
     onSurface: Color(0xFFE3E7EC),
     onSurfaceVariant: Color(0xFFB4BCC7),
     outline: Color(0xFF8A94A0),
+    outlineVariant: Color(0xFF444B55),
     surfaceContainerLowest: Color(0xFF1A2027),
+    surfaceContainerLow: Color(0xFF161C22),
+    surfaceContainer: Color(0xFF1B2229),
+    surfaceContainerHigh: Color(0xFF202830),
+    surfaceContainerHighest: Color(0xFF262E36),
+    inverseSurface: Color(0xFFE3E7EC),
+    onInverseSurface: Color(0xFF12161B),
+    inversePrimary: Color(0xFF1F5FA8),
+    surfaceTint: Color(0xFF9CC4F2),
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
   );
 
   // Cuadrícula de 4 dp (DESIGN §4.5)
@@ -87,3 +117,36 @@ class EstiloDeRiesgo {
   final Color fondo, texto, borde;
   final IconData icono;
 }
+
+/// Colores del contenido generado por el Asistente de IA (XAI): un violeta que no
+/// colisiona con el azul primario ni con los tres colores de riesgo.
+/// Claro: borde 7.72:1 sobre blanco, texto 12.02:1 sobre el fondo.
+/// Oscuro: borde 9.21:1 sobre la tarjeta, texto 12.47:1 sobre el fondo.
+@immutable
+class ColoresDeAgente extends ThemeExtension<ColoresDeAgente> {
+  const ColoresDeAgente({required this.borde, required this.fondo, required this.texto});
+  final Color borde, fondo, texto;
+
+  static const claro = ColoresDeAgente(
+    borde: Color(0xFF5B3FA8),
+    fondo: Color(0xFFEFEAFB),
+    texto: Color(0xFF2E1D66),
+  );
+  static const oscuro = ColoresDeAgente(
+    borde: Color(0xFFC9B8FF),
+    fondo: Color(0xFF2A1F4D),
+    texto: Color(0xFFEDE7FF),
+  );
+
+  @override
+  ColoresDeAgente copyWith({Color? borde, Color? fondo, Color? texto}) =>
+      ColoresDeAgente(borde: borde ?? this.borde, fondo: fondo ?? this.fondo, texto: texto ?? this.texto);
+
+  @override
+  ColoresDeAgente lerp(ThemeExtension<ColoresDeAgente>? other, double t) => t < 0.5 ? this : (other as ColoresDeAgente? ?? this);
+}
+
+/// Colores del agente según el brillo del tema (el tema los registra como extensión).
+ColoresDeAgente coloresDeAgente(BuildContext context) =>
+    Theme.of(context).extension<ColoresDeAgente>() ??
+    (Theme.of(context).brightness == Brightness.dark ? ColoresDeAgente.oscuro : ColoresDeAgente.claro);

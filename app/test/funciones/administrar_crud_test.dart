@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 
+import '../ayudas.dart';
 import 'pantallas_mvp_test.dart' show RepoFalso, montarConRepo;
 
-/// RF-26 a RF-29: la pestaña de administración del R-01 permite consultar, crear, editar y desactivar.
+/// RF-26 a RF-29: una sola pantalla de catálogo (P-27) permite consultar, crear, editar y desactivar.
 class _RepoCatalogo extends RepoFalso {
   final List<String> llamadas = [];
 
@@ -31,22 +31,35 @@ class _RepoCatalogo extends RepoFalso {
 }
 
 void main() {
-  testWidgets('R-01Admin puede consultar crear y editar desde la pestaña Administrar', (t) async {
+  testWidgets('R-01 consulta, crea y edita Componentes y Repuestos desde P-27', (t) async {
     final repo = _RepoCatalogo();
     await montarConRepo(t, Rol.r01, repo);
 
-    await t.tap(find.text('Administrar'));
+    GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
     expect(find.text('Husillo'), findsOneWidget);
-    expect(find.text('Repuestos'), findsOneWidget);
 
-    await t.tap(find.byIcon(Icons.edit_outlined));
+    await t.ensureVisible(find.text('Editar'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Editar'));
     await t.pumpAndSettle();
     expect(find.text('Husillo'), findsWidgets); // el formulario precarga el nombre
+    expect(find.text('Guardar'), findsOneWidget);
+
+    await t.tap(find.text('Cancelar'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Repuestos'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Repuestos'));
+    await t.pumpAndSettle();
+    expect(find.text('Rodamiento'), findsOneWidget);
   });
 
-  testWidgets('R-04 no ve la pestaña de administración', (t) async {
+  testWidgets('R-04 no ve el catálogo de administración', (t) async {
     await montarConRepo(t, Rol.r04, RepoFalso());
-    expect(find.text('Administrar'), findsNothing);
+    expect(find.text('Componentes'), findsNothing);
+    GoRouterAyuda.de(t).go('/componentes');
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/paros');
   });
 }

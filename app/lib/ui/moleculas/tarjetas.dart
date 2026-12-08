@@ -4,6 +4,7 @@ import '../../l10n/textos.dart';
 import '../../nucleo/datos/modelos.dart';
 import '../../nucleo/tema/tokens.dart';
 import '../atomos/atomos.dart';
+import 'barra_de_riesgo.dart';
 
 /// Tarjetas de lista (moléculas): solo átomos + datos. Sin providers, red ni base local (ADR 0022).
 /// El borde de 1.5 dp y el riel de 6 dp son los del sistema visual (DESIGN §5).
@@ -37,12 +38,11 @@ class TarjetaDeMaquina extends StatelessWidget {
             if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
               Text('${maquina.marca} ${maquina.modelo}'.trim(), style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: Tokens.e2),
-            ChipDeEstado(estado: switch (nivel) {
-              NivelDeRiesgo.alto => EstadoDeDominio.riesgoAlto,
-              NivelDeRiesgo.medio => EstadoDeDominio.riesgoMedio,
-              NivelDeRiesgo.bajo => EstadoDeDominio.riesgoBajo,
-              NivelDeRiesgo.sinDato => EstadoDeDominio.sinDato,
-            }),
+            ChipDeEstado(estado: estadoDeRiesgo(nivel)),
+            if (maquina.puntaje != null) ...[
+              const SizedBox(height: Tokens.e2),
+              BarraDeRiesgo(puntaje: maquina.puntaje!, umbral: maquina.umbral, nivel: nivel),
+            ],
           ])),
           if (alVerPlan != null)
             IconButton(
@@ -57,15 +57,28 @@ class TarjetaDeMaquina extends StatelessWidget {
   }
 }
 
+/// Resumen canónico de una Alerta: máquina, estado del Diagnóstico, fecha, puntaje contra umbral,
+/// explicación y una acción opcional (el botón del Asistente). P-10 la usa como encabezado.
 class TarjetaDeAlerta extends StatelessWidget {
-  const TarjetaDeAlerta({super.key, required this.alerta, this.alTocar});
+  const TarjetaDeAlerta({super.key, required this.alerta, this.alTocar, this.accion});
   final AlertaItem alerta;
   final VoidCallback? alTocar;
+  final Widget? accion;
 
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     final diag = alerta.diagnostico;
+    final estado = estadoDeDiagnostico(diag?.estado);
+    final explicacion = switch (estado) {
+      EstadoDeDominio.sinEvidencia => t.sinEvidenciaDetalle,
+      EstadoDeDominio.enProceso => t.diagnosticoPendiente,
+      _ => diag?.causaProbable ?? '',
+    };
+    final local = alerta.creadaEn.toLocal();
+    final material = MaterialLocalizations.of(context);
+    final fecha = '${material.formatShortDate(local)} · '
+        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
     return InkWell(
       onTap: alTocar,
       child: Container(
@@ -73,15 +86,27 @@ class TarjetaDeAlerta extends StatelessWidget {
         padding: const EdgeInsets.all(Tokens.e4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('${t.tituloAlerta} · ${t.maquina} ${alerta.maquinaId}', style: Theme.of(context).textTheme.titleMedium)),
-            ChipDeEstado(estado: estadoDeDiagnostico(diag?.estado)),
+            Expanded(
+              child: Text(
+                alerta.maquinaNombre.isEmpty ? '${t.maquina} ${alerta.maquinaId}' : alerta.maquinaNombre,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            ?accion,
           ]),
           const SizedBox(height: Tokens.e2),
-          Text('${alerta.puntaje.toStringAsFixed(2)} / ${alerta.umbral.toStringAsFixed(2)}',
-              style: Theme.of(context).textTheme.bodyMedium),
-          if (diag != null && diag.causaProbable.isNotEmpty) ...[
-            const SizedBox(height: Tokens.e2),
-            Text(diag.causaProbable, style: Theme.of(context).textTheme.bodyLarge),
+          Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, children: [
+            ChipDeEstado(estado: estado),
+            Text(fecha, style: Theme.of(context).textTheme.bodyMedium),
+          ]),
+          const SizedBox(height: Tokens.e2),
+          Text(
+            t.puntajeContraUmbral(alerta.puntaje.toStringAsFixed(2), alerta.umbral.toStringAsFixed(2)),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (explicacion.isNotEmpty) ...[
+            const SizedBox(height: Tokens.e3),
+            Text(explicacion, style: Theme.of(context).textTheme.bodyLarge),
           ],
         ]),
       ),
@@ -175,24 +200,47 @@ class TarjetaDeBorrador extends StatelessWidget {
 }
 
 class TarjetaDeParo extends StatelessWidget {
-  const TarjetaDeParo({super.key, required this.paro, this.alCerrar});
+  const TarjetaDeParo({super.key, required this.paro, this.nombreDeMaquina = '', this.alCerrar});
   final ParoItem paro;
+  /// Nombre de la Máquina ya resuelto por la pantalla; vacío si no se conoce.
+  final String nombreDeMaquina;
   /// RF-05: acción para cerrar un paro abierto; ausente cuando el paro ya tiene fin.
   final VoidCallback? alCerrar;
 
   @override
   Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final material = MaterialLocalizations.of(context);
+    final local = paro.inicio.toLocal();
+    final fecha = '${material.formatShortDate(local)} · '
+        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
+    final tipo = paro.tipo == 'planificado' ? t.planificado : t.noPlanificado;
     return Container(
       decoration: _borde(context),
       padding: const EdgeInsets.all(Tokens.e4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(paro.causa, style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(
+            child: Tooltip(
+              message: paro.causa,
+              child: Text(paro.causa,
+                  style: Theme.of(context).textTheme.titleMedium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+            ),
+          ),
           ChipDeEstado(estado: paro.fin == null ? EstadoDeDominio.abierto : EstadoDeDominio.cerrado),
         ]),
         const SizedBox(height: Tokens.e2),
-        Text('${paro.inicio.toLocal().toString().substring(0, 16)} · ${paro.tipo}',
-            style: Theme.of(context).textTheme.bodyMedium),
+        if (nombreDeMaquina.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Tokens.e1),
+            child: Text(nombreDeMaquina,
+                style: Theme.of(context).textTheme.bodyLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+          ),
+        Text('$fecha · $tipo', style: Theme.of(context).textTheme.bodyMedium),
         if (paro.fin == null && alCerrar != null) ...[
           const SizedBox(height: Tokens.e3),
           BotonSecundario(texto: Textos.of(context).cerrarParo, alPulsar: alCerrar!),
@@ -203,9 +251,9 @@ class TarjetaDeParo extends StatelessWidget {
 }
 
 class TarjetaDeComponente extends StatelessWidget {
-  const TarjetaDeComponente({super.key, required this.componente, this.alDesactivar});
+  const TarjetaDeComponente({super.key, required this.componente, this.alDesactivar, this.alEditar});
   final ComponenteItem componente;
-  final VoidCallback? alDesactivar;
+  final VoidCallback? alDesactivar, alEditar;
 
   @override
   Widget build(BuildContext context) {
@@ -221,9 +269,12 @@ class TarjetaDeComponente extends StatelessWidget {
         const SizedBox(height: Tokens.e2),
         Text('${componente.tipo} · ${componente.fuente.isEmpty ? '—' : componente.fuente}',
             style: Theme.of(context).textTheme.bodyMedium),
-        if (componente.activo && alDesactivar != null) ...[
+        if (componente.activo && (alDesactivar != null || alEditar != null)) ...[
           const SizedBox(height: Tokens.e2),
-          BotonDestructivo(texto: t.desactivarComponente, alPulsar: alDesactivar),
+          Wrap(spacing: Tokens.e3, runSpacing: Tokens.e2, children: [
+            if (alEditar != null) BotonSecundario(texto: t.editar, alPulsar: alEditar),
+            if (alDesactivar != null) BotonDestructivo(texto: t.desactivarComponente, alPulsar: alDesactivar),
+          ]),
         ],
       ]),
     );
@@ -273,11 +324,13 @@ class TarjetaDeTareaDeMantenimiento extends StatelessWidget {
 }
 
 class TarjetaDeNotificacion extends StatelessWidget {
-  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar, this.alVerPlan, this.alPreguntar});
+  const TarjetaDeNotificacion({super.key, required this.notificacion, this.alMarcar, this.alVerPlan,
+      this.alPreguntar, this.alVerAlerta});
   final Notificacion notificacion;
   final VoidCallback? alMarcar;
   final VoidCallback? alVerPlan;
   final VoidCallback? alPreguntar;
+  final VoidCallback? alVerAlerta;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +357,10 @@ class TarjetaDeNotificacion extends StatelessWidget {
           const SizedBox(height: Tokens.e4),
           BotonSecundario(texto: t.preguntarAlAsistente, alPulsar: alPreguntar),
         ],
+        if (notificacion.contextoTipo == 'alerta' && notificacion.contextoMaquinaId != null && alVerAlerta != null) ...[
+          const SizedBox(height: Tokens.e4),
+          BotonSecundario(texto: t.verAlerta, alPulsar: alVerAlerta),
+        ],
         if (notificacion.contextoTipo == 'mantenimiento' && notificacion.contextoMaquinaId != null && alVerPlan != null) ...[
           const SizedBox(height: Tokens.e4),
           BotonSecundario(texto: t.verPlan, alPulsar: alVerPlan),
@@ -317,19 +374,72 @@ class TarjetaDeNotificacion extends StatelessWidget {
   }
 }
 
+String etiquetaDeTipoDeBitacora(Textos t, String tipo) => switch (tipo) {
+      'nota_tecnica' => t.tipoNotaTecnica,
+      'cierre_paro' => t.tipoCierreParo,
+      'correccion_paro' => t.tipoCorreccionParo,
+      'decision_borrador' => t.tipoDecisionBorrador,
+      'agente' => t.tipoAgente,
+      _ => t.tipoSistema,
+    };
+
+IconData _iconoDeTipoDeBitacora(String tipo) => switch (tipo) {
+      'nota_tecnica' => Icons.edit_note,
+      'cierre_paro' => Icons.build_circle_outlined,
+      'correccion_paro' => Icons.build_outlined,
+      'decision_borrador' => Icons.description_outlined,
+      'agente' => Icons.smart_toy_outlined,
+      _ => Icons.history_toggle_off_outlined,
+    };
+
 class FilaDeBitacora extends StatelessWidget {
   const FilaDeBitacora({super.key, required this.entrada});
   final EntradaBitacoraItem entrada;
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: _borde(context),
-        padding: const EdgeInsets.all(Tokens.e3),
-        child: Row(children: [
-          const Icon(Icons.history_toggle_off_outlined),
-          const SizedBox(width: Tokens.e3),
-          Expanded(child: Text(entrada.accion, style: Theme.of(context).textTheme.bodyLarge)),
-          Text(entrada.creado.toLocal().toString().substring(0, 16), style: Theme.of(context).textTheme.bodyMedium),
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final colores = Theme.of(context).colorScheme;
+    final material = MaterialLocalizations.of(context);
+    final local = entrada.creado.toLocal();
+    final fecha = '${material.formatShortDate(local)} · '
+        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
+    return Container(
+      decoration: _borde(context),
+      padding: const EdgeInsets.all(Tokens.e3),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_iconoDeTipoDeBitacora(entrada.tipo), size: 18, color: colores.onSurfaceVariant),
+          const SizedBox(width: Tokens.e1),
+          Expanded(
+            child: Text(etiquetaDeTipoDeBitacora(t, entrada.tipo),
+                style: Theme.of(context).textTheme.labelLarge),
+          ),
         ]),
-      );
+        const SizedBox(height: Tokens.e2),
+        Text(entrada.accion, style: Theme.of(context).textTheme.bodyLarge),
+        const SizedBox(height: Tokens.e2),
+        Wrap(spacing: Tokens.e3, runSpacing: Tokens.e1, children: [
+          if (entrada.maquinaNombre != null)
+            _DatoDeBitacora(icono: Icons.precision_manufacturing_outlined, texto: entrada.maquinaNombre!),
+          if (entrada.actorNombre.isNotEmpty)
+            _DatoDeBitacora(icono: Icons.person_outline, texto: entrada.actorNombre),
+          _DatoDeBitacora(icono: Icons.schedule, texto: fecha),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _DatoDeBitacora extends StatelessWidget {
+  const _DatoDeBitacora({required this.icono, required this.texto});
+  final IconData icono;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icono, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        const SizedBox(width: Tokens.e1),
+        Flexible(child: Text(texto, style: Theme.of(context).textTheme.bodyMedium)),
+      ]);
 }

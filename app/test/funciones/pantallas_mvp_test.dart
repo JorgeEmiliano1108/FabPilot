@@ -12,6 +12,7 @@ import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+import 'package:mantenimiento_predictivo/ui/moleculas/moleculas.dart';
 
 import '../ayudas.dart';
 
@@ -28,6 +29,7 @@ class RepoFalso extends RepositorioApi {
   bool diagnosticoNulo = false;
   bool diagnosticoEnProceso = false;
   String etapaDiagnostico = '';
+  double? puntajePanel;
   final decisionesDeManual = <(int, bool)>[];
   final ingestasCreadas = <(String, String, String)>[];
 
@@ -136,7 +138,8 @@ class RepoFalso extends RepositorioApi {
 
   @override
   Future<List<MaquinaPanel>> panel() async => [
-        const MaquinaPanel(id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7, nivelDeRiesgo: 'alto'),
+        MaquinaPanel(id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7,
+            nivelDeRiesgo: 'alto', puntaje: puntajePanel),
       ];
 
   @override
@@ -166,6 +169,10 @@ class RepoFalso extends RepositorioApi {
         ),
       ];
 
+  @override
+  Future<AlertaItem> alerta(int id) async =>
+      (await alertas()).firstWhere((a) => a.id == id, orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'));
+
   bool borradorAprobado = false;
 
   @override
@@ -194,7 +201,7 @@ class RepoFalso extends RepositorioApi {
   }
 
   @override
-  Future<void> crearParo({required int maquina, required DateTime inicio, DateTime? fin, required String tipo, required String causa}) async =>
+  Future<void> crearParo({required int maquina, required DateTime inicio, DateTime? fin, required String tipo, required String causa, String? uuidCliente}) async =>
       parosCreados.add({'maquina': maquina, 'causa': causa, 'tipo': tipo});
 
   @override
@@ -203,12 +210,24 @@ class RepoFalso extends RepositorioApi {
       ];
 
   @override
-  Future<List<EntradaBitacoraItem>> bitacora() async => [
+  Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async => [
         EntradaBitacoraItem(id: 1, maquinaId: 7, accion: 'Revisión de husillo', creado: DateTime.utc(2026, 11, 25, 11)),
       ];
 
   @override
   Future<String> informe(int maquinaId) async => '# Informe técnico\n\nDatos sintéticos.';
+
+  @override
+  Future<ManualItem> manual(int id) async => ManualItem(
+        id: id, fuente: 'Manual Haas', marca: 'Haas', modelo: 'VF-2', url: 'https://manuales.ejemplo.mx/vf2',
+        aprobado: true, markdown: '# Manual Haas\n\nCambiar aceite cada 500 h', fechaVerificacion: '2026-11-02',
+      );
+
+  @override
+  Future<ParoItem> paro(int id) async => ParoItem(
+        id: id, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 9), fin: DateTime.utc(2026, 11, 25, 10),
+        tipo: 'no_planificado', causa: 'Ruido en husillo',
+      );
 }
 
 Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo) async {
@@ -228,26 +247,38 @@ Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo)
 }
 
 void main() {
-  testWidgets('P2 muestra el nivel de riesgo y abre el detalle de la alerta', (t) async {
+  testWidgets('P2 muestra el nivel de riesgo y abre el Hub de la máquina', (t) async {
     await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/maquinas');
+    await t.pumpAndSettle();
     expect(find.text('Torno CNC 03'), findsOneWidget);
-    expect(find.text('Alto'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TarjetaDeMaquina), matching: find.text('Alto')), findsOneWidget);
     await t.tap(find.text('Torno CNC 03'));
     await t.pumpAndSettle();
-    expect(GoRouterAyuda.de(t).state.uri.path, '/alerta/7');
+    expect(GoRouterAyuda.de(t).state.uri.path, '/maquinas/7');
+  });
+
+  testWidgets('P2 muestra el puntaje contra el umbral cuando el servidor lo envía', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso()..puntajePanel = 0.85);
+    GoRouterAyuda.de(t).go('/maquinas');
+    await t.pumpAndSettle();
+    expect(find.byType(BarraDeRiesgo), findsOneWidget);
+    expect(find.textContaining('0.85'), findsOneWidget);
   });
 
   testWidgets('P4 cita la causa probable del Diagnóstico', (t) async {
     final c = await montarConRepo(t, Rol.r01, RepoFalso());
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Desgaste en husillo'), findsOneWidget);
+    expect(find.byType(TarjetaDeAlerta), findsOneWidget);
+    expect(find.textContaining('0.85'), findsOneWidget); // puntaje contra umbral
     expect(c.read(sesionProvider).rol, Rol.r01);
   });
 
   testWidgets('P4/S11: la Evidencia se lee como resumen y el ID queda como detalle', (t) async {
     await montarConRepo(t, Rol.r01, RepoFalso());
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
     expect(find.text('Temperatura 82 °C'), findsOneWidget);
@@ -257,20 +288,33 @@ void main() {
     expect(find.text('L-20481 · 2026-11-30T10:00:00'), findsOneWidget);
   });
 
-  testWidgets('P4/S11: la cita de Manual muestra fuente y página al expandir', (t) async {
+  testWidgets('P4/S11: la cita de Manual abre el dato original', (t) async {
     await montarConRepo(t, Rol.r01, RepoFalso());
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
     expect(find.text('Cambiar aceite cada 500 h'), findsOneWidget);
     await t.tap(find.text('Cambiar aceite cada 500 h'));
     await t.pumpAndSettle();
-    expect(find.text('Manual Haas · p.14 · M-11#p14'), findsOneWidget);
+    expect(find.text('Manual M-11#p14'), findsOneWidget);
+    expect(find.textContaining('Manual Haas'), findsWidgets);
+    expect(find.textContaining('Cambiar aceite cada 500 h'), findsWidgets);
+  });
+
+  testWidgets('P4/S11: la cita de un Paro abre el registro original', (t) async {
+    await montarConRepo(t, Rol.r01, RepoFalso());
+    GoRouterAyuda.de(t).go('/alertas/42');
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Ruido en husillo'));
+    await t.pumpAndSettle();
+    expect(find.text('Paro P-318'), findsOneWidget);
+    expect(find.text('Dato original de solo lectura.'), findsOneWidget);
   });
 
   testWidgets('P5/Alerta: muestra la ficha aprobada con uso previsto y próxima fecha', (t) async {
     await montarConRepo(t, Rol.r01, RepoFalso());
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Ficha del modelo'), findsOneWidget);
     expect(find.text('Mecanizado de acero'), findsOneWidget);
@@ -281,7 +325,7 @@ void main() {
 
   testWidgets('P5/Alerta: muestra el nombre de la Máquina, no su identificador (UX-02)', (t) async {
     await montarConRepo(t, Rol.r01, RepoFalso());
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Torno CNC 03'), findsOneWidget);
     expect(find.text('Máquina 7'), findsNothing);
@@ -290,8 +334,11 @@ void main() {
   testWidgets('P10: un diagnóstico ausente se muestra En proceso, nunca Completo', (t) async {
     final repo = RepoFalso()..diagnosticoNulo = true;
     final c = await montarConRepo(t, Rol.r01, repo);
-    GoRouterAyuda.de(t).go('/alerta/7');
-    await t.pumpAndSettle();
+    GoRouterAyuda.de(t).go('/alertas/42');
+    // El progreso indeterminado anima sin fin: se avanzan fotogramas a mano en vez de pumpAndSettle.
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
     expect(find.text('Completo'), findsNothing);
     expect(c.read(sesionProvider).rol, Rol.r01);
@@ -302,8 +349,10 @@ void main() {
       ..diagnosticoEnProceso = true
       ..etapaDiagnostico = 'redactando';
     await montarConRepo(t, Rol.r01, repo);
-    GoRouterAyuda.de(t).go('/alerta/7');
-    await t.pumpAndSettle();
+    GoRouterAyuda.de(t).go('/alertas/42');
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
 
     expect(find.text('En proceso'), findsWidgets);
     expect(find.text('Redactando la causa probable…'), findsOneWidget);
@@ -466,14 +515,19 @@ void main() {
   testWidgets('S6: desde la Alerta se abre el chat y se ve la cita sin acciones', (t) async {
     final repo = RepoFalso();
     await montarConRepo(t, Rol.r01, repo);
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Preguntar al Asistente'));
+    await t.tap(find.byTooltip('Preguntar al Asistente'));
     await t.pumpAndSettle();
     expect(find.text('Conversación con el Asistente'), findsOneWidget);
+    expect(find.text('Pregunta por qué el Asistente llegó a este diagnóstico.'), findsOneWidget);
+    expect(find.text('Evidencias: 3'), findsOneWidget);
 
-    await t.enterText(find.byType(TextField).last, '¿cada cuánto cambiar el aceite?');
+    final campo = find.byType(TextField).last;
+    expect(t.widget<TextField>(campo).maxLength, 500);
+    await t.enterText(campo, '¿cada cuánto cambiar el aceite?');
+    await t.pump();
     await t.tap(find.text('Enviar pregunta'));
     await t.pumpAndSettle();
     expect(repo.conversacionesCreadas, [('alerta', 42, '¿cada cuánto cambiar el aceite?')]);
@@ -497,7 +551,7 @@ void main() {
   testWidgets('S7: R-01 opina sobre la utilidad del diagnóstico', (t) async {
     final repo = RepoFalso();
     await montarConRepo(t, Rol.r01, repo);
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
     expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);

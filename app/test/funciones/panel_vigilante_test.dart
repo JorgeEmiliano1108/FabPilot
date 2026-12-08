@@ -1,11 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 
 import '../ayudas.dart';
 
 List<String> etiquetasDeBarra(WidgetTester t) =>
     t.widgetList<NavigationDestination>(find.byType(NavigationDestination)).map((d) => d.label).toList();
+
+class _RepoConLogs extends RepositorioVacio {
+  String? ultimoNivel;
+
+  @override
+  Future<List<LogDeSistema>> logsDelSistema({String? nivel, String? componente, String? solicitud,
+      String? texto, int limite = 50, int offset = 0}) async {
+    ultimoNivel = nivel;
+    return const [
+      LogDeSistema(id: 1, nivel: 'error', componente: 'ms-agentes', evento: 'conversacion',
+          mensaje: 'Fallo de lote', solicitud: 'req-9', creado: '2026-12-07T10:00:00Z'),
+    ];
+  }
+}
 
 void main() {
   testWidgets('R-05 inicia en el panel, ve un destino y los componentes', (t) async {
@@ -50,8 +65,33 @@ void main() {
     expect(find.text('PYME de prueba'), findsNothing);
   });
 
+  testWidgets('la pestaña Logs muestra el log enmascarado y abre su detalle', (t) async {
+    await montar(t, Rol.r05, repositorio: _RepoConLogs());
+    await t.tap(find.text('Logs'));
+    await t.pumpAndSettle();
+    expect(find.text('Fallo de lote'), findsOneWidget);
+    expect(find.text('Solicitud: req-9'), findsOneWidget);
+
+    await t.tap(find.text('Fallo de lote'));
+    await t.pumpAndSettle();
+    expect(find.text('Detalle del log'), findsOneWidget);
+    expect(find.text('req-9'), findsOneWidget);
+  });
+
+  testWidgets('el filtro de nivel de Logs consulta al servidor', (t) async {
+    final repo = _RepoConLogs();
+    await montar(t, Rol.r05, repositorio: repo);
+    await t.tap(find.text('Logs'));
+    await t.pumpAndSettle();
+
+    await t.tap(find.widgetWithText(ChoiceChip, 'Error'));
+    await t.pumpAndSettle();
+
+    expect(repo.ultimoNivel, 'error');
+  });
+
   testWidgets('los roles de PYME no pueden abrir el panel', (t) async {
-    for (final (rol, inicio) in [(Rol.r01, '/maquinas'), (Rol.r04, '/paros')]) {
+    for (final (rol, inicio) in [(Rol.r01, '/hoy'), (Rol.r04, '/paros')]) {
       await montar(t, rol);
       GoRouterAyuda.de(t).go('/panel');
       await t.pumpAndSettle();

@@ -1,0 +1,10 @@
+[Unit]
+Description=Retención diaria de logs del sistema (7 días / 2 000 filas)
+
+[Timer]
+OnCalendar=*-*-* 03:47:00
+Persistent=true
+Unit=depurar-logs.service
+
+[Install]
+WantedBy=timers.target

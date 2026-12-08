@@ -4,7 +4,7 @@
 class MaquinaPanel {
   const MaquinaPanel({
     required this.id, required this.nombre, required this.marca, required this.modelo,
-    required this.umbral, required this.nivelDeRiesgo,
+    required this.umbral, required this.nivelDeRiesgo, this.puntaje,
   });
   final int id;
   final String nombre;
@@ -12,11 +12,14 @@ class MaquinaPanel {
   final String modelo;
   final double umbral;
   final String nivelDeRiesgo; // bajo | medio | alto (CONTEXTO.md)
+  /// Puntaje de la última Alerta; null si la máquina aún no fue evaluada.
+  final double? puntaje;
 
   factory MaquinaPanel.fromJson(Map<String, dynamic> j) => MaquinaPanel(
         id: j['id'] as int, nombre: j['nombre'] as String,
         marca: (j['marca'] ?? '').toString(), modelo: (j['modelo'] ?? '').toString(),
         umbral: double.parse(j['umbral'].toString()), nivelDeRiesgo: (j['nivel_de_riesgo'] ?? 'bajo').toString(),
+        puntaje: j['puntaje'] == null ? null : double.tryParse(j['puntaje'].toString()),
       );
 }
 
@@ -321,15 +324,17 @@ class ParoItem {
 }
 
 class BorradorItem {
-  const BorradorItem({required this.id, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
+  const BorradorItem({required this.id, this.maquinaId, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
   final int id;
+  final int? maquinaId;
   final String descripcion;
   final int cantidad;
   final double monto;
   final String estado; // pendiente | aprobado | rechazado
 
   factory BorradorItem.fromJson(Map<String, dynamic> j) => BorradorItem(
-        id: j['id'] as int, descripcion: j['descripcion'] as String,
+        id: j['id'] as int, maquinaId: int.tryParse((j['maquina'] ?? '').toString()),
+        descripcion: j['descripcion'] as String,
         cantidad: j['cantidad'] as int, monto: double.parse(j['monto'].toString()), estado: j['estado'] as String,
       );
 }
@@ -491,15 +496,150 @@ class TableroIndicadores {
       );
 }
 
+/// R-05: log técnico del sistema, ya enmascarado por C-03. Sin datos de negocio.
+class LogDeSistema {
+  const LogDeSistema({
+    required this.id, required this.nivel, required this.componente, this.evento = '',
+    required this.mensaje, this.solicitud = '', this.traza = '', required this.creado,
+  });
+  final int id;
+  final String nivel;
+  final String componente;
+  final String evento;
+  final String mensaje;
+  final String solicitud;
+  final String traza;
+  final String creado;
+
+  factory LogDeSistema.fromJson(Map<String, dynamic> j) => LogDeSistema(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        nivel: (j['nivel'] ?? 'info').toString(),
+        componente: (j['componente'] ?? '').toString(),
+        evento: (j['evento'] ?? '').toString(),
+        mensaje: (j['mensaje'] ?? '').toString(),
+        solicitud: (j['solicitud'] ?? '').toString(),
+        traza: (j['traza'] ?? '').toString(),
+        creado: (j['creado'] ?? '').toString(),
+      );
+}
+
+/// Un ítem de la Cola «Hoy». El servidor decide el tipo, el orden y la prioridad;
+/// la app solo lo pinta y enruta.
+class ItemDeHoy {
+  const ItemDeHoy({
+    required this.tipo,
+    required this.id,
+    required this.maquinaId,
+    required this.maquinaNombre,
+    required this.titulo,
+    required this.detalle,
+    required this.estado,
+    required this.creado,
+    this.monto,
+    this.cantidad,
+    this.puntaje,
+    this.umbral,
+  });
+
+  final String tipo; // alerta | borrador | paro
+  final int id, maquinaId;
+  final String maquinaNombre, titulo, detalle, estado, creado;
+  final double? monto, puntaje, umbral;
+  final int? cantidad;
+
+  factory ItemDeHoy.fromJson(Map<String, dynamic> j) => ItemDeHoy(
+        tipo: (j['tipo'] ?? '').toString(),
+        id: int.tryParse('${j['id']}') ?? 0,
+        maquinaId: int.tryParse('${j['maquina_id']}') ?? 0,
+        maquinaNombre: (j['maquina_nombre'] ?? '').toString(),
+        titulo: (j['titulo'] ?? '').toString(),
+        detalle: (j['detalle'] ?? '').toString(),
+        estado: (j['estado'] ?? '').toString(),
+        creado: (j['creado'] ?? '').toString(),
+        monto: double.tryParse('${j['monto']}'),
+        cantidad: int.tryParse('${j['cantidad']}'),
+        puntaje: double.tryParse('${j['puntaje']}'),
+        umbral: double.tryParse('${j['umbral']}'),
+      );
+}
+
+/// Un grupo de la cola: sus ítems y, si el servidor no pudo calcularlo, su error.
+/// El error es local al grupo: la pantalla sigue mostrando los otros.
+class GrupoDeHoy {
+  const GrupoDeHoy({required this.items, this.error});
+  final List<ItemDeHoy> items;
+  final String? error;
+
+  bool get vacio => error == null && items.isEmpty;
+
+  factory GrupoDeHoy.fromJson(dynamic j) {
+    if (j is! Map) return const GrupoDeHoy(items: []);
+    final filas = (j['items'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((x) => ItemDeHoy.fromJson(Map<String, dynamic>.from(x)))
+        .toList();
+    return GrupoDeHoy(items: filas, error: j['error']?.toString());
+  }
+}
+
+/// Respuesta completa de `GET /api/v1/hoy/`.
+class ColaDeHoy {
+  const ColaDeHoy({required this.decision, required this.operacion, required this.analisis, this.limiteMonto});
+  final GrupoDeHoy decision, operacion, analisis;
+  final double? limiteMonto;
+
+  static const vacia = ColaDeHoy(
+    decision: GrupoDeHoy(items: []),
+    operacion: GrupoDeHoy(items: []),
+    analisis: GrupoDeHoy(items: []),
+  );
+
+  bool get hayError => decision.error != null || operacion.error != null || analisis.error != null;
+
+  bool get todoVacio => decision.vacio && operacion.vacio && analisis.vacio;
+
+  factory ColaDeHoy.fromJson(Map<String, dynamic> j) {
+    final grupos = j['grupos'] is Map ? Map<String, dynamic>.from(j['grupos'] as Map) : const <String, dynamic>{};
+    return ColaDeHoy(
+      decision: GrupoDeHoy.fromJson(grupos['decision']),
+      operacion: GrupoDeHoy.fromJson(grupos['operacion']),
+      analisis: GrupoDeHoy.fromJson(grupos['analisis']),
+      limiteMonto: double.tryParse('${j['limite_monto']}'),
+    );
+  }
+}
+
 class EntradaBitacoraItem {
-  const EntradaBitacoraItem({required this.id, this.maquinaId, required this.accion, required this.creado});
+  const EntradaBitacoraItem({
+    required this.id,
+    this.maquinaId,
+    this.maquinaNombre,
+    this.tipo = 'sistema',
+    required this.accion,
+    this.actorTipo = '',
+    this.actorNombre = '',
+    this.referencia = '',
+    required this.creado,
+  });
   final int id;
   final int? maquinaId;
+  final String? maquinaNombre;
+  final String tipo;
   final String accion;
+  final String actorTipo;
+  final String actorNombre;
+  final String referencia;
   final DateTime creado;
 
   factory EntradaBitacoraItem.fromJson(Map<String, dynamic> j) => EntradaBitacoraItem(
-        id: j['id'] as int, maquinaId: j['maquina'] as int?, accion: j['accion'] as String,
+        id: j['id'] as int,
+        maquinaId: j['maquina'] as int?,
+        maquinaNombre: j['maquina_nombre'] as String?,
+        tipo: (j['tipo'] ?? 'sistema') as String,
+        accion: j['accion'] as String,
+        actorTipo: (j['actor_tipo'] ?? '') as String,
+        actorNombre: (j['actor_nombre'] ?? '') as String,
+        referencia: (j['referencia'] ?? '') as String,
         creado: DateTime.parse(j['creado'] as String),
       );
 }

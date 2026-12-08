@@ -8,12 +8,11 @@ import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../asistente/presentacion/hoja_de_chat.dart';
-import '../../../nucleo/estados/estado_de_pantalla.dart';
+import 'hoja_de_evidencia.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final alertasProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).alertas());
+import '../datos/alertas_providers.dart';
 
 /// P4 · Alerta y Diagnóstico (DESIGN §8): el diagnóstico cita IDs de Evidencia; sin datos,
 /// «sin evidencia suficiente» es un resultado válido, no un error (CONTEXTO.md).
@@ -23,44 +22,37 @@ class PantallaAlerta extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Textos.of(context);
-    final maquinaId = GoRouterState.of(context).pathParameters['maquinaId'];
-    final async = ref.watch(alertasProvider);
-    final estado = _seleccion(async, maquinaId);
+    final alertaId = int.tryParse(GoRouterState.of(context).pathParameters['alertaId'] ?? '');
+    if (alertaId == null) {
+      return EstadoVacio(icono: Icons.notification_important_outlined, mensaje: t.sinAlertas);
+    }
 
     return PlantillaDeDetalle<AlertaItem>(
-      estado: estado,
+      estado: estadoDesdeAsync(ref.watch(alertaProvider(alertaId))),
       mensajeVacio: t.sinAlertas,
       iconoVacio: Icons.notification_important_outlined,
-      alReintentar: () => ref.invalidate(alertasProvider),
-      pie: estado is ConDatos<AlertaItem>
-          ? BotonSecundario(
-              texto: t.preguntarAlAsistente,
-              alPulsar: () => mostrarHojaDeChat(
-                context, ref, contextoTipo: 'alerta', contextoId: estado.datos.id, titulo: t.chatTitulo,
-              ),
-            )
-          : null,
+      alReintentar: () => ref.invalidate(alertaProvider(alertaId)),
       constructor: (alerta) {
         final diag = alerta.diagnostico;
         final estadoDiagnostico = estadoDeDiagnostico(diag?.estado);
-        final explicacion = switch (estadoDiagnostico) {
-          EstadoDeDominio.sinEvidencia => t.sinEvidenciaDetalle,
-          EstadoDeDominio.enProceso => t.diagnosticoPendiente,
-          _ => diag?.causaProbable ?? '',
-        };
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(
-            alerta.maquinaNombre.isEmpty ? '${t.maquina} ${alerta.maquinaId}' : alerta.maquinaNombre,
-            style: Theme.of(context).textTheme.titleMedium,
+          TarjetaDeAlerta(
+            alerta: alerta,
+            accion: IconButton(
+              tooltip: t.preguntarAlAsistente,
+              icon: const LogoFabPilot(tamano: 28),
+              onPressed: () => mostrarHojaDeChat(
+                context, ref,
+                contextoTipo: 'alerta', contextoId: alerta.id,
+                titulo: t.chatTitulo, diagnostico: diag,
+              ),
+            ),
           ),
-          const SizedBox(height: Tokens.e3),
-          ChipDeEstado(estado: estadoDiagnostico),
           const SizedBox(height: Tokens.e4),
-          Text(explicacion, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: Tokens.e3),
-          if (estadoDiagnostico == EstadoDeDominio.enProceso && (diag?.etapa ?? '').isNotEmpty)
-            Text(_etapa(t, diag!.etapa), style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: Tokens.e3),
+          if (estadoDiagnostico == EstadoDeDominio.enProceso) ...[
+            IndicadorDeProgreso(mensaje: _etapa(t, diag?.etapa ?? '')),
+            const SizedBox(height: Tokens.e4),
+          ],
           if (alerta.ficha != null) ...[
             TarjetaDeFicha(ficha: alerta.ficha!),
             const SizedBox(height: Tokens.e4),
@@ -90,6 +82,7 @@ class PantallaAlerta extends ConsumerWidget {
                       : cita.fecha.isEmpty
                       ? '${cita.referencia} · ${t.evidenciaCitadaDetalle}'
                       : '${cita.referencia} · ${cita.fecha}',
+                  alAbrir: destinoDeEvidencia(context, cita, alerta.maquinaId),
                 ),
           ],
         ]);
@@ -108,17 +101,6 @@ class PantallaAlerta extends ConsumerWidget {
         'leyendo_datos' => t.diagnosticoEtapaLeyendo,
         'redactando' => t.diagnosticoEtapaRedactando,
         'persistiendo' => t.diagnosticoEtapaGuardando,
-        _ => '',
-      };
-
-  EstadoDePantalla<AlertaItem> _seleccion(AsyncValue<List<AlertaItem>> async, String? maquinaId) =>
-      switch (estadoDesdeAsync(async)) {
-        ConDatos(:final datos) => datos.any((a) => a.maquinaId.toString() == maquinaId)
-            ? ConDatos(datos.firstWhere((a) => a.maquinaId.toString() == maquinaId))
-            : const Vacio<AlertaItem>(),
-        Cargando() => const Cargando<AlertaItem>(),
-        Vacio() => const Vacio<AlertaItem>(),
-        ErrorDePantalla(:final mensaje) => ErrorDePantalla<AlertaItem>(mensaje),
-        SinConexion() => const SinConexion<AlertaItem>(null),
+        _ => t.diagnosticoAnalizando,
       };
 }

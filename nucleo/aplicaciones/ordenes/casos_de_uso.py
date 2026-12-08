@@ -27,5 +27,6 @@ def decidir_borrador(*, pyme, borrador_id, decision, usuario) -> Borrador:
         borrador.save(update_fields=["estado"])
         Aprobacion.objects.create(borrador=borrador, pyme=borrador.pyme, resultado=nuevo.value, creado_por_tipo="persona", creado_por=str(usuario.pk))
         Entrada.objects.create(pyme=borrador.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=usuario,
+                               tipo=Entrada.Tipo.DECISION_BORRADOR,
                                accion=f"{decision.value} borrador", referencia=f"borrador:{borrador.pk}")
     return borrador

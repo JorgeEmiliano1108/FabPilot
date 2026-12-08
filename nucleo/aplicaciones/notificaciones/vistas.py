@@ -16,7 +16,7 @@ from .serializadores import NotificacionSerializador
 LECTURA = {Rol.ADMIN, Rol.TECNICO}
 
 
-class ConteoSinLeer(serializers.Serializer):
+class ConteoDeNotificaciones(serializers.Serializer):
     cantidad = serializers.IntegerField()
 
 
@@ -27,15 +27,22 @@ class NotificacionVista(mixins.ListModelMixin, VistaDePyme):
         "list": LECTURA,
         "sin_leer": LECTURA,
         "leer": LECTURA,
+        "leer_todas": LECTURA,
     }
 
     def get_queryset(self):
         return super().get_queryset().order_by("-creado")
 
-    @extend_schema(responses={200: ConteoSinLeer}, summary="Notificaciones sin leer de la PYME")
+    @extend_schema(responses={200: ConteoDeNotificaciones}, summary="Notificaciones sin leer de la PYME")
     @action(detail=False, methods=["get"], url_path="sin-leer")
     def sin_leer(self, request):
         return Response({"cantidad": self.get_queryset().filter(leida=False).count()})
+
+    @extend_schema(request=None, responses={200: ConteoDeNotificaciones}, summary="Marcar todas como leídas")
+    @action(detail=False, methods=["post"], url_path="leer-todas")
+    def leer_todas(self, request):
+        cantidad = self.get_queryset().filter(leida=False).update(leida=True)
+        return Response({"cantidad": cantidad})
 
     @extend_schema(request=None, responses={200: NotificacionSerializador}, summary="Marcar como leída")
     @action(detail=True, methods=["post"], url_path="leer")

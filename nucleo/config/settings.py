@@ -21,6 +21,8 @@ INGESTA_HABILITADA = leer_bool("INGESTA_HABILITADA", False)
 STRIPE_SANDBOX_HABILITADO = leer_bool("STRIPE_SANDBOX_HABILITADO", False)
 CONVERSACION_HABILITADA = leer_bool("CONVERSACION_HABILITADA", False)  # ADR 0052
 CAG_HABILITADA = leer_bool("CAG_HABILITADA", False)  # ADR 0054: precarga solo de conocimiento estable
+# ADR 0042: copia enmascarada de los logs técnicos para el panel de R-05 (apagada por defecto).
+REGISTRAR_LOGS_EN_BD = leer_bool("REGISTRAR_LOGS_EN_BD", False)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -139,13 +141,21 @@ X_FRAME_OPTIONS = "DENY"
 
 # DT-04: política completa. Longitud mínima 12 [Supuesto: no se verificó contra NIST SP 800-63B]; no se exigen mezclas de clases de caracteres.
 # DT-54 / A09:2025: registro en JSON hacia la salida estándar (lo recoge systemd/Podman). `seguridad` lo escribe nucleo_comun/registro.py.
+# ADR 0042: con REGISTRAR_LOGS_EN_BD los mismos eventos se guardan enmascarados para el panel de R-05.
+_manejadores_de_seguridad = ["consola", "sistema"] if REGISTRAR_LOGS_EN_BD else ["consola"]
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"json": {"()": "nucleo_comun.registro.FormatoJson"}},
-    "handlers": {"consola": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"}},
+    "handlers": {
+        "consola": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"},
+        **({"sistema": {"()": "nucleo_comun.manejador_de_logs.ManejadorDeLogs"}} if REGISTRAR_LOGS_EN_BD else {}),
+    },
     "root": {"handlers": ["consola"], "level": "WARNING"},
-    "loggers": {"seguridad": {"level": "INFO"}, "django.request": {"level": "WARNING"}},
+    "loggers": {
+        "seguridad": {"level": "INFO", "handlers": _manejadores_de_seguridad, "propagate": False},
+        "django.request": {"level": "WARNING", "handlers": _manejadores_de_seguridad, "propagate": False},
+    },
 }
 
 AUTH_PASSWORD_VALIDATORS = [

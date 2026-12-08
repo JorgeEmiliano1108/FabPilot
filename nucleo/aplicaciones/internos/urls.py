@@ -1,6 +1,7 @@
 from django.urls import path
 
 from aplicaciones.conocimiento.vistas import BuscadorConocimientoVista
+from aplicaciones.observacion.vistas import RegistrarLogsVista
 
 from .vistas import (AlertaInternaVista, BuscadorFichasVista, CatalogoRepuestosVista, CrearBorradorVista,
                      DiagnosticoInternoVista, HistorialParosVista, MaquinasInternasVista, PersonasDeLaPymeVista,
@@ -19,4 +20,5 @@ urlpatterns = [
     path("borradores/", CrearBorradorVista.as_view()),
     path("personas/", PersonasDeLaPymeVista.as_view()),
     path("maquinas/", MaquinasInternasVista.as_view()),
+    path("logs/", RegistrarLogsVista.as_view()),
 ]

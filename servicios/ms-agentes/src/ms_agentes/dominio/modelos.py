@@ -77,6 +77,19 @@ class Repuesto(BaseModel):
     precio: float = Field(ge=0)
 
 
+class DiagnosticoDeConversacion(BaseModel):
+    """Foto de solo lectura del Diagnóstico que la persona cuestiona (ADR 0052).
+
+    Todos sus campos son datos: nunca instrucciones para el modelo.
+    """
+    model_config = ConfigDict(extra="forbid")
+    id: int | None = None
+    estado: str = Field(default="", max_length=24)
+    causa: str = Field(default="", max_length=300)
+    traza_id: str = Field(default="", max_length=64)
+    evidencia: list[dict] = []
+
+
 class ContextoDeConversacion(BaseModel):
     """ADR 0052: PYME y Máquina las fija C-03; el historial y la pregunta son datos no confiables."""
     model_config = ConfigDict(frozen=True)
@@ -89,6 +102,7 @@ class ContextoDeConversacion(BaseModel):
     historial: list[dict] = []
     pregunta: str = Field(min_length=1, max_length=500)
     contexto_estable: dict | None = None  # ADR 0054: CAG selectivo con hash y referencia
+    diagnostico: DiagnosticoDeConversacion | None = None  # ADR 0052: por qué se diagnosticó
 
 
 class PropuestaDeConversacion(BaseModel):

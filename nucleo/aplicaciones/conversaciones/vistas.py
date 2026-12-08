@@ -4,7 +4,7 @@ from django.core.cache import cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import Throttled
+from rest_framework.exceptions import NotFound, Throttled
 from rest_framework.response import Response
 
 from nucleo_comun.roles import Rol
@@ -45,7 +45,19 @@ class ConversacionVista(VistaDePyme):
     }
 
     def get_queryset(self):
-        return super().get_queryset().order_by("-creado_en")
+        # Una Conversación es de su autor: ni otro usuario de la misma PYME la lee (ADR 0052).
+        return super().get_queryset().filter(usuario=self.request.user).order_by("-creado_en")
+
+    def _autorizar_pregunta(self, request):
+        """Interruptor y cuota por usuario; la misma regla rige crear y continuar."""
+        if not settings.CONVERSACION_HABILITADA:
+            return Response({"detalle": "La Conversación está deshabilitada."}, status=503)
+        clave = f"conversacion:{request.user.pk}"
+        usadas = int(cache.get(clave) or 0)
+        if usadas >= LIMITE_POR_HORA:
+            raise Throttled(detail="Demasiadas preguntas. Inténtalo más tarde.")
+        cache.set(clave, usadas + 1, 3600)
+        return None
 
     def list(self, request):
         return Response(self.get_serializer(self.get_queryset(), many=True).data)
@@ -58,19 +70,16 @@ class ConversacionVista(VistaDePyme):
     @extend_schema(request=SolicitudDeConversacion, responses={202: ConversacionSerializador},
                    summary="Enviar una pregunta al Asistente")
     def create(self, request):
-        if not settings.CONVERSACION_HABILITADA:
-            return Response({"detalle": "La Conversación está deshabilitada."}, status=503)
+        respuesta = self._autorizar_pregunta(request)
+        if respuesta is not None:
+            return respuesta
         esquema = SolicitudDeConversacion(data=request.data)
         esquema.is_valid(raise_exception=True)
-        clave = f"conversacion:{request.user.pk}"
-        usadas = int(cache.get(clave) or 0)
-        if usadas >= LIMITE_POR_HORA:
-            raise Throttled(detail="Demasiadas preguntas. Inténtalo más tarde.")
-        cache.set(clave, usadas + 1, 3600)
-
         datos = esquema.validated_data
+        if not servicio.contexto_existe(request.user.pyme, datos["contexto_tipo"], datos["contexto_id"]):
+            raise NotFound("Ese contexto no existe en tu PYME.")
         conversacion = (self.get_queryset().filter(
-            usuario=request.user, contexto_tipo=datos["contexto_tipo"], contexto_id=datos["contexto_id"],
+            contexto_tipo=datos["contexto_tipo"], contexto_id=datos["contexto_id"],
             estado=Conversacion.Estado.EN_PROCESO).first())
         if conversacion is None:
             conversacion = Conversacion.objects.create(
@@ -78,7 +87,8 @@ class ConversacionVista(VistaDePyme):
                 contexto_tipo=datos["contexto_tipo"], contexto_id=datos["contexto_id"],
             )
         mensaje = servicio.enviar_mensaje(conversacion, datos["pregunta"])
-        servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje))
+        pregunta = datos["pregunta"]
+        servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje, pregunta))
         return Response({
             "id": conversacion.pk, "mensaje_id": mensaje.pk, "estado": mensaje.estado,
         }, status=status.HTTP_202_ACCEPTED)
@@ -87,12 +97,20 @@ class ConversacionVista(VistaDePyme):
     @extend_schema(request=SolicitudDeConversacion, responses={202: None}, summary="Continuar una conversación")
     def mensajes(self, request, pk=None):
         conversacion = self.get_object()
+        respuesta = self._autorizar_pregunta(request)
+        if respuesta is not None:
+            return respuesta
+        turnos = MensajeDeConversacion.objects.de(request.user.pyme).filter(
+            conversacion=conversacion, rol="persona").count()
+        if turnos >= 10:
+            raise Throttled(detail="La conversación llegó a su límite de 10 turnos. Abre una nueva.")
         esquema = SolicitudDeConversacion(data=request.data)
         esquema.is_valid(raise_exception=True)
         if (esquema.validated_data["contexto_tipo"] != conversacion.contexto_tipo
                 or esquema.validated_data["contexto_id"] != conversacion.contexto_id):
             return Response({"detalle": "El contexto no coincide con esta conversación."}, status=400)
         mensaje = servicio.enviar_mensaje(conversacion, esquema.validated_data["pregunta"])
-        servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje))
+        pregunta = esquema.validated_data["pregunta"]
+        servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje, pregunta))
         return Response({"id": conversacion.pk, "mensaje_id": mensaje.pk, "estado": mensaje.estado},
                         status=status.HTTP_202_ACCEPTED)

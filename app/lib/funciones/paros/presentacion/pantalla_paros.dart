@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../l10n/textos.dart';
-import '../../../nucleo/tema/tokens.dart';
-import '../datos/paros_notifier.dart';
-import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/red/cliente_api.dart';
+import '../../../nucleo/estados/async.dart';
+import '../../../nucleo/estados/estado_de_pantalla.dart';
+import '../../../nucleo/red/cliente_api.dart' hide SinConexion;
+import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-import '../../maquinas/presentacion/pantalla_maquinas.dart';
+import '../../maquinas/datos/maquinas_providers.dart';
+import '../datos/cola_offline_providers.dart';
+import '../datos/paros_notifier.dart';
+import '../datos/repositorio_local_provider.dart';
+import '../dominio/paro_local.dart';
+import '../dominio/registrar_paro.dart';
+import '../dominio/sincronizador.dart';
 
-/// P3 · Paros: listado del historial y registro en línea. La acción de planta usa unbotón de 56 dp (DESIGN §5).
+/// P3 · Paros: historial en línea y cola offline visible (RF-13).
+/// La acción de planta vive en una barra fija inferior de 56 dp; lo que no se pudo
+/// enviar se guarda en el teléfono y se muestra con su estado, sin perderlo.
 class PantallaParos extends ConsumerStatefulWidget {
   const PantallaParos({super.key});
 
@@ -25,9 +34,15 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
   int? _maquinaId;
   String? _maquinaNombre;
   String _tipo = 'no_planificado';
-  String? _errorMaquina;
+  String? _errorMaquina, _errorCausa, _errorGeneral;
   bool _enviando = false;
   int? _cerrando;
+  String? _bannerLocal;
+  bool _sincronizando = false;
+  String? _progreso;
+  /// UUID del paro en captura: el mismo viaja al servidor o a la cola local,
+  /// así un timeout con reintento no duplica (el servidor es idempotente por UUID).
+  String? _uuid;
   final _causa = TextEditingController();
 
   @override
@@ -36,32 +51,70 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     super.dispose();
   }
 
+  List<ParoItem> get _abiertos =>
+      (ref.read(parosProvider).value ?? const <ParoItem>[]).where((p) => p.fin == null).toList();
+
+  List<ParoLocal> get _abiertosLocales =>
+      (ref.read(parosPendientesProvider).value ?? const <ParoLocal>[]).where((p) => p.abierto).toList();
+
+  String _nombreDe(Map<int, String> nombres, Textos t, int id) => nombres[id] ?? '${t.maquina} $id';
+
+  String _fecha(DateTime d, MaterialLocalizations m) {
+    final local = d.toLocal();
+    return '${m.formatShortDate(local)} · ${m.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
+  }
+
   Future<void> _guardar() async {
     final t = Textos.of(context);
     final causa = _causa.text.trim();
     if (_maquinaId == null || causa.isEmpty) {
       setState(() {
         _errorMaquina = _maquinaId == null ? t.elegirMaquina : null;
+        _errorCausa = causa.isEmpty ? t.causaObligatoria : null;
       });
       return;
     }
+    final nombre = _maquinaNombre ?? '${t.maquina} $_maquinaId';
+    if (_abiertos.any((p) => p.maquinaId == _maquinaId) || _abiertosLocales.any((p) => p.maquinaId == _maquinaId)) {
+      setState(() => _errorMaquina = t.yaHayParoAbierto(nombre));
+      return;
+    }
+
     setState(() => _enviando = true);
     try {
       await ref.read(parosProvider.notifier).crear(
-            maquina: _maquinaId!, inicio: DateTime.now(), tipo: _tipo, causa: causa,
+            maquina: _maquinaId!,
+            inicio: DateTime.now(),
+            tipo: _tipo,
+            causa: causa,
+            uuidCliente: _uuid,
           );
       if (!mounted) return;
       setState(() {
         _formulario = false;
+        _uuid = null;
         _causa.clear();
         _maquinaId = null;
         _maquinaNombre = null;
         _enviando = false;
+        _errorCausa = null;
+        _errorGeneral = null;
       });
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
+      // El formulario NO se limpia: se conserva lo capturado y se marca el campo.
+      setState(() {
+        _enviando = false;
+        _errorMaquina = e.mensajeDeCampo('maquina') ?? _errorMaquina;
+        _errorCausa = e.mensajeDeCampo('causa');
+        _errorGeneral = e.mensajeDeCampo('fin') ?? e.mensajeDeCampo('inicio');
+      });
+      if (e.detalle.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
+      }
+    } on FalloDeRed {
+      // Sin red (o timeout): no se pierde el paro; se guarda en el teléfono.
+      await _guardarEnElTelefono(t);
     } catch (_) {
       if (!mounted) return;
       setState(() => _enviando = false);
@@ -69,15 +122,103 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     }
   }
 
-  /// RF-05: cierra un paro abierto. La hora de fin va precargada con «ahora» y siempre se confirma (DESIGN §8, P-05).
+  Future<void> _guardarEnElTelefono(Textos t) async {
+    final repo = await ref.read(repositorioLocalProvider.future);
+    if (!mounted) return;
+    if (repo == null) {
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.colaOfflineNoDisponibleEnWeb)));
+      return;
+    }
+    try {
+      await RegistrarParo(repo, generarUuid: () => _uuid ?? const Uuid().v4())(
+        maquinaId: _maquinaId,
+        tipo: _tipo == 'planificado' ? TipoDeParo.planificado : TipoDeParo.noPlanificado,
+        causa: _causa.text.trim(),
+      );
+      ref.invalidate(parosPendientesProvider);
+      if (!mounted) return;
+      setState(() {
+        _enviando = false;
+        _formulario = false;
+        _uuid = null;
+        _bannerLocal = t.paroGuardadoLocal;
+        _causa.clear();
+        _maquinaId = null;
+        _maquinaNombre = null;
+        _errorMaquina = null;
+        _errorCausa = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+    }
+  }
+
+  Future<void> _sincronizar() async {
+    if (_sincronizando) return;
+    final t = Textos.of(context);
+    final repo = await ref.read(repositorioLocalProvider.future);
+    if (!mounted || repo == null) return;
+    setState(() {
+      _sincronizando = true;
+      _progreso = null;
+    });
+    try {
+      final resumen = await Sincronizador(repo, ref.read(enviadorDeParosProvider))
+          .sincronizar(alAvanzar: (p) {
+        if (mounted) setState(() => _progreso = t.enviandoNDeM(p.actual, p.total));
+      });
+      if (!mounted) return;
+      ref.invalidate(parosPendientesProvider);
+      ref.invalidate(parosProvider);
+      if (resumen.enviados > 0) {
+        setState(() => _bannerLocal = null);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.paroEnviado)));
+      } else if (resumen.conError > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _sincronizando = false;
+          _progreso = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _cerrarLocal(ParoLocal p) async {
+    final t = Textos.of(context);
+    final confirmado = await mostrarConfirmacion(
+      context,
+      titulo: t.cerrarParoTitulo,
+      resumen: [p.causa, _fecha(p.inicio, MaterialLocalizations.of(context))],
+      consecuencia: t.cerrarParoConsecuencia,
+      confirmar: t.cerrarParo,
+    );
+    if (!confirmado || !mounted) return;
+    final repo = await ref.read(repositorioLocalProvider.future);
+    if (repo == null) return;
+    try {
+      await CerrarParoLocal(repo)(p.uuid);
+      ref.invalidate(parosPendientesProvider);
+    } on ErrorDeValidacion catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensaje)));
+    }
+  }
+
+  /// RF-05: cierra un paro abierto del servidor. La hora de fin va precargada con «ahora» y siempre se confirma.
   Future<void> _cerrar(ParoItem paro) async {
     final t = Textos.of(context);
     final fin = DateTime.now();
-    final nombre = (ref.read(panelProvider).value ?? const <MaquinaPanel>[])
-            .where((m) => m.id == paro.maquinaId)
-            .map((m) => m.nombre)
-            .firstOrNull ??
-        '${t.maquina} ${paro.maquinaId}';
+    final nombre = _nombreDe(
+      {for (final m in ref.read(panelProvider).value ?? const <MaquinaPanel>[]) m.id: m.nombre}, t, paro.maquinaId);
     final confirmado = await mostrarConfirmacion(
       context,
       titulo: t.cerrarParoTitulo,
@@ -89,7 +230,6 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     setState(() => _cerrando = paro.id);
     try {
       await ref.read(parosProvider.notifier).cerrar(paro.id, fin);
-      if (!mounted) return;
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
@@ -104,72 +244,197 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final nombres = {
+      for (final m in ref.watch(panelProvider).value ?? const <MaquinaPanel>[]) m.id: m.nombre,
+    };
+    // Al volver la conexión, lo pendiente se envía solo (una vez por transición).
+    ref.listen<bool>(conexionProvider, (antes, ahora) {
+      if (ahora && antes == false) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _sincronizar();
+        });
+      }
+    });
+
     if (_formulario) {
       final maquinasAsync = ref.watch(panelProvider);
-      final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
+      final nombresLista = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
       return PlantillaDeFormulario(
         planta: true,
         enviando: _enviando,
+        error: _errorGeneral,
         accion: t.registrarParo,
         alEnviar: _guardar,
         alCancelar: () => setState(() => _formulario = false),
         campos: [
           SelectorDeMaquina(
-            maquinas: nombres,
+            maquinas: nombresLista,
             seleccion: _maquinaNombre,
             error: _errorMaquina,
             alElegir: (nombre) {
               final elegida = maquinasAsync.value?.where((m) => m.nombre == nombre).firstOrNull;
+              final yaAbierto = elegida != null &&
+                  (_abiertos.any((p) => p.maquinaId == elegida.id) ||
+                      _abiertosLocales.any((p) => p.maquinaId == elegida.id));
               setState(() {
                 _maquinaNombre = nombre;
                 _maquinaId = elegida?.id;
-                _errorMaquina = null;
+                _errorMaquina = yaAbierto ? t.yaHayParoAbierto(nombre) : null;
               });
             },
           ),
-          DropdownButtonFormField<String>(
-            initialValue: _tipo,
-            decoration: InputDecoration(labelText: t.tipo, floatingLabelBehavior: FloatingLabelBehavior.always),
-            items: [
-              DropdownMenuItem(value: 'no_planificado', child: Text(t.noPlanificado)),
-              DropdownMenuItem(value: 'planificado', child: Text(t.planificado)),
+          ControlSegmentado<String>(
+            opciones: [
+              OpcionSegmentada('no_planificado', t.noPlanificado),
+              OpcionSegmentada('planificado', t.planificado),
             ],
-            onChanged: _enviando ? null : (v) => setState(() => _tipo = v ?? 'no_planificado'),
+            seleccion: _tipo,
+            alCambiar: (v) => setState(() => _tipo = v),
           ),
-          CampoDeTexto(etiqueta: t.causa, controlador: _causa, habilitado: !_enviando),
+          CampoDeTexto(
+            etiqueta: t.causa,
+            controlador: _causa,
+            habilitado: !_enviando,
+            error: _errorCausa,
+            alCambiar: (_) {
+              if (_errorCausa != null) setState(() => _errorCausa = null);
+            },
+          ),
         ],
       );
     }
 
+    final parosAsync = ref.watch(parosProvider);
+    final pendientes = ref.watch(parosPendientesProvider).value ?? const <ParoLocal>[];
+    final abierto = (parosAsync.value ?? const <ParoItem>[]).where((p) => p.fin == null).firstOrNull;
+    final material = MaterialLocalizations.of(context);
+
     return Column(children: [
+      if (abierto != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, Tokens.e2),
+          child: TarjetaDeParoAbierto(
+            paro: abierto,
+            maquina: _nombreDe(nombres, t, abierto.maquinaId),
+            alCerrar: _cerrando == null ? () => _cerrar(abierto) : null,
+          ),
+        ),
       Expanded(
-        child: PlantillaDeLista(
-          estado: estadoDesdeAsync(ref.watch(parosProvider)),
-          mensajeVacio: t.sinParos,
-          iconoVacio: Icons.build_circle_outlined,
-          alReintentar: () => ref.read(parosProvider.notifier).refrescar(),
-          constructor: (paros) => Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: Column(children: [
-              for (final p in paros)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Tokens.e3),
-                  child: TarjetaDeParo(
-                    paro: p,
-                    alCerrar: p.fin == null && _cerrando == null ? () => _cerrar(p) : null,
-                  ),
-                ),
-            ]),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, 0, Tokens.margenLateral, Tokens.e4),
+          children: [
+            if (_bannerLocal != null && pendientes.isNotEmpty) ...[
+              BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: _bannerLocal!),
+              const SizedBox(height: Tokens.e2),
+            ],
+            if (pendientes.isNotEmpty) _seccionPendientes(t, pendientes, nombres, material),
+            ..._listaDelServidor(t, parosAsync, abierto, pendientes.isNotEmpty, nombres),
+          ],
+        ),
+      ),
+      Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+        ),
+        padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.e2, Tokens.margenLateral, Tokens.e2),
+        child: SafeArea(
+          top: false,
+          child: BotonPrincipal(
+            texto: t.registrarParo,
+            planta: true,
+            alPulsar: () => setState(() {
+              _uuid = const Uuid().v4();
+              _formulario = true;
+            }),
           ),
         ),
       ),
-      SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.margenLateral),
-          child: BotonPrincipal(texto: t.registrarParo, planta: true, alPulsar: () => setState(() => _formulario = true)),
-        ),
-      ),
     ]);
+  }
+
+  Widget _seccionPendientes(Textos t, List<ParoLocal> pendientes, Map<int, String> nombres, MaterialLocalizations m) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: Tokens.e3),
+      padding: const EdgeInsets.all(Tokens.e3),
+      decoration: BoxDecoration(
+        color: esquema.surfaceContainerLow,
+        border: Border.all(color: esquema.outline),
+        borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.schedule, size: 18),
+          const SizedBox(width: Tokens.e1),
+          Expanded(child: Text(t.pendientesDeEnvioTitulo, style: Theme.of(context).textTheme.titleSmall)),
+          if (_sincronizando)
+            Text(_progreso ?? t.pendientesDeEnvioTitulo, style: Theme.of(context).textTheme.bodyMedium)
+          else
+            TextButton(onPressed: _sincronizar, child: Text(t.enviarAhora)),
+        ]),
+        for (final p in pendientes) ...[
+          const Divider(),
+          Row(children: [
+            Expanded(child: Text(p.causa, style: Theme.of(context).textTheme.titleSmall)),
+            ChipDeEstado(
+              estado: p.estado == EstadoDeEnvio.errorDeEnvio ? EstadoDeDominio.errorDeEnvio : EstadoDeDominio.pendienteDeEnvio,
+            ),
+          ]),
+          Text('${_nombreDe(nombres, t, p.maquinaId)} · ${_fecha(p.inicio, m)}',
+              style: Theme.of(context).textTheme.bodyMedium),
+          if (p.ultimoError != null)
+            Text(p.ultimoError!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: esquema.error)),
+          if (p.abierto)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: () => _cerrarLocal(p), child: Text(t.cerrarParo)),
+            ),
+        ],
+      ]),
+    );
+  }
+
+  List<Widget> _listaDelServidor(Textos t, AsyncValue<List<ParoItem>> async, ParoItem? abierto, bool hayPendientes,
+      Map<int, String> nombres) {
+    Widget tarjeta(ParoItem p) => Padding(
+          padding: const EdgeInsets.only(bottom: Tokens.e3),
+          child: TarjetaDeParo(
+            paro: p,
+            nombreDeMaquina: _nombreDe(nombres, t, p.maquinaId),
+            alCerrar: p.fin == null && _cerrando == null ? () => _cerrar(p) : null,
+          ),
+        );
+
+    return switch (estadoDesdeAsync(async)) {
+      Cargando() => const [
+          BloqueEsqueleto(alto: 88),
+          SizedBox(height: Tokens.e2),
+          BloqueEsqueleto(alto: 88),
+        ],
+      ErrorDePantalla(:final mensaje) => [
+          Row(children: [
+            const Icon(Icons.error_outline, size: 18),
+            const SizedBox(width: Tokens.e1),
+            Expanded(child: Text(mensaje, style: Theme.of(context).textTheme.bodyMedium)),
+            TextButton(onPressed: () => ref.read(parosProvider.notifier).refrescar(), child: Text(t.reintentar)),
+          ]),
+        ],
+      SinConexion(:final guardados, :final actualizadoEn) => [
+          BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
+          const SizedBox(height: Tokens.e2),
+          if (guardados != null)
+            for (final p in guardados.where((p) => p.id != abierto?.id)) tarjeta(p)
+          else
+            Text(t.sinDatosGuardados, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      Vacio() => [
+          if (!hayPendientes)
+            EstadoVacio(icono: Icons.build_circle_outlined, mensaje: t.sinParos),
+        ],
+      ConDatos(:final datos) => [
+          for (final p in datos.where((p) => p.id != abierto?.id)) tarjeta(p),
+        ],
+    };
   }
 }

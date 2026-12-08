@@ -198,6 +198,48 @@ abstract class Textos {
   /// **'Cerrar sesión'**
   String get cerrarSesion;
 
+  /// No description provided for @ayudaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa la barra inferior para tus tareas principales y el menú para el resto. Cada pantalla explica sus estados de carga, error y sin conexión.'**
+  String get ayudaTexto;
+
+  /// No description provided for @acercaDeTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'FabPilot · Mantenimiento predictivo multiagente\nVersión 0.1.0'**
+  String get acercaDeTexto;
+
+  /// No description provided for @temaSistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get temaSistema;
+
+  /// No description provided for @temaClaro.
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get temaClaro;
+
+  /// No description provided for @temaOscuro.
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get temaOscuro;
+
+  /// No description provided for @cerrarSesionResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Se cerrará tu sesión en este dispositivo.'**
+  String get cerrarSesionResumen;
+
+  /// No description provided for @cerrarSesionConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Tendrás que volver a iniciar sesión para continuar.'**
+  String get cerrarSesionConsecuencia;
+
   /// No description provided for @rolR01.
   ///
   /// In es, this message translates to:
@@ -263,6 +305,42 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Sin conexión. Ves los datos guardados; pueden estar desactualizados.'**
   String get bannerSinConexion;
+
+  /// No description provided for @paroGuardadoLocal.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.'**
+  String get paroGuardadoLocal;
+
+  /// No description provided for @pendientesDeEnvioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes de envío'**
+  String get pendientesDeEnvioTitulo;
+
+  /// No description provided for @enviarAhora.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar ahora'**
+  String get enviarAhora;
+
+  /// No description provided for @enviandoNDeM.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviando {actual} de {total}'**
+  String enviandoNDeM(int actual, int total);
+
+  /// No description provided for @paroEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'Paro enviado.'**
+  String get paroEnviado;
+
+  /// No description provided for @colaOfflineNoDisponibleEnWeb.
+  ///
+  /// In es, this message translates to:
+  /// **'En web no se guardan paros sin conexión.'**
+  String get colaOfflineNoDisponibleEnWeb;
 
   /// No description provided for @bannerSinConexionParos.
   ///
@@ -456,6 +534,18 @@ abstract class Textos {
   /// **'Ninguna máquina coincide con la búsqueda.'**
   String get ningunaMaquina;
 
+  /// No description provided for @todos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get todos;
+
+  /// No description provided for @limpiarFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar filtros'**
+  String get limpiarFiltros;
+
   /// No description provided for @ultimaUsada.
   ///
   /// In es, this message translates to:
@@ -545,6 +635,42 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No hay conexión. Revisa tu red e inténtalo de nuevo.'**
   String get accesoSinConexion;
+
+  /// No description provided for @decisionSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Necesitas conexión para aprobar o rechazar'**
+  String get decisionSinConexion;
+
+  /// No description provided for @fechaCompraSeRegistraAlAlta.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha de compra se registra al dar de alta la máquina.'**
+  String get fechaCompraSeRegistraAlAlta;
+
+  /// No description provided for @verMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver máquina'**
+  String get verMaquina;
+
+  /// No description provided for @eligeMaquinaParaNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una máquina para guardar la nota.'**
+  String get eligeMaquinaParaNota;
+
+  /// No description provided for @fechaCompraAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. 2026-10-25'**
+  String get fechaCompraAyuda;
+
+  /// No description provided for @umbralAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Entre 0 y 1 (ej. 0.70)'**
+  String get umbralAyuda;
 
   /// No description provided for @servidorDespertando.
   ///
@@ -744,6 +870,162 @@ abstract class Textos {
   /// **'No hay alertas para mostrar.'**
   String get sinAlertas;
 
+  /// No description provided for @hubResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen'**
+  String get hubResumen;
+
+  /// No description provided for @hubAlertas.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas'**
+  String get hubAlertas;
+
+  /// No description provided for @hoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get hoy;
+
+  /// No description provided for @hubTodoEnOrden.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo en orden'**
+  String get hubTodoEnOrden;
+
+  /// No description provided for @hubTodoEnOrdenDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin alertas ni paros abiertos.'**
+  String get hubTodoEnOrdenDetalle;
+
+  /// No description provided for @hubRiesgoExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'El puntaje mide qué tan anómalo es el comportamiento reciente; no es una probabilidad de falla.'**
+  String get hubRiesgoExplicacion;
+
+  /// No description provided for @hubSinPuntaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay una evaluación de riesgo para esta máquina.'**
+  String get hubSinPuntaje;
+
+  /// No description provided for @hubMaquinaNoEncontrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta máquina ya no está en tu PYME.'**
+  String get hubMaquinaNoEncontrada;
+
+  /// No description provided for @hubVerSeccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todo'**
+  String get hubVerSeccion;
+
+  /// No description provided for @hubVolverAlResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al resumen'**
+  String get hubVolverAlResumen;
+
+  /// No description provided for @hubParoAbierto.
+  ///
+  /// In es, this message translates to:
+  /// **'Paro abierto'**
+  String get hubParoAbierto;
+
+  /// No description provided for @hubIrAParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver paros'**
+  String get hubIrAParos;
+
+  /// No description provided for @hoyRequiereDecision.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere tu decisión'**
+  String get hoyRequiereDecision;
+
+  /// No description provided for @hoyEnOperacion.
+  ///
+  /// In es, this message translates to:
+  /// **'En operación'**
+  String get hoyEnOperacion;
+
+  /// No description provided for @hoyEnAnalisis.
+  ///
+  /// In es, this message translates to:
+  /// **'En análisis'**
+  String get hoyEnAnalisis;
+
+  /// No description provided for @hoyCargaParcial.
+  ///
+  /// In es, this message translates to:
+  /// **'Algunas secciones no se actualizaron.'**
+  String get hoyCargaParcial;
+
+  /// No description provided for @hoyBorradoresPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Borradores pendientes'**
+  String get hoyBorradoresPendientes;
+
+  /// No description provided for @hoyParosAbiertos.
+  ///
+  /// In es, this message translates to:
+  /// **'Paros abiertos'**
+  String get hoyParosAbiertos;
+
+  /// No description provided for @revisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar'**
+  String get revisar;
+
+  /// No description provided for @verTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todos'**
+  String get verTodos;
+
+  /// No description provided for @yaHayParoAbierto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya hay un paro abierto en {maquina}. Ciérralo antes de registrar otro.'**
+  String yaHayParoAbierto(String maquina);
+
+  /// No description provided for @datosGuardadosHaceMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrando datos de hace {n} min.'**
+  String datosGuardadosHaceMinutos(int n);
+
+  /// No description provided for @datosGuardadosHaceHoras.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrando datos de hace {n} h.'**
+  String datosGuardadosHaceHoras(int n);
+
+  /// No description provided for @sesionVencidaBanner.
+  ///
+  /// In es, this message translates to:
+  /// **'Sesión vencida. Puedes leer, pero no guardar cambios.'**
+  String get sesionVencidaBanner;
+
+  /// No description provided for @reanudarSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Reanudar sesión'**
+  String get reanudarSesion;
+
+  /// No description provided for @contrasenaIncorrecta.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña incorrecta. Inténtalo de nuevo.'**
+  String get contrasenaIncorrecta;
+
   /// No description provided for @sinBorradores.
   ///
   /// In es, this message translates to:
@@ -768,6 +1050,102 @@ abstract class Textos {
   /// **'Sin entradas registradas.'**
   String get sinBitacora;
 
+  /// No description provided for @logs.
+  ///
+  /// In es, this message translates to:
+  /// **'Logs'**
+  String get logs;
+
+  /// No description provided for @buscarEnLogs.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en logs'**
+  String get buscarEnLogs;
+
+  /// No description provided for @todosLosNiveles.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get todosLosNiveles;
+
+  /// No description provided for @nivelInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Info'**
+  String get nivelInfo;
+
+  /// No description provided for @nivelAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Aviso'**
+  String get nivelAviso;
+
+  /// No description provided for @nivelError.
+  ///
+  /// In es, this message translates to:
+  /// **'Error'**
+  String get nivelError;
+
+  /// No description provided for @nivelCritico.
+  ///
+  /// In es, this message translates to:
+  /// **'Crítico'**
+  String get nivelCritico;
+
+  /// No description provided for @sinLogs.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay logs para mostrar.'**
+  String get sinLogs;
+
+  /// No description provided for @detalleDelLog.
+  ///
+  /// In es, this message translates to:
+  /// **'Detalle del log'**
+  String get detalleDelLog;
+
+  /// No description provided for @solicitud.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitud'**
+  String get solicitud;
+
+  /// No description provided for @actualizar.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar'**
+  String get actualizar;
+
+  /// No description provided for @nivel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel'**
+  String get nivel;
+
+  /// No description provided for @componente.
+  ///
+  /// In es, this message translates to:
+  /// **'Componente'**
+  String get componente;
+
+  /// No description provided for @evento.
+  ///
+  /// In es, this message translates to:
+  /// **'Evento'**
+  String get evento;
+
+  /// No description provided for @mensaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensaje'**
+  String get mensaje;
+
+  /// No description provided for @fecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get fecha;
+
   /// No description provided for @aprobar.
   ///
   /// In es, this message translates to:
@@ -779,6 +1157,96 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Rechazar'**
   String get rechazar;
+
+  /// No description provided for @origenSugerenciaIA.
+  ///
+  /// In es, this message translates to:
+  /// **'Sugerencia del asistente'**
+  String get origenSugerenciaIA;
+
+  /// No description provided for @origenNoEjecutada.
+  ///
+  /// In es, this message translates to:
+  /// **'No ejecutada'**
+  String get origenNoEjecutada;
+
+  /// No description provided for @origenDatoRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrado'**
+  String get origenDatoRegistrado;
+
+  /// No description provided for @origenRegistradoPor.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrado por {actor}'**
+  String origenRegistradoPor(String actor);
+
+  /// No description provided for @origenDecisionHumana.
+  ///
+  /// In es, this message translates to:
+  /// **'Decisión humana'**
+  String get origenDecisionHumana;
+
+  /// No description provided for @origenDecididoPor.
+  ///
+  /// In es, this message translates to:
+  /// **'Decidido por {actor}'**
+  String origenDecididoPor(String actor);
+
+  /// No description provided for @origenSistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Generado por el sistema'**
+  String get origenSistema;
+
+  /// No description provided for @propuestaEnProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'El asistente está analizando la alerta…'**
+  String get propuestaEnProceso;
+
+  /// No description provided for @propuestaSinEvidencia.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay datos suficientes para respaldar una propuesta.'**
+  String get propuestaSinEvidencia;
+
+  /// No description provided for @propuestaExcedeLimite.
+  ///
+  /// In es, this message translates to:
+  /// **'El monto supera el límite de tu empresa. Gestiona la compra manualmente.'**
+  String get propuestaExcedeLimite;
+
+  /// No description provided for @propuestaError.
+  ///
+  /// In es, this message translates to:
+  /// **'El asistente no pudo completar la propuesta.'**
+  String get propuestaError;
+
+  /// No description provided for @propuestaObsoleta.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta propuesta ya no está vigente.'**
+  String get propuestaObsoleta;
+
+  /// No description provided for @propuestaBasadaEn.
+  ///
+  /// In es, this message translates to:
+  /// **'Basada en {n} datos citados'**
+  String propuestaBasadaEn(int n);
+
+  /// No description provided for @propuestaVerBitacora.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver bitácora'**
+  String get propuestaVerBitacora;
+
+  /// No description provided for @propuestaEnviando.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviando la decisión…'**
+  String get propuestaEnviando;
 
   /// No description provided for @descargarInforme.
   ///
@@ -822,6 +1290,66 @@ abstract class Textos {
   /// **'Guardado.'**
   String get guardado;
 
+  /// No description provided for @notaGuardadaSinActualizar.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota guardada. No pudimos actualizar el informe.'**
+  String get notaGuardadaSinActualizar;
+
+  /// No description provided for @eligeMaquinaBitacora.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una máquina para ver y escribir su bitácora.'**
+  String get eligeMaquinaBitacora;
+
+  /// No description provided for @todasLasEntradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas'**
+  String get todasLasEntradas;
+
+  /// No description provided for @tipoNotaTecnica.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota técnica'**
+  String get tipoNotaTecnica;
+
+  /// No description provided for @tipoCierreParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cierre de paro'**
+  String get tipoCierreParo;
+
+  /// No description provided for @tipoCorreccionParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Corrección de paro'**
+  String get tipoCorreccionParo;
+
+  /// No description provided for @tipoDecisionBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Decisión de borrador'**
+  String get tipoDecisionBorrador;
+
+  /// No description provided for @tipoAgente.
+  ///
+  /// In es, this message translates to:
+  /// **'Agente'**
+  String get tipoAgente;
+
+  /// No description provided for @tipoSistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get tipoSistema;
+
+  /// No description provided for @autor.
+  ///
+  /// In es, this message translates to:
+  /// **'Autor'**
+  String get autor;
+
   /// No description provided for @marca.
   ///
   /// In es, this message translates to:
@@ -857,6 +1385,12 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Causa'**
   String get causa;
+
+  /// No description provided for @causaObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe la causa del paro.'**
+  String get causaObligatoria;
 
   /// No description provided for @tipo.
   ///
@@ -918,6 +1452,36 @@ abstract class Textos {
   /// **'Identificador citado por el Asistente de IA.'**
   String get evidenciaCitadaDetalle;
 
+  /// No description provided for @evidenciaTituloParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Paro {referencia}'**
+  String evidenciaTituloParo(String referencia);
+
+  /// No description provided for @evidenciaTituloManual.
+  ///
+  /// In es, this message translates to:
+  /// **'Manual {referencia}'**
+  String evidenciaTituloManual(String referencia);
+
+  /// No description provided for @evidenciaSoloLectura.
+  ///
+  /// In es, this message translates to:
+  /// **'Dato original de solo lectura.'**
+  String get evidenciaSoloLectura;
+
+  /// No description provided for @evidenciaManualAprobado.
+  ///
+  /// In es, this message translates to:
+  /// **'Manual aprobado por el Administrador · solo lectura.'**
+  String get evidenciaManualAprobado;
+
+  /// No description provided for @horaInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora de inicio'**
+  String get horaInicio;
+
   /// No description provided for @sinNotificaciones.
   ///
   /// In es, this message translates to:
@@ -929,6 +1493,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Marcar como leída'**
   String get marcarLeida;
+
+  /// No description provided for @marcarTodas.
+  ///
+  /// In es, this message translates to:
+  /// **'Marcar todo como leído'**
+  String get marcarTodas;
+
+  /// No description provided for @verAlerta.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver alerta'**
+  String get verAlerta;
 
   /// No description provided for @notificacionLeida.
   ///
@@ -1109,6 +1685,12 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'El diagnóstico aún no está listo.'**
   String get diagnosticoPendiente;
+
+  /// No description provided for @diagnosticoAnalizando.
+  ///
+  /// In es, this message translates to:
+  /// **'Analizando la alerta… puede tardar hasta un minuto.'**
+  String get diagnosticoAnalizando;
 
   /// No description provided for @diagnosticoEtapaLeyendo.
   ///
@@ -1368,6 +1950,30 @@ abstract class Textos {
   /// **'Cerrar conversación'**
   String get chatCerrar;
 
+  /// No description provided for @chatDiagnostico.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico'**
+  String get chatDiagnostico;
+
+  /// No description provided for @chatEvidencias.
+  ///
+  /// In es, this message translates to:
+  /// **'Evidencias: {n}'**
+  String chatEvidencias(int n);
+
+  /// No description provided for @chatPreguntaPorQue.
+  ///
+  /// In es, this message translates to:
+  /// **'Pregunta por qué el Asistente llegó a este diagnóstico.'**
+  String get chatPreguntaPorQue;
+
+  /// No description provided for @chatSinRespuesta.
+  ///
+  /// In es, this message translates to:
+  /// **'El Asistente tardó demasiado. Inténtalo de nuevo.'**
+  String get chatSinRespuesta;
+
   /// No description provided for @feedbackUtilidad.
   ///
   /// In es, this message translates to:
@@ -1439,6 +2045,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Editar'**
   String get editar;
+
+  /// No description provided for @guardar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get guardar;
+
+  /// No description provided for @crearRepuesto.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo repuesto'**
+  String get crearRepuesto;
 
   /// No description provided for @tituloRepuestos.
   ///

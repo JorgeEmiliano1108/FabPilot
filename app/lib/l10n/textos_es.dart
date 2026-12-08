@@ -67,6 +67,30 @@ class TextosEs extends Textos {
   String get cerrarSesion => 'Cerrar sesión';
 
   @override
+  String get ayudaTexto =>
+      'Usa la barra inferior para tus tareas principales y el menú para el resto. Cada pantalla explica sus estados de carga, error y sin conexión.';
+
+  @override
+  String get acercaDeTexto =>
+      'FabPilot · Mantenimiento predictivo multiagente\nVersión 0.1.0';
+
+  @override
+  String get temaSistema => 'Sistema';
+
+  @override
+  String get temaClaro => 'Claro';
+
+  @override
+  String get temaOscuro => 'Oscuro';
+
+  @override
+  String get cerrarSesionResumen => 'Se cerrará tu sesión en este dispositivo.';
+
+  @override
+  String get cerrarSesionConsecuencia =>
+      'Tendrás que volver a iniciar sesión para continuar.';
+
+  @override
   String get rolR01 => 'Administrador';
 
   @override
@@ -100,6 +124,28 @@ class TextosEs extends Textos {
   @override
   String get bannerSinConexion =>
       'Sin conexión. Ves los datos guardados; pueden estar desactualizados.';
+
+  @override
+  String get paroGuardadoLocal =>
+      'Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.';
+
+  @override
+  String get pendientesDeEnvioTitulo => 'Pendientes de envío';
+
+  @override
+  String get enviarAhora => 'Enviar ahora';
+
+  @override
+  String enviandoNDeM(int actual, int total) {
+    return 'Enviando $actual de $total';
+  }
+
+  @override
+  String get paroEnviado => 'Paro enviado.';
+
+  @override
+  String get colaOfflineNoDisponibleEnWeb =>
+      'En web no se guardan paros sin conexión.';
 
   @override
   String get bannerSinConexionParos =>
@@ -204,6 +250,12 @@ class TextosEs extends Textos {
   String get ningunaMaquina => 'Ninguna máquina coincide con la búsqueda.';
 
   @override
+  String get todos => 'Todos';
+
+  @override
+  String get limpiarFiltros => 'Limpiar filtros';
+
+  @override
   String get ultimaUsada => 'Última usada';
 
   @override
@@ -260,6 +312,26 @@ class TextosEs extends Textos {
   @override
   String get accesoSinConexion =>
       'No hay conexión. Revisa tu red e inténtalo de nuevo.';
+
+  @override
+  String get decisionSinConexion =>
+      'Necesitas conexión para aprobar o rechazar';
+
+  @override
+  String get fechaCompraSeRegistraAlAlta =>
+      'La fecha de compra se registra al dar de alta la máquina.';
+
+  @override
+  String get verMaquina => 'Ver máquina';
+
+  @override
+  String get eligeMaquinaParaNota => 'Elige una máquina para guardar la nota.';
+
+  @override
+  String get fechaCompraAyuda => 'Ej. 2026-10-25';
+
+  @override
+  String get umbralAyuda => 'Entre 0 y 1 (ej. 0.70)';
 
   @override
   String get servidorDespertando =>
@@ -370,6 +442,94 @@ class TextosEs extends Textos {
   String get sinAlertas => 'No hay alertas para mostrar.';
 
   @override
+  String get hubResumen => 'Resumen';
+
+  @override
+  String get hubAlertas => 'Alertas';
+
+  @override
+  String get hoy => 'Hoy';
+
+  @override
+  String get hubTodoEnOrden => 'Todo en orden';
+
+  @override
+  String get hubTodoEnOrdenDetalle => 'Sin alertas ni paros abiertos.';
+
+  @override
+  String get hubRiesgoExplicacion =>
+      'El puntaje mide qué tan anómalo es el comportamiento reciente; no es una probabilidad de falla.';
+
+  @override
+  String get hubSinPuntaje =>
+      'Aún no hay una evaluación de riesgo para esta máquina.';
+
+  @override
+  String get hubMaquinaNoEncontrada => 'Esta máquina ya no está en tu PYME.';
+
+  @override
+  String get hubVerSeccion => 'Ver todo';
+
+  @override
+  String get hubVolverAlResumen => 'Volver al resumen';
+
+  @override
+  String get hubParoAbierto => 'Paro abierto';
+
+  @override
+  String get hubIrAParos => 'Ver paros';
+
+  @override
+  String get hoyRequiereDecision => 'Requiere tu decisión';
+
+  @override
+  String get hoyEnOperacion => 'En operación';
+
+  @override
+  String get hoyEnAnalisis => 'En análisis';
+
+  @override
+  String get hoyCargaParcial => 'Algunas secciones no se actualizaron.';
+
+  @override
+  String get hoyBorradoresPendientes => 'Borradores pendientes';
+
+  @override
+  String get hoyParosAbiertos => 'Paros abiertos';
+
+  @override
+  String get revisar => 'Revisar';
+
+  @override
+  String get verTodos => 'Ver todos';
+
+  @override
+  String yaHayParoAbierto(String maquina) {
+    return 'Ya hay un paro abierto en $maquina. Ciérralo antes de registrar otro.';
+  }
+
+  @override
+  String datosGuardadosHaceMinutos(int n) {
+    return 'Mostrando datos de hace $n min.';
+  }
+
+  @override
+  String datosGuardadosHaceHoras(int n) {
+    return 'Mostrando datos de hace $n h.';
+  }
+
+  @override
+  String get sesionVencidaBanner =>
+      'Sesión vencida. Puedes leer, pero no guardar cambios.';
+
+  @override
+  String get reanudarSesion => 'Reanudar sesión';
+
+  @override
+  String get contrasenaIncorrecta =>
+      'Contraseña incorrecta. Inténtalo de nuevo.';
+
+  @override
   String get sinBorradores => 'No hay borradores pendientes.';
 
   @override
@@ -382,10 +542,111 @@ class TextosEs extends Textos {
   String get sinBitacora => 'Sin entradas registradas.';
 
   @override
+  String get logs => 'Logs';
+
+  @override
+  String get buscarEnLogs => 'Buscar en logs';
+
+  @override
+  String get todosLosNiveles => 'Todos';
+
+  @override
+  String get nivelInfo => 'Info';
+
+  @override
+  String get nivelAviso => 'Aviso';
+
+  @override
+  String get nivelError => 'Error';
+
+  @override
+  String get nivelCritico => 'Crítico';
+
+  @override
+  String get sinLogs => 'No hay logs para mostrar.';
+
+  @override
+  String get detalleDelLog => 'Detalle del log';
+
+  @override
+  String get solicitud => 'Solicitud';
+
+  @override
+  String get actualizar => 'Actualizar';
+
+  @override
+  String get nivel => 'Nivel';
+
+  @override
+  String get componente => 'Componente';
+
+  @override
+  String get evento => 'Evento';
+
+  @override
+  String get mensaje => 'Mensaje';
+
+  @override
+  String get fecha => 'Fecha';
+
+  @override
   String get aprobar => 'Aprobar';
 
   @override
   String get rechazar => 'Rechazar';
+
+  @override
+  String get origenSugerenciaIA => 'Sugerencia del asistente';
+
+  @override
+  String get origenNoEjecutada => 'No ejecutada';
+
+  @override
+  String get origenDatoRegistrado => 'Registrado';
+
+  @override
+  String origenRegistradoPor(String actor) {
+    return 'Registrado por $actor';
+  }
+
+  @override
+  String get origenDecisionHumana => 'Decisión humana';
+
+  @override
+  String origenDecididoPor(String actor) {
+    return 'Decidido por $actor';
+  }
+
+  @override
+  String get origenSistema => 'Generado por el sistema';
+
+  @override
+  String get propuestaEnProceso => 'El asistente está analizando la alerta…';
+
+  @override
+  String get propuestaSinEvidencia =>
+      'No hay datos suficientes para respaldar una propuesta.';
+
+  @override
+  String get propuestaExcedeLimite =>
+      'El monto supera el límite de tu empresa. Gestiona la compra manualmente.';
+
+  @override
+  String get propuestaError => 'El asistente no pudo completar la propuesta.';
+
+  @override
+  String get propuestaObsoleta => 'Esta propuesta ya no está vigente.';
+
+  @override
+  String propuestaBasadaEn(int n) {
+    return 'Basada en $n datos citados';
+  }
+
+  @override
+  String get propuestaVerBitacora => 'Ver bitácora';
+
+  @override
+  String get propuestaEnviando => 'Enviando la decisión…';
 
   @override
   String get descargarInforme => 'Descargar informe';
@@ -409,6 +670,38 @@ class TextosEs extends Textos {
   String get guardado => 'Guardado.';
 
   @override
+  String get notaGuardadaSinActualizar =>
+      'Nota guardada. No pudimos actualizar el informe.';
+
+  @override
+  String get eligeMaquinaBitacora =>
+      'Elige una máquina para ver y escribir su bitácora.';
+
+  @override
+  String get todasLasEntradas => 'Todas';
+
+  @override
+  String get tipoNotaTecnica => 'Nota técnica';
+
+  @override
+  String get tipoCierreParo => 'Cierre de paro';
+
+  @override
+  String get tipoCorreccionParo => 'Corrección de paro';
+
+  @override
+  String get tipoDecisionBorrador => 'Decisión de borrador';
+
+  @override
+  String get tipoAgente => 'Agente';
+
+  @override
+  String get tipoSistema => 'Sistema';
+
+  @override
+  String get autor => 'Autor';
+
+  @override
   String get marca => 'Marca';
 
   @override
@@ -426,6 +719,9 @@ class TextosEs extends Textos {
 
   @override
   String get causa => 'Causa';
+
+  @override
+  String get causaObligatoria => 'Escribe la causa del paro.';
 
   @override
   String get tipo => 'Tipo';
@@ -459,10 +755,36 @@ class TextosEs extends Textos {
       'Identificador citado por el Asistente de IA.';
 
   @override
+  String evidenciaTituloParo(String referencia) {
+    return 'Paro $referencia';
+  }
+
+  @override
+  String evidenciaTituloManual(String referencia) {
+    return 'Manual $referencia';
+  }
+
+  @override
+  String get evidenciaSoloLectura => 'Dato original de solo lectura.';
+
+  @override
+  String get evidenciaManualAprobado =>
+      'Manual aprobado por el Administrador · solo lectura.';
+
+  @override
+  String get horaInicio => 'Hora de inicio';
+
+  @override
   String get sinNotificaciones => 'No tienes notificaciones.';
 
   @override
   String get marcarLeida => 'Marcar como leída';
+
+  @override
+  String get marcarTodas => 'Marcar todo como leído';
+
+  @override
+  String get verAlerta => 'Ver alerta';
 
   @override
   String get notificacionLeida => 'Leída';
@@ -562,6 +884,10 @@ class TextosEs extends Textos {
 
   @override
   String get diagnosticoPendiente => 'El diagnóstico aún no está listo.';
+
+  @override
+  String get diagnosticoAnalizando =>
+      'Analizando la alerta… puede tardar hasta un minuto.';
 
   @override
   String get diagnosticoEtapaLeyendo => 'Leyendo datos y paros…';
@@ -699,6 +1025,22 @@ class TextosEs extends Textos {
   String get chatCerrar => 'Cerrar conversación';
 
   @override
+  String get chatDiagnostico => 'Diagnóstico';
+
+  @override
+  String chatEvidencias(int n) {
+    return 'Evidencias: $n';
+  }
+
+  @override
+  String get chatPreguntaPorQue =>
+      'Pregunta por qué el Asistente llegó a este diagnóstico.';
+
+  @override
+  String get chatSinRespuesta =>
+      'El Asistente tardó demasiado. Inténtalo de nuevo.';
+
+  @override
   String get feedbackUtilidad => '¿Te sirvió el diagnóstico?';
 
   @override
@@ -733,6 +1075,12 @@ class TextosEs extends Textos {
 
   @override
   String get editar => 'Editar';
+
+  @override
+  String get guardar => 'Guardar';
+
+  @override
+  String get crearRepuesto => 'Nuevo repuesto';
 
   @override
   String get tituloRepuestos => 'Repuestos';

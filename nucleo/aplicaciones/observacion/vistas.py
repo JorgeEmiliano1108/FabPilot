@@ -1,33 +1,26 @@
 """API del panel operativo del Vigilante (R-05). Sin datos de negocio de las PYMES."""
-import re
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 
+from nucleo_comun.enmascarado import enmascarar as _enmascarar
 from nucleo_comun.permisos import SoloVigilante
 
 from aplicaciones.alertas.models import Diagnostico
+from aplicaciones.internos.autenticacion import PermisoDeServicio, TokenDeServicio
 
-from .models import EntradaDePlataforma, EventoDeComponente
+from .models import EntradaDePlataforma, EventoDeComponente, RegistroDeSistema
 from .serializadores import MaquinaSerializador, PymeSerializador, UsuarioSerializador
 from .servicio import comprobar_componente, estado_de_la_aplicacion
-
-CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-RUTA_INTERNA = re.compile(r"/(?:api|v1|run|venvs)/[^\s]+")
-SECRETO = re.compile(r"\b[A-Za-z0-9_-]{32,}\b")
-
-
-def _enmascarar(texto: str) -> str:
-    texto = CORREO.sub("[correo]", texto)
-    texto = RUTA_INTERNA.sub("[ruta]", texto)
-    return SECRETO.sub("[dato]", texto)[:200]
 
 
 def _registrar(estado: dict) -> None:
@@ -77,6 +70,81 @@ class EventosVista(_VistaDelVigilante):
             "componente": e.componente, "nivel": e.nivel, "mensaje": _enmascarar(e.mensaje),
             "solicitud": e.solicitud, "creado": e.creado.isoformat(),
         } for e in consulta[:limite]]})
+
+
+class LogsVista(_VistaDelVigilante):
+    @extend_schema(responses={200: None}, summary="Logs técnicos del sistema (enmascarados)")
+    def get(self, request):
+        consulta = RegistroDeSistema.objects.all()
+        nivel = request.query_params.get("nivel", "")
+        if nivel:
+            if nivel not in dict(RegistroDeSistema.Nivel.choices):
+                return Response({"detalle": "Nivel inválido."}, status=400)
+            consulta = consulta.filter(nivel=nivel)
+        componente = request.query_params.get("componente", "")[:40]
+        if componente:
+            consulta = consulta.filter(componente=componente)
+        solicitud = request.query_params.get("solicitud", "")[:64]
+        if solicitud:
+            consulta = consulta.filter(solicitud=solicitud)
+        texto = request.query_params.get("q", "")[:100]
+        if texto:
+            consulta = consulta.filter(Q(mensaje__icontains=texto) | Q(evento__icontains=texto))
+        for nombre, campo in (("desde", "creado__gte"), ("hasta", "creado__lte")):
+            valor = request.query_params.get(nombre)
+            if not valor:
+                continue
+            fecha = parse_datetime(valor)
+            if fecha is None:
+                return Response({"detalle": f"{nombre} debe ser una fecha ISO 8601."}, status=400)
+            if timezone.is_naive(fecha):
+                fecha = timezone.make_aware(fecha)
+            consulta = consulta.filter(**{campo: fecha})
+        try:
+            limite = int(request.query_params.get("limite", 50))
+            offset = int(request.query_params.get("offset", 0))
+        except ValueError:
+            return Response({"detalle": "limite y offset deben ser enteros."}, status=400)
+        if not 1 <= limite <= 100 or offset < 0:
+            return Response({"detalle": "limite debe estar entre 1 y 100 y offset no puede ser negativo."}, status=400)
+        total = consulta.count()
+        return Response({"total": total, "limite": limite, "offset": offset, "logs": [{
+            "id": r.pk, "nivel": r.nivel, "componente": r.componente, "evento": r.evento,
+            "mensaje": _enmascarar(r.mensaje, 500), "solicitud": r.solicitud,
+            "traza": r.traza_id, "creado": r.creado.isoformat(),
+        } for r in consulta[offset:offset + limite]]})
+
+
+class RegistrarLogsVista(APIView):
+    """Ingreso interno de logs estructurados desde cuentas de servicio autorizadas."""
+
+    authentication_classes = [TokenDeServicio]
+    permission_classes = [PermisoDeServicio]
+    cuentas_permitidas = {"SA-02", "SA-03"}
+    alcance = "logs:escribir"
+
+    @extend_schema(request=None, responses={201: None}, summary="Registrar logs técnicos (servicios)")
+    def post(self, request):
+        eventos = request.data.get("eventos")
+        if not isinstance(eventos, list) or not 1 <= len(eventos) <= 50:
+            return Response({"detalle": "Envía entre 1 y 50 eventos."}, status=400)
+        filas = []
+        for evento in eventos:
+            if not isinstance(evento, dict):
+                return Response({"detalle": "Cada evento debe ser un objeto."}, status=400)
+            nivel = str(evento.get("nivel", "info"))
+            componente = str(evento.get("componente", ""))[:40]
+            mensaje = str(evento.get("mensaje", ""))
+            if (nivel not in dict(RegistroDeSistema.Nivel.choices) or not componente
+                    or not mensaje or len(mensaje) > 500):
+                return Response({"detalle": "Evento inválido: nivel, componente y mensaje (máx. 500) son obligatorios."},
+                                status=400)
+            filas.append(RegistroDeSistema(
+                nivel=nivel, componente=componente, evento=str(evento.get("evento", ""))[:64],
+                mensaje=_enmascarar(mensaje, 500), solicitud=str(evento.get("solicitud", ""))[:64],
+                traza_id=str(evento.get("traza_id", ""))[:64]))
+        RegistroDeSistema.objects.bulk_create(filas)
+        return Response({"guardados": len(filas)}, status=201)
 
 
 class ComprobarVista(_VistaDelVigilante):

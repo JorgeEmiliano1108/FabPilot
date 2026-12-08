@@ -11,10 +11,10 @@ class ParosNotifier extends AsyncNotifier<List<ParoItem>> {
 
   Future<void> crear({
     required int maquina, required DateTime inicio, DateTime? fin,
-    required String tipo, required String causa,
+    required String tipo, required String causa, String? uuidCliente,
   }) async {
     await ref.read(repositorioApiProvider).crearParo(
-          maquina: maquina, inicio: inicio, fin: fin, tipo: tipo, causa: causa,
+          maquina: maquina, inicio: inicio, fin: fin, tipo: tipo, causa: causa, uuidCliente: uuidCliente,
         );
     await refrescar();
   }

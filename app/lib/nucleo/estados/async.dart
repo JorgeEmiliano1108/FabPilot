@@ -9,7 +9,25 @@ EstadoDePantalla<T> estadoDesdeAsync<T>(AsyncValue<T> valor) {
   // Riverpod 3 mantiene `AsyncLoading` con error cuando no hay datos previos: sin
   // esta comprobación el primer fallo parecería una carga interminable (DESIGN §7).
   if (valor.hasError && valor.error != null) {
-    return ErrorDePantalla<T>(_mensaje(valor.error!));
+    final error = valor.error!;
+    // Sin red se degrada con elegancia: si la petición trae el último dato bueno
+    // (caché de lectura) o el AsyncValue conserva uno anterior, se muestra con aviso.
+    if (error is api.SinConexion) {
+      final guardado = error.guardados;
+      if (guardado is T) {
+        return SinConexion<T>(guardado, actualizadoEn: error.actualizadoEn);
+      }
+      if (valor.hasValue) {
+        return SinConexion<T>(valor.requireValue, actualizadoEn: error.actualizadoEn);
+      }
+    }
+    return ErrorDePantalla<T>(_mensaje(error));
+  }
+  // Un refresco (pull-to-refresh, invalidate tras una acción) NO borra lo que la
+  // persona estaba leyendo: se conserva el último dato mientras llega el nuevo.
+  if (valor.isLoading && valor.hasValue) {
+    final anterior = valor.requireValue;
+    return anterior is List && anterior.isEmpty ? Vacio<T>() : ConDatos(anterior);
   }
   return valor.when(
     data: (d) => d is List && d.isEmpty ? Vacio<T>() : ConDatos(d),

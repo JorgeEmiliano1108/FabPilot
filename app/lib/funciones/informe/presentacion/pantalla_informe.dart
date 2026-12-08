@@ -7,7 +7,7 @@ import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
-import '../../maquinas/presentacion/pantalla_maquinas.dart';
+import '../../maquinas/datos/maquinas_providers.dart';
 
 /// RF-22: el informe Markdown se genera en C-03 y se muestra/descarga desde la app (sin PDF en Flutter).
 /// El técnico añade una nota (máx. 500 caracteres): se escribe en la bitácora y se vuelve a pedir el informe.
@@ -33,18 +33,21 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
     super.dispose();
   }
 
-  Future<void> _descargar() async {
+  Future<bool> _descargar({bool avisar = true}) async {
     final t = Textos.of(context);
     final contexto = context;
     setState(() => _cargando = true);
     try {
       final texto = await ref.read(repositorioApiProvider).informe(_maquinaId!);
-      if (!mounted) return;
+      if (!mounted) return true;
       setState(() => _markdown = texto);
+      return true;
     } on ErrorDelServidor catch (e) {
-      if (contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(e.detalle)));
+      if (avisar && contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(e.detalle)));
+      return false;
     } catch (_) {
-      if (contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+      if (avisar && contexto.mounted) ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+      return false;
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -57,23 +60,25 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
     if (_maquinaId == null || nota.isEmpty || nota.length > maxNota) return;
     setState(() => _guardandoNota = true);
     try {
-      final repo = ref.read(repositorioApiProvider);
-      await repo.escribirBitacora(maquina: _maquinaId!, accion: nota);
-      final texto = await repo.informe(_maquinaId!);
-      if (!mounted) return;
-      setState(() {
-        _markdown = texto;
-        _nota.clear();
-      });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.guardado)));
+      await ref.read(repositorioApiProvider).escribirBitacora(maquina: _maquinaId!, accion: nota);
     } catch (e) {
       if (contexto.mounted) {
         final detalle = e is ErrorDelServidor && e.detalle.isNotEmpty ? e.detalle : t.errorGuardar;
         ScaffoldMessenger.of(contexto).showSnackBar(SnackBar(content: Text(detalle)));
       }
+      return;
     } finally {
       if (mounted) setState(() => _guardandoNota = false);
     }
+    if (!mounted) return;
+    // La nota ya quedó escrita: se limpia ANTES de pedir el informe para que un fallo de
+    // actualización no invite a reenviarla y duplicarla.
+    _nota.clear();
+    final actualizado = await _descargar(avisar: false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(actualizado ? t.guardado : t.notaGuardadaSinActualizar)),
+    );
   }
 
   @override
@@ -82,52 +87,51 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
     final maquinasAsync = ref.watch(panelProvider);
     final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(Tokens.margenLateral),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SelectorDeMaquina(
-          maquinas: nombres,
-          seleccion: _maquinaNombre,
-          alElegir: (nombre) {
-            final elegida = maquinasAsync.value?.where((m) => m.nombre == nombre).firstOrNull;
-            setState(() {
-              _maquinaNombre = nombre;
-              _maquinaId = elegida?.id;
-              _markdown = null;
-            });
-          },
-        ),
-        const SizedBox(height: Tokens.e4),
-        BotonPrincipal(
-          texto: t.descargarInforme,
-          cargando: _cargando,
-          alPulsar: _maquinaId == null ? null : _descargar,
-        ),
-        const SizedBox(height: Tokens.e6),
-        CampoDeTexto(
-          etiqueta: t.notaTecnica,
-          controlador: _nota,
-          ayuda: t.maximoCaracteres(maxNota),
-          maxCaracteres: maxNota,
-          maxLineas: 4,
-          habilitado: !_guardandoNota,
-          alCambiar: (_) => setState(() {}),
-        ),
-        const SizedBox(height: Tokens.e4),
-        BotonPrincipal(
-          texto: t.guardarNota,
-          cargando: _guardandoNota,
-          alPulsar: (_maquinaId == null || _nota.text.trim().isEmpty) ? null : _guardarNota,
-        ),
-        const SizedBox(height: Tokens.e4),
-        Expanded(
-          child: _markdown == null
-              ? Center(child: Text(t.sinInforme, textAlign: TextAlign.center))
-              : SingleChildScrollView(
-                  child: SelectableText(_markdown!, style: Theme.of(context).textTheme.bodyMedium),
-                ),
-        ),
-      ]),
+            SelectorDeMaquina(
+              maquinas: nombres,
+              seleccion: _maquinaNombre,
+              alElegir: (nombre) {
+                final elegida = maquinasAsync.value?.where((m) => m.nombre == nombre).firstOrNull;
+                setState(() {
+                  _maquinaNombre = nombre;
+                  _maquinaId = elegida?.id;
+                  _markdown = null;
+                });
+              },
+            ),
+            const SizedBox(height: Tokens.e4),
+            BotonPrincipal(
+              texto: t.descargarInforme,
+              cargando: _cargando,
+              alPulsar: _maquinaId == null ? null : _descargar,
+            ),
+            const SizedBox(height: Tokens.e6),
+            CampoDeTexto(
+              etiqueta: t.notaTecnica,
+              controlador: _nota,
+              ayuda: _maquinaId == null ? t.eligeMaquinaParaNota : t.maximoCaracteres(maxNota),
+              maxCaracteres: maxNota,
+              maxLineas: 4,
+              habilitado: !_guardandoNota,
+              alCambiar: (_) => setState(() {}),
+            ),
+            const SizedBox(height: Tokens.e4),
+            BotonPrincipal(
+              texto: t.guardarNota,
+              cargando: _guardandoNota,
+              alPulsar: (_maquinaId == null || _nota.text.trim().isEmpty) ? null : _guardarNota,
+            ),
+            const SizedBox(height: Tokens.e4),
+            _markdown == null
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Tokens.e6),
+                    child: Text(t.sinInforme, textAlign: TextAlign.center),
+                  )
+                : SelectableText(_markdown!, style: Theme.of(context).textTheme.bodyMedium),
+          ]),
     );
   }
 }

@@ -4,15 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final planProvider = FutureProvider.family<PlanDeMantenimientoItem, int>(
-  (ref, id) => ref.watch(repositorioApiProvider).planDeMantenimiento(id),
-);
+import '../datos/plan_providers.dart';
 
 /// S4 · Plan de mantenimiento: fecha de compra, tareas aprobadas y procedencia.
 /// No es una probabilidad de falla y no permite aprobar ni pagar.
@@ -32,8 +28,18 @@ class PantallaPlanDeMantenimiento extends ConsumerWidget {
         Text(plan.maquina.isEmpty ? '${t.maquina} ${plan.maquinaId}' : plan.maquina,
             style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Tokens.e2),
-        Text('${t.fechaCompraApp}: ${plan.fechaCompra ?? t.estadoSinFecha}',
-            style: Theme.of(context).textTheme.bodyLarge),
+        if (plan.fechaCompra == null)
+          Row(children: [
+            Expanded(
+              child: Text(t.fechaCompraSeRegistraAlAlta, style: Theme.of(context).textTheme.bodyLarge),
+            ),
+            TextButton(
+              onPressed: () => context.go('/maquinas/${plan.maquinaId}'),
+              child: Text(t.verMaquina),
+            ),
+          ])
+        else
+          Text('${t.fechaCompraApp}: ${plan.fechaCompra}', style: Theme.of(context).textTheme.bodyLarge),
         Text('${t.nivelDeRiesgo}: ${plan.nivelDeRiesgo}', style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: Tokens.e4),
         Text(t.planDeMantenimiento, style: Theme.of(context).textTheme.titleMedium),

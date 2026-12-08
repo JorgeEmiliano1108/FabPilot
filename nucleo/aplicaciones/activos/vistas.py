@@ -106,6 +106,7 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
                 "id": maquina.pk, "nombre": maquina.nombre,
                 "marca": maquina.marca, "modelo": maquina.modelo,
                 "umbral": str(maquina.umbral), "nivel_de_riesgo": nivel,
+                "puntaje": str(alerta.puntaje) if alerta else None,
                 "ultima_lectura": None,
             })
         return Response({"maquinas": filas})

@@ -17,6 +17,7 @@ from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista,
 from aplicaciones.mantenimiento.vistas import PlanDeMantenimientoVista
 from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
+from aplicaciones.hoy.vistas import HoyVista
 from aplicaciones.notificaciones.vistas import NotificacionVista
 from aplicaciones.paros.vistas import ParoVista
 from aplicaciones.reportes.vistas import InformeTecnicoVista
@@ -62,6 +63,7 @@ urlpatterns = [
     path("api/webhooks/stripe/", WebhookVista.as_view()),
     path("api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/", PlanDeMantenimientoVista.as_view()),
     path("api/v1/tablero/", TableroVista.as_view({"get": "list"})),
+    path("api/v1/hoy/", HoyVista.as_view()),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),
     path("api/observacion/v1/", include("aplicaciones.observacion.urls")),
 ]
