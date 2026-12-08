@@ -507,7 +507,7 @@ abstract class Textos {
   /// No description provided for @problemasParaEntrar.
   ///
   /// In es, this message translates to:
-  /// **'¿Problemas para entrar? Contacta a tu administrador.'**
+  /// **'¿Problemas para entrar? Ver diagnóstico'**
   String get problemasParaEntrar;
 
   /// No description provided for @correoInvalido.
@@ -569,6 +569,120 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No pudimos iniciar sesión. Inténtalo de nuevo.'**
   String get accesoFallido;
+
+  /// No description provided for @servidorNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no está disponible en este momento. Inténtalo de nuevo en un minuto.'**
+  String get servidorNoDisponible;
+
+  /// No description provided for @respuestaInesperada.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor respondió algo inesperado. Inténtalo de nuevo o actualiza la app.'**
+  String get respuestaInesperada;
+
+  /// No description provided for @sesionNoGuardada.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos guardar tu sesión en este teléfono. Inténtalo de nuevo.'**
+  String get sesionNoGuardada;
+
+  /// No description provided for @diagnosticoDeAcceso.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico de acceso'**
+  String get diagnosticoDeAcceso;
+
+  /// No description provided for @diagnosticoApp.
+  ///
+  /// In es, this message translates to:
+  /// **'App'**
+  String get diagnosticoApp;
+
+  /// No description provided for @diagnosticoServidor.
+  ///
+  /// In es, this message translates to:
+  /// **'Servidor'**
+  String get diagnosticoServidor;
+
+  /// No description provided for @diagnosticoTelefono.
+  ///
+  /// In es, this message translates to:
+  /// **'Teléfono'**
+  String get diagnosticoTelefono;
+
+  /// No description provided for @diagnosticoUltimoError.
+  ///
+  /// In es, this message translates to:
+  /// **'Último error'**
+  String get diagnosticoUltimoError;
+
+  /// No description provided for @diagnosticoConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Conexión'**
+  String get diagnosticoConexion;
+
+  /// No description provided for @diagnosticoProbar.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar conexión'**
+  String get diagnosticoProbar;
+
+  /// No description provided for @diagnosticoCopiar.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar detalles'**
+  String get diagnosticoCopiar;
+
+  /// No description provided for @diagnosticoCopiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Detalles copiados.'**
+  String get diagnosticoCopiado;
+
+  /// No description provided for @diagnosticoSinError.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin errores registrados.'**
+  String get diagnosticoSinError;
+
+  /// No description provided for @diagnosticoSinProbar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin probar.'**
+  String get diagnosticoSinProbar;
+
+  /// No description provided for @diagnosticoProbando.
+  ///
+  /// In es, this message translates to:
+  /// **'Probando…'**
+  String get diagnosticoProbando;
+
+  /// No description provided for @diagnosticoConexionOk.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor respondió en {ms} ms.'**
+  String diagnosticoConexionOk(String ms);
+
+  /// No description provided for @diagnosticoSinConfigurar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin configurar'**
+  String get diagnosticoSinConfigurar;
+
+  /// No description provided for @diagnosticoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Si esto no te ayuda, contacta a tu administrador.'**
+  String get diagnosticoAyuda;
+
+  /// No description provided for @cerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar'**
+  String get cerrar;
 
   /// No description provided for @tituloComponentes.
   ///

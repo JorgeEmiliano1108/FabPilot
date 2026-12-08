@@ -14,9 +14,13 @@ class CamposDeAcceso extends StatelessWidget {
     required this.contrasena,
     this.errorCorreo,
     this.errorContrasena,
+    this.alVerDiagnostico,
   });
   final TextEditingController correo, contrasena;
   final String? errorCorreo, errorContrasena;
+
+  /// Abre el informe de diagnóstico (versión, servidor, último error, prueba de conexión).
+  final VoidCallback? alVerDiagnostico;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +50,11 @@ class CamposDeAcceso extends StatelessWidget {
           error: errorContrasena,
         ),
         const SizedBox(height: Tokens.e4),
-        Text(t.problemasParaEntrar, style: estilos.bodyMedium, textAlign: TextAlign.center),
+        TextButton(
+          onPressed: alVerDiagnostico,
+          style: TextButton.styleFrom(minimumSize: const Size(Tokens.objetivoMinimo, Tokens.objetivoMinimo)),
+          child: Text(t.problemasParaEntrar, style: estilos.bodyMedium, textAlign: TextAlign.center),
+        ),
       ],
     );
   }

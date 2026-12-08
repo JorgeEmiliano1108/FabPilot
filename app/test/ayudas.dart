@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as h;
@@ -104,7 +105,7 @@ class GoRouterAyuda {
 
 /// Monta la app SIN sesión, en P1. Al acceder con éxito, el servicio falso abre la sesión con `rolAlEntrar` (como el real tras `/auth/yo/`).
 Future<ProviderContainer> montarSinSesion(WidgetTester t,
-    {required ServicioFalso servicio, Rol rolAlEntrar = Rol.r04, DateTime? ahora, Size tam = const Size(412, 915), double escala = 1}) async {
+    {required ServicioFalso servicio, Rol rolAlEntrar = Rol.r04, DateTime? ahora, Size tam = const Size(412, 915), double escala = 1, List<Override> overrides = const []}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -113,6 +114,7 @@ Future<ProviderContainer> montarSinSesion(WidgetTester t,
     repositorioApiProvider.overrideWithValue(RepositorioVacio()),
     servicioDeAutenticacionProvider.overrideWithValue(servicio),
     if (ahora != null) relojProvider.overrideWithValue(() => ahora),
+    ...overrides,
   ]);
   addTearDown(c.dispose);
   servicio.alIniciar = (correo) => c.read(sesionProvider.notifier).iniciar(rol: rolAlEntrar, nombre: 'Laura Ríos', nombrePyme: pyme, correo: correo);

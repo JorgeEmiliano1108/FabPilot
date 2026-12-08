@@ -6,6 +6,8 @@ import '../../../nucleo/reloj.dart';
 import '../../../nucleo/sesion/autenticacion.dart';
 import '../../../ui/organismos/organismos.dart';
 import '../../../ui/plantillas/plantillas.dart';
+import '../datos/diagnostico.dart';
+import 'dialogo_diagnostico.dart';
 import 'mensajes_de_acceso.dart';
 
 /// P1 · Inicio de sesión (DESIGN.md §8, RF-01). La página valida, llama al servicio y decide el mensaje; los campos son el
@@ -45,6 +47,8 @@ class _EstadoInicioSesion extends ConsumerState<PantallaInicioSesion> {
       await ref.read(servicioDeAutenticacionProvider).iniciar(_correo.text.trim(), _contrasena.text);
     } catch (e) {
       if (!mounted) return;
+      // El diagnóstico remoto (sin logs ni ADB) muestra la causa exacta y la versión que falló.
+      ref.read(diagnosticoProvider.notifier).registrarError(e);
       _contrasena.clear(); // la contraseña no se queda en pantalla tras un fallo
       setState(() => _error = mensajeDeAcceso(t, e, ref.read(relojProvider)()));
     } finally {
@@ -67,6 +71,7 @@ class _EstadoInicioSesion extends ConsumerState<PantallaInicioSesion> {
             contrasena: _contrasena,
             errorCorreo: _errorCorreo,
             errorContrasena: _errorContrasena,
+            alVerDiagnostico: () => mostrarDiagnostico(context),
           ),
         ],
       ),
