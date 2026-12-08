@@ -3,9 +3,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as h;
+import 'package:http/testing.dart';
+import 'package:mantenimiento_predictivo/funciones/inicio_sesion/datos/diagnostico.dart';
+import 'package:mantenimiento_predictivo/funciones/inicio_sesion/presentacion/mensajes_de_acceso.dart';
+import 'package:mantenimiento_predictivo/l10n/textos_es.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
@@ -26,6 +34,24 @@ Future<void> acceder(WidgetTester t, {String correo = 'laura@pyme.mx', String co
 String rutaActual(WidgetTester t) => GoRouter.of(t.element(find.byType(Scaffold).first)).state.uri.path;
 
 void main() {
+  test('un error envuelto por Riverpod conserva su mensaje real (provider que no se pudo construir)', () {
+    final c = ProviderContainer(overrides: [
+      clienteApiProvider.overrideWith((ref) => throw StateError('API_URL vacía')),
+    ]);
+    addTearDown(c.dispose);
+    Object? capturado;
+    try {
+      c.read(clienteApiProvider);
+    } catch (e) {
+      capturado = e;
+    }
+    expect(capturado, isNotNull);
+    expect(
+      mensajeDeAcceso(TextosEs(), capturado!, DateTime(2026, 12, 7)),
+      'La app no está configurada para este servidor. Contacta a tu administrador.',
+    );
+  });
+
   testWidgets('muestra el nombre de la app, correo con teclado de correo y autocompletado, contraseña oculta y la ayuda', (t) async {
     await montarSinSesion(t, servicio: ServicioFalso());
     expect(find.text('FabPilot'), findsOneWidget);
@@ -35,7 +61,7 @@ void main() {
     final contrasena = t.widget<TextField>(campo('Contraseña'));
     expect(contrasena.obscureText, isTrue);
     expect(contrasena.autofillHints, contains(AutofillHints.password));
-    expect(find.text('¿Problemas para entrar? Contacta a tu administrador.'), findsOneWidget);
+    expect(find.text('¿Problemas para entrar? Ver diagnóstico'), findsOneWidget);
     await cumpleAccesibilidadDeLaApp(t);
   });
 
@@ -95,16 +121,39 @@ void main() {
     expect(find.text('Tu cuenta está bloqueada por un tiempo. Inténtalo más tarde.'), findsOneWidget);
   });
 
-  testWidgets('sin red y ante un error del servidor: mensaje humano, nunca un código', (t) async {
+  testWidgets('sin red: mensaje humano, nunca un código', (t) async {
     final s = ServicioFalso()..errorAlIniciar = SinConexion();
     await montarSinSesion(t, servicio: s);
     await acceder(t);
     expect(find.text('No hay conexión. Revisa tu red e inténtalo de nuevo.'), findsOneWidget);
-    s.errorAlIniciar = ErrorDelServidor(500, 'Internal Server Error');
+  });
+
+  testWidgets('una respuesta que la app no entiende se explica: no se disfraza de contraseña mala', (t) async {
+    final s = ServicioFalso()..errorAlIniciar = RespuestaInesperada();
+    await montarSinSesion(t, servicio: s);
     await acceder(t);
-    expect(find.text('No pudimos iniciar sesión. Inténtalo de nuevo.'), findsOneWidget);
-    expect(find.textContaining('500'), findsNothing);
-    expect(find.textContaining('Internal'), findsNothing);
+    expect(find.text('El servidor respondió algo inesperado. Inténtalo de nuevo o actualiza la app.'), findsOneWidget);
+    // Un cuerpo que no es JSON (p. ej. la página HTML de error de un proxy) llega como FormatException.
+    s.errorAlIniciar = const FormatException('Unexpected character');
+    await acceder(t);
+    expect(find.text('El servidor respondió algo inesperado. Inténtalo de nuevo o actualiza la app.'), findsOneWidget);
+  });
+
+  testWidgets('si el teléfono no puede guardar la sesión, lo dice en vez del mensaje genérico', (t) async {
+    final s = ServicioFalso()..errorAlIniciar = PlatformException(code: 'error', message: 'Keystore');
+    await montarSinSesion(t, servicio: s);
+    await acceder(t);
+    expect(find.text('No pudimos guardar tu sesión en este teléfono. Inténtalo de nuevo.'), findsOneWidget);
+    expect(find.text('No pudimos iniciar sesión. Inténtalo de nuevo.'), findsNothing);
+  });
+
+  testWidgets('un 5xx del servidor se explica: no está disponible, sin códigos ni detalle técnico', (t) async {
+    final s = ServicioFalso()..errorAlIniciar = ErrorDelServidor(503, 'Service Unavailable');
+    await montarSinSesion(t, servicio: s);
+    await acceder(t);
+    expect(find.text('El servidor no está disponible en este momento. Inténtalo de nuevo en un minuto.'), findsOneWidget);
+    expect(find.textContaining('503'), findsNothing);
+    expect(find.textContaining('Service'), findsNothing);
   });
 
   testWidgets('una build sin API_URL lo dice: no lo disfraza de credenciales incorrectas', (t) async {
@@ -140,6 +189,58 @@ void main() {
     expect(find.bySemanticsLabel('Iniciar sesión, en curso'), findsOneWidget);
     s.esperaAlIniciar!.complete();
     await t.pumpAndSettle();
+  });
+
+  ClienteApi clienteSaludable() => ClienteApi(
+        base: 'https://proxy:8443',
+        tokens: AlmacenEnMemoria(),
+        alVencerSesion: () {},
+        alCambiarConexion: (_) {},
+        cliente: MockClient((_) async => h.Response('{"estado":"ok"}', 200)),
+      );
+
+  testWidgets('el diagnóstico muestra versión, servidor, último error y prueba la conexión', (t) async {
+    final s = ServicioFalso()..errorAlIniciar = ErrorDelServidor(502, 'Bad Gateway');
+    await montarSinSesion(t, servicio: s, ahora: DateTime(2026, 12, 7, 16, 45), overrides: [
+      infoDeLaAppProvider.overrideWith((ref) async =>
+          const InfoDeLaApp(version: '0.1.1', numeroDeCompilacion: '2', paquete: 'mx.fabpilot.mantenimiento_predictivo')),
+      entornoDelTelefonoProvider.overrideWithValue('Android 14 (SDK 34)'),
+      clienteApiProvider.overrideWithValue(clienteSaludable()),
+    ]);
+    await acceder(t);
+    await t.tap(find.text('¿Problemas para entrar? Ver diagnóstico'));
+    await t.pumpAndSettle();
+    expect(find.text('Diagnóstico de acceso'), findsOneWidget);
+    expect(find.textContaining('FabPilot 0.1.1 (2)'), findsOneWidget);
+    expect(find.textContaining('Android 14 (SDK 34)'), findsOneWidget);
+    expect(find.textContaining('Último error: El servidor no está disponible'), findsOneWidget);
+    expect(find.textContaining('HTTP 502'), findsOneWidget);
+    await t.tap(find.text('Probar conexión'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('El servidor respondió en'), findsOneWidget);
+  });
+
+  testWidgets('copiar detalles lleva el informe al portapapeles, sin correo ni contraseña', (t) async {
+    final copiado = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (llamada) async {
+      if (llamada.method == 'Clipboard.setData') copiado.add((llamada.arguments as Map)['text'] as String? ?? '');
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final s = ServicioFalso()..errorAlIniciar = CredencialesIncorrectas();
+    await montarSinSesion(t, servicio: s, overrides: [
+      infoDeLaAppProvider.overrideWith((ref) async =>
+          const InfoDeLaApp(version: '0.1.1', numeroDeCompilacion: '2', paquete: 'mx.fabpilot.mantenimiento_predictivo')),
+    ]);
+    await acceder(t);
+    await t.tap(find.text('¿Problemas para entrar? Ver diagnóstico'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Copiar detalles'));
+    await t.pumpAndSettle();
+    expect(copiado.single, contains('FabPilot 0.1.1 (2)'));
+    expect(copiado.single, contains('Correo o contraseña incorrectos.'));
+    expect(copiado.single, isNot(contains('laura@pyme.mx')));
+    expect(copiado.single, isNot(contains('secreta')));
   });
 
   for (final (nombre, escala, error) in [('normal', 1.0, null), ('error', 1.0, CredencialesIncorrectas()), ('texto200', 2.0, null)]) {

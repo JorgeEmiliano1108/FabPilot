@@ -1,3 +1,6 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
+
 import '../../../l10n/textos.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/sesion/autenticacion.dart';
@@ -18,6 +21,15 @@ String mensajeDeAcceso(Textos t, Object error, DateTime ahora) => switch (error)
       SinConexion() => t.accesoSinConexion,
       TiempoAgotado() => t.servidorDespertando,
       ErrorDeCertificado() => t.servidorNoVerificado,
+      // Un 5xx es el servidor caído, reiniciando o despertando: el detalle técnico no ayuda a quien entra.
+      ErrorDelServidor(:final estado) when estado >= 500 => t.servidorNoDisponible,
+      // El servidor respondió 2xx sin tokens o un cuerpo que no es JSON: la app no puede continuar.
+      RespuestaInesperada() || FormatException() => t.respuestaInesperada,
+      // El almacén seguro del sistema rechazó guardar los tokens (keystore del teléfono).
+      PlatformException() => t.sesionNoGuardada,
+      // Riverpod envuelve el error de un provider que no se pudo construir (p. ej. API_URL vacía):
+      // se conserva la causa para no disfrazarla de contraseña mala.
+      ProviderException(:final exception) => mensajeDeAcceso(t, exception, ahora),
       // Una build sin --dart-define=API_URL falla cerrada al construir el cliente: el
       // acceso ni siquiera sale a la red. Decirlo evita que parezca una contraseña mala.
       StateError() => t.appSinConfigurar,

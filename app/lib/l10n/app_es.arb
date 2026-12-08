@@ -140,7 +140,7 @@
   },
   "correoElectronico": "Correo electrónico",
   "iniciarSesion": "Iniciar sesión",
-  "problemasParaEntrar": "¿Problemas para entrar? Contacta a tu administrador.",
+  "problemasParaEntrar": "¿Problemas para entrar? Ver diagnóstico",
   "correoInvalido": "Escribe un correo válido, como nombre@empresa.com",
   "contrasenaVacia": "Escribe tu contraseña.",
   "credencialesIncorrectas": "Correo o contraseña incorrectos.",
@@ -151,6 +151,32 @@
   "servidorNoVerificado": "No pudimos verificar el servidor. Revisa la fecha y hora de tu teléfono.",
   "appSinConfigurar": "La app no está configurada para este servidor. Contacta a tu administrador.",
   "accesoFallido": "No pudimos iniciar sesión. Inténtalo de nuevo.",
+  "servidorNoDisponible": "El servidor no está disponible en este momento. Inténtalo de nuevo en un minuto.",
+  "respuestaInesperada": "El servidor respondió algo inesperado. Inténtalo de nuevo o actualiza la app.",
+  "sesionNoGuardada": "No pudimos guardar tu sesión en este teléfono. Inténtalo de nuevo.",
+  "diagnosticoDeAcceso": "Diagnóstico de acceso",
+  "diagnosticoApp": "App",
+  "diagnosticoServidor": "Servidor",
+  "diagnosticoTelefono": "Teléfono",
+  "diagnosticoUltimoError": "Último error",
+  "diagnosticoConexion": "Conexión",
+  "diagnosticoProbar": "Probar conexión",
+  "diagnosticoCopiar": "Copiar detalles",
+  "diagnosticoCopiado": "Detalles copiados.",
+  "diagnosticoSinError": "Sin errores registrados.",
+  "diagnosticoSinProbar": "Sin probar.",
+  "diagnosticoProbando": "Probando…",
+  "diagnosticoConexionOk": "El servidor respondió en {ms} ms.",
+  "diagnosticoSinConfigurar": "Sin configurar",
+  "diagnosticoAyuda": "Si esto no te ayuda, contacta a tu administrador.",
+  "cerrar": "Cerrar",
+  "@diagnosticoConexionOk": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
   "@cuentaBloqueadaHasta": {
     "placeholders": {
       "hora": {

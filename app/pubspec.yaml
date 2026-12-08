@@ -1,7 +1,7 @@
 name: mantenimiento_predictivo
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.13.3
@@ -17,6 +17,7 @@ dependencies:
   go_router: ^18.1.1
   http: ^1.6.0
   intl: ^0.20.3
+  package_info_plus: ^10.2.2
   path: ^1.9.1
   path_provider: ^2.1.6
   sqlite3: ^3.8.0
