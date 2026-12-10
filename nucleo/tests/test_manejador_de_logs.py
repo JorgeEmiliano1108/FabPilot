@@ -2,7 +2,7 @@
 import logging
 
 from aplicaciones.observacion.models import RegistroDeSistema
-from nucleo_comun.manejador_de_logs import ManejadorDeLogs
+from aplicaciones.observacion.manejador import ManejadorDeLogs
 
 
 def test_el_manejador_persiste_el_evento_estructurado_enmascarado(db):

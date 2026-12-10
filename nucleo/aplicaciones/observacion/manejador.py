@@ -8,7 +8,7 @@ Reglas:
 import logging
 import threading
 
-from .enmascarado import enmascarar
+from nucleo_comun.enmascarado import enmascarar
 
 _local = threading.local()
 

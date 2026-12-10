@@ -194,6 +194,17 @@ paths:
           description: No response body
         '404':
           description: No response body
+  /api/interno/v1/logs/:
+    post:
+      operationId: api_interno_v1_logs_create
+      description: Ingreso interno de logs estructurados desde cuentas de servicio
+        autorizadas.
+      summary: Registrar logs técnicos (servicios)
+      tags:
+      - api
+      responses:
+        '201':
+          description: No response body
   /api/interno/v1/maquinas/:
     get:
       operationId: api_interno_v1_maquinas_retrieve
@@ -286,6 +297,17 @@ paths:
     get:
       operationId: api_observacion_v1_eventos_retrieve
       summary: Últimos eventos de los componentes
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/observacion/v1/logs/:
+    get:
+      operationId: api_observacion_v1_logs_retrieve
+      summary: Logs técnicos del sistema (enmascarados)
       tags:
       - api
       security:
@@ -1658,6 +1680,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificacionSerializador'
           description: ''
+  /api/v1/notificaciones/leer-todas/:
+    post:
+      operationId: notificaciones_leer_todas_create
+      summary: Marcar todas como leídas
+      tags:
+      - notificaciones
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConteoDeNotificaciones'
+          description: ''
   /api/v1/notificaciones/sin-leer/:
     get:
       operationId: notificaciones_sin_leer_retrieve
@@ -1671,7 +1708,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ConteoSinLeer'
+                $ref: '#/components/schemas/ConteoDeNotificaciones'
           description: ''
   /api/v1/pagos/{pago_id}/:
     get:
@@ -2114,6 +2151,14 @@ paths:
           description: No response body
 components:
   schemas:
+    ActorTipoEnum:
+      enum:
+      - persona
+      - agente
+      type: string
+      description: |-
+        * `persona` - Persona
+        * `agente` - Agente
     AlertaInternaSerializador:
       type: object
       description: 'API interna: C-05 propone el puntaje; PYME y umbral los fija el
@@ -2288,7 +2333,7 @@ components:
       - id
       - nombre
       - tipo
-    ConteoSinLeer:
+    ConteoDeNotificaciones:
       type: object
       properties:
         cantidad:
@@ -2452,17 +2497,56 @@ components:
           readOnly: true
         maquina:
           type: integer
+        maquina_nombre:
+          type: string
+          readOnly: true
+        tipo:
+          allOf:
+          - $ref: '#/components/schemas/EntradaSerializadorTipoEnum'
+          readOnly: true
         accion:
           type: string
-          maxLength: 120
+          maxLength: 500
+        actor_tipo:
+          allOf:
+          - $ref: '#/components/schemas/ActorTipoEnum'
+          readOnly: true
+        actor_nombre:
+          type: string
+          readOnly: true
+        referencia:
+          type: string
+          readOnly: true
         creado:
           type: string
           format: date-time
           readOnly: true
       required:
       - accion
+      - actor_nombre
+      - actor_tipo
       - creado
       - id
+      - maquina
+      - maquina_nombre
+      - referencia
+      - tipo
+    EntradaSerializadorTipoEnum:
+      enum:
+      - nota_tecnica
+      - cierre_paro
+      - correccion_paro
+      - decision_borrador
+      - agente
+      - sistema
+      type: string
+      description: |-
+        * `nota_tecnica` - Nota técnica
+        * `cierre_paro` - Cierre de paro
+        * `correccion_paro` - Corrección de paro
+        * `decision_borrador` - Decisión de borrador
+        * `agente` - Agente
+        * `sistema` - Sistema
     Estado43bEnum:
       enum:
       - en_proceso

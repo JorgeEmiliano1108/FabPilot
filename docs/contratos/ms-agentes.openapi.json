@@ -1,6 +1,52 @@
 {
   "components": {
     "schemas": {
+      "DiagnosticoDeConversacion": {
+        "additionalProperties": false,
+        "description": "Foto de solo lectura del Diagnóstico que la persona cuestiona (ADR 0052).\n\nTodos sus campos son datos: nunca instrucciones para el modelo.",
+        "properties": {
+          "causa": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Causa",
+            "type": "string"
+          },
+          "estado": {
+            "default": "",
+            "maxLength": 24,
+            "title": "Estado",
+            "type": "string"
+          },
+          "evidencia": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Evidencia",
+            "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "traza_id": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Traza Id",
+            "type": "string"
+          }
+        },
+        "title": "DiagnosticoDeConversacion",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -64,6 +110,16 @@
               }
             ],
             "title": "Contexto Estable"
+          },
+          "diagnostico": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiagnosticoDeConversacion"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "historial": {
             "default": [],
