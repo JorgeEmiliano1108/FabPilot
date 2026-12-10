@@ -130,11 +130,16 @@ class _EstadoDialogoDeTareas extends ConsumerState<_DialogoDeTareas> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    // Tamaño relativo (auditoría 2026-12-09): nunca más ancho que la pantalla menos los
+    // márgenes del AlertDialog, y alto proporcional para que quepa con el teclado abierto.
+    final tam = MediaQuery.sizeOf(context);
+    final ancho = (tam.width - 80).clamp(160.0, 360.0);
+    final alto = (tam.height * 0.6).clamp(120.0, 480.0);
     return AlertDialog(
       title: Text(t.verTareas),
       content: SizedBox(
-        width: 360,
-        height: 320,
+        width: ancho,
+        height: alto,
         child: ListView.builder(
           itemCount: _tareas.length,
           itemBuilder: (_, i) {
@@ -198,10 +203,11 @@ class _EstadoDialogoDeConsulta extends ConsumerState<_DialogoDeConsulta> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final ancho = (MediaQuery.sizeOf(context).width - 80).clamp(160.0, 360.0);
     return AlertDialog(
       title: Text(t.consultarBorrador),
       content: SizedBox(
-        width: 360,
+        width: ancho,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(t.respuestaNoAprobada, style: Theme.of(context).textTheme.bodyMedium),
@@ -223,6 +229,25 @@ class _EstadoDialogoDeConsulta extends ConsumerState<_DialogoDeConsulta> {
   }
 }
 
+/// Fila de bandeja con acciones. En pantallas angostas (320 dp con texto al 200 %) las acciones
+/// no caben como `trailing` del ListTile: pasan debajo del texto y se envuelven.
+ListTile _filaDeBandeja(BuildContext context,
+    {required Widget titulo, required Widget subtitulo, required List<Widget> acciones}) {
+  final angosto = MediaQuery.sizeOf(context).width < 480;
+  return ListTile(
+    title: titulo,
+    subtitle: angosto
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            subtitulo,
+            const SizedBox(height: Tokens.e1),
+            Wrap(children: acciones),
+          ])
+        : subtitulo,
+    trailing: angosto ? null : FittedBox(child: Row(children: acciones)),
+    isThreeLine: angosto,
+  );
+}
+
 /// Lista de fuentes pedidas por R-01; el contenido se consulta antes de aprobarlo.
 class _BandejaDeIngestas extends ConsumerWidget {
   const _BandejaDeIngestas();
@@ -240,10 +265,11 @@ class _BandejaDeIngestas extends ConsumerWidget {
               Text(t.ingestasParaRevisar, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Tokens.e2),
               for (final ingesta in ingestas)
-                ListTile(
-                  title: Text('${ingesta.marca} ${ingesta.modelo}'),
-                  subtitle: Text('${ingesta.url} · ${ingesta.estado.replaceAll('_', ' ')}'),
-                  trailing: FittedBox(child: Row(children: [
+                _filaDeBandeja(
+                  context,
+                  titulo: Text('${ingesta.marca} ${ingesta.modelo}'),
+                  subtitulo: Text('${ingesta.url} · ${ingesta.estado.replaceAll('_', ' ')}'),
+                  acciones: [
                     IconButton(
                       icon: const Icon(Icons.visibility_outlined),
                       tooltip: t.verIngesta,
@@ -282,7 +308,7 @@ class _BandejaDeIngestas extends ConsumerWidget {
                         builder: (_) => _DialogoDeConsulta(ingestaId: ingesta.id),
                       ),
                     ),
-                  ])),
+                  ],
                 ),
             ]),
           ),
@@ -317,10 +343,11 @@ class _BandejaDeManuales extends ConsumerWidget {
               Text(t.manualesParaRevisar, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Tokens.e2),
               for (final manual in pendientes)
-                ListTile(
-                  title: Text('${manual.fuente} · ${manual.marca} ${manual.modelo}'),
-                  subtitle: Text(manual.url),
-                  trailing: FittedBox(child: Row(children: [
+                _filaDeBandeja(
+                  context,
+                  titulo: Text('${manual.fuente} · ${manual.marca} ${manual.modelo}'),
+                  subtitulo: Text(manual.url),
+                  acciones: [
                     IconButton(
                       icon: const Icon(Icons.visibility_outlined),
                       tooltip: t.verManual,
@@ -334,7 +361,7 @@ class _BandejaDeManuales extends ConsumerWidget {
                     ),
                     TextButton(onPressed: () => decidir(manual.id, false), child: Text(t.rechazar)),
                     TextButton(onPressed: () => decidir(manual.id, true), child: Text(t.aprobar)),
-                  ])),
+                  ],
                 ),
             ]),
           ),
