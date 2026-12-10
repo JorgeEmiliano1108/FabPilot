@@ -664,6 +664,15 @@ class TextosEs extends Textos {
   String get desactivarComponente => 'Desactivar';
 
   @override
+  String desactivarComponenteTitulo(String nombre) {
+    return '¿Desactivar $nombre?';
+  }
+
+  @override
+  String get desactivarComponenteConsecuencia =>
+      'Dejará de aparecer en las propuestas. Su historial y sus paros se conservan.';
+
+  @override
   String get escribirBitacora => 'Escribir en bitácora';
 
   @override

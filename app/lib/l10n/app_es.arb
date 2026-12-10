@@ -335,6 +335,15 @@
   "cerrarParo": "Cerrar paro",
   "crearComponente": "Nuevo componente",
   "desactivarComponente": "Desactivar",
+  "desactivarComponenteTitulo": "¿Desactivar {nombre}?",
+  "@desactivarComponenteTitulo": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "desactivarComponenteConsecuencia": "Dejará de aparecer en las propuestas. Su historial y sus paros se conservan.",
   "escribirBitacora": "Escribir en bitácora",
   "guardado": "Guardado.",
   "notaGuardadaSinActualizar": "Nota guardada. No pudimos actualizar el informe.",

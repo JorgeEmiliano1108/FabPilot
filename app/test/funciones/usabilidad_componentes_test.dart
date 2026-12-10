@@ -33,6 +33,7 @@ class RepoUsabilidad extends RepositorioApi {
     List<EntradaBitacoraItem> entradas = const [],
     String informeTexto = '# Informe técnico\n\nDatos sintéticos.',
     this.fallaPanel = false,
+    this.fallaDesactivar = false,
   })  : _maquinasRespuesta = maquinas,
         _componentesRespuesta = componentes,
         _alertasRespuesta = alertas,
@@ -53,6 +54,7 @@ class RepoUsabilidad extends RepositorioApi {
   final List<EntradaBitacoraItem> _entradasRespuesta;
   final String _informeRespuesta;
   final bool fallaPanel;
+  final bool fallaDesactivar;
 
   final creados = <(String, String, String)>[];
   final desactivados = <int>[];
@@ -99,7 +101,10 @@ class RepoUsabilidad extends RepositorioApi {
       creados.add((nombre, tipo, fuente));
 
   @override
-  Future<void> desactivarComponente(int id) async => desactivados.add(id);
+  Future<void> desactivarComponente(int id) async {
+    if (fallaDesactivar) throw ErrorDelServidor(500, 'No pudimos desactivar el componente.');
+    desactivados.add(id);
+  }
 
   @override
   Future<void> escribirBitacora({required int maquina, required String accion}) async => escrituras.add((maquina, accion));
@@ -239,13 +244,35 @@ void main() {
       expect(repo.creados, [('Rodamiento 6205', 'repuesto', 'Catálogo semilla')]);
     });
 
-    testWidgets('R-01 desactiva un Componente sin borrarlo', (t) async {
+    testWidgets('R-01 desactiva un Componente solo tras confirmar', (t) async {
       final repo = RepoUsabilidad();
+      await montar(t, Rol.r01, repo);
+      await ir(t, '/componentes');
+
+      await t.tap(find.text('Desactivar'));
+      await t.pumpAndSettle();
+      expect(find.text('¿Desactivar Husillo?'), findsOneWidget);
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
+      expect(repo.desactivados, isEmpty);
+
+      await t.tap(find.text('Desactivar'));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(OutlinedButton, 'Desactivar').last);
+      await t.pumpAndSettle();
+      expect(repo.desactivados, [5]);
+    });
+
+    testWidgets('si falla la desactivación se explica y el componente sigue en la lista', (t) async {
+      final repo = RepoUsabilidad(fallaDesactivar: true);
       await montar(t, Rol.r01, repo);
       await ir(t, '/componentes');
       await t.tap(find.text('Desactivar'));
       await t.pumpAndSettle();
-      expect(repo.desactivados, [5]);
+      await t.tap(find.widgetWithText(OutlinedButton, 'Desactivar').last);
+      await t.pumpAndSettle();
+      expect(find.text('No pudimos desactivar el componente.'), findsOneWidget);
+      expect(find.text('Husillo'), findsOneWidget);
     });
 
     testWidgets('R-04 escribe en la Bitácora técnica de una Máquina', (t) async {

@@ -357,6 +357,7 @@ class PantallaComponentes extends ConsumerStatefulWidget {
 
 class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
   int _pestana = 0;
+  int? _desactivandoId;
   bool _formulario = false;
   bool _enviando = false;
   int? _editando;
@@ -420,14 +421,41 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     }
   }
 
-  Future<void> _desactivar(int id) async {
+  Future<void> _desactivar(ComponenteItem item) async {
+    final t = Textos.of(context);
+    final esRepuesto = _esRepuesto;
+    final confirmado = await mostrarConfirmacion(
+      context,
+      titulo: t.desactivarComponenteTitulo(item.nombre),
+      resumen: [item.tipo, if (item.fuente.isNotEmpty) item.fuente],
+      consecuencia: t.desactivarComponenteConsecuencia,
+      confirmar: t.desactivarComponente,
+      destructivo: true,
+    );
+    if (!confirmado || !mounted) return;
+    setState(() => _desactivandoId = item.id);
     final repo = ref.read(repositorioApiProvider);
-    if (_esRepuesto) {
-      await repo.desactivarRepuesto(id);
-    } else {
-      await repo.desactivarComponente(id);
+    try {
+      if (esRepuesto) {
+        await repo.desactivarRepuesto(item.id);
+      } else {
+        await repo.desactivarComponente(item.id);
+      }
+      ref.invalidate(_catalogo);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.guardado)));
+    } on SesionVencida {
+      // El diálogo global de reautenticación ya lo explica; no se duplica con un snackbar.
+      return;
+    } on ErrorDelServidor catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+    } finally {
+      if (mounted) setState(() => _desactivandoId = null);
     }
-    ref.invalidate(_catalogo);
   }
 
   @override
@@ -481,7 +509,8 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
                       child: TarjetaDeComponente(
                         componente: item,
                         alEditar: esAdmin ? () => _abrirFormulario(item) : null,
-                        alDesactivar: esAdmin ? () => _desactivar(item.id) : null,
+                        alDesactivar: esAdmin ? () => _desactivar(item) : null,
+                        desactivando: _desactivandoId == item.id,
                       ),
                     ),
                 ],
