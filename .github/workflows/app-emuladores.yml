@@ -1,6 +1,6 @@
 # Matriz de Android real (API 24/30/34/36) sobre emuladores con KVM (D-4: GitHub Actions).
-# Manual a propósito hasta que una corrida real quede en verde: un job sin validar rompería
-# el CI de cada PR sin que nadie haya visto arrancar el emulador (ver DT-84).
+# Manual a propósito (DT-84 cerrada el 2026-12-10 con las cuatro APIs en verde en la corrida
+# 48653068719): no corre en cada PR hasta que haya más confianza en su estabilidad y su costo.
 # Lo vigila pruebas/seguridad/matriz_de_emuladores.sh: sigue manual, cubre las cuatro APIs,
 # usa la misma versión de Flutter que ci.yml (los goldens dependen de ella) y no afloja la seguridad.
 name: app-emuladores

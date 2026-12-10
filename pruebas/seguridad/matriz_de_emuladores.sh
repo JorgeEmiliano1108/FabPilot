@@ -1,8 +1,9 @@
 #!/bin/bash
-# La matriz de Android real (API 24/30/34/36) vive en un flujo MANUAL (D-4, DT-84): mientras no
-# haya una corrida en verde no puede frenar el CI de cada PR. Esta prueba comprueba lo que sí
-# se puede verificar sin emulador: que siga siendo manual, que cubra las cuatro APIs, que use la
-# misma versión de Flutter que ci.yml (los goldens dependen de ella) y que no afloje la seguridad.
+# La matriz de Android real (API 24/30/34/36) vive en un flujo MANUAL (D-4, DT-84 cerrada el
+# 2026-12-10 con las cuatro APIs en verde): se mantiene manual a propósito para no sumar ocho
+# minutos de emuladores a cada PR. Esta prueba comprueba lo que sí se puede verificar sin
+# emulador: que siga siendo manual, que cubra las cuatro APIs, que use la misma versión de
+# Flutter que ci.yml (los goldens dependen de ella) y que no afloje la seguridad.
 # EMULADORES_YML existe solo para probar que esta prueba detecta errores.
 # Uso: pruebas/seguridad/matriz_de_emuladores.sh
 set -uo pipefail
