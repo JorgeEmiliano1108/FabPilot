@@ -1220,6 +1220,14 @@ class TextosEs extends Textos {
 
   @override
   String get tableroError => 'No se pudo cargar el tablero. Reintenta.';
+
+  @override
+  String mostrandoDeTotal(int mostrados, int total) {
+    return 'Mostrando $mostrados de $total';
+  }
+
+  @override
+  String get cargarMas => 'Cargar más';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

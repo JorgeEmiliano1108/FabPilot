@@ -56,12 +56,12 @@ class _RepoAuditoria extends RepositorioVacio {
       ];
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async => [
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async => PaginaDeParos.todo([
         ParoItem(id: 1, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 9), fin: DateTime.utc(2026, 11, 25, 10),
             tipo: 'no_planificado', causa: 'Ruido en husillo'),
         ParoItem(id: 2, maquinaId: 7, inicio: DateTime.utc(2026, 11, 25, 11), fin: null,
             tipo: 'no_planificado', causa: 'Atasco en husillo'),
-      ];
+      ]);
 
   @override
   Future<List<BorradorItem>> borradores() async => const [

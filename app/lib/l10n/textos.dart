@@ -2321,6 +2321,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No se pudo cargar el tablero. Reintenta.'**
   String get tableroError;
+
+  /// No description provided for @mostrandoDeTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrando {mostrados} de {total}'**
+  String mostrandoDeTotal(int mostrados, int total);
+
+  /// No description provided for @cargarMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar más'**
+  String get cargarMas;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -550,5 +550,17 @@
   "tableroMttr": "MTTR",
   "tableroPrecision": "Precisión de alertas",
   "tableroSinDatos": "Sin datos para este mes",
-  "tableroError": "No se pudo cargar el tablero. Reintenta."
+  "tableroError": "No se pudo cargar el tablero. Reintenta.",
+  "mostrandoDeTotal": "Mostrando {mostrados} de {total}",
+  "@mostrandoDeTotal": {
+    "placeholders": {
+      "mostrados": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cargarMas": "Cargar más"
 }

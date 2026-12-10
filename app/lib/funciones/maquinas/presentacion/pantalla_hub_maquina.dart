@@ -179,7 +179,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     final cuerpo = switch (seccion) {
       _Seccion.resumen => _resumen(t, id, maquina, compacto: compacto),
       _Seccion.alertas => _alertas(t, id),
-      _Seccion.paros => _paros(t, id, maquina?.nombre ?? '${t.maquina} $id'),
+      _Seccion.paros => _paros(t, id, maquina?.nombre ?? '${t.maquina} $id', compacto: compacto),
       _Seccion.plan => _plan(t, id),
       _Seccion.historial => _historial(t, id),
       _Seccion.informe => _informe(t, id),
@@ -239,13 +239,11 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
 
   Widget _resumen(Textos t, int id, MaquinaPanel? maquina, {required bool compacto}) {
     final alertasAsync = ref.watch(alertasProvider);
-    final parosAsync = ref.watch(parosProvider);
+    final parosAsync = ref.watch(parosDeMaquinaProvider(id));
     final alertas = (alertasAsync.value ?? const <AlertaItem>[])
         .where((a) => a.maquinaId == id)
         .toList();
-    final paros = (parosAsync.value ?? const <ParoItem>[])
-        .where((p) => p.maquinaId == id)
-        .toList();
+    final paros = parosAsync.value?.items ?? const <ParoItem>[];
     final abierto = paros.where((p) => p.fin == null).firstOrNull;
     final cerrados = paros.where((p) => p.fin != null).take(3).toList();
     final ultima = alertas.firstOrNull;
@@ -269,7 +267,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
             padding: const EdgeInsets.only(bottom: Tokens.e2),
             child: _FilaDeError(
               t: t,
-              alReintentar: () => ref.invalidate(parosProvider),
+              alReintentar: () => ref.invalidate(parosDeMaquinaProvider(id)),
             ),
           ),
         if (todoEnOrden)
@@ -356,39 +354,34 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     },
   );
 
-  Widget _paros(Textos t, int id, String maquinaNombre) =>
-      PlantillaDeLista<List<ParoItem>>(
-        estado: estadoDesdeAsync(ref.watch(parosProvider)),
-        mensajeVacio: t.sinParos,
-        iconoVacio: Icons.build_circle_outlined,
-        alReintentar: () => ref.invalidate(parosProvider),
-        constructor: (paros) {
-          final propios = paros.where((p) => p.maquinaId == id).toList();
-          if (propios.isEmpty) {
-            return EstadoVacio(
-              icono: Icons.build_circle_outlined,
-              mensaje: t.sinParos,
-            );
-          }
-          return Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: Column(
-              children: [
-                for (final p in propios)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Tokens.e3),
-                    child: TarjetaDeParo(
-                      paro: p,
-                      alCerrar: p.fin == null && _cerrando == null
-                          ? () => _cerrarParo(p, maquinaNombre)
-                          : null,
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
-      );
+  Widget _paros(Textos t, int id, String maquinaNombre, {required bool compacto}) {
+    final async = ref.watch(parosDeMaquinaProvider(id));
+    final pagina = async.value;
+    return Column(children: [
+      Expanded(
+        child: ListaPerezosa<ParoItem>(
+          estado: estadoDePaginaDeParos(async),
+          mensajeVacio: t.sinParos,
+          iconoVacio: Icons.build_circle_outlined,
+          alReintentar: () => ref.invalidate(parosDeMaquinaProvider(id)),
+          padding: const EdgeInsets.all(Tokens.margenLateral),
+          itemBuilder: (context, p) => TarjetaDeParo(
+            paro: p,
+            alCerrar: p.fin == null && _cerrando == null ? () => _cerrarParo(p, maquinaNombre) : null,
+          ),
+        ),
+      ),
+      // La página se corta en 100: si hay más, se dice y se lleva al historial completo.
+      if (pagina != null && pagina.hayMas)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, 0, Tokens.margenLateral, Tokens.e3),
+          child: BotonSecundario(
+            texto: t.tituloHistorial,
+            alPulsar: () => _ir(_Seccion.historial, compacto: compacto),
+          ),
+        ),
+    ]);
+  }
 
   Widget _plan(Textos t, int id) => PlantillaDeDetalle<PlanDeMantenimientoItem>(
     estado: estadoDesdeAsync(ref.watch(planProvider(id))),
