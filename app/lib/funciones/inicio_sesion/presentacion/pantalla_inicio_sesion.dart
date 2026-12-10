@@ -7,7 +7,7 @@ import '../../../nucleo/sesion/autenticacion.dart';
 import '../../../ui/organismos/organismos.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import '../datos/diagnostico.dart';
-import 'dialogo_diagnostico.dart';
+import 'dialogo_de_ayuda.dart';
 import 'mensajes_de_acceso.dart';
 
 /// P1 · Inicio de sesión (DESIGN.md §8, RF-01). La página valida, llama al servicio y decide el mensaje; los campos son el
@@ -75,7 +75,7 @@ class _EstadoInicioSesion extends ConsumerState<PantallaInicioSesion> {
                 contrasena: _contrasena,
                 errorCorreo: _errorCorreo,
                 errorContrasena: _errorContrasena,
-                alVerDiagnostico: () => mostrarDiagnostico(context),
+                alVerDiagnostico: () => mostrarAyuda(context),
               ),
             ),
           ),

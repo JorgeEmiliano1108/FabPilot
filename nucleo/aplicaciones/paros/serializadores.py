@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from aplicaciones.activos.models import Maquina
@@ -61,6 +62,16 @@ class ParoSerializador(serializers.ModelSerializer):
         if fin is not None and inicio is not None and fin <= inicio:
             raise serializers.ValidationError("El fin debe ser posterior al inicio.")
         return datos
+
+
+@extend_schema_serializer(many=False)
+class PaginaDeParosSerializador(serializers.Serializer):
+    """RF-21: forma real de GET /api/v1/paros/ (página con total), no la tabla entera."""
+
+    total = serializers.IntegerField()
+    offset = serializers.IntegerField()
+    limite = serializers.IntegerField()
+    paros = ParoSerializador(many=True)
 
 
 class CerrarParoSerializador(serializers.Serializer):

@@ -43,26 +43,35 @@ Future<void> _mostrarManual(BuildContext context, EvidenciaItem cita, int id) =>
     );
 
 /// Marco común: título, cerrar y contenido desplazable con altura acotada.
-class _Marco extends StatelessWidget {
-  const _Marco({required this.titulo, required this.child});
+class MarcoDeHoja extends StatelessWidget {
+  const MarcoDeHoja({super.key, required this.titulo, required this.child});
   final String titulo;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.e2, Tokens.e2, Tokens.margenLateral),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(titulo, style: Theme.of(context).textTheme.titleMedium)),
-              IconButton(tooltip: t.cerrar, icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+    // El teclado no encoge una hoja modal: se resta del alto y se empuja la hoja por encima.
+    final teclado = MediaQuery.viewInsetsOf(context).bottom;
+    final alto = MediaQuery.sizeOf(context).height - teclado;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: teclado),
+      child: SafeArea(
+        child: ConstrainedBox(
+          key: const Key('marco-de-hoja'),
+          constraints: BoxConstraints(maxHeight: alto * 0.8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.e2, Tokens.e2, Tokens.margenLateral),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(child: Text(titulo, style: Theme.of(context).textTheme.titleMedium)),
+                IconButton(tooltip: t.cerrar, icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+              ]),
+              Flexible(child: SingleChildScrollView(child: Padding(padding: const EdgeInsets.only(right: Tokens.e2), child: child))),
             ]),
-            Flexible(child: SingleChildScrollView(child: Padding(padding: const EdgeInsets.only(right: Tokens.e2), child: child))),
-          ]),
+          ),
         ),
       ),
     );
@@ -92,7 +101,7 @@ class _EstadoHojaDeParo extends ConsumerState<_HojaDeParo> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    return _Marco(
+    return MarcoDeHoja(
       titulo: t.evidenciaTituloParo(widget.referencia),
       child: FutureBuilder<ParoItem>(
         future: _futuro,
@@ -155,7 +164,7 @@ class _EstadoHojaDeManual extends ConsumerState<_HojaDeManual> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    return _Marco(
+    return MarcoDeHoja(
       titulo: t.evidenciaTituloManual(widget.cita.referencia),
       child: FutureBuilder<ManualItem>(
         future: _futuro,

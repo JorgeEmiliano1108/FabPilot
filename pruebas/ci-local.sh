@@ -78,6 +78,8 @@ etapa modo         pruebas/seguridad/modo_de_produccion.sh
 etapa logjson      pruebas/seguridad/log_json.sh
 etapa integracion  pruebas/integracion_de_ramas.sh
 etapa acciones     pruebas/seguridad/acciones_por_sha.sh
+etapa sininfra    pruebas/seguridad/sin_infra_en_ui.sh
+etapa emuladores  pruebas/seguridad/matriz_de_emuladores.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
 etapa trazabilidad pruebas/trazabilidad.sh

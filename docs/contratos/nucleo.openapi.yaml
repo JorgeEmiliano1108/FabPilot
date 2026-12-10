@@ -1732,18 +1732,21 @@ paths:
       operationId: paros_list
       description: 'RF-21: historial paginado, siempre de la PYME del token.'
       parameters:
-      - name: page
-        required: false
-        in: query
-        description: Un número de página dentro del conjunto de resultados paginado.
+      - in: query
+        name: limite
         schema:
           type: integer
-      - name: page_size
-        required: false
-        in: query
-        description: Número de resultados a devolver por página.
+        description: Tope de filas de la página (100 por defecto y máximo).
+      - in: query
+        name: maquina_id
         schema:
           type: integer
+        description: Filtra el historial a una máquina.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Filas a saltar; la página siguiente empieza en el número ya cargado.
       tags:
       - paros
       security:
@@ -1753,7 +1756,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedParoSerializadorList'
+                $ref: '#/components/schemas/PaginaDeParosSerializador'
           description: ''
     post:
       operationId: paros_create
@@ -2920,6 +2923,26 @@ components:
         * `alerta` - Alerta
         * `mantenimiento` - Mantenimiento
         * `borrador` - Borrador
+    PaginaDeParosSerializador:
+      type: object
+      description: 'RF-21: forma real de GET /api/v1/paros/ (página con total), no
+        la tabla entera.'
+      properties:
+        total:
+          type: integer
+        offset:
+          type: integer
+        limite:
+          type: integer
+        paros:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParoSerializador'
+      required:
+      - limite
+      - offset
+      - paros
+      - total
     PaginatedAlertaSerializadorList:
       type: object
       required:
@@ -3150,29 +3173,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NotificacionSerializador'
-    PaginatedParoSerializadorList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/ParoSerializador'
     PaginatedRepuestoSerializadorList:
       type: object
       required:

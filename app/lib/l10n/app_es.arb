@@ -165,7 +165,7 @@
   },
   "correoElectronico": "Correo electrónico",
   "iniciarSesion": "Iniciar sesión",
-  "problemasParaEntrar": "¿Problemas para entrar? Ver diagnóstico",
+  "problemasParaEntrar": "¿Problemas para entrar?",
   "correoInvalido": "Escribe un correo válido, como nombre@empresa.com",
   "contrasenaVacia": "Escribe tu contraseña.",
   "credencialesIncorrectas": "Correo o contraseña incorrectos.",
@@ -186,20 +186,25 @@
   "respuestaInesperada": "El servidor respondió algo inesperado. Inténtalo de nuevo o actualiza la app.",
   "sesionNoGuardada": "No pudimos guardar tu sesión en este teléfono. Inténtalo de nuevo.",
   "diagnosticoDeAcceso": "Diagnóstico de acceso",
+  "ayudaParaEntrar": "Ayuda para entrar",
+  "ayudaPasoRed": "Revisa que tengas conexión a internet.",
+  "ayudaPasoCredenciales": "Escribe el correo y la contraseña de tu PYME.",
+  "ayudaPasoAdministrador": "Si sigue fallando, contacta a tu administrador.",
   "diagnosticoApp": "App",
   "diagnosticoServidor": "Servidor",
   "diagnosticoTelefono": "Teléfono",
   "diagnosticoUltimoError": "Último error",
   "diagnosticoConexion": "Conexión",
   "diagnosticoProbar": "Probar conexión",
-  "diagnosticoCopiar": "Copiar detalles",
-  "diagnosticoCopiado": "Detalles copiados.",
+  "diagnosticoCopiar": "Copiar informe para soporte",
+  "diagnosticoCopiado": "Informe copiado.",
+  "diagnosticoPrivacidad": "El informe no incluye tu correo ni tu contraseña.",
   "diagnosticoSinError": "Sin errores registrados.",
   "diagnosticoSinProbar": "Sin probar.",
   "diagnosticoProbando": "Probando…",
   "diagnosticoConexionOk": "El servidor respondió en {ms} ms.",
+  "diagnosticoConexionResponde": "El servidor respondió.",
   "diagnosticoSinConfigurar": "Sin configurar",
-  "diagnosticoAyuda": "Si esto no te ayuda, contacta a tu administrador.",
   "cerrar": "Cerrar",
   "@diagnosticoConexionOk": {
     "placeholders": {
@@ -545,5 +550,17 @@
   "tableroMttr": "MTTR",
   "tableroPrecision": "Precisión de alertas",
   "tableroSinDatos": "Sin datos para este mes",
-  "tableroError": "No se pudo cargar el tablero. Reintenta."
+  "tableroError": "No se pudo cargar el tablero. Reintenta.",
+  "mostrandoDeTotal": "Mostrando {mostrados} de {total}",
+  "@mostrandoDeTotal": {
+    "placeholders": {
+      "mostrados": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cargarMas": "Cargar más"
 }

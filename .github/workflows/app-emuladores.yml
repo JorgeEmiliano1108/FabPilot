@@ -1,0 +1,60 @@
+# Matriz de Android real (API 24/30/34/36) sobre emuladores con KVM (D-4: GitHub Actions).
+# Manual a propósito hasta que una corrida real quede en verde: un job sin validar rompería
+# el CI de cada PR sin que nadie haya visto arrancar el emulador (ver DT-84).
+# Lo vigila pruebas/seguridad/matriz_de_emuladores.sh: sigue manual, cubre las cuatro APIs,
+# usa la misma versión de Flutter que ci.yml (los goldens dependen de ella) y no afloja la seguridad.
+name: app-emuladores
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-emuladores-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      # Una API que falla no oculta el resultado de las demás.
+      fail-fast: false
+      matrix:
+        include:
+          - api: 24
+            target: default
+          - api: 30
+            target: google_apis
+          - api: 34
+            target: google_apis
+          - api: 36
+            target: google_apis
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          # Fijado a la versión con la que se generaron los goldens (ADR 0022), igual que ci.yml.
+          flutter-version: 3.47.4
+          cache: true
+      - name: Habilitar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador API ${{ matrix.api }} y auditoría de integración
+        uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          # Sin ventana ni audio: el runner no tiene pantalla. SwiftShader dibuja por software.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: cd app && flutter test integration_test/app_auditoria_test.dart -d emulator-5554
+      - name: Registro del emulador si algo falla
+        if: failure()
+        run: adb logcat -d -t 500 || true

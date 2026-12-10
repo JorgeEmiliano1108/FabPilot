@@ -58,11 +58,18 @@ class _EstadoCampo extends State<CampoDeTexto> {
         helperMaxLines: 3,
         error: error == null
             ? null
-            : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.error_outline, size: 16, color: esquema.error),
-                const SizedBox(width: Tokens.e1),
-                Expanded(child: Text(error, style: TextStyle(color: esquema.error))),
-              ]),
+            : Semantics(
+                // Región viva: el lector de pantalla anuncia el error al aparecer (WCAG 4.1.3).
+                liveRegion: true,
+                container: true,
+                label: error,
+                excludeSemantics: true,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.error_outline, size: 16, color: esquema.error),
+                  const SizedBox(width: Tokens.e1),
+                  Expanded(child: Text(error, style: TextStyle(color: esquema.error))),
+                ]),
+              ),
         suffixIcon: widget.oculto
             ? IconButton(
                 tooltip: _visible ? t.ocultarContrasena : t.mostrarContrasena,

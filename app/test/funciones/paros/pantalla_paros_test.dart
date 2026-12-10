@@ -31,7 +31,7 @@ class RepoParos extends RepositorioVacio {
   ];
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async => [
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async => PaginaDeParos.todo([
     ParoItem(
       id: 1,
       maquinaId: 7,
@@ -40,7 +40,7 @@ class RepoParos extends RepositorioVacio {
       tipo: 'no_planificado',
       causa: 'Atasco en husillo',
     ),
-  ];
+  ]);
 
   @override
   Future<void> crearParo({

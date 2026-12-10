@@ -323,6 +323,25 @@ class ParoItem {
       );
 }
 
+/// Una página del historial de paros (RF-21). El servidor corta en 100 filas (DT-64) y
+/// reporta el total: sin él la app mostraría la primera página como si fuera el historial.
+class PaginaDeParos {
+  const PaginaDeParos({required this.items, required this.total, this.offset = 0, this.limite = 100});
+  final List<ParoItem> items;
+  final int total;
+  final int offset;
+  final int limite;
+
+  /// Filas cargadas hasta ahora (las de esta página y las anteriores).
+  int get cargados => offset + items.length;
+
+  /// Una página vacía nunca promete más: evita un «Cargar más» que no avanza.
+  bool get hayMas => items.isNotEmpty && cargados < total;
+
+  /// Una página completa en memoria: para dobles de prueba y fuentes que ya tienen todo.
+  static PaginaDeParos todo(List<ParoItem> items) => PaginaDeParos(items: items, total: items.length);
+}
+
 class BorradorItem {
   const BorradorItem({required this.id, this.maquinaId, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
   final int id;

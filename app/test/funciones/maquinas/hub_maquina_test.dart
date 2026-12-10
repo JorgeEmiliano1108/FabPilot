@@ -33,7 +33,7 @@ class RepoHub extends RepositorioVacio {
   ];
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async => conParos
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async => PaginaDeParos.todo(conParos
       ? [
           ParoItem(
             id: 2,
@@ -44,7 +44,7 @@ class RepoHub extends RepositorioVacio {
             causa: 'Atasco en husillo',
           ),
         ]
-      : const [];
+      : const []);
 
   @override
   Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async =>

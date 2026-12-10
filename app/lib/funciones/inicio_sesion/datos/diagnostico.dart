@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../nucleo/red/cliente_api.dart';
+import '../../../nucleo/sesion/sesion.dart';
 
 /// Ruta pública que confirma que el servidor responde, sin credenciales (la misma que el health check de Render).
 const rutaDeSalud = '/api/v1/salud';
@@ -25,6 +27,19 @@ final infoDeLaAppProvider = FutureProvider<InfoDeLaApp>((ref) async {
 /// Entorno del teléfono para el informe. Es un provider para que las pruebas no dependan de la máquina.
 final entornoDelTelefonoProvider = Provider<String>((ref) => Platform.operatingSystemVersion);
 
+/// Host de la base configurada en la build, sin esquema ni puerto. Vacío si la build no lleva `API_URL`.
+/// Vive en datos: la presentación nunca toca `urlDelProxy` (lo vigila pruebas/seguridad/sin_infra_en_ui.sh).
+String hostDelServidor(String url) {
+  final uri = Uri.tryParse(url);
+  return uri == null ? '' : uri.host;
+}
+
+final servidorDelProxyProvider = Provider<String>((ref) => hostDelServidor(urlDelProxy));
+
+/// En pruebas se fija; en la app es el modo real de la compilación. El detalle técnico del informe
+/// solo se muestra en depuración (nunca el cuerpo del servidor ni tipos internos en release).
+final modoDeDepuracionProvider = Provider<bool>((ref) => kDebugMode);
+
 /// Resultado de tocar el servidor: la latencia si respondió, o el error exacto que se lanzó.
 class ResultadoDeConexion {
   const ResultadoDeConexion.ok(this.latencia) : error = null;
@@ -44,7 +59,12 @@ class EstadoDeDiagnostico {
 /// Guarda lo último que falló al entrar y el resultado de la última prueba de conexión.
 class DiagnosticoDeAcceso extends Notifier<EstadoDeDiagnostico> {
   @override
-  EstadoDeDiagnostico build() => const EstadoDeDiagnostico();
+  EstadoDeDiagnostico build() {
+    // El informe pertenece al acceso en curso: al entrar o salir de una sesión se descarta,
+    // para que el último error de un intento anterior no sobreviva al acceso correcto.
+    ref.watch(sesionProvider);
+    return const EstadoDeDiagnostico();
+  }
 
   void registrarError(Object error) => state = EstadoDeDiagnostico(ultimoError: error, prueba: state.prueba);
 

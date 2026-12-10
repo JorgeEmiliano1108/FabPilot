@@ -30,7 +30,8 @@ class RepositorioVacio extends RepositorioApi {
 
   @override Future<List<MaquinaPanel>> panel() async => const [];
   @override Future<List<AlertaItem>> alertas() async => const [];
-  @override Future<List<ParoItem>> paros({int? maquinaId}) async => const [];
+  @override Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async =>
+      const PaginaDeParos(items: [], total: 0);
   @override Future<List<BorradorItem>> borradores() async => const [];
   @override Future<List<ComponenteItem>> componentes() async => const [];
   @override Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async => const [];
@@ -81,9 +82,9 @@ class ServicioFalso implements ServicioDeAutenticacion {
   }
 }
 
-/// Monta la app con una sesión ya iniciada del rol dado y un tamaño de pantalla (dp).
+/// Monta la app con una sesión ya iniciada del rol dado, un tamaño de pantalla (dp) y una escala de texto.
 Future<ProviderContainer> montar(WidgetTester t, Rol rol,
-    {Size tam = const Size(412, 915), ServicioDeAutenticacion? servicio, RepositorioApi? repositorio}) async {
+    {Size tam = const Size(412, 915), double escala = 1, ServicioDeAutenticacion? servicio, RepositorioApi? repositorio}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -97,7 +98,10 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol,
   if (falso is ServicioFalso) falso.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
   addTearDown(c.dispose);
   c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Usuario de prueba', nombrePyme: pyme);
-  await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
+  await t.pumpWidget(UncontrolledProviderScope(
+    container: c,
+    child: MediaQuery.withClampedTextScaling(minScaleFactor: escala, maxScaleFactor: escala, child: const AplicacionMantenimiento()),
+  ));
   await t.pumpAndSettle();
   return c;
 }
