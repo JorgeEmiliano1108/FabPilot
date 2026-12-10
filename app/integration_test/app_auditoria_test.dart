@@ -14,6 +14,7 @@ import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+import 'package:mantenimiento_predictivo/ui/organismos/panel_de_chat.dart';
 
 import '../test/ayudas.dart';
 
@@ -257,7 +258,9 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 1));
     await t.pumpAndSettle();
     // Los mensajes viven en una lista perezosa: se desplaza hasta la respuesta como una persona.
-    final conversacion = find.ancestor(of: find.text('Tú'), matching: find.byType(Scrollable)).first;
+    // Se ancla en el propio panel y no en un globo concreto («Tú»): en pantallas pequeñas la
+    // lista no llega a construir ese globo y el finder queda vacío (fallaba en los AVD de 480 dp).
+    final conversacion = find.descendant(of: find.byType(PanelDeChat), matching: find.byType(Scrollable)).first;
     await t.scrollUntilVisible(find.textContaining('M-11#p14'), 200, scrollable: conversacion);
     expect(find.text('Cambia el aceite cada 500 horas.'), findsOneWidget);
     expect(find.textContaining('M-11#p14'), findsOneWidget);

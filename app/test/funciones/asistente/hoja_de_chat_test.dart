@@ -6,13 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/funciones/asistente/presentacion/hoja_de_chat.dart';
 import 'package:mantenimiento_predictivo/l10n/textos.dart';
+import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/repositorio_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/tema/tema.dart';
 import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
 
 import '../../ayudas.dart';
 
-Future<void> montarHoja(WidgetTester t, {Size tam = const Size(412, 915)}) async {
+Future<void> montarHoja(WidgetTester t, {Size tam = const Size(412, 915), DiagnosticoItem? diagnostico}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -30,7 +31,8 @@ Future<void> montarHoja(WidgetTester t, {Size tam = const Size(412, 915)}) async
       home: Scaffold(
         body: Consumer(builder: (context, ref, _) => Center(
           child: TextButton(
-            onPressed: () => mostrarHojaDeChat(context, ref, contextoTipo: 'alerta', contextoId: 42),
+            onPressed: () => mostrarHojaDeChat(context, ref, contextoTipo: 'alerta', contextoId: 42,
+                diagnostico: diagnostico),
             child: const Text('abrir asistente'),
           ),
         )),
@@ -70,5 +72,22 @@ void main() {
     expect(t.takeException(), isNull);
     expect(boton.bottom, lessThanOrEqualTo(altoVentana - 300 + 0.5),
         reason: 'el teclado tapa la acción de enviar en pantalla pequeña');
+  });
+
+  // La matriz de Android real corre en AVD de 480 dp de alto: con el resumen del
+  // diagnóstico, al panel le quedaban 190 dp y su pie fijo desbordaba (AUD-13 en
+  // API 24/30/34/36). El panel debe caber en cualquier altura que le dé la hoja.
+  testWidgets('con resumen del diagnóstico en pantalla de 480 dp, el panel no desborda', (t) async {
+    await montarHoja(t, tam: const Size(320, 480), diagnostico: const DiagnosticoItem(
+      id: 1, estado: 'completo', causaProbable: 'Desgaste del rodamiento del husillo',
+      trazaId: 'traza-auditoria', idsCitados: ['L-20481'],
+      evidenciaDetalle: [
+        EvidenciaItem(referencia: 'L-20481', tipo: 'lectura', resumen: 'Temperatura 82 °C', fecha: '2026-11-30T10:00:00'),
+      ],
+    ));
+
+    expect(t.takeException(), isNull, reason: 'el panel desborda en una pantalla de 480 dp');
+    expect(find.widgetWithText(BotonPrincipal, 'Enviar pregunta'), findsOneWidget);
+    expect(find.byTooltip('Cerrar conversación'), findsOneWidget);
   });
 }

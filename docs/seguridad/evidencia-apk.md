@@ -109,8 +109,18 @@ El enlace «¿Problemas para entrar?» abre una **ayuda** con tres pasos en leng
 
 ## Compatibilidad Android y confianza TLS (09-dic-2026)
 
-- **SDK:** `minSdk 24` (Android 7.0) y `targetSdk 36`, fijados explícitamente en `android/app/build.gradle.kts` para que una actualización del SDK no cambie el mínimo sin decisión. Android 5/6 (API 21-23) **no se soportan**: Flutter 3.47 exige API 24 y bajarlo es un proyecto aparte. Evidencia real en dispositivo: moto g52 (Android 13, API 33). La matriz API 24/30/34/36 se ejecuta con `.github/workflows/app-emuladores.yml` (manual hasta la primera corrida en verde; `pruebas/seguridad/matriz_de_emuladores.sh` vigila que siga manual, cubra las cuatro APIs y no afloje la seguridad; DT-84).
-- **Corrida real en dispositivo (10-dic-2026):** `flutter test integration_test/app_auditoria_test.dart -d ZY22FWT7TP` en el moto g52 (Android 13, API 33): **9 de 9** auditorías de pantalla en verde (ficha de alerta, privilegio mínimo, lenguaje, tareas y consulta, plan, chat con cita, feedback y pago de prueba). Es una API, no la matriz: la de emuladores (24/30/34/36) sigue pendiente (DT-84).
+- **SDK:** `minSdk 24` (Android 7.0) y `targetSdk 36`, fijados explícitamente en `android/app/build.gradle.kts` para que una actualización del SDK no cambie el mínimo sin decisión. Android 5/6 (API 21-23) **no se soportan**: Flutter 3.47 exige API 24 y bajarlo es un proyecto aparte. Evidencia real en dispositivo: moto g52 (Android 13, API 33). La matriz API 24/30/34/36 se ejecuta con `.github/workflows/app-emuladores.yml` (manual; `pruebas/seguridad/matriz_de_emuladores.sh` vigila que siga manual, cubra las cuatro APIs y no afloje la seguridad).
+- **Corrida real en dispositivo (10-dic-2026):** `flutter test integration_test/app_auditoria_test.dart -d ZY22FWT7TP` en el moto g52 (Android 13, API 33): **9 de 9** auditorías de pantalla en verde (ficha de alerta, privilegio mínimo, lenguaje, tareas y consulta, plan, chat con cita, feedback y pago de prueba).
+- **Matriz de Android real (10-dic-2026):** [corrida 48653068719](https://github.com/JorgeEmiliano1108/FabPilot/actions/runs/48653068719) de `.github/workflows/app-emuladores.yml` con las **cuatro APIs en verde** y 9/9 auditorías en cada una (DT-84 cerrada):
+
+  | API | Android | Imagen | Duración | Resultado |
+  |---|---|---|---|---|
+  | 24 | 7.0 | `default` x86_64 | 5m13s | 9/9 |
+  | 30 | 11 | `google_apis` x86_64 | 6m21s | 9/9 |
+  | 34 | 14 | `google_apis` x86_64 | 8m07s | 9/9 |
+  | 36 | 16 | `google_apis` x86_64 | 7m11s | 9/9 |
+
+  La primera corrida ([48605765308](https://github.com/JorgeEmiliano1108/FabPilot/actions/runs/48605765308)) falló en las cuatro: en AVD de 480 dp, `PanelDeChat` desbordaba 84 px con el resumen del diagnóstico. Se arregló el panel (pie compacto bajo 300 dp) y la segunda quedó en verde.
 - **ABIs:** arm64-v8a, armeabi-v7a y x86_64; no hay x86 de 32 bits (un emulador x86 antiguo no instalaría el APK).
 - **Páginas de 16 KB** (requisito de Play para Android 15+): `zipalign -c -P 16` sobre el APK de release: **OK**. Librerías nativas alineadas a 0x4000 o 0x10000 en las tres ABIs (`readelf -lW`: `libsqlite3mc.so`, `libdartjni.so` 0x4000; `libapp.so`/`libflutter.so` 0x10000).
 - **Rotación de CA:** la app solo confía en ISRG Root X1 (Let's Encrypt) y GTS Root R4 (Google Trust Services), por diseño (zero trust). Si el proveedor cambia de CA, todas las versiones fallan con «No pudimos verificar el servidor…» (`ErrorDeCertificado`). Procedimiento: añadir el ancla nueva en `android/app/src/main/res/raw/`, actualizarla en `network_security_config.xml`, publicar en Play **antes** de que caduque la actual y no desactivar el pinning como atajo. Un certificado caducado del servidor se ve con `openssl s_client -connect <host>:443`.
