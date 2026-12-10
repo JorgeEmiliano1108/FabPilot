@@ -24,16 +24,18 @@ for n in 09-simulador-y-red-borde 10-tokens-aud-iat-y-signing-key 11-paginacion-
   fi
 done
 
-deuda="$raiz/docs/deuda-tecnica.md"
+# DEUDA_MD existe solo para la autoprueba: apunta el script a una copia alterada de la tabla.
+deuda="${DEUDA_MD:-$raiz/docs/deuda-tecnica.md}"
 # Una deuda puede declararse hecha solo si su fila nombra la evidencia que la cierra.
-declare -A EVIDENCIA=( [DT-19]=AlmacenPostgres [DT-23]=RegistroDePredicciones )
-for dt in DT-19 DT-23; do
+# DT-84 se cierra con la URL de una corrida de la matriz en la que las cuatro APIs quedaron en verde.
+declare -A EVIDENCIA=( [DT-19]=AlmacenPostgres [DT-23]=RegistroDePredicciones [DT-84]='/actions/runs/[0-9]+' )
+for dt in DT-19 DT-23 DT-84; do
   fila=$(grep -F "| $dt |" "$deuda" || true)
   estado=$(echo "$fila" | awk -F'|' '{print $NF}')
   if [ -z "$fila" ]; then
     mal "falta la fila de $dt"
   elif echo "$estado" | grep -q 'Hecha'; then
-    if echo "$fila" | grep -q "${EVIDENCIA[$dt]}"; then ok "$dt cerrada con evidencia"; else mal "$dt se declara hecha sin ${EVIDENCIA[$dt]}"; fi
+    if echo "$fila" | grep -qE "${EVIDENCIA[$dt]}"; then ok "$dt cerrada con evidencia"; else mal "$dt se declara hecha sin ${EVIDENCIA[$dt]}"; fi
   else
     ok "$dt no se declara hecha"
   fi
@@ -43,6 +45,16 @@ if echo "$regla" | grep -q 'DT-19' && echo "$regla" | grep -q 'DT-23'; then
   ok "la regla de cierre lista DT-19 y DT-23 con evidencia"
 else
   mal "la regla de cierre no lista DT-19 y DT-23"
+fi
+
+# Autoprueba: declarar DT-84 hecha sin la URL de la corrida de la matriz debe detectarse.
+if [ -z "${DEUDA_MD:-}" ]; then
+  falso=$(mktemp)
+  awk -F'|' 'BEGIN{OFS="|"} /^\| DT-84 \|/{$NF=" Hecha "} {print}' "$deuda" > "$falso"
+  if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta DT-84 hecha sin URL"; else ok "detecta DT-84 hecha sin URL"; fi
+  awk -F'|' 'BEGIN{OFS="|"} /^\| DT-84 \|/{$NF=" Hecha (2026-12-10: corrida https://github.com/JorgeEmiliano1108/FabPilot/actions/runs/1, 4/4 APIs) "} {print}' "$deuda" > "$falso"
+  if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then ok "acepta DT-84 hecha con la URL"; else mal "rechaza DT-84 hecha con la URL"; fi
+  rm -f "$falso"
 fi
 
 if [ "$fallos" -eq 0 ]; then echo "estado del backlog: todo en orden"; else echo "estado del backlog: $fallos fallo(s)"; exit 1; fi
