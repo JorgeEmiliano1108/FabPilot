@@ -149,7 +149,7 @@ LOGGING = {
     "formatters": {"json": {"()": "nucleo_comun.registro.FormatoJson"}},
     "handlers": {
         "consola": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"},
-        **({"sistema": {"()": "nucleo_comun.manejador_de_logs.ManejadorDeLogs"}} if REGISTRAR_LOGS_EN_BD else {}),
+        **({"sistema": {"()": "aplicaciones.observacion.manejador.ManejadorDeLogs"}} if REGISTRAR_LOGS_EN_BD else {}),
     },
     "root": {"handlers": ["consola"], "level": "WARNING"},
     "loggers": {
