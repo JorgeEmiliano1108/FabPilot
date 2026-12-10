@@ -57,4 +57,6 @@ jobs:
           script: cd app && flutter test integration_test/app_auditoria_test.dart -d emulator-5554
       - name: Registro del emulador si algo falla
         if: failure()
-        run: adb logcat -d -t 500 || true
+        # Sin límite, adb puede quedarse esperando a un emulador que ya murió y agotar
+        # los 60 minutos del job: el run terminaría «cancelado» y sin veredicto.
+        run: timeout 60 adb logcat -d -t 500 || true
