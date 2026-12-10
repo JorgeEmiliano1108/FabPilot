@@ -78,7 +78,7 @@ Reglas:
 - Los destinos principales **no se repiten** en el cajón.
 - En pantallas de detalle y formularios, la hamburguesa se reemplaza por la **flecha atrás** y la barra inferior se oculta.
 - El botón atrás del sistema siempre vuelve a la pantalla anterior; desde un destino principal sale a la pantalla inicial del rol y, desde ella, pide confirmar la salida.
-- El icono de hamburguesa mide 48 × 48 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
+- El icono de hamburguesa mide 56 × 56 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
 
 ### 3.2. Navegación por rol
 
@@ -178,7 +178,7 @@ Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las 
 | Cuadrícula | 4 dp; espaciados en múltiplos de 4 (4, 8, 12, 16, 24, 32) |
 | Lienzo de referencia | Android 412 × 915 dp |
 | Márgenes laterales | 16 dp |
-| Objetivo táctil | Mínimo 48 × 48 dp; **56 dp o más en P3** (planta con guantes); separación mínima de 8 dp entre objetivos |
+| Objetivo táctil | Mínimo **56 × 56 dp en toda la app**; **64 dp en acciones de planta** (guantes: un dedo con guante contacta 0-7 mm) y 80 dp en las críticas; separación mínima de 8 dp entre objetivos |
 | Radios | Tarjetas 12 dp · chips 8 dp · campos 4 dp · botones forma de píldora · diálogos 28 dp |
 | Elevación | Tarjetas con borde `outline` de 1 dp y sin sombra; diálogo y cajón con sombra de nivel 3; botón flotante nivel 3 |
 
@@ -212,12 +212,12 @@ Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de l
 | **Tarjeta de borrador** | Repuesto, monto, máquina, antigüedad, chip «Borrador» (nunca «Orden») | pendiente, aprobado, rechazado |
 | **Tarjeta de indicador** | Valor `headlineSmall`, unidad, comparación con el mes anterior, icono de información | con datos, sin datos suficientes, cargando |
 | **Chip de estado** | Altura 32 dp; icono + texto; colores del apartado 4.2 o del 6 | Ver estados de dominio |
-| **Botón principal** | Relleno `primary`, alto 48 dp (56 dp en P3), texto `labelLarge` | habilitado, presionado, deshabilitado, cargando (indicador dentro del botón) |
+| **Botón principal** | Relleno `primary`, alto 56 dp (64 dp en P3), texto `labelLarge` | habilitado, presionado, deshabilitado, cargando (indicador dentro del botón) |
 | **Botón secundario** | Contorno `outline`, mismo tamaño | igual |
 | **Botón destructivo** | Texto o contorno en `error`; **separado al menos 16 dp** del principal | igual |
-| **Botón flotante** | 56 dp; «Registrar paro» con icono y texto | normal, oculto al desplazar |
+| **Botón flotante** | 64 dp; «Registrar paro» con icono y texto | normal, oculto al desplazar |
 | **Campo de formulario** | Etiqueta siempre visible, borde 1 dp, error debajo en `error` con icono, ayuda debajo en `onSurfaceVariant` | vacío, enfocado, con valor, error, deshabilitado |
-| **Control segmentado** | Dos opciones, 48 dp de alto, una preseleccionada | selección única |
+| **Control segmentado** | Dos opciones, 56 dp de alto, una preseleccionada | selección única |
 | **Diálogo de confirmación** | Título, resumen, texto de consecuencia, botón principal y «Cancelar» | normal |
 | **Snackbar** | 4 a 5 s con acción «Deshacer» cuando aplica; no cubre la barra inferior | normal |
 | **Banner** | Franja bajo la barra superior para «Sin conexión», «Datos desactualizados» | informativo, advertencia |
@@ -299,12 +299,12 @@ Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
 
 1. Nombre de la app.
 2. Campo **Correo electrónico** (teclado de correo, autocompletado del sistema).
-3. Campo **Contraseña** con mostrar/ocultar (48 dp, etiqueta «Mostrar contraseña»).
-4. Botón principal **Iniciar sesión**; enlace «¿Problemas para entrar? Contacta a tu administrador».
+3. Campo **Contraseña** con mostrar/ocultar (56 dp, etiqueta «Mostrar contraseña»).
+4. Botón principal **Iniciar sesión**; enlace «¿Problemas para entrar?» que abre una ayuda con pasos en lenguaje humano. La pantalla no muestra servidor, versión del build ni detalle de errores; el informe técnico se copia solo al pulsarlo («Copiar informe para soporte») y nunca lleva correo ni contraseña.
 
 | Estado propio | Mensaje |
 |---|---|
-| Credenciales incorrectas | «Correo o contraseña incorrectos. Te quedan 3 intentos.» |
+| Credenciales incorrectas | «Correo o contraseña incorrectos.» (nunca cuántos intentos quedan) |
 | Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
 | Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
 
@@ -324,7 +324,7 @@ Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrad
 ### P3 · Paros (registrar y cerrar)
 Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13 (fuera del alcance 30-nov, Matriz §9.3), CQ-04 · Pantalla inicial de R-04.
 
-**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (56 dp o más). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón flotante **Registrar paro**.
+**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
 **Formulario «Registrar paro»** (pantalla de detalle: flecha atrás, sin barra inferior). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
 
@@ -439,7 +439,7 @@ Estado propio: vacío «No tienes notificaciones».
 | Principio WCAG | Especificación |
 |---|---|
 | Perceptible | Contraste de texto 4.5:1 y de iconos y bordes 3:1 (apartado 4); color nunca solo; texto alternativo en gráficos e iconos; texto escalable al 200 % |
-| Operable | Objetivos de 48 dp (56 dp en P3); orden de foco lógico; sin gestos obligatorios; el cajón y los diálogos devuelven el foco al elemento que los abrió |
+| Operable | Objetivos de 56 dp (64 dp en P3); orden de foco lógico; sin gestos obligatorios; el cajón y los diálogos devuelven el foco al elemento que los abrió |
 | Comprensible | Lenguaje simple en español de México; instrucciones junto al campo; errores que dicen cómo corregir |
 | Robusto | `Semantics` en cada elemento interactivo; compatible con TalkBack; etiquetas en español |
 

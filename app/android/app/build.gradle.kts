@@ -56,8 +56,11 @@ android {
         applicationId = "mx.fabpilot.mantenimiento_predictivo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        // Explícitos a propósito (auditoría 2026-12-09): el default de Flutter puede cambiar
+        // con una actualización del SDK y con él el mínimo soportado, sin que nadie lo decida.
+        // Android 7.0 (API 24) es el mínimo real del toolchain; 21-23 no se soportan.
+        minSdk = 24
+        targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
