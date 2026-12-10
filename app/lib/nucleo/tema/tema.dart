@@ -44,7 +44,7 @@ ThemeData construirTema(Brightness brillo) {
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(Tokens.objetivoMinimo, Tokens.objetivoMinimo))),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(Tokens.objetivoMinimo, Tokens.objetivoMinimo))),
     appBarTheme: AppBarTheme(backgroundColor: esquema.surfaceContainerLowest, foregroundColor: esquema.onSurface, toolbarHeight: 64, elevation: 0, scrolledUnderElevation: 0),
-    navigationBarTheme: NavigationBarThemeData(height: 80, backgroundColor: esquema.surfaceContainerLowest, labelBehavior: NavigationDestinationLabelBehavior.alwaysShow),
+    navigationBarTheme: NavigationBarThemeData(backgroundColor: esquema.surfaceContainerLowest, labelBehavior: NavigationDestinationLabelBehavior.alwaysShow),
     navigationRailTheme: NavigationRailThemeData(backgroundColor: esquema.surfaceContainerLowest, labelType: NavigationRailLabelType.all),
     drawerTheme: DrawerThemeData(backgroundColor: esquema.surfaceContainerLowest),
     chipTheme: ChipThemeData(
