@@ -61,7 +61,7 @@ void main() {
     final contrasena = t.widget<TextField>(campo('Contraseña'));
     expect(contrasena.obscureText, isTrue);
     expect(contrasena.autofillHints, contains(AutofillHints.password));
-    expect(find.text('¿Problemas para entrar? Ver diagnóstico'), findsOneWidget);
+    expect(find.text('¿Problemas para entrar?'), findsOneWidget);
     await cumpleAccesibilidadDeLaApp(t);
   });
 
@@ -199,7 +199,7 @@ void main() {
         cliente: MockClient((_) async => h.Response('{"estado":"ok"}', 200)),
       );
 
-  testWidgets('el diagnóstico muestra versión, servidor, último error y prueba la conexión', (t) async {
+  testWidgets('la ayuda explica cómo entrar sin mostrar servidor, versión ni el detalle del error', (t) async {
     final s = ServicioFalso()..errorAlIniciar = ErrorDelServidor(502, 'Bad Gateway');
     await montarSinSesion(t, servicio: s, ahora: DateTime(2026, 12, 7, 16, 45), overrides: [
       infoDeLaAppProvider.overrideWith((ref) async =>
@@ -208,19 +208,28 @@ void main() {
       clienteApiProvider.overrideWithValue(clienteSaludable()),
     ]);
     await acceder(t);
-    await t.tap(find.text('¿Problemas para entrar? Ver diagnóstico'));
+    // El banner ya explica el 502 en lenguaje humano; la ayuda no añade nada técnico.
+    expect(find.text('El servidor no está disponible en este momento. Inténtalo de nuevo en un minuto.'), findsOneWidget);
+    await t.tap(find.text('¿Problemas para entrar?'));
     await t.pumpAndSettle();
-    expect(find.text('Diagnóstico de acceso'), findsOneWidget);
-    expect(find.textContaining('FabPilot 0.1.1 (2)'), findsOneWidget);
-    expect(find.textContaining('Android 14 (SDK 34)'), findsOneWidget);
-    expect(find.textContaining('Último error: El servidor no está disponible'), findsOneWidget);
-    expect(find.textContaining('HTTP 502'), findsOneWidget);
+    expect(find.text('Ayuda para entrar'), findsOneWidget);
+    expect(find.text('Revisa que tengas conexión a internet.'), findsOneWidget);
+    expect(find.text('Escribe el correo y la contraseña de tu PYME.'), findsOneWidget);
+    expect(find.text('Si sigue fallando, contacta a tu administrador.'), findsOneWidget);
+    expect(find.text('Último error'), findsOneWidget);
+    // El mismo mensaje humano del banner, ahora también dentro de la ayuda (una copia más).
+    expect(find.text('El servidor no está disponible en este momento. Inténtalo de nuevo en un minuto.'), findsNWidgets(2));
+    expect(find.textContaining('10.0.2.2'), findsNothing);
+    expect(find.textContaining('FabPilot 0.1.1'), findsNothing);
+    expect(find.textContaining('Android 14'), findsNothing);
+    expect(find.textContaining('HTTP 502'), findsNothing);
+    expect(find.textContaining('Bad Gateway'), findsNothing);
     await t.tap(find.text('Probar conexión'));
     await t.pumpAndSettle();
-    expect(find.textContaining('El servidor respondió en'), findsOneWidget);
+    expect(find.text('El servidor respondió.'), findsOneWidget);
   });
 
-  testWidgets('copiar detalles lleva el informe al portapapeles, sin correo ni contraseña', (t) async {
+  testWidgets('copiar el informe de soporte lleva versión y error, sin correo ni contraseña', (t) async {
     final copiado = <String>[];
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (llamada) async {
       if (llamada.method == 'Clipboard.setData') copiado.add((llamada.arguments as Map)['text'] as String? ?? '');
@@ -233,14 +242,60 @@ void main() {
           const InfoDeLaApp(version: '0.1.1', numeroDeCompilacion: '2', paquete: 'mx.fabpilot.mantenimiento_predictivo')),
     ]);
     await acceder(t);
-    await t.tap(find.text('¿Problemas para entrar? Ver diagnóstico'));
+    await t.tap(find.text('¿Problemas para entrar?'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Copiar detalles'));
+    await t.tap(find.text('Copiar informe para soporte'));
     await t.pumpAndSettle();
     expect(copiado.single, contains('FabPilot 0.1.1 (2)'));
     expect(copiado.single, contains('Correo o contraseña incorrectos.'));
     expect(copiado.single, isNot(contains('laura@pyme.mx')));
     expect(copiado.single, isNot(contains('secreta')));
+  });
+
+  testWidgets('el informe copiado en release no ecoa el cuerpo del servidor ni tipos internos', (t) async {
+    final copiado = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (llamada) async {
+      if (llamada.method == 'Clipboard.setData') copiado.add((llamada.arguments as Map)['text'] as String? ?? '');
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final s = ServicioFalso()..errorAlIniciar = ErrorDelServidor(500, 'Traceback: SELECT * FROM pymes');
+    await montarSinSesion(t, servicio: s, overrides: [
+      modoDeDepuracionProvider.overrideWithValue(false),
+      infoDeLaAppProvider.overrideWith((ref) async =>
+          const InfoDeLaApp(version: '0.1.1', numeroDeCompilacion: '2', paquete: 'mx.fabpilot.mantenimiento_predictivo')),
+    ]);
+    await acceder(t);
+    await t.tap(find.text('¿Problemas para entrar?'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Copiar informe para soporte'));
+    await t.pumpAndSettle();
+    expect(copiado.single, contains('HTTP 500'));
+    expect(copiado.single, isNot(contains('Traceback')));
+    expect(copiado.single, isNot(contains('SELECT')));
+    expect(copiado.single, isNot(contains('ErrorDelServidor')));
+  });
+
+  testWidgets('en depuración el informe conserva el detalle técnico para quien desarrolla', (t) async {
+    final copiado = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (llamada) async {
+      if (llamada.method == 'Clipboard.setData') copiado.add((llamada.arguments as Map)['text'] as String? ?? '');
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final s = ServicioFalso()..errorAlIniciar = ErrorDelServidor(500, 'Traceback: SELECT * FROM pymes');
+    await montarSinSesion(t, servicio: s, overrides: [
+      modoDeDepuracionProvider.overrideWithValue(true),
+      infoDeLaAppProvider.overrideWith((ref) async =>
+          const InfoDeLaApp(version: '0.1.1', numeroDeCompilacion: '2', paquete: 'mx.fabpilot.mantenimiento_predictivo')),
+    ]);
+    await acceder(t);
+    await t.tap(find.text('¿Problemas para entrar?'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Copiar informe para soporte'));
+    await t.pumpAndSettle();
+    expect(copiado.single, contains('HTTP 500'));
+    expect(copiado.single, contains('Traceback'));
   });
 
   for (final (nombre, escala, error) in [('normal', 1.0, null), ('error', 1.0, CredencialesIncorrectas()), ('texto200', 2.0, null)]) {

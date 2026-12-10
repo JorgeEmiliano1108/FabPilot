@@ -140,6 +140,9 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
       bottomNavigationBar: (!mediano && !expandido && destinos.length >= 2 && indice >= 0)
           ? NavigationBar(
               selectedIndex: indice,
+              // La altura por defecto (80) no crece con el texto del sistema: a x2 las
+              // etiquetas se recortan. Se escala con techo para no comerse la pantalla.
+              height: (80 * MediaQuery.textScalerOf(context).scale(1)).clamp(80.0, 168.0).toDouble(),
               onDestinationSelected: (i) => context.go(destinos[i].ruta),
               destinations: [for (final d in destinos) NavigationDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: d.etiquetaCompacta(t))],
             )

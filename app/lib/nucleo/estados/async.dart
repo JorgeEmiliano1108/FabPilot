@@ -36,7 +36,10 @@ EstadoDePantalla<T> estadoDesdeAsync<T>(AsyncValue<T> valor) {
   );
 }
 
-String _mensaje(Object e) => switch (e) {
+String _mensaje(Object e) => mensajeHumano(e);
+
+/// El error de una petición en palabras para la persona (DESIGN §7): nunca un código HTTP.
+String mensajeHumano(Object e) => switch (e) {
       api.ErrorDelServidor(:final detalle) => detalle.isEmpty ? 'No pudimos cargar la información.' : detalle,
       api.SinConexion() => 'No hay conexión. Revisa tu red e inténtalo de nuevo.',
       api.TiempoAgotado() => 'El servidor está despertando. Espera un momento e inténtalo de nuevo.',

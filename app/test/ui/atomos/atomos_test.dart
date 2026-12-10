@@ -18,9 +18,9 @@ void main() {
       await cumpleAccesibilidad(t);
     });
 
-    testWidgets('en planta (P3) mide al menos 56 dp', (t) async {
+    testWidgets('en planta mide al menos 64 dp: un dedo con guante contacta 0-7 mm', (t) async {
       await montarComponente(t, BotonPrincipal(texto: 'Cerrar paro', alPulsar: () {}, planta: true));
-      expect(t.getSize(find.byType(BotonPrincipal)).height, greaterThanOrEqualTo(Tokens.objetivoPlanta));
+      expect(t.getSize(find.byType(BotonPrincipal)).height, greaterThanOrEqualTo(64));
     });
 
     testWidgets('sin acción está deshabilitado y no responde', (t) async {
@@ -139,6 +139,13 @@ void main() {
     testWidgets('deshabilitado no acepta texto', (t) async {
       await montarComponente(t, CampoDeTexto(etiqueta: 'Máquina', controlador: TextEditingController(), habilitado: false));
       expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    });
+
+    testWidgets('el error es una región viva: TalkBack lo anuncia al aparecer', (t) async {
+      await montarComponente(t, CampoDeTexto(etiqueta: 'Causa', controlador: TextEditingController(), error: 'Escribe la causa.'));
+      final manejo = t.ensureSemantics();
+      expect(t.getSemantics(find.text('Escribe la causa.')), isSemantics(isLiveRegion: true));
+      manejo.dispose();
     });
   });
 

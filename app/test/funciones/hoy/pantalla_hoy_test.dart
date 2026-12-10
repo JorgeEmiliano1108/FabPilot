@@ -78,6 +78,10 @@ void main() {
   testWidgets('un borrador abre Borradores y una alerta abre su Alerta', (t) async {
     await montar(t, Rol.r01, repositorio: RepoHoy(cola: _conDatos));
 
+    // El origen se dice con verdad: la alerta la genera una regla por umbral, no el asistente.
+    expect(find.text('Generado por el sistema'), findsOneWidget);
+    expect(find.text('Sugerencia del asistente · No ejecutada'), findsOneWidget);
+
     await t.tap(find.text('Rodamiento 6205'));
     await t.pumpAndSettle();
     expect(GoRouterAyuda.de(t).state.uri.path, '/borradores');

@@ -79,9 +79,9 @@ class RepoUsabilidad extends RepositorioApi {
   Future<List<ComponenteItem>> componentes() async => _componentesRespuesta;
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async {
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async {
     maquinasPedidas.add(maquinaId);
-    return _parosRespuesta.where((p) => maquinaId == null || p.maquinaId == maquinaId).toList();
+    return PaginaDeParos.todo(_parosRespuesta.where((p) => maquinaId == null || p.maquinaId == maquinaId).toList());
   }
 
   @override

@@ -27,10 +27,10 @@ String mensajeDeAcceso(Textos t, Object error, DateTime ahora) => switch (error)
       RespuestaInesperada() || FormatException() => t.respuestaInesperada,
       // El almacén seguro del sistema rechazó guardar los tokens (keystore del teléfono).
       PlatformException() => t.sesionNoGuardada,
-      // Riverpod envuelve el error de un provider que no se pudo construir (p. ej. API_URL vacía):
+      // Riverpod envuelve el error de un provider que no se pudo construir (p. ej. la dirección del proxy vacía):
       // se conserva la causa para no disfrazarla de contraseña mala.
       ProviderException(:final exception) => mensajeDeAcceso(t, exception, ahora),
-      // Una build sin --dart-define=API_URL falla cerrada al construir el cliente: el
+      // Una build sin la dirección del proxy falla cerrada al construir el cliente: el
       // acceso ni siquiera sale a la red. Decirlo evita que parezca una contraseña mala.
       StateError() => t.appSinConfigurar,
       _ => t.accesoFallido,

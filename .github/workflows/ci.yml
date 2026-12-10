@@ -66,6 +66,10 @@ jobs:
           flutter-version: 3.47.4
           cache: true
       - run: cd app && flutter pub get && flutter analyze && flutter test
+      - name: La presentación no toca la infraestructura del servidor
+        run: pruebas/seguridad/sin_infra_en_ui.sh
+      - name: La matriz de emuladores sigue manual y cubre las cuatro APIs (D-4)
+        run: pruebas/seguridad/matriz_de_emuladores.sh
 
   seguridad:
     runs-on: ubuntu-latest

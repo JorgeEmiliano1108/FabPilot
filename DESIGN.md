@@ -11,11 +11,11 @@
 
 Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sistema vive en la Matriz y no se repite aquí: cada pantalla cita sus requisitos por ID.
 
-> **Estado entrega (Matriz §9.5, actualizado el 28-nov).** P-01 a P-27 del alcance: acceso, máquinas, paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana implementados. P-14 sigue fuera (RF-25); P-20 es campana in-app real, no push. Ver `docs/seguridad/evidencia-mvp-entrega.md`.
+> **Estado entrega (Matriz §9.5, actualizado el 28-nov; Hoy y Hub añadidos el 09-dic).** P-01 a P-29 del alcance: acceso, Hoy (P-28), máquinas, Hub de Máquina (P-29), paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana implementados. P-14 sigue fuera (RF-25); P-20 es campana in-app real, no push. Ver `docs/seguridad/evidencia-mvp-entrega.md`.
 
 > Flutter 3.47.4 / Dart 3.13.3: `flutter analyze` limpio y `flutter test` 196 en verde (11 de usabilidad básica), ejecutados el 28-nov. APK release firmado con keystore de desarrollo verificado el 26-nov. El recuento final se consolida el 30-nov en la Matriz §9.5; este documento no define otro número.
 
-> **Nomenclatura (ADR-0041).** Los identificadores oficiales son P-01 a P-27. Los nombres P1…P7 de este documento y las rutas del código son **alias**; la correspondencia completa está en §8.1. No se renombran archivos, clases ni rutas antes del 30-nov.
+> **Nomenclatura (ADR-0041).** Los identificadores oficiales son P-01 a P-29. Los nombres P1…P7 de este documento y las rutas del código son **alias**; la correspondencia completa está en §8.1. No se renombran archivos, clases ni rutas antes del 30-nov.
 
 ---
 
@@ -78,18 +78,18 @@ Reglas:
 - Los destinos principales **no se repiten** en el cajón.
 - En pantallas de detalle y formularios, la hamburguesa se reemplaza por la **flecha atrás** y la barra inferior se oculta.
 - El botón atrás del sistema siempre vuelve a la pantalla anterior; desde un destino principal sale a la pantalla inicial del rol y, desde ella, pide confirmar la salida.
-- El icono de hamburguesa mide 48 × 48 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
+- El icono de hamburguesa mide 56 × 56 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
 
 ### 3.2. Navegación por rol
 
 | Rol | Pantalla inicial | Barra inferior (objetivo) | Barra superior | Cajón (hamburguesa) |
 |---|---|---|---|---|
 | R-04 | P-06 Paros | Paros (P-06) · Historial (P-25) · Informe (P-26) | ☰ · «Paros» · PYME | Sí |
-| R-01 | P-23 Máquinas | Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Componentes (P-27) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
+| R-01 | P-28 Hoy | Hoy (P-28) · Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
 
-- **Navegación vigente desde el 29-nov:** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Historial e Informe; R-04: Máquinas y Bitácora); los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa de la tabla.
+- **Navegación vigente desde el 29-nov (Hoy desde el 09-dic):** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Componentes, Historial, Informe y Tablero; R-04: Máquinas y Bitácora); los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa de la tabla.
 - **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
-- La alerta y su diagnóstico se ven en **P-10**; se abre desde P-23 o desde una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. R-04 también accede desde Máquinas (Matriz §9.5).
+- La alerta y su diagnóstico se ven en **P-10**; se abre desde **P-28 (Hoy)**, P-23 o una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. R-04 también accede desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
 
 ### 3.3. Contenido del cajón
@@ -178,7 +178,7 @@ Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las 
 | Cuadrícula | 4 dp; espaciados en múltiplos de 4 (4, 8, 12, 16, 24, 32) |
 | Lienzo de referencia | Android 412 × 915 dp |
 | Márgenes laterales | 16 dp |
-| Objetivo táctil | Mínimo 48 × 48 dp; **56 dp o más en P3** (planta con guantes); separación mínima de 8 dp entre objetivos |
+| Objetivo táctil | Mínimo **56 × 56 dp en toda la app**; **64 dp en acciones de planta** (guantes: un dedo con guante contacta 0-7 mm) y 80 dp en las críticas; separación mínima de 8 dp entre objetivos |
 | Radios | Tarjetas 12 dp · chips 8 dp · campos 4 dp · botones forma de píldora · diálogos 28 dp |
 | Elevación | Tarjetas con borde `outline` de 1 dp y sin sombra; diálogo y cajón con sombra de nivel 3; botón flotante nivel 3 |
 
@@ -212,12 +212,12 @@ Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de l
 | **Tarjeta de borrador** | Repuesto, monto, máquina, antigüedad, chip «Borrador» (nunca «Orden») | pendiente, aprobado, rechazado |
 | **Tarjeta de indicador** | Valor `headlineSmall`, unidad, comparación con el mes anterior, icono de información | con datos, sin datos suficientes, cargando |
 | **Chip de estado** | Altura 32 dp; icono + texto; colores del apartado 4.2 o del 6 | Ver estados de dominio |
-| **Botón principal** | Relleno `primary`, alto 48 dp (56 dp en P3), texto `labelLarge` | habilitado, presionado, deshabilitado, cargando (indicador dentro del botón) |
+| **Botón principal** | Relleno `primary`, alto 56 dp (64 dp en P3), texto `labelLarge` | habilitado, presionado, deshabilitado, cargando (indicador dentro del botón) |
 | **Botón secundario** | Contorno `outline`, mismo tamaño | igual |
 | **Botón destructivo** | Texto o contorno en `error`; **separado al menos 16 dp** del principal | igual |
-| **Botón flotante** | 56 dp; «Registrar paro» con icono y texto | normal, oculto al desplazar |
+| **Botón flotante** | 64 dp; «Registrar paro» con icono y texto | normal, oculto al desplazar |
 | **Campo de formulario** | Etiqueta siempre visible, borde 1 dp, error debajo en `error` con icono, ayuda debajo en `onSurfaceVariant` | vacío, enfocado, con valor, error, deshabilitado |
-| **Control segmentado** | Dos opciones, 48 dp de alto, una preseleccionada | selección única |
+| **Control segmentado** | Dos opciones, 56 dp de alto, una preseleccionada | selección única |
 | **Diálogo de confirmación** | Título, resumen, texto de consecuencia, botón principal y «Cancelar» | normal |
 | **Snackbar** | 4 a 5 s con acción «Deshacer» cuando aplica; no cubre la barra inferior | normal |
 | **Banner** | Franja bajo la barra superior para «Sin conexión», «Datos desactualizados» | informativo, advertencia |
@@ -256,7 +256,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 
 ## 8. Pantallas
 
-### 8.1. Inventario oficial P-01…P-27 y alias
+### 8.1. Inventario oficial P-01…P-29 y alias
 
 **Alias** es el nombre que aparece en el código o en versiones anteriores de este documento; el identificador de la primera columna es el único oficial en documentos (ADR-0041). Estado: **Impl.** implementado y ruteado · **Parcial** existe pero incompleto · **No impl.** no existe · **Retirado** fuera del MVP · **Fusionado** absorbido por otro ID.
 
@@ -269,7 +269,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-05 | Cerrar paro | RF-05 | — | Impl. | Cierre con confirmación y bitácora |
 | P-06 | Lista de paros | RF-05, RF-21 | `/paros` · P3 | Impl. | Se queda |
 | P-07 | Cola offline | RF-13 | — | No impl. | Fuera del MVP; servidor 501 |
-| P-08 | Inicio del Administrador | RF-06, RF-08, RF-12 | `/maquinas` · P2 | Parcial | Se funde en P-23 |
+| P-08 | Inicio del Administrador | RF-06, RF-08, RF-12 | `/hoy` · P2 | Impl. | Se funde en P-28 |
 | P-09 | Lista de alertas | RF-06, RF-07, RF-12 | — | No impl. | Post-MVP |
 | P-10 | Detalle de alerta | RF-07, RF-08 | `/alerta/:id` · P4/P5-Alerta | Impl. | Se queda; corregir estados |
 | P-11 | Lista de borradores | RF-08, RF-09 | `/borradores` · P5 | Impl. | Se queda |
@@ -289,6 +289,8 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-25 | Historial de máquina | RF-21 | `/historial` | Impl. | ID nuevo |
 | P-26 | Informe técnico | RF-22 | `/informe` | Impl. | ID nuevo |
 | P-27 | Componentes y repuestos | RF-23 | `/componentes` | Parcial | Absorbe P-17 |
+| P-28 | Hoy: cola de trabajo | RF-06, RF-08, RF-09 | `/hoy` · Hoy | Impl. | ID nuevo; inicio de R-01 |
+| P-29 | Hub de Máquina | RF-03, RF-06, RF-07, RF-21, RF-22 | `/maquinas/:id` y sus secciones | Impl. | ID nuevo; maestro-detalle desde 840 dp |
 
 Las fichas P1…P7 que siguen usan el alias antiguo; su equivalencia está en la tabla. Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-13 (fuera del MVP), RF-18 (CSV sin UI). RF-15 se cumple por catálogo semilla y RF-19 se manifiesta como notificación en P-20.
 
@@ -299,12 +301,12 @@ Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
 
 1. Nombre de la app.
 2. Campo **Correo electrónico** (teclado de correo, autocompletado del sistema).
-3. Campo **Contraseña** con mostrar/ocultar (48 dp, etiqueta «Mostrar contraseña»).
-4. Botón principal **Iniciar sesión**; enlace «¿Problemas para entrar? Contacta a tu administrador».
+3. Campo **Contraseña** con mostrar/ocultar (56 dp, etiqueta «Mostrar contraseña»).
+4. Botón principal **Iniciar sesión**; enlace «¿Problemas para entrar?» que abre una ayuda con pasos en lenguaje humano. La pantalla no muestra servidor, versión del build ni detalle de errores; el informe técnico se copia solo al pulsarlo («Copiar informe para soporte») y nunca lleva correo ni contraseña.
 
 | Estado propio | Mensaje |
 |---|---|
-| Credenciales incorrectas | «Correo o contraseña incorrectos. Te quedan 3 intentos.» |
+| Credenciales incorrectas | «Correo o contraseña incorrectos.» (nunca cuántos intentos quedan) |
 | Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
 | Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
 
@@ -324,7 +326,7 @@ Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrad
 ### P3 · Paros (registrar y cerrar)
 Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13 (fuera del alcance 30-nov, Matriz §9.3), CQ-04 · Pantalla inicial de R-04.
 
-**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (56 dp o más). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón flotante **Registrar paro**.
+**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
 **Formulario «Registrar paro»** (pantalla de detalle: flecha atrás, sin barra inferior). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
 
@@ -409,6 +411,31 @@ Roles: R-01 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atr�
 Lista cronológica: «Nueva alerta en Torno CNC 03» (R-01) y «Borrador pendiente de aprobación» (R-01). No leídas resaltadas con indicador, no solo color. Tocar lleva a P5/Alerta o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
 Estado propio: vacío «No tienes notificaciones».
 
+### P28 · Hoy (cola de trabajo)
+Roles: R-01 · RF-06, RF-08, RF-09, RF-12 · Destino inicial de R-01; barra superior con campana (P-20) y barra inferior. La cola la prioriza el servidor; la pantalla solo pinta.
+
+1. Fecha completa del día.
+2. Tres grupos en este orden: **Requiere tu decisión**, **En operación** y **En análisis**. Cada grupo muestra hasta cinco tarjetas.
+3. Tarjeta: etiqueta de origen (sistema en una alerta, asistente en un borrador, registrado en un paro), título, detalle, chip de estado y nombre de la máquina. Tocar una alerta abre P-10, un borrador abre P-11 y un paro abre P-06.
+4. Si el grupo tiene más elementos, ofrece ampliar; el número entre paréntesis es el total pendiente.
+
+| Estado propio | Comportamiento |
+|---|---|
+| Vacío | «Todo en orden. Sin alertas ni paros abiertos.» con acción a Máquinas |
+| Carga parcial | Banner «Algunas secciones no se actualizaron» y cada grupo con error ofrece «Reintentar» sin tocar los demás |
+| Sin conexión | Banner de datos guardados con su antigüedad y la última cola; sin copia, «Sin datos guardados» |
+| Deslizar hacia abajo | Actualiza los tres grupos |
+
+### P29 · Hub de Máquina
+Roles: R-01 y R-04 (la ruta decide lo que cada uno ve) · RF-03, RF-06, RF-07, RF-21, RF-22 · Ruta de detalle `/maquinas/:id`, con flecha atrás y sin barra inferior (DESIGN §3.1).
+
+Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimiento**, **Historial** e **Informe**. La ruta usa el nombre de la sección (`/maquinas/7/paros`); Resumen es `/maquinas/7`.
+- **Cabecera:** nombre, marca y modelo, nivel de riesgo con su chip y acción de refrescar.
+- **Resumen:** accesos a cada sección con su conteo (alertas, paros) y los últimos paros cerrados.
+- **Alertas / Paros / Plan / Historial / Informe:** la lista o el detalle de esa sección para la máquina elegida, con sus estados de carga, vacío y error.
+- Máquina inexistente: «No encontramos esa máquina» con salida a la lista.
+- En compacto, las secciones se apilan y se empujan con flecha atrás; desde 840 dp de ancho disponible se muestra lista maestra a la izquierda (320 dp) y detalle a la derecha, con búsqueda de máquina.
+
 ---
 
 ## 9. Patrones de interacción
@@ -439,7 +466,7 @@ Estado propio: vacío «No tienes notificaciones».
 | Principio WCAG | Especificación |
 |---|---|
 | Perceptible | Contraste de texto 4.5:1 y de iconos y bordes 3:1 (apartado 4); color nunca solo; texto alternativo en gráficos e iconos; texto escalable al 200 % |
-| Operable | Objetivos de 48 dp (56 dp en P3); orden de foco lógico; sin gestos obligatorios; el cajón y los diálogos devuelven el foco al elemento que los abrió |
+| Operable | Objetivos de 56 dp (64 dp en P3); orden de foco lógico; sin gestos obligatorios; el cajón y los diálogos devuelven el foco al elemento que los abrió |
 | Comprensible | Lenguaje simple en español de México; instrucciones junto al campo; errores que dicen cómo corregir |
 | Robusto | `Semantics` en cada elemento interactivo; compatible con TalkBack; etiquetas en español |
 
@@ -467,7 +494,7 @@ Estado propio: vacío «No tienes notificaciones».
 |---|---|
 | RF-01 | P1; estado «Sesión vencida» (apartado 7) |
 | RF-02 | Cabecera del cajón (3.3); P2 |
-| RF-03, RF-06 | P2 (puntaje contra umbral, «actualizado hace X min») |
+| RF-03, RF-06 | P2 (puntaje contra umbral, «actualizado hace X min»); P-28 (cola) y P-29 (Hub de Máquina) |
 | RF-05 | P-04/P-05/P-06: cierre con hora fin y confirmación; R-01 corrige por API (`/corregir/`); bitácora por cierre y corrección |
 | RF-07, RNF-07 | P5/Alerta (estados de diagnóstico, «Incompleto», «Reintentar») |
 | RF-08, RF-09 | P5/Alerta (límite de monto), P5 |
@@ -482,7 +509,7 @@ Estado propio: vacío «No tienes notificaciones».
 | RNF-03 | Navegación por rol (3.2): Administrador (R-01) y Técnico (R-04), D-33 |
 | RNF-08 | Esqueletos de carga (apartados 5 y 7); no verificable en 30-nov (Matriz §9.3) |
 | MASVS | Sin contraseñas ni tokens visibles; sin datos sensibles en notificaciones (apartado 9) |
-| CQ-04 | P3: formulario de una sola pantalla; botones de 56 dp |
+| CQ-04 | P3: formulario de una sola pantalla; botones de 56 dp (64 dp en planta) |
 
 ---
 

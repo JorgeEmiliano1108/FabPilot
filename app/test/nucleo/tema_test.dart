@@ -28,10 +28,10 @@ void main() {
     }
   });
 
-  test('el control segmentado del tema conserva el objetivo táctil de 48 dp', () {
+  test('el control segmentado del tema conserva el objetivo táctil mínimo (56 dp para guantes)', () {
     for (final brillo in Brightness.values) {
       final estilo = construirTema(brillo).segmentedButtonTheme.style;
-      expect(estilo?.minimumSize?.resolve({}), const Size(48, 48));
+      expect(estilo?.minimumSize?.resolve({}), const Size(Tokens.objetivoMinimo, Tokens.objetivoMinimo));
     }
   });
 }

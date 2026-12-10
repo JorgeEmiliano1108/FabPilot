@@ -36,7 +36,8 @@ class RepoServidor extends RepositorioVacio {
       ];
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async => const [];
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async =>
+      const PaginaDeParos(items: [], total: 0);
 
   @override
   Future<void> crearParo({

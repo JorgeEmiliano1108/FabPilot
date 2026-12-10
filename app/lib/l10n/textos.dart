@@ -597,7 +597,7 @@ abstract class Textos {
   /// No description provided for @problemasParaEntrar.
   ///
   /// In es, this message translates to:
-  /// **'¿Problemas para entrar? Ver diagnóstico'**
+  /// **'¿Problemas para entrar?'**
   String get problemasParaEntrar;
 
   /// No description provided for @correoInvalido.
@@ -720,6 +720,30 @@ abstract class Textos {
   /// **'Diagnóstico de acceso'**
   String get diagnosticoDeAcceso;
 
+  /// No description provided for @ayudaParaEntrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ayuda para entrar'**
+  String get ayudaParaEntrar;
+
+  /// No description provided for @ayudaPasoRed.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa que tengas conexión a internet.'**
+  String get ayudaPasoRed;
+
+  /// No description provided for @ayudaPasoCredenciales.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el correo y la contraseña de tu PYME.'**
+  String get ayudaPasoCredenciales;
+
+  /// No description provided for @ayudaPasoAdministrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Si sigue fallando, contacta a tu administrador.'**
+  String get ayudaPasoAdministrador;
+
   /// No description provided for @diagnosticoApp.
   ///
   /// In es, this message translates to:
@@ -759,14 +783,20 @@ abstract class Textos {
   /// No description provided for @diagnosticoCopiar.
   ///
   /// In es, this message translates to:
-  /// **'Copiar detalles'**
+  /// **'Copiar informe para soporte'**
   String get diagnosticoCopiar;
 
   /// No description provided for @diagnosticoCopiado.
   ///
   /// In es, this message translates to:
-  /// **'Detalles copiados.'**
+  /// **'Informe copiado.'**
   String get diagnosticoCopiado;
+
+  /// No description provided for @diagnosticoPrivacidad.
+  ///
+  /// In es, this message translates to:
+  /// **'El informe no incluye tu correo ni tu contraseña.'**
+  String get diagnosticoPrivacidad;
 
   /// No description provided for @diagnosticoSinError.
   ///
@@ -792,17 +822,17 @@ abstract class Textos {
   /// **'El servidor respondió en {ms} ms.'**
   String diagnosticoConexionOk(String ms);
 
+  /// No description provided for @diagnosticoConexionResponde.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor respondió.'**
+  String get diagnosticoConexionResponde;
+
   /// No description provided for @diagnosticoSinConfigurar.
   ///
   /// In es, this message translates to:
   /// **'Sin configurar'**
   String get diagnosticoSinConfigurar;
-
-  /// No description provided for @diagnosticoAyuda.
-  ///
-  /// In es, this message translates to:
-  /// **'Si esto no te ayuda, contacta a tu administrador.'**
-  String get diagnosticoAyuda;
 
   /// No description provided for @cerrar.
   ///
@@ -2291,6 +2321,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No se pudo cargar el tablero. Reintenta.'**
   String get tableroError;
+
+  /// No description provided for @mostrandoDeTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrando {mostrados} de {total}'**
+  String mostrandoDeTotal(int mostrados, int total);
+
+  /// No description provided for @cargarMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar más'**
+  String get cargarMas;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {
