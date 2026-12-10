@@ -288,7 +288,7 @@ class TextosEs extends Textos {
   String get iniciarSesion => 'Iniciar sesión';
 
   @override
-  String get problemasParaEntrar => '¿Problemas para entrar? Ver diagnóstico';
+  String get problemasParaEntrar => '¿Problemas para entrar?';
 
   @override
   String get correoInvalido =>
@@ -364,6 +364,20 @@ class TextosEs extends Textos {
   String get diagnosticoDeAcceso => 'Diagnóstico de acceso';
 
   @override
+  String get ayudaParaEntrar => 'Ayuda para entrar';
+
+  @override
+  String get ayudaPasoRed => 'Revisa que tengas conexión a internet.';
+
+  @override
+  String get ayudaPasoCredenciales =>
+      'Escribe el correo y la contraseña de tu PYME.';
+
+  @override
+  String get ayudaPasoAdministrador =>
+      'Si sigue fallando, contacta a tu administrador.';
+
+  @override
   String get diagnosticoApp => 'App';
 
   @override
@@ -382,10 +396,14 @@ class TextosEs extends Textos {
   String get diagnosticoProbar => 'Probar conexión';
 
   @override
-  String get diagnosticoCopiar => 'Copiar detalles';
+  String get diagnosticoCopiar => 'Copiar informe para soporte';
 
   @override
-  String get diagnosticoCopiado => 'Detalles copiados.';
+  String get diagnosticoCopiado => 'Informe copiado.';
+
+  @override
+  String get diagnosticoPrivacidad =>
+      'El informe no incluye tu correo ni tu contraseña.';
 
   @override
   String get diagnosticoSinError => 'Sin errores registrados.';
@@ -402,11 +420,10 @@ class TextosEs extends Textos {
   }
 
   @override
-  String get diagnosticoSinConfigurar => 'Sin configurar';
+  String get diagnosticoConexionResponde => 'El servidor respondió.';
 
   @override
-  String get diagnosticoAyuda =>
-      'Si esto no te ayuda, contacta a tu administrador.';
+  String get diagnosticoSinConfigurar => 'Sin configurar';
 
   @override
   String get cerrar => 'Cerrar';

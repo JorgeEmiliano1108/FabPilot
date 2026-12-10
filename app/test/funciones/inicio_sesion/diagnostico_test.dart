@@ -10,6 +10,8 @@ import 'package:http/testing.dart';
 import 'package:mantenimiento_predictivo/funciones/inicio_sesion/datos/diagnostico.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
 
 ClienteApi clienteQueResponde(Future<h.Response> Function(h.Request) respuesta) => ClienteApi(
       base: 'https://proxy:8443',
@@ -25,6 +27,25 @@ void main() {
     addTearDown(c.dispose);
     c.read(diagnosticoProvider.notifier).registrarError(StateError('sin configurar'));
     expect(c.read(diagnosticoProvider).ultimoError, isA<StateError>());
+  });
+
+  test('el informe se descarta cuando cambia la sesión: no sobrevive al acceso ni al cierre', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(diagnosticoProvider.notifier).registrarError(StateError('sin configurar'));
+    expect(c.read(diagnosticoProvider).ultimoError, isNotNull);
+    c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'Ana', nombrePyme: 'PYME');
+    expect(c.read(diagnosticoProvider).ultimoError, isNull);
+    c.read(diagnosticoProvider.notifier).registrarError(StateError('otra vez'));
+    c.read(sesionProvider.notifier).cerrar();
+    expect(c.read(diagnosticoProvider).ultimoError, isNull);
+  });
+
+  test('hostDelServidor deja solo el host: sin esquema ni puerto', () {
+    expect(hostDelServidor('https://proxy:8443'), 'proxy');
+    expect(hostDelServidor('https://10.0.2.2:8443'), '10.0.2.2');
+    expect(hostDelServidor(''), '');
+    expect(hostDelServidor('no es una url'), '');
   });
 
   test('probar conexión: mide la respuesta de /api/v1/salud sin credenciales', () async {
