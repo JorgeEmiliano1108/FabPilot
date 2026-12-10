@@ -13,9 +13,9 @@ class _RepoQueCambia extends RepoFalso {
   int lecturas = 0;
 
   @override
-  Future<List<ParoItem>> paros({int? maquinaId}) async {
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async {
     lecturas++;
-    return List.unmodifiable(_paros);
+    return PaginaDeParos.todo(List.unmodifiable(_paros));
   }
 
   @override

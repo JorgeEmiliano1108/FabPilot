@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_field
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_field
 from rest_framework import mixins, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ParseError
@@ -25,6 +25,7 @@ from .serializadores import (
     CerrarParoSerializador,
     CorregirParoSerializador,
     LoteParosSerializador,
+    PaginaDeParosSerializador,
     ParoSerializador,
 )
 
@@ -62,8 +63,11 @@ class ResumenSerializador(serializers.Serializer):
 HUELLA = re.compile(r"^[0-9a-f]{64}$")
 
 
-class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
+class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
     modelo = Paro
+    # RF-21: `list` pagina a mano (`limite`/`offset`) y responde `{total, offset, limite, paros}`;
+    # el paginador global de DRF no interviene y no debe anunciar `page`/`page_size`.
+    pagination_class = None
     # Matriz §6.1: registrar un paro en línea lo pueden hacer R-01 y R-04 (RF-05).
     roles_por_accion = {
         "create": {Rol.ADMIN, Rol.TECNICO},
@@ -103,6 +107,15 @@ class ParoVista(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveM
         serializador.save(pyme=self.request.user.pyme, registrado_por=self.request.user,
                           captured_at=serializador.validated_data["inicio"])
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("maquina_id", OpenApiTypes.INT, description="Filtra el historial a una máquina."),
+            OpenApiParameter("limite", OpenApiTypes.INT, description="Tope de filas de la página (100 por defecto y máximo)."),
+            OpenApiParameter("offset", OpenApiTypes.INT,
+                             description="Filas a saltar; la página siguiente empieza en el número ya cargado."),
+        ],
+        responses={200: PaginaDeParosSerializador(many=False)},
+    )
     def list(self, request):
         """RF-21: historial paginado, siempre de la PYME del token."""
         consulta = self.get_queryset()

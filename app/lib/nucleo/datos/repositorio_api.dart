@@ -63,9 +63,26 @@ class RepositorioApi {
   Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem.fromJson(
         Map<String, dynamic>.from(await _api.get('/api/v1/maquinas/$maquinaId/plan-de-mantenimiento/') as Map));
 
-  Future<List<ParoItem>> paros({int? maquinaId}) async {
-    final ruta = maquinaId == null ? '/api/v1/paros/' : '/api/v1/paros/?maquina_id=$maquinaId';
-    return _lista((await _api.get(ruta))['paros'], ParoItem.fromJson);
+  Future<List<ParoItem>> paros({int? maquinaId}) async =>
+      (await parosPaginados(maquinaId: maquinaId)).items;
+
+  /// RF-21: una página del historial, siempre de la PYME del token. El servidor corta en
+  /// 100 filas (DT-64) y devuelve `total`; la pantalla lo dice y pide la siguiente por `offset`.
+  Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async {
+    final consulta = [
+      'limite=$limite',
+      'offset=$offset',
+      if (maquinaId != null) 'maquina_id=$maquinaId',
+    ].join('&');
+    final cuerpo = await _api.get('/api/v1/paros/?$consulta');
+    final mapa = cuerpo is Map ? cuerpo : const <String, dynamic>{};
+    final filas = (mapa['paros'] as List?) ?? (cuerpo is List ? cuerpo : const []);
+    return PaginaDeParos(
+      items: filas.map((f) => ParoItem.fromJson(Map<String, dynamic>.from(f as Map))).toList(),
+      total: (mapa['total'] as num?)?.toInt() ?? filas.length,
+      offset: (mapa['offset'] as num?)?.toInt() ?? offset,
+      limite: (mapa['limite'] as num?)?.toInt() ?? limite,
+    );
   }
 
   Future<ParoItem> paro(int id) async =>

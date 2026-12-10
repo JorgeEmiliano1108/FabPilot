@@ -52,7 +52,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
   }
 
   List<ParoItem> get _abiertos =>
-      (ref.read(parosProvider).value ?? const <ParoItem>[]).where((p) => p.fin == null).toList();
+      (ref.read(parosProvider).value?.items ?? const <ParoItem>[]).where((p) => p.fin == null).toList();
 
   List<ParoLocal> get _abiertosLocales =>
       (ref.read(parosPendientesProvider).value ?? const <ParoLocal>[]).where((p) => p.abierto).toList();
@@ -306,30 +306,37 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
 
     final parosAsync = ref.watch(parosProvider);
     final pendientes = ref.watch(parosPendientesProvider).value ?? const <ParoLocal>[];
-    final abierto = (parosAsync.value ?? const <ParoItem>[]).where((p) => p.fin == null).firstOrNull;
+    final abierto = (parosAsync.value?.items ?? const <ParoItem>[]).where((p) => p.fin == null).firstOrNull;
     final material = MaterialLocalizations.of(context);
+    final delServidor = _listaDelServidor(t, parosAsync, abierto, pendientes.isNotEmpty, nombres);
 
     return Column(children: [
-      if (abierto != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, Tokens.e2),
-          child: TarjetaDeParoAbierto(
-            paro: abierto,
-            maquina: _nombreDe(nombres, t, abierto.maquinaId),
-            alCerrar: _cerrando == null ? () => _cerrar(abierto) : null,
-          ),
-        ),
       Expanded(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, 0, Tokens.margenLateral, Tokens.e4),
-          children: [
-            if (_bannerLocal != null && pendientes.isNotEmpty) ...[
-              BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: _bannerLocal!),
-              const SizedBox(height: Tokens.e2),
-            ],
+        child: _listaPaginada(
+          t,
+          parosAsync,
+          encabezados: [
+            // El paro abierto va primero y destacado, dentro de la lista: en 320 dp con texto
+            // al 200 % una tarjeta fija fuera del desplazamiento desbordaba la pantalla.
+            if (abierto != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Tokens.e2),
+                child: TarjetaDeParoAbierto(
+                  paro: abierto,
+                  maquina: _nombreDe(nombres, t, abierto.maquinaId),
+                  alCerrar: _cerrando == null ? () => _cerrar(abierto) : null,
+                ),
+              ),
+            if (_bannerLocal != null && pendientes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Tokens.e2),
+                child: BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: _bannerLocal!),
+              ),
             if (pendientes.isNotEmpty) _seccionPendientes(t, pendientes, nombres, material),
-            ..._listaDelServidor(t, parosAsync, abierto, pendientes.isNotEmpty, nombres),
           ],
+          avisos: delServidor.avisos,
+          filas: delServidor.filas,
+          nombres: nombres,
         ),
       ),
       Container(
@@ -395,9 +402,37 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     );
   }
 
-  List<Widget> _listaDelServidor(Textos t, AsyncValue<List<ParoItem>> async, ParoItem? abierto, bool hayPendientes,
-      Map<int, String> nombres) {
-    Widget tarjeta(ParoItem p) => Padding(
+  /// La lista del servidor en una sola lista perezosa: cabeceras fijas, avisos de estado,
+  /// filas y el pie que dice cuántas faltan. Solo se construyen las filas visibles.
+  Widget _listaPaginada(
+    Textos t,
+    AsyncValue<ListaDeParos> async, {
+    required List<Widget> encabezados,
+    required List<Widget> avisos,
+    required List<ParoItem> filas,
+    required Map<int, String> nombres,
+  }) {
+    final lista = async.value;
+    final pie = lista == null
+        ? null
+        : PieDeListaPaginada(
+            mostrados: lista.items.length,
+            total: lista.total,
+            cargando: lista.cargandoMas,
+            error: lista.errorAlCargarMas,
+            alCargarMas: () => ref.read(parosProvider.notifier).cargarMas(),
+            alReintentar: () => ref.read(parosProvider.notifier).cargarMas(),
+          );
+    final fijos = [...encabezados, ...avisos];
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, 0, Tokens.margenLateral, Tokens.e4),
+      itemCount: fijos.length + filas.length + (pie == null ? 0 : 1),
+      itemBuilder: (context, i) {
+        if (i < fijos.length) return fijos[i];
+        final j = i - fijos.length;
+        if (j >= filas.length) return pie!;
+        final p = filas[j];
+        return Padding(
           padding: const EdgeInsets.only(bottom: Tokens.e3),
           child: TarjetaDeParo(
             paro: p,
@@ -405,36 +440,47 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
             alCerrar: p.fin == null && _cerrando == null ? () => _cerrar(p) : null,
           ),
         );
+      },
+    );
+  }
 
-    return switch (estadoDesdeAsync(async)) {
-      Cargando() => const [
-          BloqueEsqueleto(alto: 88),
-          SizedBox(height: Tokens.e2),
-          BloqueEsqueleto(alto: 88),
-        ],
-      ErrorDePantalla(:final mensaje) => [
-          Row(children: [
-            const Icon(Icons.error_outline, size: 18),
-            const SizedBox(width: Tokens.e1),
-            Expanded(child: Text(mensaje, style: Theme.of(context).textTheme.bodyMedium)),
-            TextButton(onPressed: () => ref.read(parosProvider.notifier).refrescar(), child: Text(t.reintentar)),
-          ]),
-        ],
-      SinConexion(:final guardados, :final actualizadoEn) => [
-          BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
-          const SizedBox(height: Tokens.e2),
-          if (guardados != null)
-            for (final p in guardados.where((p) => p.id != abierto?.id)) tarjeta(p)
-          else
-            Text(t.sinDatosGuardados, style: Theme.of(context).textTheme.bodyMedium),
-        ],
-      Vacio() => [
-          if (!hayPendientes)
-            EstadoVacio(icono: Icons.build_circle_outlined, mensaje: t.sinParos),
-        ],
-      ConDatos(:final datos) => [
-          for (final p in datos.where((p) => p.id != abierto?.id)) tarjeta(p),
-        ],
-    };
+  /// Lo que la lista del servidor aporta: avisos fijos arriba y las filas que se pintan perezosas.
+  ({List<Widget> avisos, List<ParoItem> filas}) _listaDelServidor(Textos t, AsyncValue<ListaDeParos> async,
+      ParoItem? abierto, bool hayPendientes, Map<int, String> nombres) {
+    switch (estadoDesdeAsync(async)) {
+      case Cargando():
+        return (
+          avisos: const [BloqueEsqueleto(alto: 88), SizedBox(height: Tokens.e2), BloqueEsqueleto(alto: 88)],
+          filas: const [],
+        );
+      case ErrorDePantalla(:final mensaje):
+        return (
+          avisos: [
+            Row(children: [
+              const Icon(Icons.error_outline, size: 18),
+              const SizedBox(width: Tokens.e1),
+              Expanded(child: Text(mensaje, style: Theme.of(context).textTheme.bodyMedium)),
+              TextButton(onPressed: () => ref.read(parosProvider.notifier).refrescar(), child: Text(t.reintentar)),
+            ]),
+          ],
+          filas: const [],
+        );
+      case SinConexion(:final guardados, :final actualizadoEn):
+        // La caché de lectura conserva la lista paginada.
+        final items = guardados?.items ?? const <ParoItem>[];
+        return (
+          avisos: [
+            BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
+            const SizedBox(height: Tokens.e2),
+            if (items.isEmpty)
+              Text(t.sinDatosGuardados, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+          filas: items.where((p) => p.id != abierto?.id).toList(),
+        );
+      case Vacio():
+        return (avisos: [if (!hayPendientes) EstadoVacio(icono: Icons.build_circle_outlined, mensaje: t.sinParos)], filas: const []);
+      case ConDatos(:final datos):
+        return (avisos: const <Widget>[], filas: datos.items.where((p) => p.id != abierto?.id).toList());
+    }
   }
 }
