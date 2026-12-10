@@ -154,7 +154,7 @@ void main() {
 
   testWidgets('AUD-01 · R-01: alerta con ficha, evidencia y sin dato sensible', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/7');
     await t.pumpAndSettle();
 
     expect(find.text('Torno CNC 03'), findsOneWidget, reason: 'UX-02: nombre, no identificador');
@@ -188,7 +188,7 @@ void main() {
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
     expect(find.text('Rodamiento 6205'), findsNothing, reason: 'R-04 no decide borradores');
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/7');
     await t.pumpAndSettle();
     expect(find.text('Ficha del modelo'), findsOneWidget, reason: 'la ficha es solo lectura, R-04 puede verla');
     expect(find.text('Aprobar'), findsNothing);
@@ -196,7 +196,7 @@ void main() {
 
   testWidgets('AUD-04 · lenguaje y accesibilidad: sin jerga de agente', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/7');
     await t.pumpAndSettle();
     expect(find.textContaining(RegExp(r'\bagente\b|\bbot\b|\bLLM\b|\bmodelo de lenguaje\b')), findsNothing,
         reason: 'CONTEXT.md: en pantalla se dice Asistente de IA');
@@ -235,7 +235,7 @@ void main() {
 
   testWidgets('AUD-13 · Chat desde la Alerta: cita visible y sin acciones', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/7');
     await t.pumpAndSettle();
     await t.tap(find.text('Preguntar al Asistente'));
     await t.pumpAndSettle();
@@ -252,7 +252,7 @@ void main() {
 
   testWidgets('AUD-14 · Feedback de utilidad sin dato personal', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alerta/7');
+    GoRouterAyuda.de(t).go('/alertas/7');
     await t.pumpAndSettle();
     expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);
     await t.ensureVisible(find.text('Sí'));

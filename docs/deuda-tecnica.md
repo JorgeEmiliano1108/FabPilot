@@ -101,6 +101,8 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 
 | DT-83 | **Rotación de la clave NIM pendiente (HITL):** la clave apareció en el chat durante la verificación del 29-nov. La parte de código ya está resuelta: Render no materializa la clave en `/tmp`, la entrega a C-04 por un pipe (`NIM_API_KEY_FILE=/dev/stdin`) y borra la variable antes de hacer `fork`; en Podman sigue siendo secreto montado | `infra/render/entrypoint.sh`, `infra/render/render.yaml:59-62`, `pruebas/seguridad/p_s13_secretos_nim.sh` | LLM02:2025, A04:2025 | SEC-01 | Clave rotada en el proveedor y en el dashboard de Render; sin rastros en chat, logs ni capturas | Alta | Abierta (2026-12-05: el confinamiento técnico está verificado; falta la rotación, que requiere dueño y ventana de Seguridad) |
 
+| DT-84 | **Matriz de Android real sin ejecutar (API 24/30/34/36):** no hay emulador ni KVM en el entorno de revisión. El flujo `.github/workflows/app-emuladores.yml` es manual a propósito (D-4: GitHub Actions con KVM) y la auditoría de integración todavía no tiene una corrida en verde; `pruebas/seguridad/matriz_de_emuladores.sh` vigila lo verificable sin emulador | `.github/workflows/app-emuladores.yml`, `app/integration_test/app_auditoria_test.dart`, `pruebas/seguridad/matriz_de_emuladores.sh`, `docs/seguridad/evidencia-apk.md` | ISO/IEC 25010 portabilidad; CQ-05 | D-4 | Una corrida manual con las cuatro APIs en verde, registrada con URL y fecha en `evidencia-apk.md`; después se puede programar por calendario o por cambios en `app/**` | Media | Abierta (flujo escrito el 2026-12-09; pendiente la primera corrida en GitHub)
+
 ## Efecto en la liberación
 
 | Criterio | Qué lo bloquea hoy |
