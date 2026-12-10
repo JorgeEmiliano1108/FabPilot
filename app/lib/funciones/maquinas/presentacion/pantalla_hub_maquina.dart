@@ -70,11 +70,9 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
         _Seccion.resumen;
   }
 
-  bool get _compacto => MediaQuery.sizeOf(context).width < 600;
-
-  void _ir(_Seccion seccion) {
+  void _ir(_Seccion seccion, {required bool compacto}) {
     final ruta = _rutaDe(_maquinaId, seccion);
-    if (!_compacto) {
+    if (!compacto) {
       context.go(ruta);
       return;
     }
@@ -139,27 +137,32 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     final seccion = _actual;
     final panel = ref.watch(panelProvider);
     final maquinas = panel.value ?? const <MaquinaPanel>[];
-    final ancho = MediaQuery.sizeOf(context).width;
 
-    final detalle = _detalle(context, t, id, seccion, panel, maquinas);
+    // El ancho que importa es el del CUERPO: el Cascarón ya restó el cajón (360) o el riel (80).
+    // Con el ancho de pantalla, a 840 dp el maestro-detalle dejaba ~159 dp de detalle.
+    return LayoutBuilder(builder: (context, limites) {
+      final ancho = limites.maxWidth;
+      final compacto = ancho < 600;
+      final detalle = _detalle(context, t, id, seccion, panel, maquinas, compacto: compacto);
 
-    // Maestro-detalle real en web/tablet ancha: la lista queda a la izquierda y
-    // elegir otra máquina cambia el panel derecho sin salir del Hub.
-    if (ancho < 840) return detalle;
-    return Row(
-      children: [
-        SizedBox(
-          width: 320,
-          child: _ListaMaestraDeMaquinas(
-            maquinas: maquinas,
-            seleccionada: id,
-            alElegir: (m) => context.go('/maquinas/${m.id}'),
+      // Maestro-detalle real en web/tablet ancha: la lista queda a la izquierda y
+      // elegir otra máquina cambia el panel derecho sin salir del Hub.
+      if (ancho < 840) return detalle;
+      return Row(
+        children: [
+          SizedBox(
+            width: 320,
+            child: _ListaMaestraDeMaquinas(
+              maquinas: maquinas,
+              seleccionada: id,
+              alElegir: (m) => context.go('/maquinas/${m.id}'),
+            ),
           ),
-        ),
-        const VerticalDivider(width: 1),
-        Expanded(child: detalle),
-      ],
-    );
+          const VerticalDivider(width: 1),
+          Expanded(child: KeyedSubtree(key: const Key('detalle-del-hub'), child: detalle)),
+        ],
+      );
+    });
   }
 
   Widget _detalle(
@@ -168,12 +171,13 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     int id,
     _Seccion seccion,
     AsyncValue<List<MaquinaPanel>> panel,
-    List<MaquinaPanel> maquinas,
-  ) {
+    List<MaquinaPanel> maquinas, {
+    required bool compacto,
+  }) {
     final maquina = maquinas.where((m) => m.id == id).firstOrNull;
 
     final cuerpo = switch (seccion) {
-      _Seccion.resumen => _resumen(t, id, maquina),
+      _Seccion.resumen => _resumen(t, id, maquina, compacto: compacto),
       _Seccion.alertas => _alertas(t, id),
       _Seccion.paros => _paros(t, id, maquina?.nombre ?? '${t.maquina} $id'),
       _Seccion.plan => _plan(t, id),
@@ -202,14 +206,14 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
             padding: EdgeInsets.all(Tokens.margenLateral),
             child: BloqueEsqueleto(alto: 120),
           ),
-        if (maquina != null && (!_compacto || seccion != _Seccion.resumen))
-          _selector(t, seccion),
+        if (maquina != null && (!compacto || seccion != _Seccion.resumen))
+          _selector(t, seccion, compacto: compacto),
         Expanded(child: maquina == null ? const SizedBox.shrink() : cuerpo),
       ],
     );
   }
 
-  Widget _selector(Textos t, _Seccion actual) => SingleChildScrollView(
+  Widget _selector(Textos t, _Seccion actual, {required bool compacto}) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     padding: const EdgeInsets.symmetric(
       horizontal: Tokens.margenLateral,
@@ -224,7 +228,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
               avatar: Icon(s.icono, size: 18),
               label: Text(s.etiqueta(t)),
               selected: s == actual,
-              onSelected: (_) => _ir(s),
+              onSelected: (_) => _ir(s, compacto: compacto),
             ),
           ),
       ],
@@ -233,7 +237,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
 
   // ── Resumen ───────────────────────────────────────────────────────────────
 
-  Widget _resumen(Textos t, int id, MaquinaPanel? maquina) {
+  Widget _resumen(Textos t, int id, MaquinaPanel? maquina, {required bool compacto}) {
     final alertasAsync = ref.watch(alertasProvider);
     final parosAsync = ref.watch(parosProvider);
     final alertas = (alertasAsync.value ?? const <AlertaItem>[])
@@ -312,7 +316,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
                 _Seccion.paros when paros.isNotEmpty => '${paros.length}',
                 _ => '',
               },
-              alTocar: () => _ir(s),
+              alTocar: () => _ir(s, compacto: compacto),
             ),
           ),
       ],

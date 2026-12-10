@@ -81,9 +81,9 @@ class ServicioFalso implements ServicioDeAutenticacion {
   }
 }
 
-/// Monta la app con una sesión ya iniciada del rol dado y un tamaño de pantalla (dp).
+/// Monta la app con una sesión ya iniciada del rol dado, un tamaño de pantalla (dp) y una escala de texto.
 Future<ProviderContainer> montar(WidgetTester t, Rol rol,
-    {Size tam = const Size(412, 915), ServicioDeAutenticacion? servicio, RepositorioApi? repositorio}) async {
+    {Size tam = const Size(412, 915), double escala = 1, ServicioDeAutenticacion? servicio, RepositorioApi? repositorio}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -97,7 +97,10 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol,
   if (falso is ServicioFalso) falso.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
   addTearDown(c.dispose);
   c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Usuario de prueba', nombrePyme: pyme);
-  await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
+  await t.pumpWidget(UncontrolledProviderScope(
+    container: c,
+    child: MediaQuery.withClampedTextScaling(minScaleFactor: escala, maxScaleFactor: escala, child: const AplicacionMantenimiento()),
+  ));
   await t.pumpAndSettle();
   return c;
 }

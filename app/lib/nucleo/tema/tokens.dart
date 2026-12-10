@@ -71,8 +71,10 @@ class Tokens {
   // Cuadrícula de 4 dp (DESIGN §4.5)
   static const double e1 = 4, e2 = 8, e3 = 12, e4 = 16, e6 = 24, e8 = 32;
   static const double margenLateral = 16;
-  static const double objetivoMinimo = 48; // 56 en P3 (planta)
-  static const double objetivoPlanta = 56;
+  static const double objetivoMinimo = 48; // Material general (administración, escritorio)
+  // Un dedo con guante contacta 0-7 mm (un dedo desnudo, ~9 mm): 56 dp se queda corto en planta.
+  // 64 es el mínimo de la evidencia para acciones de alta frecuencia del técnico; 80 para las críticas.
+  static const double objetivoPlanta = 64;
   static const double rRadioTarjeta = 12, rRadioChip = 8, rRadioCampo = 4, rRadioDialogo = 28;
 }
 
