@@ -10,6 +10,7 @@ import 'package:mantenimiento_predictivo/app.dart';
 import 'package:mantenimiento_predictivo/funciones/paros/datos/repositorio_local_provider.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/repositorio_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
@@ -54,6 +55,12 @@ class _RepoAuditoria extends RepositorioVacio {
           ),
         ),
       ];
+
+  @override
+  Future<AlertaItem> alerta(int id) async => (await alertas()).firstWhere(
+        (a) => a.id == id,
+        orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'),
+      );
 
   @override
   Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async => PaginaDeParos.todo([
@@ -154,7 +161,7 @@ void main() {
 
   testWidgets('AUD-01 · R-01: alerta con ficha, evidencia y sin dato sensible', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alertas/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
     expect(find.text('Torno CNC 03'), findsOneWidget, reason: 'UX-02: nombre, no identificador');
@@ -188,7 +195,7 @@ void main() {
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
     expect(find.text('Rodamiento 6205'), findsNothing, reason: 'R-04 no decide borradores');
-    GoRouterAyuda.de(t).go('/alertas/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Ficha del modelo'), findsOneWidget, reason: 'la ficha es solo lectura, R-04 puede verla');
     expect(find.text('Aprobar'), findsNothing);
@@ -196,7 +203,7 @@ void main() {
 
   testWidgets('AUD-04 · lenguaje y accesibilidad: sin jerga de agente', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alertas/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.textContaining(RegExp(r'\bagente\b|\bbot\b|\bLLM\b|\bmodelo de lenguaje\b')), findsNothing,
         reason: 'CONTEXT.md: en pantalla se dice Asistente de IA');
@@ -235,15 +242,23 @@ void main() {
 
   testWidgets('AUD-13 · Chat desde la Alerta: cita visible y sin acciones', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alertas/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
-    await t.tap(find.text('Preguntar al Asistente'));
+    await t.tap(find.byTooltip('Preguntar al Asistente'));
     await t.pumpAndSettle();
     expect(find.text('Conversación con el Asistente'), findsOneWidget);
 
     await t.enterText(find.byType(TextField).last, '¿cada cuánto cambiar el aceite?');
+    // enterText actualiza el controlador pero no repinta: el botón de enviar se habilita en el frame siguiente.
+    await t.pumpAndSettle();
     await t.tap(find.text('Enviar pregunta'));
     await t.pumpAndSettle();
+    // El chat sondea la respuesta del asistente cada 500 ms; pumpAndSettle no espera un temporizador.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    // Los mensajes viven en una lista perezosa: se desplaza hasta la respuesta como una persona.
+    final conversacion = find.ancestor(of: find.text('Tú'), matching: find.byType(Scrollable)).first;
+    await t.scrollUntilVisible(find.textContaining('M-11#p14'), 200, scrollable: conversacion);
     expect(find.text('Cambia el aceite cada 500 horas.'), findsOneWidget);
     expect(find.textContaining('M-11#p14'), findsOneWidget);
     expect(find.text('Aprobar'), findsNothing);
@@ -252,7 +267,7 @@ void main() {
 
   testWidgets('AUD-14 · Feedback de utilidad sin dato personal', (t) async {
     await _montar(t, Rol.r01);
-    GoRouterAyuda.de(t).go('/alertas/7');
+    GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);
     await t.ensureVisible(find.text('Sí'));
