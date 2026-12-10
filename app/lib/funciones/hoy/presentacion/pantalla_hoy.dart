@@ -139,6 +139,13 @@ class _TarjetaDeHoy extends StatelessWidget {
         _ => estadoDeDiagnostico(item.estado),
       };
 
+  /// Una alerta la dispara una regla por umbral (sistema); solo el borrador es del asistente.
+  OrigenDelContenido get _origen => switch (item.tipo) {
+        'alerta' => OrigenDelContenido.sistema,
+        'borrador' => OrigenDelContenido.sugerenciaIA,
+        _ => OrigenDelContenido.datoRegistrado,
+      };
+
   void _abrir(BuildContext context) => switch (item.tipo) {
         'alerta' => context.push('/alertas/${item.id}'),
         'borrador' => context.go('/borradores'),
@@ -160,7 +167,7 @@ class _TarjetaDeHoy extends StatelessWidget {
             borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            EtiquetaDeOrigen(origen: item.tipo == 'paro' ? OrigenDelContenido.datoRegistrado : OrigenDelContenido.sugerenciaIA),
+            EtiquetaDeOrigen(origen: _origen),
             const SizedBox(height: Tokens.e2),
             Text(item.titulo, style: Theme.of(context).textTheme.titleMedium),
             if (item.detalle.isNotEmpty) ...[
