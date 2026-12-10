@@ -36,7 +36,7 @@ void main() {
     expect(find.text('FabPilot'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Correo electrónico'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Contraseña'), findsOneWidget);
-    expect(find.text('¿Problemas para entrar? Ver diagnóstico'), findsOneWidget);
+    expect(find.text('¿Problemas para entrar?'), findsOneWidget);
     expect(t.widget<TextField>(find.widgetWithText(TextField, 'Contraseña')).obscureText, isTrue);
   });
 

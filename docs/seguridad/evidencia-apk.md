@@ -102,3 +102,7 @@ Pendiente de verificación en dispositivo: pantalla «Servidor»/URL runtime. Se
 ## Auditoría dentro de la app (05-dic-2026, S1–S11)
 
 `flutter test integration_test/app_auditoria_test.dart --device-id ZY22FWT7TP --no-uninstall`: **AUD-01…04 y AUD-11…15, 9/9 en verde**, tanto con texto al 100 % como al 200 %. Se corrigieron desbordamientos en el diálogo de tareas, la confirmación de pago y `PantallaComponentes`, y se hicieron visibles antes de tocar la fila de evidencia y el botón «Sí». Sin `E/flutter`, tokens, correos ni serie en logcat. Detalle y captura en `docs/evidencia/auditoria-dispositivo-app.md`.
+
+## Auditoría del acceso (09-dic-2026)
+
+El enlace «¿Problemas para entrar?» abre una **ayuda** con tres pasos en lenguaje humano. La pantalla pública ya no muestra el servidor, la versión del build, el entorno del teléfono ni el detalle del último error (CWE-200: huella de infraestructura en el acceso). El **informe para soporte** (host, versión, entorno, último error y prueba de conexión) se arma y se copia solo al pulsar «Copiar informe para soporte»; nunca incluye correo ni contraseña, y en release redacta el cuerpo que devuelve el servidor y los nombres de tipos internos (en depuración conserva el detalle). `pruebas/seguridad/sin_infra_en_ui.sh` corre en el CI e impide que la capa de presentación vuelva a tocar `urlDelProxy` o `hostDelServidor`. El diálogo con esos datos se había añadido en `632198b` (07-dic-2026), después de la revisión zero trust que dejó el login sin configuración de servidor; esta es la corrección.
