@@ -1278,6 +1278,18 @@ abstract class Textos {
   /// **'Desactivar'**
   String get desactivarComponente;
 
+  /// No description provided for @desactivarComponenteTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Desactivar {nombre}?'**
+  String desactivarComponenteTitulo(String nombre);
+
+  /// No description provided for @desactivarComponenteConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Dejará de aparecer en las propuestas. Su historial y sus paros se conservan.'**
+  String get desactivarComponenteConsecuencia;
+
   /// No description provided for @escribirBitacora.
   ///
   /// In es, this message translates to:

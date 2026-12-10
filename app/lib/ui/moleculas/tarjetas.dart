@@ -251,9 +251,10 @@ class TarjetaDeParo extends StatelessWidget {
 }
 
 class TarjetaDeComponente extends StatelessWidget {
-  const TarjetaDeComponente({super.key, required this.componente, this.alDesactivar, this.alEditar});
+  const TarjetaDeComponente({super.key, required this.componente, this.alDesactivar, this.alEditar, this.desactivando = false});
   final ComponenteItem componente;
   final VoidCallback? alDesactivar, alEditar;
+  final bool desactivando;
 
   @override
   Widget build(BuildContext context) {
@@ -273,7 +274,7 @@ class TarjetaDeComponente extends StatelessWidget {
           const SizedBox(height: Tokens.e2),
           Wrap(spacing: Tokens.e3, runSpacing: Tokens.e2, children: [
             if (alEditar != null) BotonSecundario(texto: t.editar, alPulsar: alEditar),
-            if (alDesactivar != null) BotonDestructivo(texto: t.desactivarComponente, alPulsar: alDesactivar),
+            if (alDesactivar != null) BotonDestructivo(texto: t.desactivarComponente, alPulsar: alDesactivar, cargando: desactivando),
           ]),
         ],
       ]),
