@@ -240,6 +240,12 @@ abstract class Textos {
   /// **'Tendrás que volver a iniciar sesión para continuar.'**
   String get cerrarSesionConsecuencia;
 
+  /// No description provided for @cerrarSesionConPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{Queda 1 paro sin enviar en este teléfono. Se conservará y se enviará cuando vuelvas a entrar con esta cuenta.} other{Quedan {n} paros sin enviar en este teléfono. Se conservarán y se enviarán cuando vuelvas a entrar con esta cuenta.}}'**
+  String cerrarSesionConPendientes(num n);
+
   /// No description provided for @rolR01.
   ///
   /// In es, this message translates to:

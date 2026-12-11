@@ -96,6 +96,18 @@ class $ParosPendientesTable extends ParosPendientes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _propietarioMeta = const VerificationMeta(
+    'propietario',
+  );
+  @override
+  late final GeneratedColumn<String> propietario = GeneratedColumn<String>(
+    'propietario',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -107,6 +119,7 @@ class $ParosPendientesTable extends ParosPendientes
     capturedAt,
     estado,
     ultimoError,
+    propietario,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -191,6 +204,15 @@ class $ParosPendientesTable extends ParosPendientes
         ),
       );
     }
+    if (data.containsKey('propietario')) {
+      context.handle(
+        _propietarioMeta,
+        propietario.isAcceptableOrUnknown(
+          data['propietario']!,
+          _propietarioMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -236,6 +258,10 @@ class $ParosPendientesTable extends ParosPendientes
         DriftSqlType.string,
         data['${effectivePrefix}ultimo_error'],
       ),
+      propietario: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}propietario'],
+      )!,
     );
   }
 
@@ -257,6 +283,11 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
 
   /// v2: guarda por qué falló el último envío para mostrarlo junto a «Reintentar».
   final String? ultimoError;
+
+  /// v3: correo de quien capturó el paro. No viaja al servidor; evita que otra cuenta del
+  /// mismo teléfono vea, cierre o reenvíe un paro ajeno. Las filas v2 quedan en '' y se adoptan
+  /// al abrir la cola por primera vez.
+  final String propietario;
   const ParosPendiente({
     required this.uuid,
     required this.maquinaId,
@@ -267,6 +298,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
     required this.capturedAt,
     required this.estado,
     this.ultimoError,
+    required this.propietario,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -284,6 +316,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
     if (!nullToAbsent || ultimoError != null) {
       map['ultimo_error'] = Variable<String>(ultimoError);
     }
+    map['propietario'] = Variable<String>(propietario);
     return map;
   }
 
@@ -300,6 +333,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
       ultimoError: ultimoError == null && nullToAbsent
           ? const Value.absent()
           : Value(ultimoError),
+      propietario: Value(propietario),
     );
   }
 
@@ -318,6 +352,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
       capturedAt: serializer.fromJson<DateTime>(json['capturedAt']),
       estado: serializer.fromJson<String>(json['estado']),
       ultimoError: serializer.fromJson<String?>(json['ultimoError']),
+      propietario: serializer.fromJson<String>(json['propietario']),
     );
   }
   @override
@@ -333,6 +368,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
       'capturedAt': serializer.toJson<DateTime>(capturedAt),
       'estado': serializer.toJson<String>(estado),
       'ultimoError': serializer.toJson<String?>(ultimoError),
+      'propietario': serializer.toJson<String>(propietario),
     };
   }
 
@@ -346,6 +382,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
     DateTime? capturedAt,
     String? estado,
     Value<String?> ultimoError = const Value.absent(),
+    String? propietario,
   }) => ParosPendiente(
     uuid: uuid ?? this.uuid,
     maquinaId: maquinaId ?? this.maquinaId,
@@ -356,6 +393,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
     capturedAt: capturedAt ?? this.capturedAt,
     estado: estado ?? this.estado,
     ultimoError: ultimoError.present ? ultimoError.value : this.ultimoError,
+    propietario: propietario ?? this.propietario,
   );
   ParosPendiente copyWithCompanion(ParosPendientesCompanion data) {
     return ParosPendiente(
@@ -372,6 +410,9 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
       ultimoError: data.ultimoError.present
           ? data.ultimoError.value
           : this.ultimoError,
+      propietario: data.propietario.present
+          ? data.propietario.value
+          : this.propietario,
     );
   }
 
@@ -386,7 +427,8 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
           ..write('fin: $fin, ')
           ..write('capturedAt: $capturedAt, ')
           ..write('estado: $estado, ')
-          ..write('ultimoError: $ultimoError')
+          ..write('ultimoError: $ultimoError, ')
+          ..write('propietario: $propietario')
           ..write(')'))
         .toString();
   }
@@ -402,6 +444,7 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
     capturedAt,
     estado,
     ultimoError,
+    propietario,
   );
   @override
   bool operator ==(Object other) =>
@@ -415,7 +458,8 @@ class ParosPendiente extends DataClass implements Insertable<ParosPendiente> {
           other.fin == this.fin &&
           other.capturedAt == this.capturedAt &&
           other.estado == this.estado &&
-          other.ultimoError == this.ultimoError);
+          other.ultimoError == this.ultimoError &&
+          other.propietario == this.propietario);
 }
 
 class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
@@ -428,6 +472,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
   final Value<DateTime> capturedAt;
   final Value<String> estado;
   final Value<String?> ultimoError;
+  final Value<String> propietario;
   final Value<int> rowid;
   const ParosPendientesCompanion({
     this.uuid = const Value.absent(),
@@ -439,6 +484,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
     this.capturedAt = const Value.absent(),
     this.estado = const Value.absent(),
     this.ultimoError = const Value.absent(),
+    this.propietario = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ParosPendientesCompanion.insert({
@@ -451,6 +497,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
     required DateTime capturedAt,
     required String estado,
     this.ultimoError = const Value.absent(),
+    this.propietario = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uuid = Value(uuid),
        maquinaId = Value(maquinaId),
@@ -469,6 +516,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
     Expression<DateTime>? capturedAt,
     Expression<String>? estado,
     Expression<String>? ultimoError,
+    Expression<String>? propietario,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -481,6 +529,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
       if (capturedAt != null) 'captured_at': capturedAt,
       if (estado != null) 'estado': estado,
       if (ultimoError != null) 'ultimo_error': ultimoError,
+      if (propietario != null) 'propietario': propietario,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -495,6 +544,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
     Value<DateTime>? capturedAt,
     Value<String>? estado,
     Value<String?>? ultimoError,
+    Value<String>? propietario,
     Value<int>? rowid,
   }) {
     return ParosPendientesCompanion(
@@ -507,6 +557,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
       capturedAt: capturedAt ?? this.capturedAt,
       estado: estado ?? this.estado,
       ultimoError: ultimoError ?? this.ultimoError,
+      propietario: propietario ?? this.propietario,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -541,6 +592,9 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
     if (ultimoError.present) {
       map['ultimo_error'] = Variable<String>(ultimoError.value);
     }
+    if (propietario.present) {
+      map['propietario'] = Variable<String>(propietario.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -559,6 +613,7 @@ class ParosPendientesCompanion extends UpdateCompanion<ParosPendiente> {
           ..write('capturedAt: $capturedAt, ')
           ..write('estado: $estado, ')
           ..write('ultimoError: $ultimoError, ')
+          ..write('propietario: $propietario, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1083,6 +1138,7 @@ typedef $$ParosPendientesTableCreateCompanionBuilder =
       required DateTime capturedAt,
       required String estado,
       Value<String?> ultimoError,
+      Value<String> propietario,
       Value<int> rowid,
     });
 typedef $$ParosPendientesTableUpdateCompanionBuilder =
@@ -1096,6 +1152,7 @@ typedef $$ParosPendientesTableUpdateCompanionBuilder =
       Value<DateTime> capturedAt,
       Value<String> estado,
       Value<String?> ultimoError,
+      Value<String> propietario,
       Value<int> rowid,
     });
 
@@ -1150,6 +1207,11 @@ class $$ParosPendientesTableFilterComposer
 
   ColumnFilters<String> get ultimoError => $composableBuilder(
     column: $table.ultimoError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get propietario => $composableBuilder(
+    column: $table.propietario,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1207,6 +1269,11 @@ class $$ParosPendientesTableOrderingComposer
     column: $table.ultimoError,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get propietario => $composableBuilder(
+    column: $table.propietario,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ParosPendientesTableAnnotationComposer
@@ -1246,6 +1313,11 @@ class $$ParosPendientesTableAnnotationComposer
 
   GeneratedColumn<String> get ultimoError => $composableBuilder(
     column: $table.ultimoError,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get propietario => $composableBuilder(
+    column: $table.propietario,
     builder: (column) => column,
   );
 }
@@ -1292,6 +1364,7 @@ class $$ParosPendientesTableTableManager
                 Value<DateTime> capturedAt = const Value.absent(),
                 Value<String> estado = const Value.absent(),
                 Value<String?> ultimoError = const Value.absent(),
+                Value<String> propietario = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ParosPendientesCompanion(
                 uuid: uuid,
@@ -1303,6 +1376,7 @@ class $$ParosPendientesTableTableManager
                 capturedAt: capturedAt,
                 estado: estado,
                 ultimoError: ultimoError,
+                propietario: propietario,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1316,6 +1390,7 @@ class $$ParosPendientesTableTableManager
                 required DateTime capturedAt,
                 required String estado,
                 Value<String?> ultimoError = const Value.absent(),
+                Value<String> propietario = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ParosPendientesCompanion.insert(
                 uuid: uuid,
@@ -1327,6 +1402,7 @@ class $$ParosPendientesTableTableManager
                 capturedAt: capturedAt,
                 estado: estado,
                 ultimoError: ultimoError,
+                propietario: propietario,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

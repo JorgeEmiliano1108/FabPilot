@@ -30,6 +30,7 @@ class ParoLocal {
     required this.capturedAt,
     this.estado = EstadoDeEnvio.pendiente,
     this.ultimoError,
+    this.propietario = '',
   });
 
   final String uuid;
@@ -41,12 +42,16 @@ class ParoLocal {
   final DateTime capturedAt; // hora del DISPOSITIVO; el downtime se calcula con ella (Matriz §1.4)
   final EstadoDeEnvio estado;
   final String? ultimoError;
+  /// Quién capturó el paro en este teléfono (correo de la sesión). No viaja a C-03:
+  /// el servidor identifica a la persona por el token. Sirve para que otra cuenta no lo vea.
+  final String propietario;
 
   bool get abierto => fin == null;
 
-  ParoLocal copyWith({DateTime? fin, EstadoDeEnvio? estado, String? ultimoError, bool borrarError = false}) => ParoLocal(
+  ParoLocal copyWith({DateTime? fin, EstadoDeEnvio? estado, String? ultimoError, bool borrarError = false, String? propietario}) => ParoLocal(
         uuid: uuid, maquinaId: maquinaId, tipo: tipo, causa: causa, inicio: inicio, capturedAt: capturedAt,
         fin: fin ?? this.fin, estado: estado ?? this.estado, ultimoError: borrarError ? null : (ultimoError ?? this.ultimoError),
+        propietario: propietario ?? this.propietario,
       );
 
   /// Cuerpo que viaja a C-03. El servidor ignora lo que no le toca (API3:2023); la PYME sale del token, nunca de aquí.
