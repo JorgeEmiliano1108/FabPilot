@@ -35,7 +35,7 @@ Tablas Drift (esquema v3): `ParosPendientes` (uuid, maquina, tipo, causa, inicio
 
 ## 3. Sincronización offline (RF-13)
 
-1. El paro se guarda con UUID cliente y `capturedAt`; estado pendiente.
+1. El paro se guarda con UUID cliente y `capturedAt`; estado pendiente. La causa se limita a 200 caracteres (contrato) en el formulario y en el dominio, y todas las fechas viajan en UTC.
 2. Al reconectar, `Sincronizador.sincronizar()` envía en lotes de 1 (supuesto) y reporta `Progreso`.
 3. El servidor responde por UUID: `creado`, `duplicado` o `aRevision`; reenviar es idempotente (P-I05).
 4. Fallos dejan el paro en `errorDeEnvio` con `ultimoError` y permiten «Reintentar». `SesionVencida` conserva la pantalla bajo el diálogo de reautenticación.
@@ -53,4 +53,4 @@ Estado: **implementada en la app** (`funciones/paros`). Al fallar la red, el par
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, aislamiento por propietario, sincronización, navegación por rol, red y estados. 556 pruebas en verde el 10-dic; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.
+`cd app && flutter test`: base cifrada y migraciones, aislamiento por propietario, sincronización, navegación por rol, red y estados. 560 pruebas en verde el 11-dic; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.

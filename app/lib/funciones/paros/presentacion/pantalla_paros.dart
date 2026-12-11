@@ -7,6 +7,7 @@ import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../nucleo/red/cliente_api.dart' hide SinConexion;
+import '../../../nucleo/reloj.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
@@ -81,10 +82,13 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     }
 
     setState(() => _enviando = true);
+    // Una sola hora para el intento en línea y para la cola local: si la red falla a mitad,
+    // el paro no se guarda con un inicio posterior al momento en que se capturó.
+    final ahora = ref.read(relojProvider)();
     try {
       await ref.read(parosProvider.notifier).crear(
             maquina: _maquinaId!,
-            inicio: DateTime.now(),
+            inicio: ahora,
             tipo: _tipo,
             causa: causa,
             uuidCliente: _uuid,
@@ -113,8 +117,8 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
       }
     } on FalloDeRed {
-      // Sin red (o timeout): no se pierde el paro; se guarda en el teléfono.
-      await _guardarEnElTelefono(t);
+      // Sin red (o timeout): no se pierde el paro; se guarda en el teléfono con la misma hora y UUID.
+      await _guardarEnElTelefono(t, ahora);
     } catch (_) {
       if (!mounted) return;
       setState(() => _enviando = false);
@@ -122,7 +126,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     }
   }
 
-  Future<void> _guardarEnElTelefono(Textos t) async {
+  Future<void> _guardarEnElTelefono(Textos t, DateTime ahora) async {
     final repo = await ref.read(repositorioLocalProvider.future);
     if (!mounted) return;
     if (repo == null) {
@@ -131,10 +135,11 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
       return;
     }
     try {
-      await RegistrarParo(repo, generarUuid: () => _uuid ?? const Uuid().v4())(
+      await RegistrarParo(repo, ahora: () => ahora, generarUuid: () => _uuid ?? const Uuid().v4())(
         maquinaId: _maquinaId,
         tipo: _tipo == 'planificado' ? TipoDeParo.planificado : TipoDeParo.noPlanificado,
         causa: _causa.text.trim(),
+        inicio: ahora,
       );
       ref.invalidate(parosPendientesProvider);
       if (!mounted) return;
@@ -296,6 +301,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
             controlador: _causa,
             habilitado: !_enviando,
             error: _errorCausa,
+            maxCaracteres: maxCausaDeParo,
             alCambiar: (_) {
               if (_errorCausa != null) setState(() => _errorCausa = null);
             },
