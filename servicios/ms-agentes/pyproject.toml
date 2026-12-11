@@ -20,6 +20,13 @@ dev = ["pytest==9.2.0", "import-linter==2.15"]
 
 [tool.uv]
 package = false
+# PYSEC-2026-4403…4406: todas las versiones publicadas de orjson están afectadas y no hay
+# parche en PyPI. `langgraph-sdk` lo importa de forma transitiva; se sustituye por el
+# adaptador local de `vendor/orjson` (json de la biblioteca estándar) hasta que exista parche.
+override-dependencies = ["orjson"]
+
+[tool.uv.sources]
+orjson = { path = "vendor/orjson" }
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
