@@ -5,6 +5,9 @@ WORKDIR /app
 FROM base AS construccion
 RUN pip install --no-cache-dir uv==0.13.6
 COPY pyproject.toml uv.lock ./
+# El lock fija orjson a `vendor/orjson` (PYSEC-2026-4403…4406): el paquete local debe estar
+# antes de `uv sync` o el lock no se puede resolver.
+COPY vendor ./vendor
 RUN uv sync --frozen --no-dev --no-install-project
 
 FROM construccion AS pruebas

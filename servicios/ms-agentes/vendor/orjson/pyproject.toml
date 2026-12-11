@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orjson"
+version = "3.13.0+fabpilot.1"
+description = "Reemplazo local de orjson sobre json de la biblioteca estándar (PYSEC-2026-4403…4406)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+
+[tool.hatch.build.targets.wheel]
+packages = ["orjson"]

@@ -103,6 +103,8 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 
 | DT-84 | **Matriz de Android real sin ejecutar (API 24/30/34/36):** no hay emulador ni KVM en el entorno de revisión. El flujo `.github/workflows/app-emuladores.yml` es manual a propósito (D-4: GitHub Actions con KVM) y la auditoría de integración todavía no tiene una corrida en verde; `pruebas/seguridad/matriz_de_emuladores.sh` vigila lo verificable sin emulador | `.github/workflows/app-emuladores.yml`, `app/integration_test/app_auditoria_test.dart`, `pruebas/seguridad/matriz_de_emuladores.sh`, `docs/seguridad/evidencia-apk.md` | ISO/IEC 25010 portabilidad; CQ-05 | D-4 | Una corrida manual con las cuatro APIs en verde, registrada con URL y fecha en `evidencia-apk.md`; después se puede programar por calendario o por cambios en `app/**` | Media | Hecha (2026-12-10: corrida https://github.com/JorgeEmiliano1108/FabPilot/actions/runs/48653068719, 4/4 APIs en verde, 9/9 auditorías por API; se mantiene manual por decisión)
 
+| DT-85 | **orjson sustituido por un adaptador local:** los avisos PYSEC-2026-4403…4406 (colisiones de hash, overflow de heap y use-after-free) afectan a todas las versiones publicadas de orjson (2.0.10–3.13.0) y PyPI no tiene parche. `langgraph-sdk` y `langsmith` lo importan; `servicios/ms-agentes/vendor/orjson` implementa `loads`/`dumps` y las opciones usadas sobre `json`, y `auditoria_dependencias.sh` excluye solo dependencias de ruta con `--no-emit-local`. Hay que volver al paquete oficial cuando exista una versión corregida | `servicios/ms-agentes/vendor/orjson/`, `servicios/ms-agentes/pyproject.toml`, `pruebas/seguridad/auditoria_dependencias.sh` | A06:2025, PL-20 | DT-41 | `pip-audit` de ms-agentes en verde y las pruebas del adaptador en verde; al publicarse un orjson corregido, el lock lo vuelve a tomar sin tocar código | Alta | Abierta (2026-12-10: adaptador local; sin parche upstream) |
+
 ## Efecto en la liberación
 
 | Criterio | Qué lo bloquea hoy |
@@ -117,7 +119,7 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 
 | Característica | Deuda |
 |---|---|
-| Seguridad (secure-by-design, OWASP) | DT-01, DT-04…DT-11, DT-13, DT-29, DT-36, DT-40, DT-41, DT-42, DT-44, DT-45…DT-47, DT-49, DT-50, DT-54…DT-73 (y R-1…R-9) |
+| Seguridad (secure-by-design, OWASP) | DT-01, DT-04…DT-11, DT-13, DT-29, DT-36, DT-40, DT-41, DT-42, DT-44, DT-45…DT-47, DT-49, DT-50, DT-54…DT-73, DT-85 (y R-1…R-9) |
 | Capacidad de interacción: accesibilidad y usabilidad | DT-20, DT-34, DT-35, DT-43, DT-53 |
 | Adecuación funcional | DT-16…DT-19, DT-23, DT-26 |
 | Fiabilidad e integridad de datos | DT-22, DT-24, DT-27, DT-30, DT-37, DT-38, DT-39 |
