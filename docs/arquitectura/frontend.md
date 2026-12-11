@@ -31,7 +31,7 @@ flowchart LR
 
 ## 2. Datos locales (Android)
 
-Tablas Drift: `ParosPendientes` (uuid, maquina, tipo, causa, inicio, fin, `capturedAt`, estado, `ultimoError`) y `MaquinasCache` (solo lectura, para elegir máquina sin conexión). No se guardan alertas, borradores ni órdenes: aprobar exige usuario autenticado (Matriz §6.5).
+Tablas Drift (esquema v3): `ParosPendientes` (uuid, maquina, tipo, causa, inicio, fin, `capturedAt`, estado, `ultimoError`, `propietario`) y `MaquinasCache` (solo lectura, para elegir máquina sin conexión). No se guardan alertas, borradores ni órdenes: aprobar exige usuario autenticado (Matriz §6.5). `propietario` es el correo de la sesión que creó el paro: `RepositorioPorPropietario` solo muestra y actualiza los de la cuenta actual, y las filas antiguas sin dueño se adoptan una vez. Al cerrar sesión se purga la caché de máquinas y catálogo y se avisa de los paros sin enviar; los paros no se borran.
 
 ## 3. Sincronización offline (RF-13)
 
@@ -53,4 +53,4 @@ Estado: **implementada en la app** (`funciones/paros`). Al fallar la red, el par
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, sincronización, navegación por rol, red y estados. 196 pruebas en verde el 28-nov; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.
+`cd app && flutter test`: base cifrada y migraciones, aislamiento por propietario, sincronización, navegación por rol, red y estados. 556 pruebas en verde el 10-dic; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.

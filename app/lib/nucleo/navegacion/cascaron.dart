@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/textos.dart';
+import '../../funciones/paros/datos/repositorio_local_provider.dart';
 import '../../ui/atomos/atomos.dart';
 import '../../ui/moleculas/dialogo_de_confirmacion.dart';
 import '../datos/repositorio_api.dart';
@@ -196,15 +197,27 @@ Future<void> _elegirTema(BuildContext context, WidgetRef ref, Textos t) async {
 }
 
 Future<void> _confirmarCierre(BuildContext context, WidgetRef ref, Textos t) async {
+  // Aviso antes de salir: los paros sin enviar se quedan en el teléfono, pero solo para esta cuenta.
+  var pendientes = 0;
+  try {
+    final repo = await ref.read(repositorioLocalProvider.future);
+    pendientes = repo == null ? 0 : await repo.contarPorEnviar();
+  } catch (_) {
+    // Si la base no responde, el aviso no bloquea el cierre de sesión.
+  }
+  if (!context.mounted) return;
   final confirmado = await mostrarConfirmacion(
     context,
     titulo: t.cerrarSesion,
-    resumen: [t.cerrarSesionResumen],
+    resumen: [t.cerrarSesionResumen, if (pendientes > 0) t.cerrarSesionConPendientes(pendientes)],
     consecuencia: t.cerrarSesionConsecuencia,
     confirmar: t.cerrarSesion,
     destructivo: true,
   );
-  if (confirmado) await ref.read(servicioDeAutenticacionProvider).cerrar();
+  if (!confirmado) return;
+  // La caché de solo lectura se va con la sesión; los paros se quedan para su dueño.
+  await limpiarCachesLocales(ref);
+  await ref.read(servicioDeAutenticacionProvider).cerrar();
 }
 
 class _ContenidoDelCajon extends ConsumerWidget {

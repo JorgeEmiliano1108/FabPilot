@@ -101,9 +101,9 @@ void main() {
   });
 
   group('Migración n → n+1 con datos (P-U08)', () {
-    test('v1 → v2 conserva los paros y agrega ultimo_error', () async {
+    test('v1 → v3 conserva los paros, agrega ultimo_error y propietario', () async {
       final clave = generarClave();
-      // Base tal como la dejó la versión 1 de la app (sin `ultimo_error`), cifrada con la misma clave.
+      // Base tal como la dejó la versión 1 de la app (sin `ultimo_error` ni `propietario`), cifrada con la misma clave.
       final v1 = crudo.sqlite3.open(archivo.path);
       v1.execute("PRAGMA key = '$clave';");
       v1.execute('''
@@ -123,14 +123,16 @@ void main() {
       final repo = RepositorioDriftDeParos(bd);
 
       final a = (await repo.obtener('v1-a'))!, b = (await repo.obtener('v1-b'))!;
-      expect((a.causa, a.maquinaId, a.estado, a.fin, a.ultimoError), ('Fuga de aceite', 7, EstadoDeEnvio.pendiente, null, null));
+      expect((a.causa, a.maquinaId, a.estado, a.fin, a.ultimoError, a.propietario),
+          ('Fuga de aceite', 7, EstadoDeEnvio.pendiente, null, null, ''));
       expect((b.causa, b.estado, b.abierto), ('Cambio de herramienta', EstadoDeEnvio.sincronizado, false));
       expect((await bd.select(bd.maquinasCache).get()).single.nombre, 'Torno CNC 03');
 
-      // La columna nueva funciona
-      await repo.actualizar(a.copyWith(estado: EstadoDeEnvio.errorDeEnvio, ultimoError: 'Sin respuesta.'));
-      expect((await repo.obtener('v1-a'))!.ultimoError, 'Sin respuesta.');
-      expect((await bd.customSelect('PRAGMA user_version;').getSingle()).read<int>('user_version'), 2);
+      // Las columnas nuevas funcionan
+      await repo.actualizar(a.copyWith(estado: EstadoDeEnvio.errorDeEnvio, ultimoError: 'Sin respuesta.', propietario: 'ana@fab.mx'));
+      final actualizado = (await repo.obtener('v1-a'))!;
+      expect((actualizado.ultimoError, actualizado.propietario), ('Sin respuesta.', 'ana@fab.mx'));
+      expect((await bd.customSelect('PRAGMA user_version;').getSingle()).read<int>('user_version'), 3);
     });
   });
 }

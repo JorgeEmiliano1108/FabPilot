@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/textos.dart';
+import '../../funciones/paros/datos/repositorio_local_provider.dart';
 import '../red/cliente_api.dart';
 import '../sesion/autenticacion.dart';
 import '../sesion/sesion.dart';
@@ -138,7 +139,10 @@ class _EstadoDialogo extends ConsumerState<_DialogoReautenticacion> {
     }
   }
 
-  Future<void> _cerrarSesion() => ref.read(servicioDeAutenticacionProvider).cerrar();
+  Future<void> _cerrarSesion() async {
+    await limpiarCachesLocales(ref);
+    await ref.read(servicioDeAutenticacionProvider).cerrar();
+  }
 
   @override
   Widget build(BuildContext context) {

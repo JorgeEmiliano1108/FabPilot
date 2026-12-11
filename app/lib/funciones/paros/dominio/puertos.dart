@@ -9,6 +9,14 @@ abstract class RepositorioLocalDeParos {
   Future<List<ParoLocal>> porEnviar();
   Future<int> contarPorEnviar();
   Future<List<ParoLocal>> recientes({int limite = 50});
+  /// Borra la caché de solo lectura (máquinas y catálogo) al cerrar sesión. Nunca toca los paros.
+  Future<void> limpiarCaches();
+}
+
+/// Migración v2 → v3: las filas guardadas antes de que existiera el propietario no tienen dueño.
+/// Se adoptan por la primera cuenta que abre la cola para no perderlas ni exponerlas.
+abstract class AdoptaParosHuerfanos {
+  Future<int> adoptarHuerfanos(String propietario);
 }
 
 enum ResultadoDelServidor { creado, duplicado, aRevision }
