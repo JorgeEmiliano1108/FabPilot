@@ -484,7 +484,7 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | Estados | Un widget por estado global (carga, vacío, error, sin conexión) reutilizado en todas las pantallas |
 | Datos locales | Solo en Android: Drift con base cifrada para paros pendientes y caché (D-09, D-10) |
 | Textos | Todos en archivos de localización (`es_MX`); sin cadenas dentro de los widgets |
-| Pruebas | `golden tests` por pantalla y estado; `integration_test` para P-E01, P-E02 y P-E03 |
+| Pruebas | `golden tests` de los estados vacío y error de las cuatro pantallas de captura (Hoy, Paros, Alerta y Borradores) en claro y oscuro: 16 imágenes (decisión del 2026-12-10); el resto de estados se verifica con aserciones semánticas, no con píxeles. `integration_test` para el flujo de paro, P-E01, P-E02 y P-E03 |
 
 ---
 
