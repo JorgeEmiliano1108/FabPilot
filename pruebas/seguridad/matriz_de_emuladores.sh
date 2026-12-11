@@ -26,8 +26,8 @@ grep -q 'flutter-version: 3.47.4' "$flujo" && ok "misma versión de Flutter que 
 grep -q 'timeout-minutes:' "$flujo" && ok "tiene tiempo límite" || mal "sin timeout-minutes"
 grep -q 'persist-credentials: false' "$flujo" && ok "checkout sin credenciales" || mal "checkout con credenciales"
 grep -q 'fail-fast: false' "$flujo" && ok "una API que falla no oculta las demás" || mal "fail-fast activo: una API caída esconde el resto"
-grep -q 'integration_test/app_auditoria_test.dart' "$flujo" && ok "corre la auditoría de integración" || mal "no corre la auditoría de integración"
-[ -f "$raiz/app/integration_test/app_auditoria_test.dart" ] && ok "la prueba citada existe" || mal "se cita una prueba que no existe"
+grep -q 'flutter test integration_test' "$flujo" && ok "corre toda la carpeta de integración" || mal "no corre las pruebas de integración"
+compgen -G "$raiz/app/integration_test/*_test.dart" >/dev/null && ok "hay pruebas de integración que correr" || mal "no hay pruebas en app/integration_test"
 
 # Autoprueba: un flujo que también corre en PR, o al que le falta una API, debe detectarse.
 if [ -z "${EMULADORES_YML:-}" ]; then

@@ -1,6 +1,8 @@
 # Matriz de Android real (API 24/30/34/36) sobre emuladores con KVM (D-4: GitHub Actions).
 # Manual a propósito (DT-84 cerrada el 2026-12-10 con las cuatro APIs en verde en la corrida
 # 48653068719): no corre en cada PR hasta que haya más confianza en su estabilidad y su costo.
+# Corre toda la carpeta `integration_test/`, no un archivo concreto: así los recorridos nuevos
+# entran solos y el guardarraíl no se queda citando una prueba que ya no es la única.
 # Lo vigila pruebas/seguridad/matriz_de_emuladores.sh: sigue manual, cubre las cuatro APIs,
 # usa la misma versión de Flutter que ci.yml (los goldens dependen de ella) y no afloja la seguridad.
 name: app-emuladores
@@ -45,7 +47,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Emulador API ${{ matrix.api }} y auditoría de integración
+      - name: Emulador API ${{ matrix.api }} y pruebas de integración
         uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
         with:
           api-level: ${{ matrix.api }}
@@ -54,7 +56,7 @@ jobs:
           disable-animations: true
           # Sin ventana ni audio: el runner no tiene pantalla. SwiftShader dibuja por software.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: cd app && flutter test integration_test/app_auditoria_test.dart -d emulator-5554
+          script: cd app && flutter test integration_test -d emulator-5554
       - name: Registro del emulador si algo falla
         if: failure()
         # Sin límite, adb puede quedarse esperando a un emulador que ya murió y agotar

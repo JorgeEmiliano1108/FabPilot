@@ -1,0 +1,53 @@
+# Red de seguridad de integración para los PR que tocan lo que puede perder o filtrar un paro
+# (corte 0 del plan de pruebas, decisión del 2026-12-10). No sustituye a la matriz manual de
+# cuatro APIs (`app-emuladores.yml`): corre una sola API y solo cuando el cambio la justifica,
+# para que un PR normal siga por debajo de cinco minutos.
+name: app-integracion
+on:
+  pull_request:
+    paths:
+      - 'app/integration_test/**'
+      - 'app/lib/funciones/paros/**'
+      - 'app/lib/datos/local/**'
+      - 'app/lib/nucleo/red/**'
+      - 'app/test/apoyo/**'
+      - 'pruebas/integracion.sh'
+      - '.github/workflows/app-integracion.yml'
+permissions:
+  contents: read
+concurrency:
+  group: app-integracion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Acciones de GitHub fijadas por SHA completo (DT-09)
+        run: pruebas/seguridad/acciones_por_sha.sh
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          # Misma versión que ci.yml y la matriz: los goldens dependen de ella (ADR 0022).
+          flutter-version: 3.47.4
+          cache: true
+      - name: Habilitar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador API 34 y pruebas de integración
+        uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: cd app && flutter test integration_test -d emulator-5554
+      - name: Registro del emulador si algo falla
+        if: failure()
+        run: timeout 60 adb logcat -d -t 500 || true

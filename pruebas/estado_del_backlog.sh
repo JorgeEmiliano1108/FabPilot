@@ -26,6 +26,24 @@ done
 
 # DEUDA_MD existe solo para la autoprueba: apunta el script a una copia alterada de la tabla.
 deuda="${DEUDA_MD:-$raiz/docs/deuda-tecnica.md}"
+# Verdad de la deuda de pruebas (corte 0 del plan de pruebas): una fila viva no puede describir
+# un hueco que el código ya cerró. Si la foto está vieja, el plan mide lo que ya está hecho.
+fila34=$(grep -F "| DT-34 |" "$deuda" || true)
+if echo "$fila34" | grep -q '0 usos de `meetsGuideline`' && grep -rq 'meetsGuideline' "$raiz/app/test"; then
+  mal "DT-34 dice «0 usos de meetsGuideline» pero app/test ya los tiene"
+else
+  ok "DT-34 no niega los usos de meetsGuideline que existen"
+fi
+
+fila20=$(grep -F "| DT-20 |" "$deuda" || true)
+fila35=$(grep -F "| DT-35 |" "$deuda" || true)
+if { echo "$fila20"; echo "$fila35"; } | grep -q 'sin `integration_test`\|sin integration_test' \
+   && compgen -G "$raiz/app/integration_test/*_test.dart" >/dev/null; then
+  mal "la deuda dice «sin integration_test» pero app/integration_test tiene pruebas"
+else
+  ok "la deuda no niega las pruebas de integración que existen"
+fi
+
 # Una deuda puede declararse hecha solo si su fila nombra la evidencia que la cierra.
 # DT-84 se cierra con la URL de una corrida de la matriz en la que las cuatro APIs quedaron en verde.
 declare -A EVIDENCIA=( [DT-19]=AlmacenPostgres [DT-23]=RegistroDePredicciones [DT-84]='/actions/runs/[0-9]+' )
@@ -54,6 +72,11 @@ if [ -z "${DEUDA_MD:-}" ]; then
   if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta DT-84 hecha sin URL"; else ok "detecta DT-84 hecha sin URL"; fi
   awk -F'|' 'BEGIN{OFS="|"} /^\| DT-84 \|/{$NF=" Hecha (2026-12-10: corrida https://github.com/JorgeEmiliano1108/FabPilot/actions/runs/1, 4/4 APIs) "} {print}' "$deuda" > "$falso"
   if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then ok "acepta DT-84 hecha con la URL"; else mal "rechaza DT-84 hecha con la URL"; fi
+  # La foto vieja también se detecta: «0 usos» y «sin integration_test» son falsos en el árbol actual.
+  awk -F'|' 'BEGIN{OFS="|"} /^\| DT-34 \|/{$3=" **Accesibilidad:** 0 usos de `meetsGuideline` en `app/test/` "; print; next} {print}' "$deuda" > "$falso"
+  if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta DT-34 con «0 usos» falso"; else ok "detecta DT-34 con «0 usos» falso"; fi
+  awk -F'|' 'BEGIN{OFS="|"} /^\| DT-20 \|/{$3=" Pantallas sin `integration_test` "} {print}' "$deuda" > "$falso"
+  if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta «sin integration_test» falso"; else ok "detecta «sin integration_test» falso"; fi
   rm -f "$falso"
 fi
 
