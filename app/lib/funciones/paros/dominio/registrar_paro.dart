@@ -22,6 +22,9 @@ class RegistrarParo {
     if (maquinaId == null) throw ErrorDeValidacion('maquina', 'Elige la máquina.');
     final causaLimpia = causa.trim();
     if (causaLimpia.isEmpty) throw ErrorDeValidacion('causa', 'Escribe la causa del paro.'); // [Supuesto S-2]
+    if (causaLimpia.length > maxCausaDeParo) {
+      throw ErrorDeValidacion('causa', 'La causa no puede pasar de $maxCausaDeParo caracteres.');
+    }
     final ahora = _ahora();
     final desde = inicio ?? ahora; // por defecto, ahora; visible, editable y confirmado por la persona
     if (fin != null && !fin.isAfter(desde)) throw ErrorDeValidacion('fin', 'El fin debe ser posterior al inicio.');

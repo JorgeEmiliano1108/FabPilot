@@ -14,6 +14,7 @@ import 'package:mantenimiento_predictivo/funciones/paros/dominio/puertos.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/repositorio_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/reloj.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
@@ -72,6 +73,7 @@ Future<ProviderContainer> montarOffline(
   required RepositorioDriftDeParos local,
   required RepoServidor servidor,
   required EnviadorFalso enviador,
+  DateTime Function()? reloj,
 }) async {
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1;
@@ -81,6 +83,7 @@ Future<ProviderContainer> montarOffline(
     enviadorDeParosProvider.overrideWithValue(enviador),
     repositorioApiProvider.overrideWithValue(servidor),
     servicioDeAutenticacionProvider.overrideWithValue(ServicioFalso()),
+    if (reloj != null) relojProvider.overrideWithValue(reloj),
   ]);
   addTearDown(c.dispose);
   c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'Marco Díaz', nombrePyme: pyme);
@@ -127,6 +130,18 @@ void main() {
     final guardado = (await local.porEnviar()).single;
     expect(guardado.uuid, isNotEmpty);
     expect(servidor.uuidVisto, guardado.uuid, reason: 'el UUID viaja al servidor y a la cola local: reintentar no duplica');
+  });
+
+  testWidgets('si la red falla, el paro local conserva la hora de captura', (t) async {
+    // El fallo de red no puede mover el inicio del paro: cuenta el tiempo desde que
+    // la persona lo capturó, no desde que el teléfono pudo guardarlo.
+    final momento = DateTime(2026, 12, 10, 9, 30);
+    await montarOffline(t, local: local, servidor: servidor, enviador: enviador, reloj: () => momento);
+    await capturarSinRed(t);
+
+    final guardado = (await local.porEnviar()).single;
+    expect(guardado.inicio, momento);
+    expect(guardado.capturedAt, momento);
   });
 
   testWidgets('Enviar ahora sincroniza y retira la cola', (t) async {
