@@ -20,6 +20,8 @@ class RepoEnMemoria implements RepositorioLocalDeParos {
   Future<int> contarPorEnviar() async => (await porEnviar()).length;
   @override
   Future<List<ParoLocal>> recientes({int limite = 50}) async => datos.values.toList();
+  @override
+  Future<void> limpiarCaches() async {}
 }
 
 class EnviadorFalso implements EnviadorDeParos {
