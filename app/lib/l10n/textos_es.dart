@@ -91,6 +91,18 @@ class TextosEs extends Textos {
       'Tendrás que volver a iniciar sesión para continuar.';
 
   @override
+  String cerrarSesionConPendientes(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Quedan $n paros sin enviar en este teléfono. Se conservarán y se enviarán cuando vuelvas a entrar con esta cuenta.',
+      one: 'Queda 1 paro sin enviar en este teléfono. Se conservará y se enviará cuando vuelvas a entrar con esta cuenta.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rolR01 => 'Administrador';
 
   @override
