@@ -19,6 +19,9 @@ enum EstadoDeEnvio {
   static EstadoDeEnvio desdeCodigo(String c) => EstadoDeEnvio.values.firstWhere((e) => e.codigo == c);
 }
 
+/// Límite del contrato para la causa (`docs/contratos/nucleo.openapi.yaml`: `maxLength: 200`).
+const int maxCausaDeParo = 200;
+
 class ParoLocal {
   const ParoLocal({
     required this.uuid,

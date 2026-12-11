@@ -70,6 +70,17 @@ void main() {
       await expectLater(registrar(maquinaId: 7, causa: '   '), throwsA(isA<ErrorDeValidacion>().having((e) => e.campo, 'campo', 'causa')));
     });
 
+    test('la causa respeta el límite de 200 del contrato', () async {
+      // 200 se acepta; 201 se rechaza junto al campo aunque la UI ya recorte.
+      final p = await registrar(maquinaId: 7, causa: 'x' * maxCausaDeParo);
+      expect(p.causa.length, maxCausaDeParo);
+      await expectLater(
+        registrar(maquinaId: 7, causa: 'x' * (maxCausaDeParo + 1)),
+        throwsA(isA<ErrorDeValidacion>().having((e) => e.campo, 'campo', 'causa')),
+      );
+      expect(await repo.contarPorEnviar(), 1, reason: 'el paro inválido no se guarda');
+    });
+
     test('cerrar un paro local pone el fin y lo deja pendiente de nuevo; uno ya sincronizado se cierra con conexión', () async {
       final p = await registrar(maquinaId: 7, causa: 'x');
       final cerrar = CerrarParoLocal(repo, ahora: () => t0.add(const Duration(hours: 1)));
@@ -155,6 +166,22 @@ void main() {
       expect(j['uuid_cliente'], 'uuid-1');
       expect(j['captured_at'], '2026-10-25T14:30:00.000Z');
       expect(j.keys, isNot(contains('pyme_id')));
+    });
+
+    test('inicio, fin y captured_at viajan en UTC con Z aunque el reloj del teléfono sea local', () {
+      // El servidor compara marcas de tiempo absolutas: una fecha local sin zona
+      // se interpretaría como otra hora (o se rechazaría por reloj desfasado).
+      final local = DateTime(2026, 10, 25, 8, 30);
+      final fin = local.add(const Duration(minutes: 5));
+      final p = ParoLocal(
+        uuid: 'u-1', maquinaId: 7, tipo: TipoDeParo.noPlanificado, causa: 'x',
+        inicio: local, fin: fin, capturedAt: local,
+      );
+      final j = p.aJson();
+      expect(j['inicio'], local.toUtc().toIso8601String());
+      expect(j['fin'], fin.toUtc().toIso8601String());
+      expect(j['captured_at'], local.toUtc().toIso8601String());
+      expect([j['inicio'], j['fin'], j['captured_at']].every((v) => (v as String).endsWith('Z')), isTrue);
     });
   });
 }

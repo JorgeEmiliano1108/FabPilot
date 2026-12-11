@@ -132,6 +132,22 @@ void main() {
     expect(repo.creados, isEmpty);
   });
 
+  testWidgets('la causa se corta en el límite de 200 del contrato', (
+    t,
+  ) async {
+    // nucleo.openapi.yaml: causa maxLength 200. El campo lo aplica para no
+    // descubrir el límite con un 400 del servidor después de escribir.
+    await montar(t, Rol.r04, repositorio: RepoParos());
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+
+    final campo = find.byType(TextField).last;
+    await t.enterText(campo, 'x' * 250);
+    await t.pump();
+
+    expect(t.widget<TextField>(campo).controller!.text.length, 200);
+  });
+
   testWidgets('un error de validación del servidor se pinta junto al campo y no pierde lo escrito', (
     t,
   ) async {
