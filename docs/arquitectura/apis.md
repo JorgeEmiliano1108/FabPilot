@@ -59,6 +59,7 @@ Nunca se publica en el proxy. La PYME la fija el token firmado (SA-02 o SA-03), 
 |---|---|---|
 | `POST /v1/ingesta/lecturas` (201) | token de dispositivo (SA-05) | Valida y guarda una lectura; 422 inválida, 403 token ajeno |
 | `GET /v1/lecturas` | SA-01, SA-02, SA-03 con alcance `lecturas:leer` y `pyme` del token igual a la consulta | Lecturas por PYME/máquina/ventana (máx. 30 días, hasta 5000) |
+| `GET /v1/lecturas/ultimas?pyme_id` | SA-01, SA-02, SA-03 con alcance `lecturas:leer` y `pyme` del token igual a la consulta | Última marca de tiempo por Máquina de la PYME (una fila por Máquina, sin ventana); C-03 la usa para el Modo y la antigüedad (DT-86) |
 | `GET /v1/salud` | — | Salud |
 
 ## 4. C-05 ms-predicción — interno `/v1`

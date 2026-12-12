@@ -15,9 +15,11 @@ El contrato de condición que se fija en el Corte 1 sigue siendo el del modelo e
 5. **El aviso se ejecuta.** `generar_notificaciones_mantenimiento` corre por timer Quadlet diario (`generar-notificaciones.timer`, 04:23) con el rol de migraciones, igual que `depurar-logs` y `limpiar-tokens`. Es idempotente por `referencia_id`.
 6. **Hoy incluye mantenimiento.** La cola lee las Notificaciones de mantenimiento no leídas. Una PYME sin sensores ve trabajo real en su pantalla de inicio en lugar de «Todo en orden» falso.
 7. **La IA no puntúa la ausencia.** `EvaluarMaquina` devuelve `None` cuando no hay Lecturas en la ventana; el lote no produce `ResultadoDeRiesgo`, no registra en `pg-riesgo` y no crea Alerta. Antes guardaba `0.0`, que significa «sana» y viola la regla de no confundir ausencia con riesgo bajo (`CONTEXT.md`, DESIGN §6).
-8. **El Modo se declara, no se adivina en la UI.** `modo` viaja en el panel y en el Plan. Se deriva de la existencia de una Alerta (`activos/modo.py`) porque C-03 no tiene llave para leer `lectura` de C-06 (Matriz §9.3).
+8. **El Modo se declara, no se adivina en la UI.** `modo` viaja en el panel y en el Plan. La señal primaria es la última Lectura que C-03 pide a C-06 con SA-01 (`GET /v1/lecturas/ultimas`, DT-86, 2026-12-11); la existencia de una Alerta queda como respaldo histórico si C-06 no responde.
 
-**Limitación declarada.** Una Máquina con sensores que todavía no superó su umbral se muestra como Básica hasta su primera Alerta. Cerrarla exige que C-03 reciba la última Lectura (rebanada 09, Matriz §9.3). No se resuelve con un interruptor manual: un interruptor que nadie mantiene miente igual que un campo derivado mal.
+**Limitación declarada.** Si C-06 no responde y la Máquina nunca generó una Alerta, se muestra como Básica aunque tenga sensores. Es el residuo del respaldo, no la regla: con C-06 disponible el Modo se decide por Lecturas. Un interruptor manual no lo resuelve: un interruptor que nadie mantiene miente igual que un campo derivado mal.
+
+**Frescura del pipeline (ND-04, 2026-12-11).** `verificar_frescura` corre cada 15 min y compara la última Lectura activa con el último Puntaje de C-05: si el pipeline no evaluó en 30 min, deja un evento de aviso en el panel del Vigilante y sale con código distinto de 0. No mide `/salud`, que responde aunque el trabajo no se haga. Una Máquina muda no alarma: no tiene nada nuevo que evaluar.
 
 **Disparador del Corte 3 (IA avanzada).** La evaluación de agentes y el monitoreo de deriva siguen diferidos. Se activan **por PYME** cuando ocurra lo primero de: (a) existe al menos una fila en `lectura` para esa PYME, o (b) esa PYME importó un CSV de Lecturas aprobado. Una PYME sin ninguna de las dos sigue en Modo Básico y no paga el coste del pipeline.
 

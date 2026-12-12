@@ -643,8 +643,6 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | LangSmith E-02 en producción | Ingeniero de agentes | RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo |
 | RAG con pgvector y citas por página (F2) | Ingeniero de agentes + responsable de producto | Requiere base `conocimiento` local; LangSmith solo en dev/CI (ADR 0044/0047) |
 | Manuales bajo demanda y aprobados (F3) | Responsable de producto + asesor legal | Sin contrato de fuente en el MVP; revisión legal HITL (ADR 0045) |
-| `ultima_lectura` en el panel de Máquinas | Ingeniero backend | C-03 no tiene llave SA-01 montada para leer `lectura` de C-06; `activos/vistas.py` devuelve `None` y el campo se declara aquí. Se implementa con la rebanada de frescura |
-| `modo` derivado de la existencia de Alerta | Ingeniero backend | C-03 no puede leer `lectura`; una Máquina con sensores sin Alerta se muestra Básica hasta su primera evaluación. Se corrige al recibir la última Lectura (ADR 0062) |
 | Stripe sandbox y pago tras aprobación (F5) | Responsable de producto + ingeniero backend | Pagos reales y agente que paga están fuera de alcance (ADR 0046) |
 | MCP, memoria por agente y streaming (F6) | Arquitecto de agentes | Los `Protocol` tipados bastan hoy; MCP añade ASI02 sin segundo consumidor |
 | App Flutter en dispositivo | — (verificada el 26-nov y el 02-dic-2026) | Motorola moto g52 / Android 13; recorrido completo comprobado: login, Máquinas, Alerta, Paros, Borradores, Componentes, Bitácora, Historial e Informe. El 02-dic pasaron además las 4 pruebas de `app_auditoria_test.dart` (AUD-01 a AUD-04) con evidencia legible. Evidencia en `docs/seguridad/evidencia-apk.md` |
