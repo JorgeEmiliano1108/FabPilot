@@ -13,7 +13,7 @@ aviso() { echo "AVISO  $1"; }
 
 # 1 · Las unidades instaladas apuntan a este repositorio (si no, la pila no es la del árbol).
 if [ -d "$unidades" ]; then
-  ajenas=$(find "$unidades" -maxdepth 1 -type l -exec readlink -f {} \; 2>/dev/null | grep -v "^$raiz/" || true)
+  ajenas=$(find "$unidades" -maxdepth 1 -type l -exec readlink -f {} \; 2>/dev/null | grep -v "^$raiz/" | grep -v '^$' || true)
   if [ -z "$ajenas" ]; then ok "las unidades instaladas apuntan a $raiz"
   else mal "hay unidades de otro árbol instaladas; ejecuta infra/scripts/instalar.sh"; echo "$ajenas" | sed 's/^/         /' | head -5; fi
 else
@@ -32,12 +32,12 @@ done
 podman container exists proxy 2>/dev/null && ok "proxy está corriendo" || mal "proxy no está corriendo (systemctl --user start proxy)"
 
 # 3 · Montaje mínimo de claves de servicio (no lee secretos).
-if bash "$raiz/pruebas/seguridad/montajes_de_claves.sh" >/tmp/opencode/montajes.$$ 2>&1; then
+salida=$(mktemp); trap 'rm -f "$salida"' EXIT
+if bash "$raiz/pruebas/seguridad/montajes_de_claves.sh" >"$salida" 2>&1; then
   ok "montajes_de_claves.sh en verde"
 else
-  mal "montajes_de_claves.sh falló"; tail -5 /tmp/opencode/montajes.$$
+  mal "montajes_de_claves.sh falló"; tail -5 "$salida"
 fi
-rm -f /tmp/opencode/montajes.$$
 
 # 4 · Salud directa de Django (TLS interno con la CA montada en el contenedor).
 if podman exec django python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)" 2>/dev/null; then
