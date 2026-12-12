@@ -15,6 +15,33 @@ INTERVALO = re.compile(r"(?i)(\d+(?:[.,]\d+)?)\s*(meses?|d[ií]as?|semanas?)\b")
 PRIORIDAD = {"vencido": 5, "proximo": 4, "sin_fecha_de_compra": 3, "sin_contador_de_horas": 2,
              "al_dia": 1, "sin_conocimiento_aprobado": 0}
 
+# Modo Básico (ADR 0062): sin Manual aprobado el Plan no queda vacío; usa el intervalo por defecto.
+TAREA_POR_DEFECTO = "Revisión general"
+FUENTE_POR_DEFECTO = "Intervalo por defecto (sin Manual aprobado)"
+
+
+def _estado_por_fecha(fecha: date, hoy: date) -> str:
+    restantes = (fecha - hoy).days
+    return "vencido" if restantes < 0 else "proximo" if restantes <= 7 else "al_dia"
+
+
+def _tarea_por_defecto(fecha_base: date | None, nivel: str, intervalo_dias: int, hoy: date) -> "TareaDelPlan":
+    """Una sola tarea de revisión general. Es la promesa del Modo Básico, no un relleno de la UI."""
+    cada_cuanto = f"{intervalo_dias} días"
+    if fecha_base is None:
+        return TareaDelPlan(
+            tarea=TAREA_POR_DEFECTO, cada_cuanto=cada_cuanto, fecha_sugerida=None,
+            estado="sin_fecha_de_compra", fuente=FUENTE_POR_DEFECTO, pagina=None,
+            documento_id=None, hash_contenido="", origen="intervalo_por_defecto",
+        )
+    dias = max(0, int(round(intervalo_dias * FACTOR_POR_NIVEL.get(nivel, 1))))
+    fecha = fecha_base + timedelta(days=dias)
+    return TareaDelPlan(
+        tarea=TAREA_POR_DEFECTO, cada_cuanto=cada_cuanto, fecha_sugerida=fecha,
+        estado=_estado_por_fecha(fecha, hoy), fuente=FUENTE_POR_DEFECTO, pagina=None,
+        documento_id=None, hash_contenido="", origen="intervalo_por_defecto",
+    )
+
 
 def sumar_meses(fecha: date, meses: int) -> date:
     anio = fecha.year + (fecha.month - 1 + meses) // 12
@@ -76,7 +103,9 @@ def _intervalo_de(tarea: dict) -> tuple[str, int | None, str]:
 
 
 def calcular_plan(*, maquina_id: int, marca: str, modelo: str, fecha_compra: date | None,
-                  fecha_base: date | None, tareas: list[dict], nivel: str, hoy: date | None = None) -> Plan:
+                  fecha_base: date | None, tareas: list[dict], nivel: str, hoy: date | None = None,
+                  intervalo_por_defecto: int | None = None) -> Plan:
+    """`intervalo_por_defecto` solo se usa sin Ficha aprobada: el Modo Básico nunca queda vacío."""
     hoy = hoy or date.today()
     factor = FACTOR_POR_NIVEL.get(nivel, 1)
     resultado: list[TareaDelPlan] = []
@@ -103,6 +132,9 @@ def calcular_plan(*, maquina_id: int, marca: str, modelo: str, fecha_compra: dat
             origen="manual" if documento_id else "ficha",
         ))
     estado_general = max((t.estado for t in resultado), key=lambda e: PRIORIDAD.get(e, 0), default="sin_conocimiento_aprobado")
+    if not resultado and intervalo_por_defecto:
+        resultado.append(_tarea_por_defecto(fecha_base, nivel, intervalo_por_defecto, hoy))
+        estado_general = resultado[0].estado
     if not resultado:
         estado_general = "sin_conocimiento_aprobado"
     return Plan(maquina_id=maquina_id, marca=marca, modelo=modelo, fecha_compra=fecha_compra,

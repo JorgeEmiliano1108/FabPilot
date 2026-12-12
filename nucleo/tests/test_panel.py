@@ -19,6 +19,18 @@ def test_sin_alerta_el_nivel_es_sin_dato_no_bajo(crear_usuario, cliente_de, pyme
     assert fila["puntaje"] is None
 
 
+def test_sin_alerta_la_maquina_esta_en_modo_basico(crear_usuario, cliente_de, pyme_a, maquina_a):
+    """ADR 0062: sin evaluación la Máquina no está «rota»; se mantiene por fecha de compra."""
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
+    assert cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]["modo"] == "basico"
+
+
+def test_con_alerta_la_maquina_esta_en_modo_predictivo(crear_usuario, cliente_de, pyme_a, maquina_a):
+    Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.10"), umbral=Decimal("0.70"))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
+    assert cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]["modo"] == "predictivo"
+
+
 def test_el_nivel_de_riesgo_viene_de_la_ultima_alerta(crear_usuario, cliente_de, pyme_a, maquina_a):
     Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.85"), umbral=Decimal("0.70"))
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))

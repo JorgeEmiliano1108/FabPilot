@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from aplicaciones.activos.models import Maquina
+from aplicaciones.activos.modo import modo_de
 from aplicaciones.componentes.models import FichaDeModelo
 from nucleo_comun.permisos import RolPermitido
 from nucleo_comun.roles import Rol
@@ -14,7 +15,11 @@ from .servicio import ServicioDeMantenimiento
 
 
 class PlanDeMantenimientoVista(APIView):
-    """Detalle del plan. No escribe: el cálculo es determinista y la Ficha ya está aprobada."""
+    """Detalle del plan. No escribe: el cálculo es determinista.
+
+    Con Ficha aprobada usa sus tareas (ADR 0051). Sin Ficha, el Modo Básico (ADR 0062) devuelve
+    una tarea de revisión general a partir de `fecha_compra`; nunca un plan vacío.
+    """
     permission_classes = [RolPermitido]
     action = "retrieve"
     roles_por_accion = {"retrieve": {Rol.ADMIN, Rol.TECNICO}}
@@ -33,6 +38,7 @@ class PlanDeMantenimientoVista(APIView):
             fecha_compra=maquina.fecha_compra, fecha_base=servicio._fecha_base(maquina),
             tareas=list(ficha.mantenimiento or []) if ficha else [],
             nivel=servicio._nivel_de_riesgo(maquina),
+            intervalo_por_defecto=servicio.intervalo(),
         )
         return Response({
             "maquina_id": plan.maquina_id,
@@ -40,6 +46,8 @@ class PlanDeMantenimientoVista(APIView):
             "marca": plan.marca, "modelo": plan.modelo,
             "fecha_compra": plan.fecha_compra.isoformat() if plan.fecha_compra else None,
             "nivel_de_riesgo": plan.nivel_de_riesgo,
+            "modo": modo_de(maquina),
+            "conocimiento_aprobado": ficha is not None,
             "estado_general": plan.estado_general,
             "tareas": [{
                 "tarea": t.tarea, "cada_cuanto": t.cada_cuanto,
