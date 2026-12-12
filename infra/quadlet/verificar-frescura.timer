@@ -1,0 +1,12 @@
+[Unit]
+Description=Comprueba cada 15 min que el pipeline de predicción evaluó (ND-04)
+
+[Timer]
+# Cinco minutos después del lote de C-05 (:00/:15/:30/:45): se mide el resultado, no la carrera.
+OnCalendar=*:5/15
+AccuracySec=5s
+Persistent=true
+Unit=verificar-frescura.service
+
+[Install]
+WantedBy=timers.target

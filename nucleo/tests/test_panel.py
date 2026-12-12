@@ -22,7 +22,22 @@ def test_sin_alerta_el_nivel_es_sin_dato_no_bajo(crear_usuario, cliente_de, pyme
 def test_sin_alerta_la_maquina_esta_en_modo_basico(crear_usuario, cliente_de, pyme_a, maquina_a):
     """ADR 0062: sin evaluación la Máquina no está «rota»; se mantiene por fecha de compra."""
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
-    assert cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]["modo"] == "basico"
+    fila = cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]
+    assert fila["modo"] == "basico"
+    assert fila["ultima_lectura"] is None
+
+
+def test_con_lecturas_recientes_es_predictivo_aunque_no_tenga_alerta(crear_usuario, cliente_de, pyme_a, maquina_a, monkeypatch):
+    """DT-86: el Modo deja de adivinarse por la Alerta; C-06 sabe si la Máquina tiene sensores."""
+    from datetime import datetime, timezone
+
+    from aplicaciones.activos import cliente_telemetria
+
+    ahora = datetime(2026, 12, 11, 10, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(cliente_telemetria, "ultimas", lambda pyme_id: {maquina_a.pk: ahora})
+    fila = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get("/api/v1/maquinas/panel/").json()["maquinas"][0]
+    assert fila["modo"] == "predictivo"
+    assert fila["ultima_lectura"] == ahora.isoformat()
 
 
 def test_con_alerta_la_maquina_esta_en_modo_predictivo(crear_usuario, cliente_de, pyme_a, maquina_a):
