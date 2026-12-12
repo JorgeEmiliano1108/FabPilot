@@ -20,17 +20,23 @@ class EvaluarMaquina:
     def __init__(self, lecturas: "ProveedorDeLecturas", modelo: "ModeloDeRiesgo", alertas: "PublicadorDeAlertas", almacen: "AlmacenDeRiesgo", ahora=lambda: datetime.now(timezone.utc)):
         self._lecturas, self._modelo, self._alertas, self._almacen, self._ahora = lecturas, modelo, alertas, almacen, ahora
 
-    def __call__(self, maquina: MaquinaAEvaluar, ahora: datetime | None = None) -> PuntajeDeRiesgo:
-        """`ahora` es opcional: el lote fija una sola hora para todas las máquinas de su ventana."""
+    def __call__(self, maquina: MaquinaAEvaluar, ahora: datetime | None = None) -> PuntajeDeRiesgo | None:
+        """`ahora` es opcional: el lote fija una sola hora para todas las máquinas de su ventana.
+
+        Devuelve `None` cuando no hay Lecturas en la ventana: una Máquina en Modo Básico no tiene
+        Puntaje de riesgo. Guardar 0.0 significaría «sana» y confundiría ausencia con riesgo bajo
+        (CONTEXT.md, DESIGN §6). El Modo Básico se declara en el panel, no se puntúa.
+        """
         ahora = ahora or self._ahora()
         lecturas = self._lecturas.recientes(maquina.pyme_id, maquina.maquina_id, ahora - VENTANA_DE_LECTURAS, ahora)
-        sin_evidencia = not lecturas
-        valor = 0.0 if sin_evidencia else min(1.0, max(0.0, self._modelo.puntuar(lecturas)))
+        if not lecturas:
+            return None
+        valor = min(1.0, max(0.0, self._modelo.puntuar(lecturas)))
         puntaje = PuntajeDeRiesgo(
             pyme_id=maquina.pyme_id, maquina_id=maquina.maquina_id, valor=valor,
-            umbral=maquina.umbral, calculado_en=ahora, sin_evidencia=sin_evidencia,
+            umbral=maquina.umbral, calculado_en=ahora,
         )
-        if puntaje.supera_el_umbral and not sin_evidencia:
+        if puntaje.supera_el_umbral:
             puntaje.alerta_creada_id = self._alertas.crear(puntaje)
         self._almacen.guardar(puntaje)
         return puntaje
@@ -82,6 +88,8 @@ class EvaluarLote:
                 resultados.append(self._evaluadas[clave])
                 continue
             puntaje = self._evaluar(maquina, ahora=instante)
+            if puntaje is None:  # sin Lecturas: Modo Básico, no se registra ni se puntúa
+                continue
             resultado = ResultadoDeRiesgo(
                 id=f"R-{maquina.pyme_id}-{maquina.maquina_id}-{inicio.strftime('%Y%m%dT%H%M%SZ')}",  # inicio ya está en UTC
                 pyme_id=puntaje.pyme_id, maquina_id=puntaje.maquina_id,
