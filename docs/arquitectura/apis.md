@@ -22,8 +22,8 @@ Roles humanos vigentes: **R-01 Administrador** (reúne los antiguos R-01, R-02 y
 |---|---|---|
 | `POST /auth/token/`, `POST /auth/refresh/` (rota el refresh), `POST /auth/logout/` (lista negra), `GET /auth/yo/` | todos | implementado |
 | `GET /maquinas/`, `GET /maquinas/{id}/` | R-01, R-04 | implementado (lectura) |
-| `GET /hoy/` | solo R-01 | implementado: cola priorizada en el servidor (decisión, operación, análisis) con error por grupo |
-| `POST /maquinas/` | solo R-01 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; el admin Django sigue deshabilitado |
+| `GET /hoy/` | solo R-01 | implementado: cola priorizada en el servidor (decisión, operación, mantenimiento, análisis) con error por grupo. `mantenimiento` son las Notificaciones no leídas del Modo Básico (ADR 0062) |
+| `POST /maquinas/` | solo R-01 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; `umbral` opcional (0.70 si se omite, ADR 0062); el admin Django sigue deshabilitado |
 | `GET /paros/`, `GET /paros/{id}/`, `POST /paros/` | R-01, R-04 | implementado (RF-05) |
 | `GET /paros/?maquina_id=&limite=&offset=` | R-01, R-04 | implementado: historial paginado por máquina (RF-21), máx. 100 por página |
 | `POST /paros/importar/` | R-01 | implementado (RF-18): CSV con vista previa y una entrada de bitácora |
