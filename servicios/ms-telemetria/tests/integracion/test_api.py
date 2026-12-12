@@ -112,6 +112,23 @@ def test_un_dispositivo_no_puede_leer(entorno):
     assert entorno[0].get("/v1/lecturas", params=PARAMS(), headers=con("token-sim-01")).status_code == 401  # SA-05 no lee nada
 
 
+def test_ultimas_lecturas_devuelve_una_por_maquina_solo_de_su_pyme(entorno):
+    """DT-86: C-03 pide en una llamada la última Lectura de cada Máquina para decidir el Modo."""
+    cliente, _, _ = entorno
+    for marca in (AHORA - timedelta(hours=1), AHORA):
+        assert cliente.post("/v1/ingesta/lecturas", json=cuerpo(marca_de_tiempo=marca.isoformat()),
+                            headers=con("token-sim-01")).status_code == 201
+    r = cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1}, headers=con(servicio("SA-01")))
+    assert r.status_code == 200
+    assert [(f["maquina_id"], datetime.fromisoformat(f["marca_de_tiempo"])) for f in r.json()] == [(7, AHORA)]
+    # Misma autorización que la consulta por ventana: sin token, con otro alcance o con otra PYME no se lee.
+    assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1}).status_code == 401
+    assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1},
+                       headers=con(servicio("SA-01", scope="otra:cosa"))).status_code == 403
+    assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 2},
+                       headers=con(servicio("SA-01", pyme=1))).status_code == 403
+
+
 def test_los_errores_usan_el_mismo_formato_que_el_resto_de_la_api(entorno):
     cliente, _, _ = entorno
     for r in (cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-02")),   # 403

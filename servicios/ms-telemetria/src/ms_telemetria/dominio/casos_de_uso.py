@@ -44,6 +44,14 @@ class ConsultarLecturas:
             raise ConsultaNoPermitida(f"El límite debe estar entre 1 y {LIMITE_MAXIMO_FILAS}.")
         return self._lecturas.listar(pyme_id, maquina_id, desde, hasta, limite)
 
+    def ultimas(self, pyme_id: int) -> list[tuple[int, datetime]]:
+        """Última Lectura por Máquina de la PYME (ADR 0062, DT-86): C-03 decide el Modo con ella.
+
+        Una sola llamada por panel en vez de una por Máquina. Sin ventana: una Máquina puede
+        llevar semanas muda y aun así saberse Predictiva.
+        """
+        return self._lecturas.ultimas(pyme_id)
+
 
 class RegistrarRechazoDeEsquema:
     """RF-04: una lectura fuera de esquema (422) deja registro. No se guarda el contenido recibido, solo qué campos fallaron."""

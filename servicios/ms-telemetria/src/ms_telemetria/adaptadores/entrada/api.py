@@ -27,6 +27,13 @@ class LecturaSalida(BaseModel):
     valores: dict[str, float]
 
 
+class UltimaLecturaSalida(BaseModel):
+    """Solo lo que C-03 necesita para decidir el Modo y mostrar la antigüedad: sin valores."""
+
+    maquina_id: int
+    marca_de_tiempo: datetime
+
+
 def crear_router(recibir, consultar, verificar_servicio) -> APIRouter:
     router = APIRouter(prefix="/v1")
 
@@ -58,6 +65,16 @@ def crear_router(recibir, consultar, verificar_servicio) -> APIRouter:
                     for item in consultar(pyme_id, maquina_id, desde, hasta, limite)]
         except ConsultaNoPermitida as e:
             raise HTTPException(422, str(e))
+
+    @router.get("/lecturas/ultimas", response_model=list[UltimaLecturaSalida], tags=["consulta"])
+    def ultimas_lecturas(
+        cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)], pyme_id: int,
+    ):
+        # Misma autorización que /lecturas: la última marca de tiempo también revela actividad de la PYME.
+        if cuenta.cuenta not in CUENTAS_QUE_LEEN or "lecturas:leer" not in cuenta.alcances or cuenta.pyme_id != pyme_id:
+            raise HTTPException(403, "No tienes permiso para consultar estas lecturas.")
+        return [UltimaLecturaSalida(maquina_id=maquina_id, marca_de_tiempo=marca)
+                for maquina_id, marca in consultar.ultimas(pyme_id)]
 
     return router
 

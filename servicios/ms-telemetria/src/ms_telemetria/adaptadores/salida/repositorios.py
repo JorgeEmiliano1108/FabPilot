@@ -49,6 +49,17 @@ class RepositorioLecturasSQL:
             return [Lectura(id=f.id, dispositivo_id=f.dispositivo_id, pyme_id=f.pyme_id, maquina_id=f.maquina_id,
                             marca_de_tiempo=f.marca_de_tiempo, valores=f.valores) for f in c.execute(consulta)]
 
+    def ultimas(self, pyme_id: int) -> list[tuple[int, datetime]]:
+        # DISTINCT ON es de PostgreSQL y ya se ordenó por (máquina, marca descendente): una fila por Máquina.
+        consulta = (
+            select(lectura.c.maquina_id, lectura.c.marca_de_tiempo)
+            .where(lectura.c.pyme_id == pyme_id)
+            .distinct(lectura.c.maquina_id)
+            .order_by(lectura.c.maquina_id, lectura.c.marca_de_tiempo.desc())
+        )
+        with self._motor.connect() as c:
+            return [(f.maquina_id, f.marca_de_tiempo) for f in c.execute(consulta)]
+
 
 class RegistroDeRechazosSQL:
     def __init__(self, motor: Engine):
