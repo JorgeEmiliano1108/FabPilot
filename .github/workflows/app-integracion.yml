@@ -12,6 +12,7 @@ on:
       - 'app/lib/nucleo/red/**'
       - 'app/test/apoyo/**'
       - 'pruebas/integracion.sh'
+      - 'pruebas/seguridad/logcat_limpio.sh'
       - '.github/workflows/app-integracion.yml'
 permissions:
   contents: read
@@ -47,7 +48,12 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: cd app && flutter test integration_test -d emulator-5554
-      - name: Registro del emulador si algo falla
-        if: failure()
-        run: timeout 60 adb logcat -d -t 500 || true
+          script: SALIDA="$GITHUB_WORKSPACE/logcat" pruebas/integracion.sh emulator-5554
+      - name: Volcado de logcat de la corrida
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: logcat-integracion
+          path: logcat/
+          retention-days: 7
+          if-no-files-found: warn
