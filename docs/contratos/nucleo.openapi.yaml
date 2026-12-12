@@ -1227,7 +1227,7 @@ paths:
   /api/v1/hoy/:
     get:
       operationId: hoy_retrieve
-      description: GET /api/v1/hoy/ — solo R-01. Tres grupos ordenados y sus conteos.
+      description: GET /api/v1/hoy/ — solo R-01. Grupos ordenados y sus conteos.
       tags:
       - hoy
       security:
@@ -1563,8 +1563,11 @@ paths:
   /api/v1/maquinas/{maquina_id}/plan-de-mantenimiento/:
     get:
       operationId: maquinas_plan_de_mantenimiento_retrieve
-      description: 'Detalle del plan. No escribe: el cálculo es determinista y la
-        Ficha ya está aprobada.'
+      description: |-
+        Detalle del plan. No escribe: el cálculo es determinista.
+
+        Con Ficha aprobada usa sus tareas (ADR 0051). Sin Ficha, el Modo Básico (ADR 0062) devuelve
+        una tarea de revisión general a partir de `fecha_compra`; nunca un plan vacío.
       summary: Plan de mantenimiento de una Máquina
       parameters:
       - in: path
@@ -1610,6 +1613,10 @@ paths:
         información con riesgo bajo (CONTEXT.md, DESIGN §6). La última lectura en tiempo
         real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01 montada en
         el contenedor de Django: se declara no verificable en la Matriz.
+
+        `modo` (ADR 0062) separa la Máquina sin sensores (Básico: se mantiene por fecha de
+        compra) de la evaluada (Predictivo). Sin este campo la app no puede explicar la
+        ausencia de puntaje y la muestra como un error.
       tags:
       - maquinas
       security:
@@ -2830,8 +2837,11 @@ components:
       - paros
     MaquinaAltaSerializador:
       type: object
-      description: 'Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token
-        del servidor.'
+      description: |-
+        Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token del servidor.
+
+        `umbral` es opcional (ADR 0062): en Modo Básico la app no lo pide y el servidor aplica
+        `UMBRAL_POR_DEFECTO`. Sigue sin poder elegirse por el cliente más allá del alta.
       properties:
         nombre:
           type: string
@@ -2856,7 +2866,6 @@ components:
           pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
       required:
       - nombre
-      - umbral
     MaquinaSerializador:
       type: object
       description: 'Lista explícita de campos, solo lectura (API3:2023, RF-03: el
