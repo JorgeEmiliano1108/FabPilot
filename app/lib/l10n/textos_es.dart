@@ -519,6 +519,27 @@ class TextosEs extends Textos {
   String get hoyMantenimiento => 'Mantenimiento por fecha de compra';
 
   @override
+  String get maquinaMuda => 'Máquina muda';
+
+  @override
+  String get ultimaLectura => 'Última lectura';
+
+  @override
+  String haceMinutos(int minutos) {
+    return 'hace $minutos min';
+  }
+
+  @override
+  String haceHoras(int horas) {
+    return 'hace $horas h';
+  }
+
+  @override
+  String haceDias(int dias) {
+    return 'hace $dias d';
+  }
+
+  @override
   String get modoBasico => 'Modo Básico';
 
   @override

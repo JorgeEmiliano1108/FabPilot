@@ -4,6 +4,7 @@ import '../../l10n/textos.dart';
 import '../../nucleo/datos/modelos.dart';
 import '../../nucleo/tema/tokens.dart';
 import '../atomos/atomos.dart';
+import 'antiguedad_de_lectura.dart';
 import 'barra_de_riesgo.dart';
 
 /// Tarjetas de lista (moléculas): solo átomos + datos. Sin providers, red ni base local (ADR 0022).
@@ -43,7 +44,16 @@ class TarjetaDeMaquina extends StatelessWidget {
             if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
               Text('${maquina.marca} ${maquina.modelo}'.trim(), style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: Tokens.e2),
-            ChipDeEstado(estado: basico ? EstadoDeDominio.modoBasico : estadoDeRiesgo(nivel)),
+            ChipDeEstado(estado: basico
+                ? EstadoDeDominio.modoBasico
+                : maquina.esMuda
+                    ? EstadoDeDominio.maquinaMuda
+                    : estadoDeRiesgo(nivel)),
+            // DT-86: en Predictivo se informa la antigüedad real; en Básico no hay lecturas que mostrar.
+            if (!basico && maquina.ultimaLectura != null) ...[
+              const SizedBox(height: Tokens.e1),
+              AntiguedadDeLectura(marca: maquina.ultimaLectura!),
+            ],
             if (!basico && maquina.puntaje != null) ...[
               const SizedBox(height: Tokens.e2),
               BarraDeRiesgo(puntaje: maquina.puntaje!, umbral: maquina.umbral, nivel: nivel),

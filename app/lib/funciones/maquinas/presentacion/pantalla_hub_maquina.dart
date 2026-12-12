@@ -561,7 +561,11 @@ class _Cabecera extends StatelessWidget {
             spacing: Tokens.e2,
             runSpacing: Tokens.e1,
             children: [
-              ChipDeEstado(estado: maquina.esModoBasico ? EstadoDeDominio.modoBasico : estadoDeRiesgo(nivel)),
+              ChipDeEstado(estado: maquina.esModoBasico
+                  ? EstadoDeDominio.modoBasico
+                  : maquina.esMuda
+                      ? EstadoDeDominio.maquinaMuda
+                      : estadoDeRiesgo(nivel)),
               Text(
                 maquina.esModoBasico
                     ? t.modoBasicoBanner
@@ -575,6 +579,11 @@ class _Cabecera extends StatelessWidget {
               ),
             ],
           ),
+          // DT-86: la antigüedad real solo existe en Modo Predictivo; en Básico no hay lecturas.
+          if (!maquina.esModoBasico && maquina.ultimaLectura != null) ...[
+            const SizedBox(height: Tokens.e1),
+            AntiguedadDeLectura(marca: maquina.ultimaLectura!),
+          ],
           if (!maquina.esModoBasico && maquina.puntaje != null) ...[
             const SizedBox(height: Tokens.e2),
             BarraDeRiesgo(

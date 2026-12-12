@@ -1014,6 +1014,36 @@ abstract class Textos {
   /// **'Mantenimiento por fecha de compra'**
   String get hoyMantenimiento;
 
+  /// No description provided for @maquinaMuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Máquina muda'**
+  String get maquinaMuda;
+
+  /// No description provided for @ultimaLectura.
+  ///
+  /// In es, this message translates to:
+  /// **'Última lectura'**
+  String get ultimaLectura;
+
+  /// No description provided for @haceMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {minutos} min'**
+  String haceMinutos(int minutos);
+
+  /// No description provided for @haceHoras.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {horas} h'**
+  String haceHoras(int horas);
+
+  /// No description provided for @haceDias.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {dias} d'**
+  String haceDias(int dias);
+
   /// No description provided for @modoBasico.
   ///
   /// In es, this message translates to:

@@ -5,6 +5,7 @@ class MaquinaPanel {
   const MaquinaPanel({
     required this.id, required this.nombre, required this.marca, required this.modelo,
     required this.umbral, required this.nivelDeRiesgo, this.puntaje, this.modo = 'predictivo',
+    this.ultimaLectura,
   });
   final int id;
   final String nombre;
@@ -16,8 +17,14 @@ class MaquinaPanel {
   final String modo;
   /// Puntaje de la última Alerta; null si la máquina aún no fue evaluada.
   final double? puntaje;
+  /// DT-86: marca de tiempo de la última Lectura que informa C-06; null si nunca hubo o C-06 no respondió.
+  final DateTime? ultimaLectura;
 
   bool get esModoBasico => modo != 'predictivo';
+
+  /// Máquina muda: está en Modo Predictivo (tiene sensores) pero no hay evidencia de Lecturas ni Puntaje.
+  /// Solo tiene sentido en Modo Predictivo; en Modo Básico la ausencia es la propuesta, no un problema.
+  bool get esMuda => !esModoBasico && nivelDeRiesgo == 'sin_dato' && ultimaLectura == null && puntaje == null;
 
   factory MaquinaPanel.fromJson(Map<String, dynamic> j) => MaquinaPanel(
         id: j['id'] as int, nombre: j['nombre'] as String,
@@ -25,6 +32,7 @@ class MaquinaPanel {
         umbral: double.parse(j['umbral'].toString()), nivelDeRiesgo: (j['nivel_de_riesgo'] ?? 'bajo').toString(),
         modo: (j['modo'] ?? 'predictivo').toString(),
         puntaje: j['puntaje'] == null ? null : double.tryParse(j['puntaje'].toString()),
+        ultimaLectura: j['ultima_lectura'] == null ? null : DateTime.tryParse(j['ultima_lectura'].toString()),
       );
 }
 
