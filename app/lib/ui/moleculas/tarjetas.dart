@@ -4,6 +4,7 @@ import '../../l10n/textos.dart';
 import '../../nucleo/datos/modelos.dart';
 import '../../nucleo/tema/tokens.dart';
 import '../atomos/atomos.dart';
+import 'antiguedad_de_lectura.dart';
 import 'barra_de_riesgo.dart';
 
 /// Tarjetas de lista (moléculas): solo átomos + datos. Sin providers, red ni base local (ADR 0022).
@@ -25,21 +26,35 @@ class TarjetaDeMaquina extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     final nivel = nivelDeRiesgoDesde(maquina.nivelDeRiesgo);
+    final basico = maquina.esModoBasico;
     return InkWell(
       onTap: alTocar,
       child: Container(
         decoration: _borde(context),
         padding: const EdgeInsets.all(Tokens.e4),
         child: Row(children: [
-          IconoDeRiesgo(nivel: nivel),
+          // ADR 0062: en Modo Básico no hay «riesgo sin dato»; hay un calendario de mantenimiento.
+          if (basico)
+            Icon(Icons.event_repeat, semanticLabel: t.modoBasico)
+          else
+            IconoDeRiesgo(nivel: nivel),
           const SizedBox(width: Tokens.e3),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(maquina.nombre, style: Theme.of(context).textTheme.titleMedium),
             if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
               Text('${maquina.marca} ${maquina.modelo}'.trim(), style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: Tokens.e2),
-            ChipDeEstado(estado: estadoDeRiesgo(nivel)),
-            if (maquina.puntaje != null) ...[
+            ChipDeEstado(estado: basico
+                ? EstadoDeDominio.modoBasico
+                : maquina.esMuda
+                    ? EstadoDeDominio.maquinaMuda
+                    : estadoDeRiesgo(nivel)),
+            // DT-86: en Predictivo se informa la antigüedad real; en Básico no hay lecturas que mostrar.
+            if (!basico && maquina.ultimaLectura != null) ...[
+              const SizedBox(height: Tokens.e1),
+              AntiguedadDeLectura(marca: maquina.ultimaLectura!),
+            ],
+            if (!basico && maquina.puntaje != null) ...[
               const SizedBox(height: Tokens.e2),
               BarraDeRiesgo(puntaje: maquina.puntaje!, umbral: maquina.umbral, nivel: nivel),
             ],

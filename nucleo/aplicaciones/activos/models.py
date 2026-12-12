@@ -1,9 +1,14 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
 from nucleo_comun.pyme import PymeManager
+
+# ADR 0062: en Modo Básico la app no pide umbral. El servidor lo fija; sigue siendo solo lectura (RF-03).
+UMBRAL_POR_DEFECTO = Decimal("0.70")
 
 
 class Maquina(models.Model):

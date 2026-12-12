@@ -85,6 +85,7 @@ class PantallaHoy extends ConsumerWidget {
       ],
       _GrupoDeHoy(titulo: t.hoyRequiereDecision, grupo: cola.decision, alReintentar: () => ref.invalidate(hoyProvider)),
       _GrupoDeHoy(titulo: t.hoyEnOperacion, grupo: cola.operacion, alReintentar: () => ref.invalidate(hoyProvider)),
+      _GrupoDeHoy(titulo: t.hoyMantenimiento, grupo: cola.mantenimiento, alReintentar: () => ref.invalidate(hoyProvider)),
       _GrupoDeHoy(titulo: t.hoyEnAnalisis, grupo: cola.analisis, alReintentar: () => ref.invalidate(hoyProvider)),
     ];
   }
@@ -136,6 +137,7 @@ class _TarjetaDeHoy extends StatelessWidget {
   EstadoDeDominio get _chip => switch (item.tipo) {
         'borrador' => EstadoDeDominio.borrador,
         'paro' => item.estado == 'abierto' ? EstadoDeDominio.abierto : EstadoDeDominio.cerrado,
+        'mantenimiento' => EstadoDeDominio.mantenimiento,
         _ => estadoDeDiagnostico(item.estado),
       };
 
@@ -149,6 +151,9 @@ class _TarjetaDeHoy extends StatelessWidget {
   void _abrir(BuildContext context) => switch (item.tipo) {
         'alerta' => context.push('/alertas/${item.id}'),
         'borrador' => context.go('/borradores'),
+        // ADR 0062: el aviso de mantenimiento abre el Plan de la Máquina cuando lo conoce.
+        'mantenimiento' when item.maquinaId > 0 => context.push('/plan-mantenimiento/${item.maquinaId}'),
+        'mantenimiento' => context.go('/maquinas'),
         _ => context.go('/paros'),
       };
 

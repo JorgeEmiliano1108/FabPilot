@@ -1,6 +1,6 @@
 # Cifrado de la base local: SQLite3 Multiple Ciphers (provisional hasta el spike)
 
-Estado: propuesta (D-09, DP11); se confirma o se cambia con el spike de P-S14
+Estado: aceptada (2026-12-11). Se confirma con el spike de P-S14, ya ejecutado en el equipo (`app/test/datos/local/base_cifrada_test.dart`); queda pendiente la corrida en dispositivo físico, que es evidencia, no decisión.
 
 **Contexto.** RF-13 exige guardar paros sin conexión cifrados en Android. La documentación de Drift recomienda SQLite3 Multiple Ciphers para apps nuevas y ofrece SQLCipher mediante `encrypted_drift` como alternativa. La web no guarda datos operativos.
 

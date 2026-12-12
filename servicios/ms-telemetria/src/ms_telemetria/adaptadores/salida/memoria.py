@@ -36,6 +36,13 @@ class RepositorioLecturasMemoria:
                    if x.pyme_id == pyme_id and x.maquina_id == maquina_id and desde <= x.marca_de_tiempo < hasta]
         return sorted(propias, key=lambda x: x.marca_de_tiempo, reverse=True)[:limite]
 
+    def ultimas(self, pyme_id: int) -> list[tuple[int, datetime]]:
+        por_maquina = {}
+        for x in self._lecturas:
+            if x.pyme_id == pyme_id and (x.maquina_id not in por_maquina or x.marca_de_tiempo > por_maquina[x.maquina_id]):
+                por_maquina[x.maquina_id] = x.marca_de_tiempo
+        return sorted(por_maquina.items())
+
 
 class RegistroDeRechazosMemoria:
     """DT-58: agrega por clave/motivo; el conteo crece en vez de crecer una fila por ataque."""

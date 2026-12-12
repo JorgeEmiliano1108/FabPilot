@@ -66,6 +66,7 @@ def test_el_mismo_caso_de_uso_evalua_con_los_adaptadores_de_memoria(en_desarroll
 
     puntaje = EvaluarMaquina(lecturas, ModeloFijo(), alertas, almacen, ahora=lambda: AHORA)(MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7))
 
+    assert puntaje is not None
     assert puntaje.supera_el_umbral and alertas.creadas == [puntaje] and almacen.obtener(1, 7) == puntaje
 
 

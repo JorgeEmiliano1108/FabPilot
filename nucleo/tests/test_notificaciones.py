@@ -58,6 +58,19 @@ def test_marcar_leida_devuelve_la_notificacion_y_no_expone_la_pyme(crear_usuario
     assert nota.leida is True
 
 
+def test_el_aviso_de_modo_basico_expone_la_maquina_sin_pagina(crear_usuario, cliente_de, pyme_a, maquina_a):
+    """ADR 0062: `maquina:<id>:<fecha>` — el contexto lleva la Máquina y ninguna página de Manual."""
+    from aplicaciones.notificaciones.models import Notificacion
+
+    Notificacion.objects.create(pyme=pyme_a, tipo="mantenimiento", titulo="Mantenimiento",
+                                cuerpo="Por fecha de compra.", referencia_id=f"maquina:{maquina_a.pk}:2026-06-30")
+    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+
+    nota = cliente.get("/api/v1/notificaciones/").json()["results"][0]
+
+    assert nota["contexto"] == {"tipo": "mantenimiento", "maquina_id": maquina_a.pk}
+
+
 def test_marcar_todas_lee_solo_las_de_la_pyme(crear_usuario, cliente_de, pyme_a, pyme_b):
     from aplicaciones.notificaciones.models import Notificacion
 

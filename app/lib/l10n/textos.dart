@@ -675,7 +675,7 @@ abstract class Textos {
   /// No description provided for @umbralAyuda.
   ///
   /// In es, this message translates to:
-  /// **'Entre 0 y 1 (ej. 0.70)'**
+  /// **'Entre 0 y 1 (ej. 0.70). Opcional: sin él el servidor usa 0.70.'**
   String get umbralAyuda;
 
   /// No description provided for @servidorDespertando.
@@ -1013,6 +1013,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Paros abiertos'**
   String get hoyParosAbiertos;
+
+  /// No description provided for @hoyMantenimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento por fecha de compra'**
+  String get hoyMantenimiento;
+
+  /// No description provided for @maquinaMuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Máquina muda'**
+  String get maquinaMuda;
+
+  /// No description provided for @ultimaLectura.
+  ///
+  /// In es, this message translates to:
+  /// **'Última lectura'**
+  String get ultimaLectura;
+
+  /// No description provided for @haceMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {minutos} min'**
+  String haceMinutos(int minutos);
+
+  /// No description provided for @haceHoras.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {horas} h'**
+  String haceHoras(int horas);
+
+  /// No description provided for @haceDias.
+  ///
+  /// In es, this message translates to:
+  /// **'hace {dias} d'**
+  String haceDias(int dias);
+
+  /// No description provided for @modoBasico.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Básico'**
+  String get modoBasico;
+
+  /// No description provided for @modoPredictivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Predictivo'**
+  String get modoPredictivo;
+
+  /// No description provided for @estadoMantenimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento'**
+  String get estadoMantenimiento;
+
+  /// No description provided for @modoBasicoBanner.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Básico: Mantenimiento por fecha de compra. Conecta sensores para activar la IA predictiva.'**
+  String get modoBasicoBanner;
+
+  /// No description provided for @intervaloPorDefecto.
+  ///
+  /// In es, this message translates to:
+  /// **'Intervalo por defecto'**
+  String get intervaloPorDefecto;
 
   /// No description provided for @revisar.
   ///

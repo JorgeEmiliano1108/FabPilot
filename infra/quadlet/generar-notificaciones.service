@@ -1,0 +1,6 @@
+[Unit]
+Description=Avisos diarios de mantenimiento por fecha de compra (ADR 0062, RF-19)
+
+[Service]
+Type=oneshot
+ExecStart=%h/FabPilot/infra/scripts/generar-notificaciones.sh

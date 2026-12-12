@@ -7,8 +7,16 @@ Lenguaje que usa la app Android para PYMES manufactureras. Cada cosa tiene un so
 ### Máquinas y riesgo
 
 **Máquina**:
-Equipo de producción de una PYME que tiene puntaje de riesgo y umbral propios.
+Equipo de producción de una PYME. Tiene un Modo. En Modo Predictivo tiene puntaje de riesgo y umbral propios; en Modo Básico se mantiene por fecha de compra.
 _Avoid_: equipo, activo, unidad
+
+**Modo Básico**:
+Estado de una Máquina sin sensores: se mantiene por la fecha de compra y no tiene Puntaje de riesgo. Es una capacidad del producto, no una carencia ni un error.
+_Avoid_: Nivel 0, modo degradado, máquina incompleta, sin datos
+
+**Modo Predictivo**:
+Estado de una Máquina que envía Lecturas y por tanto tiene Puntaje de riesgo y Nivel de riesgo.
+_Avoid_: Nivel 1, modo avanzado, modo IA
 
 **Puntaje de riesgo**:
 Número de 0 a 1 que mide qué tan anómalo es el comportamiento reciente de una máquina frente a su operación normal; se recalcula cada 15 min. No es una probabilidad calibrada de falla.
@@ -31,7 +39,7 @@ Mensaje en la campana de la app que informa de una Alerta, un Borrador o un Mant
 _Avoid_: aviso push, push, badge
 
 **Mantenimiento sugerido**:
-Recordatorio in-app calculado desde la fecha de compra o el último Paro planificado, ajustado por el Nivel de riesgo. No es una probabilidad de falla.
+Recordatorio in-app calculado desde la fecha de compra o el último Paro planificado. Si la Máquina está en Modo Predictivo, el Nivel de riesgo adelanta la fecha. No es una probabilidad de falla.
 _Avoid_: servicio, orden de mantenimiento, preventivo programado
 
 ### Diagnóstico

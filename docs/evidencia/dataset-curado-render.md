@@ -46,4 +46,4 @@ No se aprobó el Borrador: queda pendiente para la presentación al asesor.
 ## Deuda que queda registrada
 
 - La causa de que C-04 no produjera Diagnóstico para las Alertas del sembrador **no quedó diagnosticada** (sin logs de Render): el síntoma desapareció porque el sembrador ya no corre. Si se reactiva (opción B), hay que instrumentar C-04/NIM antes.
-- El comando `generar_notificaciones_mantenimiento` sigue sin producir avisos propios observables; la Notificación de mantenimiento de la demo la crea `sembrar_demo`.
+- El comando `generar_notificaciones_mantenimiento` no producía avisos propios observables; la Notificación de mantenimiento de la demo la crea `sembrar_demo`. **Resuelto el 2026-12-11 (ADR 0062):** el comando corre por timer Quadlet diario (`generar-notificaciones.timer`) y crea una Notificación no leída por Máquina y fecha; es el productor real de los avisos de Modo Básico.

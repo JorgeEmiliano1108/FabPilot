@@ -1,7 +1,7 @@
 """Cola «Hoy» (Dirección A): el servidor centraliza la priorización.
 
-La app no combina cuatro listas ni duplica reglas de severidad: pide un solo
-recurso y recibe tres grupos ya ordenados. Cada grupo se calcula por separado y
+La app no combina listas ni duplica reglas de severidad: pide un solo
+recurso y recibe grupos ya ordenados. Cada grupo se calcula por separado y
 un fallo en uno no tumba a los demás (carga parcial).
 """
 import logging
@@ -13,6 +13,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from aplicaciones.alertas.models import Alerta, EstadoDiagnostico
+from aplicaciones.notificaciones.contexto import contexto_de
+from aplicaciones.notificaciones.models import Notificacion
 from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
 from nucleo_comun.roles import Rol
@@ -86,6 +88,32 @@ def _grupo_operacion(pyme):
     return [_paro(p) for p in Paro.objects.de(pyme).filter(fin__isnull=True).select_related("maquina").order_by("inicio")]
 
 
+def _mantenimiento(n):
+    contexto = contexto_de(n.referencia_id)
+    return {
+        "tipo": "mantenimiento",
+        "id": n.pk,
+        "titulo": n.titulo,
+        "detalle": n.cuerpo,
+        "estado": "pendiente",
+        "creado": n.creado.isoformat(),
+        "maquina_id": contexto.get("maquina_id"),
+        "maquina_nombre": "",
+    }
+
+
+def _grupo_mantenimiento(pyme):
+    """Modo Básico (ADR 0062): el aviso de mantenimiento por fecha de compra también es trabajo de Hoy.
+
+    Se leen las Notificaciones de mantenimiento no leídas que crea `generar_notificaciones_mantenimiento`.
+    Sin este grupo, una PYME sin sensores vería la cola vacía aunque tenga un mantenimiento vencido.
+    """
+    consulta = (Notificacion.objects.de(pyme)
+                .filter(tipo=Notificacion.Tipo.MANTENIMIENTO, leida=False)
+                .order_by("creado"))
+    return [_mantenimiento(n) for n in consulta]
+
+
 def _grupo_analisis(pyme):
     """El asistente aún trabaja o no tuvo evidencia: se informa, no se pide decisión."""
     estados = [EstadoDiagnostico.EN_PROCESO, EstadoDiagnostico.INCOMPLETO, EstadoDiagnostico.SIN_EVIDENCIA]
@@ -101,12 +129,13 @@ def _grupo_analisis(pyme):
 CALCULADORES = {
     "decision": _grupo_decision,
     "operacion": _grupo_operacion,
+    "mantenimiento": _grupo_mantenimiento,
     "analisis": _grupo_analisis,
 }
 
 
 class HoyVista(APIView):
-    """GET /api/v1/hoy/ — solo R-01. Tres grupos ordenados y sus conteos."""
+    """GET /api/v1/hoy/ — solo R-01. Grupos ordenados y sus conteos."""
 
     permission_classes = [IsAuthenticated]
 
@@ -118,7 +147,7 @@ class HoyVista(APIView):
         for nombre, calcular in CALCULADORES.items():
             try:
                 grupos[nombre] = {"items": calcular(pyme), "error": None}
-            except Exception:  # un grupo roto no debe tumbar los otros dos
+            except Exception:  # un grupo roto no debe tumbar los demás
                 registro.exception("Fallo calculando el grupo %s de Hoy", nombre)
                 grupos[nombre] = {"items": [], "error": "No pudimos cargar esta sección."}
         return Response({

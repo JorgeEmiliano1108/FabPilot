@@ -28,21 +28,34 @@ class Sugerencia:
 class ServicioDeMantenimiento:
     """Interfaz pequeña: una sugerencia por máquina como máximo."""
 
+    @staticmethod
+    def intervalo() -> int:
+        """Días entre mantenimientos en Modo Básico. Configurable; 180 es el valor por defecto."""
+        return leer_int("INTERVALO_MANTENIMIENTO_DIAS", INTERVALO_POR_DEFECTO)
+
     def notificacionesPara(self, maquina, ahora=None) -> list[Sugerencia]:
         base = self._fecha_base(maquina)
         if base is None:
             return []
 
+        ultima = self._ultima_alerta(maquina)
         nivel = self._nivel_de_riesgo(maquina)
-        intervalo = leer_int("INTERVALO_MANTENIMIENTO_DIAS", INTERVALO_POR_DEFECTO)
+        intervalo = self.intervalo()
         fecha_sugerida = base + timedelta(days=intervalo * FACTOR_POR_NIVEL[nivel])
 
         if self._fecha_de(ahora) < fecha_sugerida:
             return []
+        # En Modo Básico no hay evaluación de riesgo: afirmar un «nivel bajo» sería inventarlo.
+        cuerpo = (
+            f"Nivel de riesgo {nivel}. Fecha sugerida: {fecha_sugerida.isoformat()}. "
+            "El nivel de riesgo no es una probabilidad de falla."
+            if ultima is not None else
+            f"Fecha sugerida: {fecha_sugerida.isoformat()}. Mantenimiento por fecha de compra. "
+            "Conecta sensores para activar la IA predictiva."
+        )
         return [Sugerencia(
             titulo=f"Mantenimiento sugerido para {maquina.nombre}",
-            cuerpo=(f"Nivel de riesgo {nivel}. Fecha sugerida: {fecha_sugerida.isoformat()}. "
-                    "El nivel de riesgo no es una probabilidad de falla."),
+            cuerpo=cuerpo,
             fecha_sugerida=fecha_sugerida,
         )]
 
@@ -57,7 +70,7 @@ class ServicioDeMantenimiento:
         return max(maquina.fecha_compra, fin) if maquina.fecha_compra else fin
 
     def _nivel_de_riesgo(self, maquina) -> str:
-        ultima = Alerta.objects.de(maquina.pyme).filter(maquina=maquina).order_by("-creada_en").first()
+        ultima = self._ultima_alerta(maquina)
         if ultima is None:
             return "bajo"
         if ultima.puntaje > ultima.umbral:
@@ -65,6 +78,11 @@ class ServicioDeMantenimiento:
         if ultima.puntaje > ultima.umbral * Decimal("0.75"):
             return "medio"
         return "bajo"
+
+    @staticmethod
+    def _ultima_alerta(maquina):
+        return (Alerta.objects.de(maquina.pyme).filter(maquina=maquina)
+                .order_by("-creada_en").first())
 
     @staticmethod
     def _fecha_de(ahora) -> date:

@@ -22,8 +22,8 @@ Roles humanos vigentes: **R-01 Administrador** (reúne los antiguos R-01, R-02 y
 |---|---|---|
 | `POST /auth/token/`, `POST /auth/refresh/` (rota el refresh), `POST /auth/logout/` (lista negra), `GET /auth/yo/` | todos | implementado |
 | `GET /maquinas/`, `GET /maquinas/{id}/` | R-01, R-04 | implementado (lectura) |
-| `GET /hoy/` | solo R-01 | implementado: cola priorizada en el servidor (decisión, operación, análisis) con error por grupo |
-| `POST /maquinas/` | solo R-01 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; el admin Django sigue deshabilitado |
+| `GET /hoy/` | solo R-01 | implementado: cola priorizada en el servidor (decisión, operación, mantenimiento, análisis) con error por grupo. `mantenimiento` son las Notificaciones no leídas del Modo Básico (ADR 0062) |
+| `POST /maquinas/` | solo R-01 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; `umbral` opcional (0.70 si se omite, ADR 0062); el admin Django sigue deshabilitado |
 | `GET /paros/`, `GET /paros/{id}/`, `POST /paros/` | R-01, R-04 | implementado (RF-05) |
 | `GET /paros/?maquina_id=&limite=&offset=` | R-01, R-04 | implementado: historial paginado por máquina (RF-21), máx. 100 por página |
 | `POST /paros/importar/` | R-01 | implementado (RF-18): CSV con vista previa y una entrada de bitácora |
@@ -59,6 +59,7 @@ Nunca se publica en el proxy. La PYME la fija el token firmado (SA-02 o SA-03), 
 |---|---|---|
 | `POST /v1/ingesta/lecturas` (201) | token de dispositivo (SA-05) | Valida y guarda una lectura; 422 inválida, 403 token ajeno |
 | `GET /v1/lecturas` | SA-01, SA-02, SA-03 con alcance `lecturas:leer` y `pyme` del token igual a la consulta | Lecturas por PYME/máquina/ventana (máx. 30 días, hasta 5000) |
+| `GET /v1/lecturas/ultimas?pyme_id` | SA-01, SA-02, SA-03 con alcance `lecturas:leer` y `pyme` del token igual a la consulta | Última marca de tiempo por Máquina de la PYME (una fila por Máquina, sin ventana); C-03 la usa para el Modo y la antigüedad (DT-86) |
 | `GET /v1/salud` | — | Salud |
 
 ## 4. C-05 ms-predicción — interno `/v1`

@@ -101,18 +101,20 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 |---|---|---|---|---|
 | Lectura de condición | Simulador C-09, CSV, dispositivo | `POST /ingesta` → ms-telemetría `/v1/ingesta/lecturas` | `LecturaEntrante` (Pydantic, `extra="forbid"`): id de dispositivo, marca con zona horaria y no futura (+5 min), 1–32 valores finitos | 422 + registro en `rechazo`; token de otro dispositivo → 403 |
 | Paro (en línea) | App | `/api` → Django | Serializador; `CHECK` de BD | 400 |
-| Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | UUID, rol R-04, filtro PYME. **El servidor aún responde 501** (HU-13) | pendiente |
+| Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | Lote de hasta 100; UUID idempotente; rol R-04 y filtro PYME; resultado por UUID (`creado`, `duplicado`, `revision`, `error`); `captured_at` y `received_at` (§3.3) | Por UUID: el servidor prevalece y la app conserva los que van a `revision` |
 | Credenciales | App | `/api/v1/auth/token/` | simplejwt (ADR 0008) | 401; bloqueo tras 5 intentos |
 | Catálogo, umbrales, máquinas | R-01 | `/api/v1/componentes/`, `/api/v1/repuestos/` y Admin de Django (deshabilitado por defecto) | Serializadores con campos por rol | 404 si es de otra PYME |
 | Ficha técnica del catálogo semilla | R-01 | CRUD de componentes y repuestos | `aprobado` exige fuente, URL oficial y fecha de verificación | Sin aprobación, AG-05 no propone ficha |
 | Bitácora técnica e informe | R-01, R-04 | `POST /api/v1/bitacora/`, `GET /api/v1/informes/tecnico/` | Filtro por PYME y máquina; 404 si es ajena | 403 si el rol no puede |
 | Texto libre (causa del paro, nombre de repuesto) | Personas | — | Tratado como dato no confiable para el LLM | P-S05 |
 
-RF-13 (paros sin conexión) queda fuera del alcance del 30-nov: el cliente está probado, pero `POST /api/v1/paros/sincronizar/` responde 501 (Matriz §9.3).
+RF-13 (paros sin conexión) entró en la Ola 4: `POST /api/v1/paros/sincronizar/` acepta el lote con UUID idempotente y un resultado por UUID (`nucleo/aplicaciones/paros/vistas.py:209-260`, `nucleo/tests/test_sincronizacion_de_paros.py`; Matriz §9.3 y §12).
 
 **Simulador (C-09).** `simulador/src/simulador/generador.py` produce lecturas con semilla fija (`vibracion_mm_s` y `temperatura_c`, media/desviación supuestas) y una rampa lineal de degradación hasta `FALLA` para forzar alertas; `leer_csv` carga un CSV con columna `marca_de_tiempo` (ISO 8601 con zona horaria) y una columna numérica por variable. Envía con el token de su dispositivo; `--inseguro-dev` acepta el certificado autofirmado y solo debe usarse en desarrollo. Los datos son sintéticos y no estiman el efecto en una planta.
 
 **Esquema de condición.** La lista de variables de condición permitidas **no está definida en las fuentes** (supuesto `MAX_VALORES = 32`). Falta fijar unidades y rangos por tipo de máquina (deuda D-T4).
+
+**Modo Básico (ADR 0062, 2026-12-11).** Una PYME puede operar sin ninguna fila en `lectura`: la Máquina es válida con `nombre` y, opcionalmente, `fecha_compra`, `marca` y `modelo`; el Plan de mantenimiento se calcula por fecha de compra. El esquema de condición de esta sección aplica a **cada Lectura** cuando la Máquina está en Modo Predictivo, no al alta de la Máquina: `vibracion_mm_s` y `temperatura_c` son obligatorias por Lectura y opcionales por Máquina. Un vector parcial no es puntuable.
 
 ## 5. Ciclo de vida, retención y respaldo
 
