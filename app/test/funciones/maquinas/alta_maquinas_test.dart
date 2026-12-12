@@ -13,6 +13,7 @@ import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/autenticacion.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/chip_de_estado.dart';
 
 import '../../ayudas.dart';
 
@@ -30,7 +31,7 @@ class RepoMaquinasFalso extends RepositorioApi {
 
   List<MaquinaPanel> _panel;
   Object? errorCrear;
-  final creadas = <Map<String, Object>>[];
+  final creadas = <Map<String, Object?>>[];
 
   @override
   Future<List<MaquinaPanel>> panel() async => List.unmodifiable(_panel);
@@ -38,7 +39,7 @@ class RepoMaquinasFalso extends RepositorioApi {
   @override
   Future<MaquinaCreada> crearMaquina({
     required String nombre, required String numeroSerie, required String marca,
-    required String modelo, required String fechaCompra, required double umbral,
+    required String modelo, required String fechaCompra, double? umbral,
   }) async {
     final e = errorCrear;
     if (e != null) throw e;
@@ -48,10 +49,20 @@ class RepoMaquinasFalso extends RepositorioApi {
     });
     _panel = [
       ..._panel,
-      MaquinaPanel(id: 8, nombre: nombre, marca: marca, modelo: modelo, umbral: umbral, nivelDeRiesgo: 'bajo'),
+      MaquinaPanel(id: 8, nombre: nombre, marca: marca, modelo: modelo, umbral: umbral ?? 0.70, nivelDeRiesgo: 'bajo'),
     ];
-    return MaquinaCreada(id: 8, nombre: nombre, umbral: umbral);
+    return MaquinaCreada(id: 8, nombre: nombre, umbral: umbral ?? 0.70);
   }
+}
+
+class RepoModoBasico extends RepoMaquinasFalso {
+  @override
+  Future<List<MaquinaPanel>> panel() async => const [
+        MaquinaPanel(
+          id: 7, nombre: 'Taladro 01', marca: 'Bosch', modelo: 'GBM', umbral: 0.7,
+          nivelDeRiesgo: 'sin_dato', modo: 'basico',
+        ),
+      ];
 }
 
 Future<void> montarMaquinas(WidgetTester t, Rol rol, RepoMaquinasFalso repo) async {
@@ -115,7 +126,31 @@ void main() {
     await t.tap(find.text('Registrar máquina'));
     await t.pumpAndSettle();
     expect(find.text('Ej. 2026-10-25'), findsOneWidget);
-    expect(find.text('Entre 0 y 1 (ej. 0.70)'), findsOneWidget);
+    expect(find.text('Entre 0 y 1 (ej. 0.70). Opcional: sin él el servidor usa 0.70.'), findsOneWidget);
+  });
+
+  testWidgets('en Modo Básico se registra sin umbral y el servidor lo fija', (t) async {
+    final repo = RepoMaquinasFalso();
+    await montarMaquinas(t, Rol.r01, repo);
+    await t.tap(find.text('Registrar máquina'));
+    await t.pumpAndSettle();
+    await llenarFormulario(t, umbral: '');
+    await t.tap(find.text('Registrar máquina'));
+    await t.pumpAndSettle();
+
+    expect(repo.creadas.single['umbral'], isNull);
+    expect(find.text('Prensa 200T'), findsOneWidget);
+  });
+
+  testWidgets('una máquina sin sensores se muestra como Modo Básico, no como error', (t) async {
+    await montarMaquinas(t, Rol.r01, RepoModoBasico());
+
+    expect(find.text('Modo Básico'), findsWidgets);
+    expect(find.widgetWithText(ChipDeEstado, 'Sin dato'), findsNothing);
+    expect(
+      find.text('Modo Básico: Mantenimiento por fecha de compra. Conecta sensores para activar la IA predictiva.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('un 400 del servidor muestra su detail en lenguaje humano', (t) async {

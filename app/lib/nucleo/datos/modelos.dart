@@ -4,7 +4,7 @@
 class MaquinaPanel {
   const MaquinaPanel({
     required this.id, required this.nombre, required this.marca, required this.modelo,
-    required this.umbral, required this.nivelDeRiesgo, this.puntaje,
+    required this.umbral, required this.nivelDeRiesgo, this.puntaje, this.modo = 'predictivo',
   });
   final int id;
   final String nombre;
@@ -12,13 +12,18 @@ class MaquinaPanel {
   final String modelo;
   final double umbral;
   final String nivelDeRiesgo; // bajo | medio | alto (CONTEXTO.md)
+  /// ADR 0062: `basico` (mantenimiento por fecha de compra) | `predictivo` (con evaluación de riesgo).
+  final String modo;
   /// Puntaje de la última Alerta; null si la máquina aún no fue evaluada.
   final double? puntaje;
+
+  bool get esModoBasico => modo != 'predictivo';
 
   factory MaquinaPanel.fromJson(Map<String, dynamic> j) => MaquinaPanel(
         id: j['id'] as int, nombre: j['nombre'] as String,
         marca: (j['marca'] ?? '').toString(), modelo: (j['modelo'] ?? '').toString(),
         umbral: double.parse(j['umbral'].toString()), nivelDeRiesgo: (j['nivel_de_riesgo'] ?? 'bajo').toString(),
+        modo: (j['modo'] ?? 'predictivo').toString(),
         puntaje: j['puntaje'] == null ? null : double.tryParse(j['puntaje'].toString()),
       );
 }
@@ -184,18 +189,26 @@ class TareaDePlanItem {
 /// S4: Plan de mantenimiento de una Máquina.
 class PlanDeMantenimientoItem {
   const PlanDeMantenimientoItem({required this.maquinaId, required this.maquina, required this.fechaCompra,
-      required this.nivelDeRiesgo, required this.estadoGeneral, required this.tareas});
+      required this.nivelDeRiesgo, required this.estadoGeneral, required this.tareas,
+      this.modo = 'predictivo', this.conocimientoAprobado = false});
   final int maquinaId;
   final String maquina;
   final String? fechaCompra;
   final String nivelDeRiesgo;
   final String estadoGeneral;
   final List<TareaDePlanItem> tareas;
+  /// ADR 0062: sin sensores el Plan es por fecha de compra; no es un error.
+  final String modo;
+  final bool conocimientoAprobado;
+
+  bool get esModoBasico => modo != 'predictivo';
 
   factory PlanDeMantenimientoItem.fromJson(Map<String, dynamic> j) => PlanDeMantenimientoItem(
         maquinaId: j['maquina_id'] as int, maquina: (j['maquina'] ?? '').toString(),
         fechaCompra: j['fecha_compra']?.toString(), nivelDeRiesgo: (j['nivel_de_riesgo'] ?? '').toString(),
         estadoGeneral: (j['estado_general'] ?? '').toString(),
+        modo: (j['modo'] ?? 'predictivo').toString(),
+        conocimientoAprobado: j['conocimiento_aprobado'] == true,
         tareas: (j['tareas'] as List<dynamic>? ?? [])
             .map((t) => TareaDePlanItem.fromJson(Map<String, dynamic>.from(t as Map))).toList(),
       );
@@ -603,25 +616,29 @@ class GrupoDeHoy {
 
 /// Respuesta completa de `GET /api/v1/hoy/`.
 class ColaDeHoy {
-  const ColaDeHoy({required this.decision, required this.operacion, required this.analisis, this.limiteMonto});
-  final GrupoDeHoy decision, operacion, analisis;
+  const ColaDeHoy({required this.decision, required this.operacion, required this.analisis,
+      this.mantenimiento = const GrupoDeHoy(items: []), this.limiteMonto});
+  final GrupoDeHoy decision, operacion, analisis, mantenimiento;
   final double? limiteMonto;
 
   static const vacia = ColaDeHoy(
     decision: GrupoDeHoy(items: []),
     operacion: GrupoDeHoy(items: []),
     analisis: GrupoDeHoy(items: []),
+    mantenimiento: GrupoDeHoy(items: []),
   );
 
-  bool get hayError => decision.error != null || operacion.error != null || analisis.error != null;
+  bool get hayError =>
+      decision.error != null || operacion.error != null || analisis.error != null || mantenimiento.error != null;
 
-  bool get todoVacio => decision.vacio && operacion.vacio && analisis.vacio;
+  bool get todoVacio => decision.vacio && operacion.vacio && analisis.vacio && mantenimiento.vacio;
 
   factory ColaDeHoy.fromJson(Map<String, dynamic> j) {
     final grupos = j['grupos'] is Map ? Map<String, dynamic>.from(j['grupos'] as Map) : const <String, dynamic>{};
     return ColaDeHoy(
       decision: GrupoDeHoy.fromJson(grupos['decision']),
       operacion: GrupoDeHoy.fromJson(grupos['operacion']),
+      mantenimiento: GrupoDeHoy.fromJson(grupos['mantenimiento']),
       analisis: GrupoDeHoy.fromJson(grupos['analisis']),
       limiteMonto: double.tryParse('${j['limite_monto']}'),
     );

@@ -63,8 +63,11 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
       _errores[t.fechaCompra] = t.fechaInvalida;
     }
 
-    final umbral = double.tryParse(_umbral.text.trim().replaceAll(',', '.'));
-    if (umbral == null || umbral < 0 || umbral > 1) _errores[t.umbral] = t.umbralInvalido;
+    final umbralTexto = _umbral.text.trim();
+    if (umbralTexto.isNotEmpty) {
+      final umbral = double.tryParse(umbralTexto.replaceAll(',', '.'));
+      if (umbral == null || umbral < 0 || umbral > 1) _errores[t.umbral] = t.umbralInvalido;
+    }
     return _errores.isEmpty;
   }
 
@@ -86,7 +89,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
             marca: _marca.text.trim(),
             modelo: _modelo.text.trim(),
             fechaCompra: _fechaCompra.text.trim(),
-            umbral: double.parse(_umbral.text.trim().replaceAll(',', '.')),
+            umbral: double.tryParse(_umbral.text.trim().replaceAll(',', '.')),
           );
       if (!mounted) return;
       ref.invalidate(panelProvider);
@@ -131,8 +134,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
           CampoDeTexto(etiqueta: t.marca, controlador: _marca, error: _errores[t.marca], habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.modelo, controlador: _modelo, error: _errores[t.modelo], habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.fechaCompra, controlador: _fechaCompra, error: _errores[t.fechaCompra], ayuda: t.fechaCompraAyuda, habilitado: !_enviando),
-          CampoDeTexto(etiqueta: t.umbral, controlador: _umbral, error: _errores[t.umbral], ayuda: t.umbralAyuda, teclado: TextInputType.numberWithOptions(decimal: true), habilitado: !_enviando),
-        ],
+          CampoDeTexto(etiqueta: t.umbral, controlador: _umbral, error: _errores[t.umbral], ayuda: t.umbralAyuda, teclado: TextInputType.numberWithOptions(decimal: true), habilitado: !_enviando),        ],
       );
     }
     return Column(children: [
@@ -198,6 +200,10 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
             return Padding(
               padding: const EdgeInsets.all(Tokens.margenLateral),
               child: Column(children: [
+                if (visibles.any((m) => m.esModoBasico)) ...[
+                  BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.modoBasicoBanner),
+                  const SizedBox(height: Tokens.e3),
+                ],
                 for (final maquina in visibles)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Tokens.e3),

@@ -331,7 +331,8 @@ class TextosEs extends Textos {
   String get fechaCompraAyuda => 'Ej. 2026-10-25';
 
   @override
-  String get umbralAyuda => 'Entre 0 y 1 (ej. 0.70)';
+  String get umbralAyuda =>
+      'Entre 0 y 1 (ej. 0.70). Opcional: sin él el servidor usa 0.70.';
 
   @override
   String get servidorDespertando =>
@@ -513,6 +514,25 @@ class TextosEs extends Textos {
 
   @override
   String get hoyParosAbiertos => 'Paros abiertos';
+
+  @override
+  String get hoyMantenimiento => 'Mantenimiento por fecha de compra';
+
+  @override
+  String get modoBasico => 'Modo Básico';
+
+  @override
+  String get modoPredictivo => 'Modo Predictivo';
+
+  @override
+  String get estadoMantenimiento => 'Mantenimiento';
+
+  @override
+  String get modoBasicoBanner =>
+      'Modo Básico: Mantenimiento por fecha de compra. Conecta sensores para activar la IA predictiva.';
+
+  @override
+  String get intervaloPorDefecto => 'Intervalo por defecto';
 
   @override
   String get revisar => 'Revisar';
