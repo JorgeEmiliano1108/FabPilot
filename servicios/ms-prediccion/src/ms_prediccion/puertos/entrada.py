@@ -4,7 +4,7 @@ from ..dominio.modelos import MaquinaAEvaluar, PuntajeDeRiesgo
 
 
 class EvaluarMaquinaPuerto(Protocol):
-    def __call__(self, maquina: MaquinaAEvaluar) -> PuntajeDeRiesgo: ...
+    def __call__(self, maquina: MaquinaAEvaluar) -> PuntajeDeRiesgo | None: ...  # None: sin Lecturas (Modo Básico)
 
 
 class ConsultarRiesgoPuerto(Protocol):

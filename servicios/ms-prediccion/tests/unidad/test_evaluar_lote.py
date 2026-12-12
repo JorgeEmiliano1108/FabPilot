@@ -130,11 +130,12 @@ def test_un_diagnostico_caido_no_rompe_el_lote_y_deja_traza(caplog):
     assert "C-04 no responde" not in caplog.text
 
 
-def test_una_maquina_sin_evidencia_no_dispara_diagnostico():
+def test_una_maquina_sin_evidencia_no_produce_resultado_ni_diagnostico():
+    """Modo Básico: sin Lecturas no hay Puntaje, así que no hay fila que registrar ni Alerta que diagnosticar."""
     diagnosticos = Diagnosticos()
     lote, _, alertas, _ = construir([9.0], ids=(), diagnosticos=diagnosticos)
 
-    [resultado] = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)])
+    resultados = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)])
 
-    assert resultado.sin_evidencia and resultado.nivel == "bajo" and resultado.puntaje == 0.0
+    assert resultados == []
     assert alertas.creadas == [] and diagnosticos.pedidos == []
