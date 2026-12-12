@@ -12,6 +12,7 @@ on:
       - 'app/lib/nucleo/red/**'
       - 'app/test/apoyo/**'
       - 'pruebas/integracion.sh'
+      - 'pruebas/seguridad/logcat_limpio.sh'
       - '.github/workflows/app-integracion.yml'
 permissions:
   contents: read
