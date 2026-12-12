@@ -402,10 +402,13 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
           '${t.fechaCompraApp}: ${plan.fechaCompra ?? t.estadoSinFecha}',
           style: Theme.of(context).textTheme.bodyLarge,
         ),
-        Text(
-          '${t.nivelDeRiesgo}: ${plan.nivelDeRiesgo}',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+        if (plan.esModoBasico)
+          Text(t.modoBasicoBanner, style: Theme.of(context).textTheme.bodyMedium)
+        else
+          Text(
+            '${t.nivelDeRiesgo}: ${plan.nivelDeRiesgo}',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         const SizedBox(height: Tokens.e4),
         if (plan.tareas.isEmpty)
           Text(
@@ -497,7 +500,9 @@ class _EstadoListaMaestra extends State<_ListaMaestraDeMaquinas> {
                   final m = visibles[i];
                   return ListTile(
                     selected: m.id == widget.seleccionada,
-                    leading: IconoDeRiesgo(nivel: nivelDeRiesgoDesde(m.nivelDeRiesgo)),
+                    leading: m.esModoBasico
+                        ? const Icon(Icons.event_repeat)
+                        : IconoDeRiesgo(nivel: nivelDeRiesgoDesde(m.nivelDeRiesgo)),
                     title: Text(m.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text('${m.marca} ${m.modelo}'.trim(), maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: const Icon(Icons.chevron_right),
@@ -556,19 +561,21 @@ class _Cabecera extends StatelessWidget {
             spacing: Tokens.e2,
             runSpacing: Tokens.e1,
             children: [
-              ChipDeEstado(estado: estadoDeRiesgo(nivel)),
+              ChipDeEstado(estado: maquina.esModoBasico ? EstadoDeDominio.modoBasico : estadoDeRiesgo(nivel)),
               Text(
-                maquina.puntaje == null
-                    ? t.hubSinPuntaje
-                    : t.puntajeContraUmbral(
-                        maquina.puntaje!.toStringAsFixed(2),
-                        maquina.umbral.toStringAsFixed(2),
-                      ),
+                maquina.esModoBasico
+                    ? t.modoBasicoBanner
+                    : maquina.puntaje == null
+                        ? t.hubSinPuntaje
+                        : t.puntajeContraUmbral(
+                            maquina.puntaje!.toStringAsFixed(2),
+                            maquina.umbral.toStringAsFixed(2),
+                          ),
                 style: tema.textTheme.bodyMedium,
               ),
             ],
           ),
-          if (maquina.puntaje != null) ...[
+          if (!maquina.esModoBasico && maquina.puntaje != null) ...[
             const SizedBox(height: Tokens.e2),
             BarraDeRiesgo(
               puntaje: maquina.puntaje!,
