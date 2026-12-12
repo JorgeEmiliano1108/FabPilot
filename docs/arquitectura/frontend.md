@@ -53,4 +53,5 @@ Estado: **implementada en la app** (`funciones/paros`). Al fallar la red, el par
 
 ## 5. Pruebas
 
-`cd app && flutter test`: base cifrada y migraciones, aislamiento por propietario, sincronización, navegación por rol, red y estados. 564 pruebas en verde el 11-dic; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.
+`cd app && flutter test`: base cifrada y migraciones, aislamiento por propietario, sincronización, navegación por rol, red y estados. 571 pruebas en verde el 11-dic; hay pruebas de widget y recorrido en dispositivo (Matriz §9.5); RF-13 y RF-25 siguen fuera.
+ (test(bitacora): probar lectura y escritura por rol desde la pantalla)
