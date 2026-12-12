@@ -22,15 +22,24 @@ class Dispositivos:
 class Lecturas:
     def __init__(self):
         self.guardadas = []
+        self.ultimas_guardadas = []
 
     def guardar(self, d, e):
         lectura = Lectura(id=len(self.guardadas) + 1, dispositivo_id=d.id, pyme_id=d.pyme_id, maquina_id=d.maquina_id,
                           marca_de_tiempo=e.marca_de_tiempo, valores=e.valores)
         self.guardadas.append(lectura)
+        self.ultimas_guardadas.append(lectura)
         return lectura
 
     def listar(self, *args):
         return self.guardadas
+
+    def ultimas(self, pyme_id):
+        por_maquina = {}
+        for x in self.ultimas_guardadas:
+            if x.pyme_id == pyme_id and (x.maquina_id not in por_maquina or x.marca_de_tiempo > por_maquina[x.maquina_id]):
+                por_maquina[x.maquina_id] = x.marca_de_tiempo
+        return sorted(por_maquina.items())
 
 
 class Rechazos:
@@ -91,3 +100,22 @@ def test_consulta_limita_ventana_y_filas():
     with pytest.raises(ConsultaNoPermitida):
         consultar(1, 7, AHORA - timedelta(days=1), AHORA, 5001)
     assert consultar(1, 7, AHORA - timedelta(days=30), AHORA, 10) == []
+
+
+def test_ultimas_devuelve_solo_la_mas_reciente_por_maquina_y_pyme():
+    """C-03 pide una sola vez las últimas Lecturas de la PYME: sin esto el panel hace N llamadas."""
+    lecturas = Lecturas()
+    lecturas.ultimas_guardadas = [
+        Lectura(id=1, dispositivo_id="sim-01", pyme_id=1, maquina_id=7,
+                marca_de_tiempo=AHORA - timedelta(hours=2), valores={"vibracion_mm_s": 1.0}),
+        Lectura(id=2, dispositivo_id="sim-01", pyme_id=1, maquina_id=7,
+                marca_de_tiempo=AHORA, valores={"vibracion_mm_s": 2.0}),
+        Lectura(id=3, dispositivo_id="sim-02", pyme_id=1, maquina_id=8,
+                marca_de_tiempo=AHORA - timedelta(minutes=5), valores={"temperatura_c": 40.0}),
+        Lectura(id=4, dispositivo_id="sim-03", pyme_id=2, maquina_id=9,
+                marca_de_tiempo=AHORA, valores={"temperatura_c": 50.0}),
+    ]
+    assert ConsultarLecturas(lecturas).ultimas(1) == [
+        (7, AHORA), (8, AHORA - timedelta(minutes=5)),
+    ]
+    assert ConsultarLecturas(lecturas).ultimas(3) == []
