@@ -7,7 +7,8 @@
 set -uo pipefail
 
 # Líneas que pertenecen a la app o a su pila HTTP; el resto es ruido del sistema.
-app_relacionada='flutter|fabpilot|mantenimiento_predictivo|dio|okhttp|http'
+# El formato de `adb logcat -v time` es «P/Tag(PID): mensaje» (o «P tag : mensaje»).
+app_relacionada='[VDIWEF]/([Ff]lutter|dio|okhttp|http)|[VDIWEF][[:space:]]+(flutter|dio|okhttp|http)[[:space:]:]'
 
 fallos=0
 ok(){ echo "OK     $1"; }
@@ -29,7 +30,8 @@ hallazgos(){ # $1 archivo, $2 patrón, $3 solo líneas de la app (sí/no)
 revisar(){
   local archivo="$1" r
   [ -f "$archivo" ] || { echo "FALLA  no existe $archivo" >&2; return 1; }
-  r=$(hallazgos "$archivo" 'E[/ ]+flutter|FATAL EXCEPTION|Unhandled Exception')
+  # Prioridad E/F del tag flutter en su campo (hora, PID, TID), no cualquier «...e/Flutter» de un texto.
+  r=$(hallazgos "$archivo" '[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+ +[0-9]+ +[0-9]+ [EF][/ ][Ff]lutter|FATAL EXCEPTION|Unhandled Exception')
   [ -z "$r" ] || mal "excepciones de Flutter: $r"
   r=$(hallazgos "$archivo" 'Bearer[[:space:]]+[A-Za-z0-9._~+/=-]{8,}' si)
   [ -z "$r" ] || mal "tokens Bearer: $r"
@@ -50,15 +52,15 @@ if [ "${1:-}" = "--autoprueba" ]; then
   # Prueba de mutación del propio detector: un volcado limpio pasa y uno con cada patrón falla.
   d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
   printf '%s\n' \
-    '12-11 09:00:00.000  1234  1234 I flutter : 00:01 +3: registro de un paro' \
-    '12-11 09:00:01.000  1234  1234 D okhttp  : <-- 200 OK https://proxy:8443/api/v1/paros/' \
+    '12-11 09:00:00.000  1234  1234 I/flutter( 1234): 00:01 +3: registro de un paro' \
+    '12-11 09:00:01.000  1234  1234 D/okhttp( 1234): <-- 200 OK https://proxy:8443/api/v1/paros/' \
     '12-11 09:00:02.000   900   900 I ActivityManager: Start proc mx.fabpilot.mantenimiento_predictivo' > "$d/limpio.txt"
   printf '%s\n' \
-    '12-11 09:00:00.000  1234  1234 E flutter : Exception: falló el envío' \
-    '12-11 09:00:01.000  1234  1234 D dio     : Authorization: Bearer s3cr3t0tok3n' \
-    '12-11 09:00:02.000  1234  1234 I flutter : usuario ana@fab.mx' \
-    '12-11 09:00:03.000  1234  1234 I flutter : NIM=nvapi-abc123' \
-    '12-11 09:00:04.000  1234  1234 I flutter : password=s3cr3t0pass' > "$d/sucio.txt"
+    '12-11 09:00:00.000  1234  1234 E/flutter( 1234): Exception: falló el envío' \
+    '12-11 09:00:01.000  1234  1234 D/dio( 1234): Authorization: Bearer s3cr3t0tok3n' \
+    '12-11 09:00:02.000  1234  1234 I/flutter( 1234): usuario ana@fab.mx' \
+    '12-11 09:00:03.000  1234  1234 I/flutter( 1234): NIM=nvapi-abc123' \
+    '12-11 09:00:04.000  1234  1234 I/flutter( 1234): password=s3cr3t0pass' > "$d/sucio.txt"
   if "$0" "$d/limpio.txt" >/dev/null; then ok "un logcat limpio pasa"; else mal "un logcat limpio no pasa"; fi
   if "$0" "$d/sucio.txt" >"$d/salida"; then mal "un logcat con secretos pasa"; else ok "un logcat con secretos falla"; fi
   if grep -qE 's3cr3t0tok3n|ana@fab\.mx|nvapi-abc123|s3cr3t0pass' "$d/salida"; then
