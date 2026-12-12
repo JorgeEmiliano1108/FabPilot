@@ -12,6 +12,7 @@ from aplicaciones.paros.models import Paro
 from nucleo_comun.vistas import VistaDePyme
 from nucleo_comun.roles import Rol
 
+from . import cliente_telemetria
 from .models import Maquina
 from .modo import modo_de
 from .serializadores import MaquinaAltaSerializador, MaquinaSerializador
@@ -96,6 +97,8 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         """
         pyme = request.user.pyme
         maquinas = Maquina.objects.de(pyme).order_by("nombre")
+        # Una sola llamada a C-06 para todo el panel (DT-86); si no responde, el Modo usa la Alerta.
+        ultimas_lecturas = cliente_telemetria.ultimas(pyme.pk)
         filas = []
         for maquina in maquinas:
             alerta = Alerta.objects.de(pyme).filter(maquina=maquina).order_by("-creada_en").first()
@@ -107,12 +110,13 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
                 nivel = "medio"
             else:
                 nivel = "bajo"
+            ultima_lectura = ultimas_lecturas.get(maquina.pk)
             filas.append({
                 "id": maquina.pk, "nombre": maquina.nombre,
                 "marca": maquina.marca, "modelo": maquina.modelo,
                 "umbral": str(maquina.umbral), "nivel_de_riesgo": nivel,
-                "modo": modo_de(maquina),
+                "modo": modo_de(maquina, ultima_lectura),
                 "puntaje": str(alerta.puntaje) if alerta else None,
-                "ultima_lectura": None,
+                "ultima_lectura": ultima_lectura.isoformat() if ultima_lectura else None,
             })
         return Response({"maquinas": filas})

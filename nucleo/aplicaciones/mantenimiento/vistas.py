@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from aplicaciones.activos import cliente_telemetria
 from aplicaciones.activos.models import Maquina
 from aplicaciones.activos.modo import modo_de
 from aplicaciones.componentes.models import FichaDeModelo
@@ -33,6 +34,7 @@ class PlanDeMantenimientoVista(APIView):
             ficha = (FichaDeModelo.objects.de(pyme)
                      .filter(marca=maquina.marca, modelo=maquina.modelo, aprobado=True, activo=True).first())
         servicio = ServicioDeMantenimiento()
+        ultima_lectura = cliente_telemetria.ultimas(pyme.pk).get(maquina.pk)
         plan = calcular_plan(
             maquina_id=maquina.pk, marca=maquina.marca, modelo=maquina.modelo,
             fecha_compra=maquina.fecha_compra, fecha_base=servicio._fecha_base(maquina),
@@ -46,7 +48,7 @@ class PlanDeMantenimientoVista(APIView):
             "marca": plan.marca, "modelo": plan.modelo,
             "fecha_compra": plan.fecha_compra.isoformat() if plan.fecha_compra else None,
             "nivel_de_riesgo": plan.nivel_de_riesgo,
-            "modo": modo_de(maquina),
+            "modo": modo_de(maquina, ultima_lectura),
             "conocimiento_aprobado": ficha is not None,
             "estado_general": plan.estado_general,
             "tareas": [{

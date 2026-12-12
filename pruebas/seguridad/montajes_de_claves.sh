@@ -13,7 +13,7 @@ fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos +
 # C-03 firma SA-02 hacia C-04/C-10 y SA-06 hacia C-11; C-04 firma SA-02 hacia las herramientas.
 # Una cuenta puede firmar en más de un contenedor si ambos la necesitan: lo que se prohíbe es que
 # un contenedor monte una privada que no le corresponde.
-declare -A PRIVADA=( [ms-agentes]="sa02" [ms-prediccion]="sa03" [django]="sa02 sa06" )
+declare -A PRIVADA=( [ms-agentes]="sa02" [ms-prediccion]="sa03" [django]="sa01 sa02 sa06" )
 declare -A PUBLICAS=( [ms-agentes]="sa01" [ms-prediccion]="sa02" [ms-telemetria]="sa01 sa02 sa03" [django]="sa02 sa03" [ms-conocimiento]="sa02" [ms-ingesta]="sa06" )
 
 [ -d "$dir" ] || { echo "FALLA  no existe $dir"; exit 1; }

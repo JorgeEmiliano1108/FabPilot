@@ -66,6 +66,18 @@ def test_sin_ficha_aprobada_usa_el_intervalo_por_defecto(cliente_de, crear_usuar
     assert datos["estado_general"] == "al_dia"
 
 
+def test_con_lecturas_el_plan_es_predictivo_aunque_no_haya_alerta(cliente_de, crear_usuario, pyme_a, maquina_a, monkeypatch):
+    """DT-86: el Plan y el panel usan la misma fuente del Modo."""
+    from datetime import datetime, timezone
+
+    from aplicaciones.activos import cliente_telemetria
+
+    monkeypatch.setattr(cliente_telemetria, "ultimas",
+                        lambda pyme_id: {maquina_a.pk: datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)})
+    datos = cliente_de(crear_usuario("R-01", pyme_a)).get(URL.format(maquina_a.pk)).json()
+    assert datos["modo"] == "predictivo"
+
+
 def test_sin_fecha_de_compra_el_plan_dice_que_falta(cliente_de, crear_usuario, pyme_a, maquina_a):
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
     datos = cliente.get(URL.format(maquina_a.pk)).json()
