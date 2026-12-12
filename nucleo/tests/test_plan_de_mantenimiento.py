@@ -50,6 +50,29 @@ def test_sin_conocimiento_aprobado_es_un_estado_valido():
     assert resultado.estado_general == "sin_conocimiento_aprobado" and resultado.tareas == []
 
 
+def test_el_modo_basico_produce_una_tarea_por_defecto_desde_la_compra():
+    """ADR 0062: sin Manual aprobado el Plan no queda vacío; usa el intervalo por defecto."""
+    resultado = plan(tareas=[], intervalo_por_defecto=180)
+    tarea, = resultado.tareas
+    assert tarea.tarea == "Revisión general" and tarea.origen == "intervalo_por_defecto"
+    assert tarea.fecha_sugerida == date(2026, 6, 30)
+    assert tarea.fuente == "Intervalo por defecto (sin Manual aprobado)"
+    assert resultado.estado_general == "al_dia"
+
+
+def test_el_modo_basico_tambien_respeta_el_nivel_de_riesgo():
+    alto = plan(tareas=[], intervalo_por_defecto=180, nivel="alto").tareas[0]
+    bajo = plan(tareas=[], intervalo_por_defecto=180, nivel="bajo").tareas[0]
+    assert alto.fecha_sugerida < bajo.fecha_sugerida
+
+
+def test_el_modo_basico_sin_fecha_de_compra_pide_registrarla():
+    resultado = plan(tareas=[], intervalo_por_defecto=180, fecha_compra=None, fecha_base=None)
+    tarea, = resultado.tareas
+    assert tarea.fecha_sugerida is None and tarea.estado == "sin_fecha_de_compra"
+    assert resultado.estado_general == "sin_fecha_de_compra"
+
+
 def test_la_fecha_base_puede_ser_el_ultimo_paro_planificado():
     resultado = plan(fecha_base=date(2026, 3, 1))
     assert resultado.tareas[0].fecha_sugerida == date(2026, 9, 1)

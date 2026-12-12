@@ -1,0 +1,10 @@
+[Unit]
+Description=Avisos de mantenimiento diarios a las 04:23 (ADR 0062)
+
+[Timer]
+OnCalendar=*-*-* 04:23:00
+Persistent=true
+Unit=generar-notificaciones.service
+
+[Install]
+WantedBy=timers.target

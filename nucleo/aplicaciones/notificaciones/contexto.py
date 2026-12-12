@@ -11,6 +11,9 @@ def contexto_de(referencia_id: str) -> dict:
             return {"tipo": "alerta", "alerta_id": int(partes[1])}
         if partes[0] == "mantenimiento" and len(partes) > 2:
             return {"tipo": "mantenimiento", "maquina_id": int(partes[1]), "pagina": int(partes[2])}
+        # ADR 0062: el aviso de Modo Básico se referencia por Máquina y fecha, sin página de Manual.
+        if partes[0] == "maquina" and len(partes) > 1:
+            return {"tipo": "mantenimiento", "maquina_id": int(partes[1])}
     except (ValueError, IndexError):
         return {}
     return {}
