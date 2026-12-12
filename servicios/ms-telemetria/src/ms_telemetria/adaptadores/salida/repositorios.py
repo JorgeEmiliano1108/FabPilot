@@ -21,6 +21,10 @@ class RepositorioDispositivosSQL:
             ).first()
         return Dispositivo(id=fila.id, pyme_id=fila.pyme_id, maquina_id=fila.maquina_id) if fila else None
 
+    def registrar(self, id: str, pyme_id: int, maquina_id: int, token_hash: str) -> None:
+        with self._motor.begin() as c:
+            c.execute(insert(dispositivo).values(id=id, pyme_id=pyme_id, maquina_id=maquina_id, token_hash=token_hash))
+
 
 class RepositorioLecturasSQL:
     def __init__(self, motor: Engine):

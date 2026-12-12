@@ -57,3 +57,10 @@ def test_registra_rechazos_agregados(motor):
     with motor.connect() as c:
         assert c.execute(text("select count(*) from rechazo_agregado where motivo=:m"), {"m": motivo}).scalar() == 1
         assert c.execute(text("select conteo from rechazo_agregado where motivo=:m"), {"m": motivo}).scalar() == 3
+
+
+def test_registra_un_dispositivo_y_lo_encuentra_por_su_hash(motor):
+    """DT-80: el alta por el puerto deja la misma fila que la ingesta busca."""
+    d = RepositorioDispositivosSQL(motor)
+    d.registrar("sim-03", 1, 8, hash_de_token("tok-3"))
+    assert d.buscar_por_hash_de_token(hash_de_token("tok-3")) == Dispositivo(id="sim-03", pyme_id=1, maquina_id=8)
