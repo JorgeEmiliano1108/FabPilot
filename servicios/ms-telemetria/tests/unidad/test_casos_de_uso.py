@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema, hash_de_token
+from ms_telemetria.dominio.casos_de_uso import (ConsultarLecturas, RecibirLectura, RegistrarDispositivo,
+                                                  RegistrarRechazoDeEsquema, hash_de_token)
 from ms_telemetria.dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
 from ms_telemetria.dominio.modelos import Dispositivo, Lectura, LecturaEntrante
 
@@ -14,9 +15,13 @@ class Dispositivos:
     def __init__(self):
         self.por_hash = {hash_de_token("token-sim-01"): Dispositivo(id="sim-01", pyme_id=1, maquina_id=7),
                          hash_de_token("token-sim-02"): Dispositivo(id="sim-02", pyme_id=2, maquina_id=9)}
+        self.registrados = []
 
     def buscar_por_hash_de_token(self, h):
         return self.por_hash.get(h)
+
+    def registrar(self, id, pyme_id, maquina_id, token_hash):
+        self.registrados.append((id, pyme_id, maquina_id, token_hash))
 
 
 class Lecturas:
@@ -119,3 +124,13 @@ def test_ultimas_devuelve_solo_la_mas_reciente_por_maquina_y_pyme():
         (7, AHORA), (8, AHORA - timedelta(minutes=5)),
     ]
     assert ConsultarLecturas(lecturas).ultimas(3) == []
+
+
+def test_registrar_dispositivo_guarda_solo_el_hash_y_devuelve_el_token_una_vez():
+    """DT-80: la CLI deja de insertar a mano y pasa por el mismo puerto que sirve la ingesta."""
+    dispositivos = Dispositivos()
+    token = RegistrarDispositivo(dispositivos)("sim-03", 1, 7)
+    assert token and len(token) >= 32
+    (id_, pyme, maquina, guardado), = dispositivos.registrados
+    assert (id_, pyme, maquina) == ("sim-03", 1, 7)
+    assert guardado == hash_de_token(token) and token not in guardado  # el token no se guarda

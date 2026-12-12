@@ -11,8 +11,12 @@ class RepositorioDispositivosMemoria:
     def __init__(self):
         self._por_hash: dict[str, tuple[Dispositivo, bool]] = {}
 
-    def registrar(self, hash_token: str, disp: Dispositivo, *, activo: bool = True) -> None:
-        """Alta fuera del puerto, como el CLI de registro de dispositivos en el adaptador SQL (SA-05)."""
+    def registrar(self, id: str, pyme_id: int, maquina_id: int, token_hash: str) -> None:
+        """Mismo puerto que la ingesta (DT-80): el alta guarda solo el hash, nunca el token."""
+        self._por_hash[token_hash] = (Dispositivo(id=id, pyme_id=pyme_id, maquina_id=maquina_id), True)
+
+    def sembrar(self, hash_token: str, disp: Dispositivo, *, activo: bool = True) -> None:
+        """Atajo de pruebas y demo: deja un dispositivo ya conocido sin pasar por el caso de uso."""
         self._por_hash[hash_token] = (disp, activo)
 
     def buscar_por_hash_de_token(self, hash_token: str) -> Dispositivo | None:

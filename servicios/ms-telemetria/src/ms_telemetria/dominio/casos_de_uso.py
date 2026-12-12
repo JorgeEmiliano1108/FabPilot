@@ -18,6 +18,24 @@ def hash_de_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+class RegistrarDispositivo:
+    """Alta de un dispositivo (SA-05) por el mismo puerto que usa la ingesta.
+
+    DT-80: antes la CLI insertaba directo en la tabla y el adaptador SQL no tenía
+    `registrar`; ahora el camino es único y el token se muestra una sola vez.
+    """
+
+    def __init__(self, dispositivos: RepositorioDispositivos):
+        self._dispositivos = dispositivos
+
+    def __call__(self, id: str, pyme_id: int, maquina_id: int) -> str:
+        import secrets
+
+        token = secrets.token_urlsafe(32)
+        self._dispositivos.registrar(id, pyme_id, maquina_id, hash_de_token(token))
+        return token
+
+
 class RecibirLectura:
     def __init__(self, dispositivos: RepositorioDispositivos, lecturas: RepositorioLecturas, rechazos: RegistroDeRechazos):
         self._dispositivos, self._lecturas, self._rechazos = dispositivos, lecturas, rechazos

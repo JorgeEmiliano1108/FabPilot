@@ -32,7 +32,7 @@ class FabricaMemoria:
     def dispositivos(self, *registrados: tuple[str, Dispositivo, bool]):
         repo = memoria.RepositorioDispositivosMemoria()
         for token, disp, activo in registrados:
-            repo.registrar(hash_de_token(token), disp, activo=activo)
+            repo.sembrar(hash_de_token(token), disp, activo=activo)
         return repo
 
     def lecturas(self, *dispositivos: Dispositivo):
