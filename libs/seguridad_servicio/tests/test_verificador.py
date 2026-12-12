@@ -97,8 +97,10 @@ def test_registrar_denegacion_escribe_una_linea_json_sin_el_token(caplog):
     registrar_denegacion(peticion(f"Bearer {token('SA-03', kid='SA-99')}"), exc)
     assert len(caplog.records) == 1
     datos = json.loads(caplog.records[0].message)
-    assert datos == {"evento": "token_de_servicio_rechazado", "estado": 401, "metodo": "POST", "ruta": "/v1/evaluar",
-                     "ip": "10.0.0.1", "kid": "SA-99"}
+    datos.pop("ts")  # varía en cada línea; el resto es el sobre fijo (DT-82)
+    assert datos == {"nivel": "WARNING", "logger": "seguridad",
+                     "evento": "token_de_servicio_rechazado", "estado": 401, "metodo": "POST",
+                     "ruta": "/v1/evaluar", "ip": "10.0.0.1", "kid": "SA-99"}
     assert "Bearer" not in caplog.text
 
 
@@ -131,3 +133,15 @@ def test_registrar_denegacion_ignora_los_estados_que_no_son_401_ni_403(caplog, e
     caplog.set_level(logging.WARNING, logger="seguridad")
     registrar_denegacion(peticion(), HTTPException(estado, "x"))
     assert not caplog.records
+
+
+def test_el_registro_de_seguridad_lleva_el_mismo_sobre_que_el_nucleo(caplog):
+    """DT-82: una línea del núcleo y una del servicio se leen igual: ts, nivel, logger y el evento."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    registrar_denegacion(peticion(), HTTPException(401, "x"))
+
+    [registro] = caplog.records
+    datos = json.loads(registro.message)
+    assert set(datos) == {"ts", "nivel", "logger", "evento", "estado", "metodo", "ruta", "ip"}
+    assert datos["nivel"] == "WARNING" and datos["logger"] == "seguridad"
+    assert datos["evento"] == "solicitud_denegada" and datos["ts"].endswith("+00:00")
