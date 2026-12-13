@@ -107,9 +107,30 @@ def test_dt_37_un_fallo_al_escribir_la_bitacora_no_deja_nada_escrito(admin, clie
     assert sin_efectos(pyme_a, b)                                  # ni el estado ni la decisión sobreviven
 
 
-def test_la_respuesta_expone_solo_campos_explicitos(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
+def test_la_respuesta_expone_solo_campos_explicitos_con_los_metadatos_del_adr_0016(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
+    """ADR 0016 (D-22): metadatos mínimos y claves enteras; nada de campos internos del modelo."""
     r = cliente_de(admin).post(url(crear_borrador(pyme_a, maquina_a).pk, "aprobar"), {}, format="json")
-    assert set(r.json()) == {"id", "maquina", "descripcion", "cantidad", "monto", "estado"}      # API3:2023: sin pyme ni metadatos internos
+    datos = r.json()
+    assert set(datos) == {"id", "maquina", "descripcion", "cantidad", "monto", "estado",
+                          "pyme", "creado_por_tipo", "creado_por", "creado_en", "aprobacion"}
+    assert all(isinstance(datos[k], int) for k in ("id", "maquina", "pyme"))          # claves enteras
+    assert (datos["creado_por_tipo"], datos["creado_por"]) == ("cuenta_de_servicio", "SA-02")
+    assert datos["creado_en"]
+
+
+def test_la_aprobacion_anidada_lleva_su_procedencia(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
+    """La decisión es un registro de operación: quién la tomó y cuándo, no solo el resultado."""
+    datos = cliente_de(admin).post(url(crear_borrador(pyme_a, maquina_a).pk, "aprobar"), {}, format="json").json()
+    aprobacion = datos["aprobacion"]
+    assert set(aprobacion) == {"id", "resultado", "pyme", "creado_por_tipo", "creado_por", "creado_en"}
+    assert aprobacion["resultado"] == "aprobado"
+    assert (aprobacion["creado_por_tipo"], aprobacion["creado_por"]) == ("persona", str(admin.pk))
+    assert isinstance(aprobacion["id"], int) and isinstance(aprobacion["pyme"], int)
+
+
+def test_sin_decision_la_aprobacion_es_nula_no_ausente(admin, cliente_de, crear_borrador, pyme_a, maquina_a):
+    b = crear_borrador(pyme_a, maquina_a)
+    assert cliente_de(admin).get(f"/api/v1/borradores/{b.pk}/").json()["aprobacion"] is None
 
 
 # --- Concurrencia (DT-38): conexiones reales, así que la prueba no puede ir dentro de la transacción de pytest ---------------------------------
