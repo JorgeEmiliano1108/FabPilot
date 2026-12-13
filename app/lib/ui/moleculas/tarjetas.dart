@@ -54,6 +54,14 @@ class TarjetaDeMaquina extends StatelessWidget {
               const SizedBox(height: Tokens.e1),
               AntiguedadDeLectura(marca: maquina.ultimaLectura!),
             ],
+            // ND-03: cifras neutras. Sin rechazos se dice, no se deja un cero ambiguo.
+            if (maquina.calidad != null) ...[
+              const SizedBox(height: Tokens.e1),
+              Text(maquina.calidad!.rechazadas == 0
+                  ? t.sinRechazos
+                  : t.rechazoDelDia((maquina.calidad!.porcentajeRechazo * 100).round(),
+                      maquina.calidad!.motivos.isEmpty ? '' : maquina.calidad!.motivos.first.motivo)),
+            ],
             if (!basico && maquina.puntaje != null) ...[
               const SizedBox(height: Tokens.e2),
               BarraDeRiesgo(puntaje: maquina.puntaje!, umbral: maquina.umbral, nivel: nivel),

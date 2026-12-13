@@ -23,4 +23,18 @@ void main() {
     expect(_maquina(ultimaLectura: DateTime.utc(2026, 12, 11)).esMuda, isFalse);
     expect(_maquina(modo: 'basico').esMuda, isFalse); // en Básico la ausencia es la propuesta
   });
+
+  _calidadDelPanel();
+}
+
+void _calidadDelPanel() {
+  test('fromJson lee la calidad; un cero real no se confunde con ausencia', () {
+    final con = MaquinaPanel.fromJson({
+      'id': 7, 'nombre': 'Torno', 'umbral': '0.70',
+      'calidad': {'aceptadas': 96, 'rechazadas': 0, 'motivos': <dynamic>[]},
+    });
+    expect(con.calidad!.rechazadas, 0);
+    expect(con.calidad!.porcentajeRechazo, 0);
+    expect(MaquinaPanel.fromJson({'id': 7, 'nombre': 'Torno', 'umbral': '0.70'}).calidad, isNull);
+  });
 }

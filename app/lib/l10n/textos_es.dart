@@ -540,6 +540,14 @@ class TextosEs extends Textos {
   }
 
   @override
+  String get sinRechazos => 'Sin rechazos hoy';
+
+  @override
+  String rechazoDelDia(int porcentaje, String motivo) {
+    return '$porcentaje % rechazado · $motivo';
+  }
+
+  @override
   String get modoBasico => 'Modo Básico';
 
   @override

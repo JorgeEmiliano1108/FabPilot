@@ -584,6 +584,14 @@ class _Cabecera extends StatelessWidget {
             const SizedBox(height: Tokens.e1),
             AntiguedadDeLectura(marca: maquina.ultimaLectura!),
           ],
+          // ND-03: la calidad del día es una cifra neutra; sin rechazos se dice.
+          if (maquina.calidad != null) ...[
+            const SizedBox(height: Tokens.e1),
+            Text(maquina.calidad!.rechazadas == 0
+                ? t.sinRechazos
+                : t.rechazoDelDia((maquina.calidad!.porcentajeRechazo * 100).round(),
+                    maquina.calidad!.motivos.isEmpty ? '' : maquina.calidad!.motivos.first.motivo)),
+          ],
           if (!maquina.esModoBasico && maquina.puntaje != null) ...[
             const SizedBox(height: Tokens.e2),
             BarraDeRiesgo(

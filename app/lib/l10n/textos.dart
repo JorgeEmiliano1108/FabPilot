@@ -1044,6 +1044,18 @@ abstract class Textos {
   /// **'hace {dias} d'**
   String haceDias(int dias);
 
+  /// No description provided for @sinRechazos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin rechazos hoy'**
+  String get sinRechazos;
+
+  /// No description provided for @rechazoDelDia.
+  ///
+  /// In es, this message translates to:
+  /// **'{porcentaje} % rechazado · {motivo}'**
+  String rechazoDelDia(int porcentaje, String motivo);
+
   /// No description provided for @modoBasico.
   ///
   /// In es, this message translates to:
