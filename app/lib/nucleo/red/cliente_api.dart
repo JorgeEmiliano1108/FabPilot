@@ -185,12 +185,21 @@ class ClienteApi {
     final cuerpoTexto = utf8.decode(r.bodyBytes);
     final cuerpoJson = texto ? null : (r.body.isEmpty ? null : jsonDecode(cuerpoTexto));
     if (r.statusCode >= 400) {
-      final d = cuerpoJson is Map ? (cuerpoJson['detalle'] ?? '').toString() : '';
+      // ADR 0016: el servidor manda RFC 9457 (`detail` + extensiones). Se acepta `detalle` solo
+      // para no dejar el mensaje en blanco si la app habla con un despliegue anterior.
+      final d = cuerpoJson is Map ? (cuerpoJson['detail'] ?? cuerpoJson['detalle'] ?? '').toString() : '';
       final porCampo = <String, List<String>>{};
       if (cuerpoJson is Map) {
         for (final entrada in cuerpoJson.entries) {
-          if (entrada.key == 'detalle') continue;
+          if (entrada.key == 'detail' || entrada.key == 'detalle') continue;
           final valor = entrada.value;
+          if (entrada.key == 'campos' && valor is List) {
+            // El núcleo marca los nombres de campo sin devolver el mensaje del validador (API3:2023).
+            for (final nombre in valor) {
+              porCampo[nombre.toString()] = const [];
+            }
+            continue;
+          }
           porCampo[entrada.key.toString()] =
               valor is List ? valor.map((v) => v.toString()).toList() : [valor.toString()];
         }

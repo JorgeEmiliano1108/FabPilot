@@ -152,9 +152,9 @@ void main() {
     test('un 400 con errores por campo los conserva para pintarlos junto al campo', () async {
       final c = cliente(
         MockClient((_) async => h.Response(
-            '{"detalle":"Revisa los datos.","causa":["La causa es obligatoria."]}',
+            '{"type":"about:blank","title":"Bad Request","status":400,"detail":"Revisa los datos.","causa":["La causa es obligatoria."]}',
             400,
-            headers: {'content-type': 'application/json'})),
+            headers: {'content-type': 'application/problem+json'})),
         Registro(),
       );
       try {
@@ -165,6 +165,24 @@ void main() {
         expect(e.erroresPorCampo['causa'], ['La causa es obligatoria.']);
         expect(e.mensajeDeCampo('causa'), 'La causa es obligatoria.');
         expect(e.mensajeDeCampo('fin'), isNull);
+      }
+    });
+
+    test('un 422 de problem+json con `campos` en lista marca los campos sin inventar mensajes', () async {
+      final c = cliente(
+        MockClient((_) async => h.Response(
+            '{"type":"about:blank","title":"Unprocessable Entity","status":422,"detail":"La solicitud no es valida.","campos":["causa","fin"]}',
+            422,
+            headers: {'content-type': 'application/problem+json'})),
+        Registro(),
+      );
+      try {
+        await c.post('/api/v1/paros/', {});
+        fail('debía lanzar');
+      } on ErrorDelServidor catch (e) {
+        expect(e.detalle, 'La solicitud no es valida.');
+        expect(e.erroresPorCampo.keys, containsAll(['causa', 'fin']));
+        expect(e.mensajeDeCampo('causa'), isNull); // el servidor no devuelve el mensaje del validador
       }
     });
   });
