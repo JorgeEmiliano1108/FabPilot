@@ -43,6 +43,7 @@ def destinos() -> dict[Path, str]:
         verificador = fuente("verificador.py").replace("from .correlacion import", "from ...correlacion import")
         generados[src / "adaptadores" / "entrada" / "seguridad.py"] = CABECERA + verificador
         generados[src / "correlacion.py"] = CABECERA + fuente("correlacion.py")
+        generados[src / "formato.py"] = CABECERA + fuente("formato.py")
 
         config = fuente("config.py")
         if "PERFIL = {}\n" not in config:

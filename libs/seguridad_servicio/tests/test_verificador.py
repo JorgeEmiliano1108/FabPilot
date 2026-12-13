@@ -145,3 +145,40 @@ def test_el_registro_de_seguridad_lleva_el_mismo_sobre_que_el_nucleo(caplog):
     assert set(datos) == {"ts", "nivel", "logger", "evento", "estado", "metodo", "ruta", "ip"}
     assert datos["nivel"] == "WARNING" and datos["logger"] == "seguridad"
     assert datos["evento"] == "solicitud_denegada" and datos["ts"].endswith("+00:00")
+
+
+def test_el_problema_es_rfc_9457_con_su_tipo_de_medio():
+    """ADR 0016: un solo cuerpo de error en todos los servicios, con miembros de extensión."""
+    from seguridad_servicio.verificador import problema
+
+    r = problema(403, "No puedes consultar eso.", campos=["pyme_id"])
+    assert r.media_type == "application/problem+json"
+    assert json.loads(r.body) == {"type": "about:blank", "title": "Forbidden", "status": 403,
+                                  "detail": "No puedes consultar eso.", "campos": ["pyme_id"]}
+    assert problema(500, "x", campos=[]).media_type == "application/problem+json"  # la extensión vacía no se envía
+
+
+def test_las_respuestas_de_error_declaran_el_tipo_de_medio_del_contrato():
+    from seguridad_servicio.verificador import RESPUESTAS_DE_ERROR
+
+    assert set(RESPUESTAS_DE_ERROR) == {401, 403, 422, 500}
+    assert all("application/problem+json" in r["content"] for r in RESPUESTAS_DE_ERROR.values())
+    assert RESPUESTAS_DE_ERROR[401]["content"]["application/problem+json"]["schema"]["required"] == [
+        "type", "title", "status", "detail"]
+
+
+def test_fecha_utc_se_serializa_con_z_sin_importar_el_offset_de_entrada():
+    """ADR 0016: la API habla UTC con `Z`; el offset local se normaliza, no se emite."""
+    from datetime import datetime, timedelta, timezone
+
+    from pydantic import BaseModel
+
+    from seguridad_servicio.formato import FechaUTC
+
+    class Muestra(BaseModel):
+        cuando: FechaUTC
+
+    m = Muestra(cuando=datetime(2026, 12, 11, 9, 58, tzinfo=timezone(timedelta(hours=-6))))
+    assert m.model_dump_json() == '{"cuando":"2026-12-11T15:58:00Z"}'
+    assert "format" not in Muestra.model_json_schema()["properties"]["cuando"] or \
+        Muestra.model_json_schema()["properties"]["cuando"]["format"] == "date-time"
