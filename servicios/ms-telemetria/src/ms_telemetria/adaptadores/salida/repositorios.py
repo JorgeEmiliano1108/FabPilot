@@ -1,11 +1,11 @@
 """Adaptadores de salida hacia C-08 (SQLAlchemy). Consultas parametrizadas, sin SQL armado a mano (A05:2025)."""
 from datetime import datetime, timezone
 
-from sqlalchemy import insert, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.dialects.postgresql import insert as insert_pg
 from sqlalchemy.engine import Engine
 
-from ...dominio.modelos import Dispositivo, Lectura, LecturaEntrante
+from ...dominio.modelos import CalidadDeMaquina, Dispositivo, Lectura, LecturaEntrante, MotivoDeRechazo
 from .tablas import dispositivo, lectura, rechazo_agregado
 
 
@@ -82,3 +82,34 @@ class RegistroDeRechazosSQL:
                     set_={"conteo": rechazo_agregado.c.conteo + 1},
                 )
             )
+
+    def calidad(self, pyme_id: int, desde: datetime, hasta: datetime) -> list[CalidadDeMaquina]:
+        """ND-03: aceptadas de `lectura` y rechazadas del agregado, por Máquina.
+
+        El agregado guarda el id del dispositivo, no la Máquina: se une con `dispositivo` y solo
+        cuenta lo que se puede atribuir a la PYME. Un rechazo sin dispositivo conocido no es de nadie.
+        """
+        rechazos = (
+            select(dispositivo.c.maquina_id, rechazo_agregado.c.motivo, func.sum(rechazo_agregado.c.conteo))
+            .select_from(rechazo_agregado.join(dispositivo, dispositivo.c.id == rechazo_agregado.c.clave))
+            .where(dispositivo.c.pyme_id == pyme_id,
+                   rechazo_agregado.c.minuto >= desde, rechazo_agregado.c.minuto < hasta)
+            .group_by(dispositivo.c.maquina_id, rechazo_agregado.c.motivo)
+            .order_by(dispositivo.c.maquina_id, func.sum(rechazo_agregado.c.conteo).desc())
+        )
+        aceptadas = (
+            select(lectura.c.maquina_id, func.count())
+            .where(lectura.c.pyme_id == pyme_id,
+                   lectura.c.marca_de_tiempo >= desde, lectura.c.marca_de_tiempo < hasta)
+            .group_by(lectura.c.maquina_id)
+        )
+        with self._motor.connect() as c:
+            por_maquina: dict[int, dict] = {}
+            for maquina_id, aceptadas_n in c.execute(aceptadas):
+                por_maquina.setdefault(maquina_id, {"aceptadas": aceptadas_n, "motivos": []})
+            for maquina_id, motivo, conteo in c.execute(rechazos):
+                fila = por_maquina.setdefault(maquina_id, {"aceptadas": 0, "motivos": []})
+                fila["motivos"].append(MotivoDeRechazo(motivo=motivo, conteo=int(conteo)))
+        return [CalidadDeMaquina(maquina_id=m, aceptadas=f["aceptadas"],
+                                 rechazadas=sum(x.conteo for x in f["motivos"]), motivos=f["motivos"])
+                for m, f in sorted(por_maquina.items())]

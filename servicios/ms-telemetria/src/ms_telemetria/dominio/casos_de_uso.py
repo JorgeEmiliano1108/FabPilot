@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from .errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
-from .modelos import Lectura, LecturaEntrante
+from .modelos import CalidadDeMaquina, Lectura, LecturaEntrante
 
 if TYPE_CHECKING:  # Solo para anotar tipos: en ejecución el dominio no importa `puertos` (ADR 0012).
     from ..puertos.salida import RegistroDeRechazos, RepositorioDispositivos, RepositorioLecturas
@@ -80,3 +80,18 @@ class RegistrarRechazoDeEsquema:
     def __call__(self, token: str | None, campos: list[str]) -> None:
         dispositivo = self._dispositivos.buscar_por_hash_de_token(hash_de_token(token)) if token else None
         self._rechazos.registrar(dispositivo.id if dispositivo else None, "fuera de esquema: " + ", ".join(campos)[:200])
+
+
+class ResumirCalidad:
+    """ND-03: cuántas Lecturas aceptó y rechazó cada Máquina, y por qué.
+
+    La ventana se limita igual que la de Lecturas: el agregado revela actividad de la PYME.
+    """
+
+    def __init__(self, rechazos: RegistroDeRechazos):
+        self._rechazos = rechazos
+
+    def __call__(self, pyme_id: int, desde: datetime, hasta: datetime) -> list[CalidadDeMaquina]:
+        if hasta <= desde or hasta - desde > VENTANA_MAXIMA:
+            raise ConsultaNoPermitida("La ventana debe ser positiva y de 30 días como máximo.")
+        return self._rechazos.calidad(pyme_id, desde, hasta)
