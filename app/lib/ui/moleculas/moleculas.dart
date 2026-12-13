@@ -4,6 +4,7 @@ export 'banner_de_datos_guardados.dart';
 export 'burbuja_de_mensaje.dart';
 export 'botonera_de_feedback.dart';
 export 'barra_de_riesgo.dart';
+export 'antiguedad_de_lectura.dart';
 export 'dialogo_de_confirmacion.dart';
 export 'estado_vacio.dart';
 export 'fila_de_evidencia.dart';

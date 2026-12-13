@@ -72,18 +72,19 @@ def test_consultar_riesgo_no_cruza_pymes():
     assert ConsultarRiesgo(almacen)(2, 7) is None
 
 
-def test_sin_lecturas_es_sin_evidencia_y_no_crea_alerta():
+def test_sin_lecturas_no_hay_puntaje_ni_alerta():
     class SinLecturas:
         def recientes(self, pyme, maquina, desde, hasta):
             return []
 
     alertas = Alertas()
-    evaluador = EvaluarMaquina(SinLecturas(), Modelo(0.99), alertas, AlmacenEnMemoria(), ahora=lambda: AHORA)
+    almacen = AlmacenEnMemoria()
+    evaluador = EvaluarMaquina(SinLecturas(), Modelo(0.99), alertas, almacen, ahora=lambda: AHORA)
     puntaje = evaluador(MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.70))
 
-    assert puntaje.sin_evidencia is True
-    assert puntaje.valor == 0.0
+    assert puntaje is None  # Modo Básico: la ausencia se declara, no se puntúa como 0.0
     assert alertas.creadas == []
+    assert ConsultarRiesgo(almacen)(1, 7) is None
 
 
 def test_el_baseline_estadistico_no_inventa_riesgo_sin_datos():

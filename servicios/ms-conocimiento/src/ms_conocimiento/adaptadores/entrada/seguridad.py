@@ -4,6 +4,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -65,7 +66,10 @@ def registrar_denegacion(request: Request, exc: HTTPException) -> None:
     datos.update(campo_de_correlacion())
     if hasattr(exc, "kid"):
         datos["kid"] = sanear_identificador(exc.kid)
-    registro.warning(json.dumps(datos, ensure_ascii=False))
+    # DT-82: el mismo sobre que el núcleo (FormatoJson): ts, nivel y logger además del evento.
+    datos = {"ts": datetime.now(timezone.utc).isoformat(), "nivel": "WARNING",
+             "logger": registro.name, **datos}
+    registro.warning(json.dumps(datos, ensure_ascii=False, sort_keys=True))
 
 
 def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: str = "fabpilot"):

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from .errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
-from .modelos import Lectura, LecturaEntrante
+from .modelos import CalidadDeMaquina, Lectura, LecturaEntrante
 
 if TYPE_CHECKING:  # Solo para anotar tipos: en ejecución el dominio no importa `puertos` (ADR 0012).
     from ..puertos.salida import RegistroDeRechazos, RepositorioDispositivos, RepositorioLecturas
@@ -16,6 +16,24 @@ LIMITE_MAXIMO_FILAS = 5000  # [Supuesto]
 def hash_de_token(token: str) -> str:
     """Los tokens de dispositivo (SA-05) solo se guardan como hash."""
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+class RegistrarDispositivo:
+    """Alta de un dispositivo (SA-05) por el mismo puerto que usa la ingesta.
+
+    DT-80: antes la CLI insertaba directo en la tabla y el adaptador SQL no tenía
+    `registrar`; ahora el camino es único y el token se muestra una sola vez.
+    """
+
+    def __init__(self, dispositivos: RepositorioDispositivos):
+        self._dispositivos = dispositivos
+
+    def __call__(self, id: str, pyme_id: int, maquina_id: int) -> str:
+        import secrets
+
+        token = secrets.token_urlsafe(32)
+        self._dispositivos.registrar(id, pyme_id, maquina_id, hash_de_token(token))
+        return token
 
 
 class RecibirLectura:
@@ -44,6 +62,14 @@ class ConsultarLecturas:
             raise ConsultaNoPermitida(f"El límite debe estar entre 1 y {LIMITE_MAXIMO_FILAS}.")
         return self._lecturas.listar(pyme_id, maquina_id, desde, hasta, limite)
 
+    def ultimas(self, pyme_id: int) -> list[tuple[int, datetime]]:
+        """Última Lectura por Máquina de la PYME (ADR 0062, DT-86): C-03 decide el Modo con ella.
+
+        Una sola llamada por panel en vez de una por Máquina. Sin ventana: una Máquina puede
+        llevar semanas muda y aun así saberse Predictiva.
+        """
+        return self._lecturas.ultimas(pyme_id)
+
 
 class RegistrarRechazoDeEsquema:
     """RF-04: una lectura fuera de esquema (422) deja registro. No se guarda el contenido recibido, solo qué campos fallaron."""
@@ -54,3 +80,18 @@ class RegistrarRechazoDeEsquema:
     def __call__(self, token: str | None, campos: list[str]) -> None:
         dispositivo = self._dispositivos.buscar_por_hash_de_token(hash_de_token(token)) if token else None
         self._rechazos.registrar(dispositivo.id if dispositivo else None, "fuera de esquema: " + ", ".join(campos)[:200])
+
+
+class ResumirCalidad:
+    """ND-03: cuántas Lecturas aceptó y rechazó cada Máquina, y por qué.
+
+    La ventana se limita igual que la de Lecturas: el agregado revela actividad de la PYME.
+    """
+
+    def __init__(self, rechazos: RegistroDeRechazos):
+        self._rechazos = rechazos
+
+    def __call__(self, pyme_id: int, desde: datetime, hasta: datetime) -> list[CalidadDeMaquina]:
+        if hasta <= desde or hasta - desde > VENTANA_MAXIMA:
+            raise ConsultaNoPermitida("La ventana debe ser positiva y de 30 días como máximo.")
+        return self._rechazos.calidad(pyme_id, desde, hasta)

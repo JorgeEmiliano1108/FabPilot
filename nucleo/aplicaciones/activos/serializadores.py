@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Maquina
+from .models import UMBRAL_POR_DEFECTO, Maquina
 
 
 class MaquinaSerializador(serializers.ModelSerializer):
@@ -14,7 +14,11 @@ class MaquinaSerializador(serializers.ModelSerializer):
 
 
 class MaquinaAltaSerializador(serializers.ModelSerializer):
-    """Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token del servidor."""
+    """Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token del servidor.
+
+    `umbral` es opcional (ADR 0062): en Modo Básico la app no lo pide y el servidor aplica
+    `UMBRAL_POR_DEFECTO`. Sigue sin poder elegirse por el cliente más allá del alta.
+    """
 
     class Meta:
         model = Maquina
@@ -24,7 +28,12 @@ class MaquinaAltaSerializador(serializers.ModelSerializer):
             "marca": {"required": False, "allow_blank": True},
             "modelo": {"required": False, "allow_blank": True},
             "fecha_compra": {"required": False, "allow_null": True},
+            "umbral": {"required": False},
         }
+
+    def create(self, validated_data):
+        validated_data.setdefault("umbral", UMBRAL_POR_DEFECTO)
+        return super().create(validated_data)
 
     def validate_numero_serie(self, valor):
         if valor:

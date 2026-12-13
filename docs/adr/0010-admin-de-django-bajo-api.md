@@ -1,6 +1,6 @@
 # Interfaz de administración de Django para HU-02
 
-Estado: propuesta
+Estado: aceptada (2026-12-11)
 
 **Contexto.** El Plan configura máquinas, umbrales y catálogo en el admin de Django, pero el proxy solo publica `/api` e `/ingesta` (RNF-01). DESIGN.md excluye esa configuración de la app.
 

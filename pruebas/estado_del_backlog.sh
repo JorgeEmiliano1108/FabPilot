@@ -44,12 +44,38 @@ else
   ok "la deuda no niega las pruebas de integración que existen"
 fi
 
+# Corte 0 de la auditoría 2026-12 (docs/PRD-auditoria-2026-12.md): una fila no puede
+# negar lo que el árbol demuestra. Cada comprobación tiene su autoprueba al final.
+niega() {  # niega <DT> <texto que ya no debe estar> <lo que el árbol demuestra>
+  local fila
+  fila=$(grep -F "| $1 |" "$deuda" || true)
+  if [ -z "$fila" ]; then
+    mal "falta la fila de $1"
+  elif echo "$fila" | grep -qF "$2"; then
+    mal "$1 dice «$2» pero $3"
+  else
+    ok "$1 no niega $3"
+  fi
+}
+grep -q 'add_header X-Request-ID' "$raiz/infra/proxy/nginx.conf.tpl" \
+  && niega DT-07 'Sin `X-Request-ID`' "el proxy ya lo emite"
+grep -q '^Estado: aceptada' "$raiz/docs/adr/0016-formatos-y-metadatos-de-los-contratos.md" \
+  && niega DT-22 'Bloqueada (aprobación del ADR 0016)' "el ADR 0016 está aceptado"
+[ ! -f "$raiz/CLAUDE.md" ] && niega DT-31 '`CLAUDE.md` desfasado' "no existe CLAUDE.md"
+[ -d "$raiz/app/lib/ui" ] && niega DT-43 'pero 0 componentes compartidos' "app/lib/ui tiene componentes"
+grep -q 'def sincronizar' "$raiz/nucleo/aplicaciones/paros/vistas.py" \
+  && niega DT-37 'la sincronización por lotes (501)' "la sincronización existe"
+
 # Una deuda puede declararse hecha solo si su fila nombra la evidencia que la cierra.
 # DT-84 se cierra con la URL de una corrida de la matriz en la que las cuatro APIs quedaron en verde.
+# El último campo no vacío: las filas del registro terminan en `|`, así que `$NF` sería
+# el campo vacío de después de la barra y la regla de cierre no vería el estado (2026-12-11).
+estado_de() { awk -F'|' '{for(i=NF;i>0;i--) if ($i ~ /[^[:space:]]/) {print $i; exit}}'; }
+
 declare -A EVIDENCIA=( [DT-19]=AlmacenPostgres [DT-23]=RegistroDePredicciones [DT-84]='/actions/runs/[0-9]+' )
 for dt in DT-19 DT-23 DT-84; do
   fila=$(grep -F "| $dt |" "$deuda" || true)
-  estado=$(echo "$fila" | awk -F'|' '{print $NF}')
+  estado=$(echo "$fila" | estado_de)
   if [ -z "$fila" ]; then
     mal "falta la fila de $dt"
   elif echo "$estado" | grep -q 'Hecha'; then
@@ -77,6 +103,19 @@ if [ -z "${DEUDA_MD:-}" ]; then
   if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta DT-34 con «0 usos» falso"; else ok "detecta DT-34 con «0 usos» falso"; fi
   awk -F'|' 'BEGIN{OFS="|"} /^\| DT-20 \|/{$3=" Pantallas sin `integration_test` "} {print}' "$deuda" > "$falso"
   if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta «sin integration_test» falso"; else ok "detecta «sin integration_test» falso"; fi
+  # Las filas del corte 0 vuelven a la foto vieja si alguien las reescribe como estaban.
+  regresion() {  # regresion <DT> <texto que la fila no debe volver a decir>
+    local f
+    f=$(mktemp)
+    awk -F'|' -v dt="$1" -v viejo=" $2 " 'BEGIN{OFS="|"} $0 ~ "^\\| " dt " \\|" {$3=viejo} {print}' "$deuda" > "$f"
+    if DEUDA_MD="$f" "$0" >/dev/null 2>&1; then mal "no detecta $1 regresado"; else ok "detecta $1 regresado"; fi
+    rm -f "$f"
+  }
+  regresion DT-07 'Sin `X-Request-ID`; el logging estructurado documentado no existe'
+  regresion DT-22 'Bloqueada (aprobación del ADR 0016)'
+  regresion DT-31 '`CLAUDE.md` desfasado'
+  regresion DT-43 'pero 0 componentes compartidos'
+  regresion DT-37 'la sincronización por lotes (501)'
   rm -f "$falso"
 fi
 

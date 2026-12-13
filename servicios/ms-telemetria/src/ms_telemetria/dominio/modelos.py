@@ -56,3 +56,26 @@ class Lectura(BaseModel):
     def etiqueta(self) -> str:
         """ID citable por un diagnóstico (RF-07), p. ej. «L-20481»."""
         return f"L-{self.id}"
+
+
+class MotivoDeRechazo(BaseModel):
+    motivo: str
+    conteo: int
+
+
+class CalidadDeMaquina(BaseModel):
+    """ND-03: qué pasó con las Lecturas de una Máquina en una ventana.
+
+    `aceptadas` sale de `lectura` y `rechazadas` del agregado de 422; los motivos van ordenados
+    de más a menos frecuente. No lleva umbral ni semáforo: es una cifra, no una decisión.
+    """
+
+    maquina_id: int
+    aceptadas: int
+    rechazadas: int
+    motivos: list[MotivoDeRechazo]
+
+    @property
+    def porcentaje_rechazo(self) -> float:
+        total = self.aceptadas + self.rechazadas
+        return self.rechazadas / total if total else 0.0

@@ -65,9 +65,11 @@ skills-main/
 
 # Notas locales, issue tracker local y planeación externa (no se versionan)
 .scratch/
-AGENTS.md
 Modelfile.opencode
 Plan_Desarrollo_FabPilot_v4.docx
+
+# Documentos fuente en PDF de la raíz (fichas técnicas): material de trabajo, no entregable versionado
+/*.pdf
 
 # SBOM generado: se publica como artefacto de CI, no se versiona
 /sbom/

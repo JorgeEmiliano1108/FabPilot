@@ -159,7 +159,7 @@ En C-04, el grafo de LangGraph es un caso de uso del dominio que recibe las herr
 
 ## 3. Requisitos del MVP
 
-Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10 se reabrió en Ola 4 como tablero de indicadores (ADR 0059); RF-25 (O-01…O-04) sigue fuera. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos.
+Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-24) y 9 no funcionales; cada uno tiene un criterio de aceptación que se puede probar. `RF-20` identifica la bitácora técnica y `RF-24` el costo estimado (antes RF-20). RF-10 se reabrió en Ola 4 como tablero de indicadores (ADR 0059); RF-25 (O-01…O-04) sigue fuera. Los valores marcados [meta propuesta] son puntos de partida a confirmar, no compromisos. **RF-06, CQ-03 y RF-04 aplican solo a Máquinas en Modo Predictivo (ADR 0062):** una PYME sin sensores usa Modo Básico y no se le exige puntaje de riesgo.
 
 ### 3.1. Requisitos funcionales
 
@@ -167,10 +167,10 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 |---|---|---|
 | RF-01 | Autenticar usuarios con correo y contraseña y emitir un token de acceso de vida corta | Token de acceso de 15 min y de refresco de 8 h [meta propuesta]; tras 5 intentos fallidos la cuenta se bloquea 15 min [meta propuesta] |
 | RF-02 | Aislar los datos de cada PYME (multiempresa) | Un usuario de la PYME A recibe 404 al pedir cualquier recurso de la PYME B |
-| RF-03 | Registrar máquinas, componentes, repuestos de catálogo y el umbral de riesgo de cada máquina | No se puede guardar una máquina sin PYME, nombre y umbral entre 0 y 1 |
+| RF-03 | Registrar máquinas, componentes, repuestos de catálogo y el umbral de riesgo de cada máquina | No se puede guardar una máquina sin PYME y nombre; si se envía umbral, debe estar entre 0 y 1; si se omite, el servidor aplica 0.70 (ADR 0062) |
 | RF-04 | Recibir lecturas de condición del simulador o de un CSV, con un token por dispositivo | Lectura fuera de esquema → respuesta 422 y registro del rechazo; token de otro dispositivo → 403 |
 | RF-05 | Registrar paros con inicio, fin, tipo (planificado / no planificado) y causa | Rechaza fin anterior al inicio; un paro sin fin aparece como abierto. Tras cerrarlo, el Historial lo muestra cerrado sin recargar manualmente |
-| RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta] |
+| RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta]. Solo para Máquinas en Modo Predictivo; sin Lecturas no hay puntaje (ADR 0062) |
 | RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
 | RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
 | RF-09 | Permitir aprobar, editar o rechazar borradores solo al Administrador (R-01, D-33) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
@@ -336,7 +336,7 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-03 | HU-02 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-04 | HU-03 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-05 | HU-04 | Must | CQ-04 | 1.00 de usuarios de validación completan el registro sin ayuda [meta propuesta] |
-| RF-06 | HU-05 | Must | CQ-03 | 1.00 de alertas creadas en 60 s o menos [meta propuesta] |
+| RF-06 | HU-05 | Must | CQ-03 | 1.00 de alertas creadas en 60 s o menos [meta propuesta], solo en PYMES con Modo Predictivo |
 | RF-07 | HU-06 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-08 | HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
 | RF-09, RF-11 | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
@@ -514,7 +514,7 @@ Todos los contenedores DEBEN correr sin root (Podman rootless y usuario distinto
 
 ## 7. Decisiones, supuestos y fuentes
 
-Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Protocolo v0.2 (D-09 a D-11) y las del plan de v0.1.0 (D-12, D-13, D-14, D-20 y D-21). D-15 a D-19 solo figuran en `PLAN_v0.1.0.md` §7 y aún no se han llevado aquí. Cada una tiene una propuesta para que el equipo no se detenga. Las cuatro primeras tocan piezas que no están en la lista de tecnologías que diste.
+Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), dos propuestas del Protocolo v0.2 (D-10 y D-11; D-09 se decidió el 2026-12-11 por el ADR 0003) y las del plan de v0.1.0 (D-12, D-13, D-14, D-20, D-21 y D-33 a D-36). D-15 a D-19 solo figuran en `PLAN_v0.1.0.md` §7 y aún no se han llevado aquí.
 
 | ID | Decisión | Propuesta | Por qué importa |
 |---|---|---|---|
@@ -526,7 +526,7 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-06 | Comunicación entre servicios | HTTP interno síncrono en el MVP; un broker de eventos solo si la carga lo pide | Menos piezas que asegurar |
 | D-07 | Autenticación entre servicios | Token de servicio firmado con alcances por cuenta; mTLS PUEDE agregarse. **Decidida y revisada por D-13:** SA-01 a SA-03 firman con su par Ed25519 (ADR 0006 v2); SA-04 no llama a otros servicios y SA-05 es el token opaco del dispositivo | Sin esto, «red interna» equivale a confiar en todo |
 | D-08 | Plataformas de Flutter | Android y web | Cambia los controles MASVS y las pruebas P-E01 y P-E02 |
-| D-09 [propuesto] | Base local cifrada solo en Android | Drift con SQLite3 Multiple Ciphers sobre NativeDatabase (recomendado por su documentación para apps nuevas); SQLCipher mediante encrypted_drift como alternativa; la elección se fija en el Piloto B (decisión DP11 del Protocolo). Clave generada en el dispositivo y guardada en el almacén seguro. La web no guarda datos operativos | La documentación consultada no describe cifrado en web; evita datos operativos legibles en el navegador (A04:2025) |
+| D-09 [decidida] | Base local cifrada solo en Android | **Decidida el 2026-12-11 (ADR 0003, aceptada):** Drift con SQLite3 Multiple Ciphers sobre NativeDatabase; la web no guarda datos operativos. Clave generada en el dispositivo y guardada en el almacén seguro | La documentación consultada no describe cifrado en web; evita datos operativos legibles en el navegador (A04:2025) |
 | D-10 [propuesto] | Alcance sin conexión y regla de conflicto | Solo se escribe el registro de paros; el resto se lee de caché o no está disponible. Reglas de la sección 3.3: UUID, el servidor prevalece, captured_at y received_at, cierre doble, reloj desfasado más de 5 minutos [meta propuesta] | Aprobar exige usuario autenticado y bitácora (RF-09, RF-11); evita duplicados y conflictos |
 | D-11 [propuesto] | ISO/IEC 25010 como marco de calidad declarado | Se usan las nueve características del modelo para ordenar y medir los criterios; no se afirma que el MVP «cumpla» ISO/IEC 25000. Las medidas de la serie 25023 se usan cuando exista una aplicable (su correspondencia queda por verificar, DP4 del Plan) | Evita prometer un cumplimiento que el estudio no evalúa de manera formal |
 | D-12 [decidida] | Regla de liberación de v0.1.0 | **Decidida el 2026-11-07:** v0.1.0 se libera con CQ-06, CQ-07, CQ-08 y CQ-09; CQ-01 pasa a v0.2 (ver `PLAN_v0.1.0.md`) | CQ-01 no cabe con una persona y con D-05 abierta |
@@ -548,13 +548,14 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), tres propuestas del Proto
 | D-33 [decidida] | Consolidar roles en Administrador (R-01 + R-02 + R-03) y Técnico (R-04) | **Decidida el 2026-11-14** al responder «procede» a la recomendación (reversible mientras no se aplique a la pila): Administrador (R-01 = antes R-01 + R-02 + R-03) y Técnico (R-04); R-05 queda fuera de la PYME; ADR 0021 por aprobar | Un Administrador único reúne gestión de usuarios y aprobación de compras; la bitácora cubre cada decisión |
 | D-34 [propuesto] | Qué se edita de un borrador (revisa D-27) | Solo la cantidad, mientras esté pendiente; el monto se recalcula con el precio del repuesto; se marca `editado` para O-04 | RF-09 dice «editar» y la historia de aprobación lo necesita |
 | D-35 [propuesto] | HTTP interno hasta el Sprint 12 | Aceptarlo por escrito si hay un solo servidor, o adelantar TLS interno (DT-08) | Condición 8 de la puerta de datos reales |
+| D-36 [decidida] | Admin de Django expuesto bajo `/api/admin/` | **Decidida el 2026-12-11 (ADR 0010, aceptada):** desactivado por defecto (`ADMIN_HABILITADO=false`), permisos solo para R-01, filtro por PYME; se habilita en desarrollo | Publica una superficie de ataque mayor si se activa en producción (A02:2025) |
 
 **Supuestos.**
 
 - Los valores [meta propuesta] (15 min, 60 s, 500 ms, 10 pasos, 30 días, 12 meses, 5 minutos de desfase de reloj, 30 min de instalación) son puntos de partida sin medición previa.
 - Las definiciones de paro no planificado, MTBF, MTTR y disponibilidad son las de la matriz de operacionalización del proyecto (Clase 7) y la matriz indicador–instrumento (Clase 8).
 - El escrow y el contrato inteligente del documento del proyecto no están en el MVP.
-- RF-13, D-09 a D-11 y las pruebas P-U07, P-U08, P-I05, P-E03 y P-S14 son propuestas; sus IDs son provisionales hasta que el equipo las acepte.
+- RF-13, D-10 y D-11 y las pruebas P-U07, P-U08, P-I05, P-E03 y P-S14 son propuestas; sus IDs son provisionales hasta que el equipo las acepte. (D-09 quedó decidida el 2026-12-11 por el ADR 0003.)
 - La asignación de característica ISO marcada «derivada» (RF-12, RNF-03, RNF-08) es propuesta de esta matriz.
 
 **Fuentes** (consultadas el 18 y el 25–27 oct 2026).

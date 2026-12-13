@@ -28,6 +28,11 @@ class PantallaPlanDeMantenimiento extends ConsumerWidget {
         Text(plan.maquina.isEmpty ? '${t.maquina} ${plan.maquinaId}' : plan.maquina,
             style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Tokens.e2),
+        // ADR 0062: sin sensores el Plan es por fecha de compra; se explica una vez, no por tarea.
+        if (plan.esModoBasico) ...[
+          BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.modoBasicoBanner),
+          const SizedBox(height: Tokens.e4),
+        ],
         if (plan.fechaCompra == null)
           Row(children: [
             Expanded(
@@ -40,7 +45,8 @@ class PantallaPlanDeMantenimiento extends ConsumerWidget {
           ])
         else
           Text('${t.fechaCompraApp}: ${plan.fechaCompra}', style: Theme.of(context).textTheme.bodyLarge),
-        Text('${t.nivelDeRiesgo}: ${plan.nivelDeRiesgo}', style: Theme.of(context).textTheme.bodyMedium),
+        if (!plan.esModoBasico)
+          Text('${t.nivelDeRiesgo}: ${plan.nivelDeRiesgo}', style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: Tokens.e4),
         Text(t.planDeMantenimiento, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: Tokens.e2),

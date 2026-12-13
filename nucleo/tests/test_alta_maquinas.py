@@ -91,3 +91,16 @@ def test_no_hay_patch_ni_delete_de_maquinas(crear_usuario, cliente_de, pyme_a, m
     assert cliente.delete(f"/api/v1/maquinas/{maquina_a.pk}/").status_code in (403, 405)
     maquina_a.refresh_from_db()
     assert maquina_a.umbral == Decimal("0.70")
+
+
+def test_en_modo_basico_el_alta_no_necesita_umbral(crear_usuario, cliente_de, pyme_a):
+    """ADR 0062: la app freemium no pide umbral; el servidor fija 0.70 y sigue siendo solo lectura."""
+    datos = cuerpo()
+    datos.pop("umbral")
+    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+
+    r = cliente.post(URL, datos, format="json")
+
+    assert r.status_code == 201, r.content
+    assert r.json()["umbral"] == "0.70"
+    assert Maquina.objects.de(pyme_a).get().umbral == Decimal("0.70")

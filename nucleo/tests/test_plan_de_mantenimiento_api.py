@@ -52,19 +52,45 @@ def test_r05_y_otra_pyme_no_ven_el_plan(cliente_de, crear_usuario, pyme_a, pyme_
     assert otra.get(URL.format(contexto.pk)).status_code == 404
 
 
-def test_sin_ficha_aprobada_es_sin_conocimiento(cliente_de, crear_usuario, pyme_a, maquina_a):
-    maquina_a.marca, maquina_a.modelo = "Haas", "VF-2"
-    maquina_a.save()
+def test_sin_ficha_aprobada_usa_el_intervalo_por_defecto(cliente_de, crear_usuario, pyme_a, maquina_a):
+    """ADR 0062: una PYME sin Manual aprobado y sin sensores ve un Plan real, no un plan vacío."""
+    maquina_a.fecha_compra = timezone.localdate() - timedelta(days=100)
+    maquina_a.save(update_fields=["fecha_compra"])
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
-    r = cliente.get(URL.format(maquina_a.pk))
-    assert r.status_code == 200 and r.json()["estado_general"] == "sin_conocimiento_aprobado"
+    datos = cliente.get(URL.format(maquina_a.pk)).json()
+
+    assert datos["conocimiento_aprobado"] is False and datos["modo"] == "basico"
+    tarea, = datos["tareas"]
+    assert tarea["origen"] == "intervalo_por_defecto" and tarea["tarea"] == "Revisión general"
+    assert tarea["fecha_sugerida"] == (maquina_a.fecha_compra + timedelta(days=180)).isoformat()
+    assert datos["estado_general"] == "al_dia"
+
+
+def test_con_lecturas_el_plan_es_predictivo_aunque_no_haya_alerta(cliente_de, crear_usuario, pyme_a, maquina_a, monkeypatch):
+    """DT-86: el Plan y el panel usan la misma fuente del Modo."""
+    from datetime import datetime, timezone
+
+    from aplicaciones.activos import cliente_telemetria
+
+    monkeypatch.setattr(cliente_telemetria, "ultimas",
+                        lambda pyme_id: {maquina_a.pk: datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)})
+    datos = cliente_de(crear_usuario("R-01", pyme_a)).get(URL.format(maquina_a.pk)).json()
+    assert datos["modo"] == "predictivo"
+
+
+def test_sin_fecha_de_compra_el_plan_dice_que_falta(cliente_de, crear_usuario, pyme_a, maquina_a):
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    datos = cliente.get(URL.format(maquina_a.pk)).json()
+    tarea, = datos["tareas"]
+    assert datos["estado_general"] == "sin_fecha_de_compra" and tarea["fecha_sugerida"] is None
 
 
 def test_no_se_usa_la_ficha_de_otro_modelo(cliente_de, crear_usuario, pyme_a, contexto):
     FichaDeModelo.objects.de(pyme_a).filter(marca="Haas").update(modelo="VF-3")
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
-    r = cliente.get(URL.format(contexto.pk))
-    assert r.json()["estado_general"] == "sin_conocimiento_aprobado"
+    datos = cliente.get(URL.format(contexto.pk)).json()
+    assert datos["conocimiento_aprobado"] is False
+    assert datos["tareas"][0]["origen"] == "intervalo_por_defecto"
 
 
 def test_sin_fecha_de_compra_no_se_calcula(cliente_de, crear_usuario, pyme_a, contexto):

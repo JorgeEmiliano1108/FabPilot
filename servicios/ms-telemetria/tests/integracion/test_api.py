@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ms_telemetria.arranque.principal import montar
-from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema
+from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema, ResumirCalidad
+from ms_telemetria.dominio.modelos import CalidadDeMaquina, MotivoDeRechazo
 from tests.claves import PARES, publicas, token
 from tests.unidad.test_casos_de_uso import Dispositivos, Lecturas, Rechazos
 
@@ -18,7 +19,7 @@ AHORA = datetime.now(timezone.utc)
 @pytest.fixture
 def entorno():
     d, l, r = Dispositivos(), Lecturas(), Rechazos()
-    app = montar(RecibirLectura(d, l, r), ConsultarLecturas(l), RegistrarRechazoDeEsquema(d, r), CLAVES)
+    app = montar(RecibirLectura(d, l, r), ConsultarLecturas(l), ResumirCalidad(r), RegistrarRechazoDeEsquema(d, r), CLAVES)
     return TestClient(app), l, r
 
 
@@ -112,6 +113,23 @@ def test_un_dispositivo_no_puede_leer(entorno):
     assert entorno[0].get("/v1/lecturas", params=PARAMS(), headers=con("token-sim-01")).status_code == 401  # SA-05 no lee nada
 
 
+def test_ultimas_lecturas_devuelve_una_por_maquina_solo_de_su_pyme(entorno):
+    """DT-86: C-03 pide en una llamada la última Lectura de cada Máquina para decidir el Modo."""
+    cliente, _, _ = entorno
+    for marca in (AHORA - timedelta(hours=1), AHORA):
+        assert cliente.post("/v1/ingesta/lecturas", json=cuerpo(marca_de_tiempo=marca.isoformat()),
+                            headers=con("token-sim-01")).status_code == 201
+    r = cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1}, headers=con(servicio("SA-01")))
+    assert r.status_code == 200
+    assert [(f["maquina_id"], datetime.fromisoformat(f["marca_de_tiempo"])) for f in r.json()] == [(7, AHORA)]
+    # Misma autorización que la consulta por ventana: sin token, con otro alcance o con otra PYME no se lee.
+    assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1}).status_code == 401
+    assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1},
+                       headers=con(servicio("SA-01", scope="otra:cosa"))).status_code == 403
+    assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 2},
+                       headers=con(servicio("SA-01", pyme=1))).status_code == 403
+
+
 def test_los_errores_usan_el_mismo_formato_que_el_resto_de_la_api(entorno):
     cliente, _, _ = entorno
     for r in (cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-02")),   # 403
@@ -125,7 +143,25 @@ def test_un_error_inesperado_no_filtra_detalles():
         def __call__(self, *a, **k):
             raise RuntimeError("secreto-interno: contraseña de la base")
     d, l, r = Dispositivos(), Lecturas(), Rechazos()
-    cliente = TestClient(montar(Roto(), ConsultarLecturas(l), RegistrarRechazoDeEsquema(d, r), CLAVES), raise_server_exceptions=False)
+    cliente = TestClient(montar(Roto(), ConsultarLecturas(l), ResumirCalidad(r), RegistrarRechazoDeEsquema(d, r), CLAVES), raise_server_exceptions=False)
     resp = cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-01"))
     assert resp.status_code == 500 and resp.json() == {"detalle": "Ocurrió un error. Inténtalo de nuevo."}
     assert "secreto-interno" not in resp.text
+
+
+def test_resumen_de_calidad_por_pyme_y_con_aislamiento(entorno):
+    """ND-03: el Administrador ve aceptadas/rechazadas y motivos; otra PYME no ve nada."""
+    cliente, _, rechazos = entorno
+    rechazos.calidad_guardada = [CalidadDeMaquina(
+        maquina_id=7, aceptadas=96, rechazadas=4,
+        motivos=[MotivoDeRechazo(motivo="fuera de esquema: valores", conteo=4)])]
+    params = {"pyme_id": 1, "desde": (AHORA - timedelta(days=1)).isoformat(), "hasta": AHORA.isoformat()}
+    r = cliente.get("/v1/rechazos/resumen", params=params, headers=con(servicio("SA-01")))
+    assert r.status_code == 200
+    assert r.json() == [{"maquina_id": 7, "aceptadas": 96, "rechazadas": 4,
+                         "motivos": [{"motivo": "fuera de esquema: valores", "conteo": 4}]}]
+    assert cliente.get("/v1/rechazos/resumen", params=params).status_code == 401
+    assert cliente.get("/v1/rechazos/resumen", params={**params, "pyme_id": 2},
+                       headers=con(servicio("SA-01", pyme=1))).status_code == 403
+    assert cliente.get("/v1/rechazos/resumen", params=params,
+                       headers=con(servicio("SA-01", scope="otra:cosa"))).status_code == 403
