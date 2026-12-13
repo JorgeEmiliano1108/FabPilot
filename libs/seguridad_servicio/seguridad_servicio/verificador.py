@@ -4,10 +4,12 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from http import HTTPStatus
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from .correlacion import campo_de_correlacion
 
@@ -15,6 +17,23 @@ registro = logging.getLogger("seguridad")
 AUTENTICACION = {"WWW-Authenticate": "Bearer"}
 MENSAJE_DE_SERVICIO = "Credenciales de servicio no válidas."
 NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
+TIPO_DE_MEDIO = "application/problem+json"  # ADR 0016 (DT-22)
+
+
+def problema(estado: int, detail: str, *, cabeceras: dict | None = None, **extensiones) -> JSONResponse:
+    """Error RFC 9457 de todos los servicios: `type` about:blank, sin `instance`, extensiones opcionales."""
+    cuerpo = {"type": "about:blank", "title": HTTPStatus(estado).phrase, "status": estado, "detail": detail,
+              **{k: v for k, v in extensiones.items() if v}}
+    return JSONResponse(cuerpo, status_code=estado, media_type=TIPO_DE_MEDIO, headers=cabeceras)
+
+
+# Contrato OpenAPI del error, para `APIRouter(responses=...)`: mismo cuerpo en todos los servicios.
+ESQUEMA_PROBLEMA = {"type": "object", "required": ["type", "title", "status", "detail"], "properties": {
+    "type": {"type": "string"}, "title": {"type": "string"},
+    "status": {"type": "integer"}, "detail": {"type": "string"}}}
+RESPUESTAS_DE_ERROR = {estado: {"description": HTTPStatus(estado).phrase,
+                               "content": {TIPO_DE_MEDIO: {"schema": ESQUEMA_PROBLEMA}}}
+                       for estado in (401, 403, 422, 500)}
 
 
 def sanear_identificador(valor, maximo: int = 40):

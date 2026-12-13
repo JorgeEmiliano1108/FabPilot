@@ -6,12 +6,11 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ...dominio.modelos import ContextoDeAlerta, ContextoDeConversacion, DiagnosticoDeConversacion
-from .seguridad import CuentaDeServicio, registrar_denegacion
+from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, registrar_denegacion
 
 registro = logging.getLogger(__name__)
 trazas = logging.getLogger("trazas")
@@ -60,7 +59,7 @@ def lanzar_en_segundo_plano(func) -> None:
 def crear_router(ejecutar, verificar_servicio, lanzar=None, responder=None, esta_habilitado=None) -> APIRouter:
     lanzar = lanzar or lanzar_en_segundo_plano
     esta_habilitado = esta_habilitado or (lambda: True)
-    router = APIRouter(prefix="/v1")
+    router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
 
     def _interruptor(traza_id: str, ruta: str, pyme_id: int, maquina_id: int) -> None:
         """WP-06 / DT-44: apagar el grafo no borra la traza. Se registra antes de devolver el 503."""
@@ -106,12 +105,12 @@ def crear_router(ejecutar, verificar_servicio, lanzar=None, responder=None, esta
 def manejador_de_http():
     async def m(request, exc: StarletteHTTPException):
         registrar_denegacion(request, exc)
-        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+        return problema(exc.status_code, str(exc.detail), cabeceras=getattr(exc, "headers", None))
     return m
 
 
 def manejador_generico():
     async def m(_r, exc: Exception):
         registro.exception("Error no controlado", exc_info=exc)
-        return JSONResponse({"detalle": "Ocurrió un error. Inténtalo de nuevo."}, status_code=500)
+        return problema(500, "Ocurrió un error. Inténtalo de nuevo.")
     return m

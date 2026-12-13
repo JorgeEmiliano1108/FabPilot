@@ -5,10 +5,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from fastapi.responses import JSONResponse
 
 from ..salida import repositorio
-from .seguridad import CuentaDeServicio, verificador_de_servicio
+from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, verificador_de_servicio
 
 registro = logging.getLogger(__name__)
 
@@ -39,7 +38,7 @@ class Decision(BaseModel):
 
 
 def crear_router(verificar, repo=repositorio) -> APIRouter:
-    router = APIRouter(prefix="/v1")
+    router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
 
     def exigir(cuenta: CuentaDeServicio, alcance: str, pyme_id: int):
         if cuenta.cuenta != "SA-02" or alcance not in cuenta.alcances or cuenta.pyme_id != pyme_id:
@@ -103,6 +102,6 @@ def crear_app(claves=None, repo=repositorio) -> FastAPI:
     app.include_router(crear_router(verificador_de_servicio(claves, audiencia="ms-conocimiento"), repo))
 
     async def manejador(_request, exc: StarletteHTTPException):
-        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code)
+        return problema(exc.status_code, str(exc.detail))
     app.add_exception_handler(HTTPException, manejador)
     return app

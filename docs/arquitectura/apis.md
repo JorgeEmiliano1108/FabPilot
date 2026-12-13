@@ -101,4 +101,4 @@ Verificado en el código (`adaptadores/entrada/seguridad.py` de cada FastAPI y `
 - C-03: `infra/scripts/contrato.sh` → `docs/contratos/nucleo.openapi.yaml`.
 - C-04, C-05, C-06: `infra/scripts/contratos-servicios.sh` (requiere las imágenes construidas) → `docs/contratos/ms-telemetria|ms-prediccion|ms-agentes.openapi.json`. Se ejecuta en una imagen sin red y con dependencias vacías: solo describe rutas.
 
-Los esquemas generados solo reflejan códigos 2xx y 422; los demás de §3–§5 (403 token ajeno, 404, 401 sin firma válida) los emiten las dependencias de seguridad y no aparecen en el OpenAPI. El formato de error común es `{"detalle": "..."}`.
+Los esquemas generados solo reflejan códigos 2xx y 422; los demás de §3–§5 (403 token ajeno, 404, 401 sin firma válida) los emiten las dependencias de seguridad y no aparecen en el OpenAPI. El formato de error común es `application/problem+json` (RFC 9457): `type` (`about:blank`), `title`, `status`, `detail` y, como extensiones, `campos` o `errores` (ADR 0016, DT-22).

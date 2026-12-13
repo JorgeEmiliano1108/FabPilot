@@ -22,7 +22,7 @@ def test_el_sexto_intento_fallido_es_429_con_retry_after(crear_usuario, pyme_a):
     assert [entrar(u.email).status_code for _ in range(5)] == [401] * 5
     r = entrar(u.email)
     assert r.status_code == 429 and int(r["Retry-After"]) > 0
-    assert set(r.json()) == {"detalle"}
+    assert set(r.json()) == {"type", "title", "status", "detail"} and r.json()["status"] == 429
 
 
 @pytest.fixture

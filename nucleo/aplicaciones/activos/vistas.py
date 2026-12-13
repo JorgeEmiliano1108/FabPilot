@@ -47,11 +47,15 @@ class TableroVista(VistaDePyme):
 
 
 class DatosDeMaquinaInvalidos(APIException):
-    """422 con detalle genérico: los errores de campo no se devuelven al cliente (API3:2023)."""
+    """422 con detalle genérico y solo los NOMBRES de campo (ADR 0016): el mensaje del validador no se devuelve (API3:2023)."""
 
     status_code = 422
     default_detail = "Los datos de la máquina no son válidos."
     default_code = "maquina_invalida"
+
+    def __init__(self, campos=None):
+        super().__init__()
+        self.campos = sorted(campos or [])
 
 
 class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, VistaDePyme):
@@ -76,8 +80,8 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         alta = self.get_serializer(data=request.data)
         try:
             alta.is_valid(raise_exception=True)
-        except ValidationError:
-            raise DatosDeMaquinaInvalidos() from None
+        except ValidationError as error:
+            raise DatosDeMaquinaInvalidos(error.detail.keys()) from None
         maquina = alta.save(pyme=request.user.pyme)  # la PYME nunca viene del cuerpo
         return Response(MaquinaSerializador(maquina).data, status=status.HTTP_201_CREATED)
 

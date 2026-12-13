@@ -122,6 +122,7 @@ def test_ultimas_lecturas_devuelve_una_por_maquina_solo_de_su_pyme(entorno):
     r = cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1}, headers=con(servicio("SA-01")))
     assert r.status_code == 200
     assert [(f["maquina_id"], datetime.fromisoformat(f["marca_de_tiempo"])) for f in r.json()] == [(7, AHORA)]
+    assert r.json()[0]["marca_de_tiempo"].endswith("Z")  # ADR 0016: UTC con sufijo Z
     # Misma autorización que la consulta por ventana: sin token, con otro alcance o con otra PYME no se lee.
     assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1}).status_code == 401
     assert cliente.get("/v1/lecturas/ultimas", params={"pyme_id": 1},
@@ -135,7 +136,8 @@ def test_los_errores_usan_el_mismo_formato_que_el_resto_de_la_api(entorno):
     for r in (cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-02")),   # 403
               cliente.post("/v1/ingesta/lecturas", json=cuerpo()),                                  # 401
               cliente.get("/ruta-que-no-existe")):                                                  # 404
-        assert set(r.json()) == {"detalle"}, r.json()
+        assert r.headers["content-type"].startswith("application/problem+json")
+        assert set(r.json()) == {"type", "title", "status", "detail"}, r.json()
 
 
 def test_un_error_inesperado_no_filtra_detalles():
@@ -145,7 +147,8 @@ def test_un_error_inesperado_no_filtra_detalles():
     d, l, r = Dispositivos(), Lecturas(), Rechazos()
     cliente = TestClient(montar(Roto(), ConsultarLecturas(l), ResumirCalidad(r), RegistrarRechazoDeEsquema(d, r), CLAVES), raise_server_exceptions=False)
     resp = cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-01"))
-    assert resp.status_code == 500 and resp.json() == {"detalle": "Ocurrió un error. Inténtalo de nuevo."}
+    assert resp.status_code == 500 and resp.json()["detail"] == "Ocurrió un error. Inténtalo de nuevo."
+    assert resp.headers["content-type"].startswith("application/problem+json")
     assert "secreto-interno" not in resp.text
 
 

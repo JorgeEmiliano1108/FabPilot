@@ -18,7 +18,7 @@ def test_el_post_publico_exige_maquina(crear_usuario, cliente_de, pyme_a):
     r = tecnico.post(URL, {"accion": "Nota sin máquina"}, format="json")
 
     assert r.status_code == 400
-    assert "maquina" in r.json()
+    assert "maquina" in r.json()["campos"]
 
 
 def test_el_post_publico_es_una_nota_tecnica_de_la_maquina(crear_usuario, cliente_de, pyme_a, maquina_a):

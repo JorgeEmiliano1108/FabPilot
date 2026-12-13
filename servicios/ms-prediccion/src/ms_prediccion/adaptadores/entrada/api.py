@@ -1,14 +1,13 @@
 import hmac
 import logging
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .seguridad import CuentaDeServicio, registrar_denegacion
+from ...formato import FechaUTC
+from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, registrar_denegacion
 
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_CONSULTAN = {"SA-02"}  # T-02 la usa AG-03 (Matriz §6.3); SA-02 solo lee
@@ -17,12 +16,12 @@ CUENTAS_QUE_CONSULTAN = {"SA-02"}  # T-02 la usa AG-03 (Matriz §6.3); SA-02 sol
 class RiesgoSalida(BaseModel):
     valor: float
     umbral: float
-    calculado_en: datetime
+    calculado_en: FechaUTC
     sin_evidencia: bool = False
 
 
 def crear_router(consultar_riesgo, verificar_servicio, disparar_lote=None, clave_de_lote: str | None = None) -> APIRouter:
-    router = APIRouter(prefix="/v1")
+    router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
 
     @router.get("/salud")
     def salud():
@@ -56,12 +55,12 @@ def crear_router(consultar_riesgo, verificar_servicio, disparar_lote=None, clave
 def manejador_de_http():
     async def m(request, exc: StarletteHTTPException):
         registrar_denegacion(request, exc)
-        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+        return problema(exc.status_code, str(exc.detail), cabeceras=getattr(exc, "headers", None))
     return m
 
 
 def manejador_generico():
     async def m(_r, exc: Exception):
         registro.exception("Error no controlado", exc_info=exc)
-        return JSONResponse({"detalle": "Ocurrió un error. Inténtalo de nuevo."}, status_code=500)
+        return problema(500, "Ocurrió un error. Inténtalo de nuevo.")
     return m
