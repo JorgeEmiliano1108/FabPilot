@@ -27,9 +27,35 @@ paths:
         '201':
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/borradores/:
     post:
       operationId: api_interno_v1_borradores_create
@@ -54,11 +80,41 @@ paths:
         '201':
           description: No response body
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/conocimiento/buscar/:
     post:
       operationId: api_interno_v1_conocimiento_buscar_create
@@ -87,9 +143,29 @@ paths:
                   $ref: '#/components/schemas/FragmentoConocimientoSerializador'
           description: ''
         '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/diagnosticos/:
     post:
       operationId: api_interno_v1_diagnosticos_create
@@ -116,9 +192,35 @@ paths:
         '200':
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/diagnosticos/liberar/:
     post:
       operationId: api_interno_v1_diagnosticos_liberar_create
@@ -131,11 +233,41 @@ paths:
         '200':
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/diagnosticos/progreso/:
     post:
       operationId: api_interno_v1_diagnosticos_progreso_create
@@ -160,11 +292,41 @@ paths:
         '200':
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/diagnosticos/reclamar/:
     post:
       operationId: api_interno_v1_diagnosticos_reclamar_create
@@ -178,6 +340,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/fichas/:
     get:
       operationId: api_interno_v1_fichas_retrieve
@@ -193,7 +373,29 @@ paths:
         '200':
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/logs/:
     post:
       operationId: api_interno_v1_logs_create
@@ -205,6 +407,24 @@ paths:
       responses:
         '201':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/maquinas/:
     get:
       operationId: api_interno_v1_maquinas_retrieve
@@ -221,6 +441,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/paros/:
     get:
       operationId: api_interno_v1_paros_retrieve
@@ -233,9 +471,35 @@ paths:
         '200':
           description: No response body
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/personas/:
     get:
       operationId: api_interno_v1_personas_retrieve
@@ -249,6 +513,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/interno/v1/repuestos/:
     get:
       operationId: api_interno_v1_repuestos_retrieve
@@ -260,6 +542,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/bitacora/:
     get:
       operationId: api_observacion_v1_bitacora_retrieve
@@ -271,6 +571,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/componentes/:
     get:
       operationId: api_observacion_v1_componentes_retrieve
@@ -282,6 +600,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/comprobar/:
     post:
       operationId: api_observacion_v1_comprobar_create
@@ -293,6 +629,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/eventos/:
     get:
       operationId: api_observacion_v1_eventos_retrieve
@@ -304,6 +658,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/logs/:
     get:
       operationId: api_observacion_v1_logs_retrieve
@@ -315,6 +687,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/maquinas/:
     post:
       operationId: api_observacion_v1_maquinas_create
@@ -325,6 +715,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/pymes/:
     post:
       operationId: api_observacion_v1_pymes_create
@@ -335,6 +743,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/trazas/:
     get:
       operationId: api_observacion_v1_trazas_retrieve
@@ -346,6 +772,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/usuarios/:
     get:
       operationId: api_observacion_v1_usuarios_retrieve
@@ -357,6 +801,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: api_observacion_v1_usuarios_create
       tags:
@@ -366,6 +828,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/usuarios/listado/:
     get:
       operationId: api_observacion_v1_usuarios_listado_retrieve
@@ -377,6 +857,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/alertas/:
     get:
       operationId: alertas_list
@@ -404,6 +902,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAlertaSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/alertas/{id}/:
     get:
       operationId: alertas_retrieve
@@ -424,6 +940,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/AlertaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/auth/logout/:
     post:
       operationId: auth_logout_create
@@ -450,6 +990,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenBlacklist'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh_create
@@ -477,6 +1041,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/auth/token/:
     post:
       operationId: auth_token_create
@@ -503,6 +1091,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ParDeTokens'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/auth/yo/:
     get:
       operationId: auth_yo_retrieve
@@ -520,6 +1132,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PerfilSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/bitacora/:
     get:
       operationId: bitacora_list
@@ -547,6 +1177,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedEntradaSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: bitacora_create
       tags:
@@ -572,6 +1220,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/EntradaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/borradores/:
     get:
       operationId: borradores_list
@@ -599,6 +1271,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedBorradorSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/borradores/{borrador_id}/pago/:
     post:
       operationId: borradores_pago_create
@@ -620,6 +1310,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/PagoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/borradores/{id}/:
     get:
       operationId: borradores_retrieve
@@ -640,6 +1354,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/BorradorSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/borradores/{id}/aprobar/:
     post:
       operationId: borradores_aprobar_create
@@ -664,13 +1402,35 @@ paths:
                 $ref: '#/components/schemas/BorradorSerializador'
           description: ''
         '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: Sin sesión de usuario (un token de servicio tampoco decide).
         '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El rol no puede decidir borradores.
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No existe en la PYME de quien decide.
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El borrador ya se decidió; la decisión es final.
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/borradores/{id}/rechazar/:
     post:
       operationId: borradores_rechazar_create
@@ -695,13 +1455,35 @@ paths:
                 $ref: '#/components/schemas/BorradorSerializador'
           description: ''
         '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: Sin sesión de usuario (un token de servicio tampoco decide).
         '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El rol no puede decidir borradores.
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: No existe en la PYME de quien decide.
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El borrador ya se decidió; la decisión es final.
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/componentes/:
     get:
       operationId: componentes_list
@@ -729,6 +1511,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedComponenteSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: componentes_create
       tags:
@@ -754,6 +1554,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComponenteSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/componentes/{id}/:
     get:
       operationId: componentes_retrieve
@@ -774,6 +1598,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComponenteSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     put:
       operationId: componentes_update
       parameters:
@@ -805,6 +1653,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComponenteSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     patch:
       operationId: componentes_partial_update
       parameters:
@@ -835,6 +1713,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComponenteSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/componentes/{id}/desactivar/:
     post:
       operationId: componentes_desactivar_create
@@ -867,6 +1775,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ComponenteSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/conversaciones/:
     get:
       operationId: conversaciones_list
@@ -897,6 +1835,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedConversacionSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: conversaciones_create
       description: |-
@@ -926,6 +1882,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConversacionSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/conversaciones/{id}/:
     get:
       operationId: conversaciones_retrieve
@@ -949,6 +1929,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConversacionSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/conversaciones/{id}/mensajes/:
     post:
       operationId: conversaciones_mensajes_create
@@ -983,6 +1987,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConversacionSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/diagnosticos/:
     get:
       operationId: diagnosticos_list
@@ -1010,6 +2044,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedDiagnosticoSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/diagnosticos/{id}/:
     get:
       operationId: diagnosticos_retrieve
@@ -1030,6 +2082,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/DiagnosticoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/feedback/:
     post:
       operationId: feedback_create
@@ -1053,6 +2129,30 @@ paths:
       responses:
         '201':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/fichas-modelo/:
     get:
       operationId: fichas_modelo_list
@@ -1081,6 +2181,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedFichaDeModeloSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: fichas_modelo_create
       description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
@@ -1107,6 +2225,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/fichas-modelo/{id}/:
     get:
       operationId: fichas_modelo_retrieve
@@ -1128,6 +2270,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     put:
       operationId: fichas_modelo_update
       description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
@@ -1160,6 +2326,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     patch:
       operationId: fichas_modelo_partial_update
       description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
@@ -1191,6 +2387,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/fichas-modelo/{id}/desactivar/:
     post:
       operationId: fichas_modelo_desactivar_create
@@ -1224,6 +2450,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/FichaDeModeloSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/hoy/:
     get:
       operationId: hoy_retrieve
@@ -1235,6 +2491,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/informes/tecnico/:
     get:
       operationId: informes_tecnico_retrieve
@@ -1245,6 +2519,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/ingestas/:
     get:
       operationId: ingestas_list
@@ -1275,6 +2567,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedIngestaSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: ingestas_create
       description: |-
@@ -1304,6 +2614,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/IngestaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/ingestas/{id}/:
     get:
       operationId: ingestas_retrieve
@@ -1327,6 +2661,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/IngestaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/ingestas/{id}/consultar/:
     post:
       operationId: ingestas_consultar_create
@@ -1361,6 +2719,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/IngestaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/ingestas/{id}/tareas/:
     get:
       operationId: ingestas_tareas_retrieve
@@ -1384,6 +2772,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/IngestaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     patch:
       operationId: ingestas_tareas_partial_update
       description: |-
@@ -1417,6 +2829,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/IngestaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/ingestas/{id}/vista-previa/:
     get:
       operationId: ingestas_vista_previa_retrieve
@@ -1440,6 +2882,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/IngestaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/manuales/:
     get:
       operationId: manuales_retrieve
@@ -1450,6 +2916,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: manuales_create
       tags:
@@ -1459,6 +2943,24 @@ paths:
       responses:
         '201':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/manuales/{id}/:
     get:
       operationId: manuales_retrieve_2
@@ -1475,6 +2977,30 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/manuales/{id}/aprobar/:
     post:
       operationId: manuales_aprobar_create
@@ -1491,6 +3017,30 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/manuales/{id}/rechazar/:
     post:
       operationId: manuales_rechazar_create
@@ -1507,6 +3057,30 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/maquinas/:
     get:
       operationId: maquinas_list
@@ -1534,6 +3108,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedMaquinaSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: maquinas_create
       summary: Registrar una Máquina (solo R-01)
@@ -1560,6 +3152,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/maquinas/{maquina_id}/plan-de-mantenimiento/:
     get:
       operationId: maquinas_plan_de_mantenimiento_retrieve
@@ -1582,6 +3198,30 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/maquinas/{id}/:
     get:
       operationId: maquinas_retrieve
@@ -1602,6 +3242,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/maquinas/panel/:
     get:
       operationId: maquinas_panel_retrieve
@@ -1632,6 +3296,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/metricas/calidad/:
     get:
       operationId: metricas_calidad_retrieve
@@ -1643,6 +3325,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/notificaciones/:
     get:
       operationId: notificaciones_list
@@ -1670,6 +3370,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedNotificacionSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/notificaciones/{id}/leer/:
     post:
       operationId: notificaciones_leer_create
@@ -1691,6 +3409,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificacionSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/notificaciones/leer-todas/:
     post:
       operationId: notificaciones_leer_todas_create
@@ -1706,6 +3448,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConteoDeNotificaciones'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/notificaciones/sin-leer/:
     get:
       operationId: notificaciones_sin_leer_retrieve
@@ -1721,6 +3481,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConteoDeNotificaciones'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/pagos/{pago_id}/:
     get:
       operationId: pagos_retrieve
@@ -1738,6 +3516,30 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/:
     get:
       operationId: paros_list
@@ -1769,6 +3571,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeParosSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: paros_create
       description: 'Idempotencia por `uuid_cliente`: un reenvío devuelve el Paro existente
@@ -1796,6 +3616,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ParoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/{id}/:
     get:
       operationId: paros_retrieve
@@ -1816,6 +3660,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/ParoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/{id}/cerrar/:
     patch:
       operationId: paros_cerrar_partial_update
@@ -1850,9 +3718,41 @@ paths:
                 $ref: '#/components/schemas/ParoSerializador'
           description: ''
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El paro ya está cerrado.
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El fin no es posterior al inicio.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/{id}/corregir/:
     patch:
       operationId: paros_corregir_partial_update
@@ -1887,9 +3787,41 @@ paths:
                 $ref: '#/components/schemas/ParoSerializador'
           description: ''
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El paro está abierto y no se puede corregir.
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: Datos de corrección inválidos.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/importar/:
     post:
       operationId: paros_importar_create
@@ -1914,14 +3846,42 @@ paths:
                 $ref: '#/components/schemas/ResumenSerializador'
           description: ''
         '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: Falta el archivo o la huella no tiene forma de SHA-256.
         '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El rol no puede importar.
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El archivo cambió desde la vista previa, o otra importación
             ganó.
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El archivo se rechaza entero.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/sincronizar/:
     post:
       operationId: paros_sincronizar_create
@@ -1951,9 +3911,29 @@ paths:
         '200':
           description: 'Un resultado por UUID: creado, duplicado, revision o error.'
         '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: El rol no puede sincronizar.
         '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
           description: Lote vacío,UUID repetido, más de 100 paros o dato inválido.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/repuestos/:
     get:
       operationId: repuestos_list
@@ -1981,6 +3961,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedRepuestoSerializadorList'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     post:
       operationId: repuestos_create
       tags:
@@ -2006,6 +4004,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/repuestos/{id}/:
     get:
       operationId: repuestos_retrieve
@@ -2026,6 +4048,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     put:
       operationId: repuestos_update
       parameters:
@@ -2057,6 +4103,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
     patch:
       operationId: repuestos_partial_update
       parameters:
@@ -2087,6 +4163,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/repuestos/{id}/desactivar/:
     post:
       operationId: repuestos_desactivar_create
@@ -2119,6 +4225,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/RepuestoSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unprocessable Content
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/tablero/:
     get:
       operationId: tablero_retrieve
@@ -2155,6 +4291,24 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/webhooks/stripe/:
     post:
       operationId: api_webhooks_stripe_create
@@ -2163,6 +4317,24 @@ paths:
       responses:
         '200':
           description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
 components:
   schemas:
     ActorTipoEnum:
@@ -3594,6 +5766,24 @@ components:
       - nombre
       - pyme
       - rol
+    ProblemaSerializador:
+      type: object
+      description: 'Solo para el contrato: lo que declara el RFC 9457 (ADR 0016).'
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        campos: {}
+      required:
+      - detail
+      - status
+      - title
+      - type
     ProgresoDelDiagnosticoSerializador:
       type: object
       properties:
