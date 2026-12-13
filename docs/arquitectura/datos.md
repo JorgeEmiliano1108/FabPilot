@@ -99,7 +99,7 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 
 | Entrada | Origen | Canal | Validación en el borde | Rechazo |
 |---|---|---|---|---|
-| Lectura de condición | Simulador C-09, CSV, dispositivo | `POST /ingesta` → ms-telemetría `/v1/ingesta/lecturas` | `LecturaEntrante` (Pydantic, `extra="forbid"`): id de dispositivo, marca con zona horaria y no futura (+5 min), 1–32 valores finitos | 422 + registro en `rechazo`; token de otro dispositivo → 403 |
+| Lectura de condición | Simulador C-09, CSV, dispositivo | `POST /ingesta` → ms-telemetría `/v1/ingesta/lecturas` | `LecturaEntrante` (Pydantic, `extra="forbid"`): id de dispositivo, marca con zona horaria y no futura (+5 min), 1–32 valores finitos | 422 + registro agregado en `rechazo_agregado`; token de otro dispositivo → 403. El Administrador ve el agregado por Máquina en el panel (`GET /v1/rechazos/resumen`, ND-03) |
 | Paro (en línea) | App | `/api` → Django | Serializador; `CHECK` de BD | 400 |
 | Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | Lote de hasta 100; UUID idempotente; rol R-04 y filtro PYME; resultado por UUID (`creado`, `duplicado`, `revision`, `error`); `captured_at` y `received_at` (§3.3) | Por UUID: el servidor prevalece y la app conserva los que van a `revision` |
 | Credenciales | App | `/api/v1/auth/token/` | simplejwt (ADR 0008) | 401; bloqueo tras 5 intentos |
