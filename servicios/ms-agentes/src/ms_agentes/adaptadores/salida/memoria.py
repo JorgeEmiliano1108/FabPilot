@@ -118,3 +118,20 @@ class TrazadorMemoria:  # E-02
 
     def registrar(self, traza: dict) -> None:
         self.trazas.append(dict(traza))
+
+
+class ProveedorDeNombresMemoria:
+    """RNF-06: mismos nombres que `ClienteNucleo.nombres` para los datos sembrados.
+
+    Sin C-03 en memoria, el conjunto vacío hacía que el enmascarado no enmascarara nada y las
+    pruebas de privacidad pasaran por no tener nada que ocultar (DT-59).
+    """
+
+    def __init__(self):
+        self._nombres: dict[int, set[str]] = {}
+
+    def sembrar(self, pyme_id: int, nombre: str) -> None:
+        self._nombres.setdefault(pyme_id, set()).add(nombre)
+
+    def __call__(self, pyme_id: int) -> frozenset[str]:
+        return frozenset(self._nombres.get(pyme_id, ()))

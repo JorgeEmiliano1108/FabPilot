@@ -75,3 +75,29 @@ def test_trazador_langsmith_envia_solo_lo_que_recibe():
     TrazadorLangSmith(Cliente()).registrar({"traza_id": t, "pyme_id": 1, "maquina_id": 7, "alerta_id": 42, "estado": "completo", "pasos": 7})
     assert enviado["inputs"] == {"pyme_id": 1, "maquina_id": 7, "alerta_id": 42} and enviado["outputs"]["estado"] == "completo"
     assert str(enviado["id"]) == str(uuid.UUID(t))
+
+
+def test_memoria_y_http_devuelven_los_mismos_nombres_y_enmascaran_igual():
+    """DT-59: el adaptador en memoria no puede quedarse en el conjunto vacío.
+
+    Con los mismos datos, los dos caminos dan el mismo conjunto y el mismo texto enmascarado;
+    si memoria vuelve a devolver vacío, esta prueba falla.
+    """
+    from ms_agentes.adaptadores.salida.memoria import ProveedorDeNombresMemoria
+    from ms_agentes.dominio.privacidad import enmascarar_texto
+
+    sembrados = ["Ana López", "Marco Díaz"]
+
+    def m(req):
+        return httpx.Response(200, json={"nombres": sembrados})
+
+    por_http = ClienteNucleo("http://x", CLAVE, http(m)).nombres(1)
+    proveedor = ProveedorDeNombresMemoria()
+    for nombre in sembrados:
+        proveedor.sembrar(1, nombre)
+
+    assert proveedor(1) == por_http == frozenset(sembrados)
+    texto = "El técnico Ana López habló con Marco Díaz; no con Juana Ruiz."
+    assert enmascarar_texto(texto, proveedor(1)) == enmascarar_texto(texto, por_http)
+    assert "Juana Ruiz" in enmascarar_texto(texto, proveedor(1))  # solo se enmascara lo conocido
+    assert proveedor(2) == frozenset()  # otra PYME no hereda nombres
