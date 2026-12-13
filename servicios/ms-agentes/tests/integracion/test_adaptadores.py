@@ -30,7 +30,7 @@ def test_t01_usa_token_de_sa02_con_alcance_de_lectura_y_pyme():
 
 
 def test_t02_devuelve_none_si_no_hay_puntaje():
-    assert ClientePrediccion("http://x", CLAVE, http(lambda r: httpx.Response(404, json={"detalle": "x"}))).consultar(1, 7) is None
+    assert ClientePrediccion("http://x", CLAVE, http(lambda r: httpx.Response(404, json={"detail": "x"}))).consultar(1, 7) is None
 
 
 def test_t03_t04_t05_usan_el_alcance_correcto_y_la_pyme_del_contexto():

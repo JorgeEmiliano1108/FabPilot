@@ -11,7 +11,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ...dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
 from ...dominio.modelos import LecturaEntrante
-from .seguridad import CuentaDeServicio, exigir_token, registrar_denegacion, token_bearer
+from ...formato import FechaUTC
+from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, exigir_token, registrar_denegacion, token_bearer
 
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_LEEN = {"SA-01", "SA-02", "SA-03"}  # Matriz §6.2: Django, agentes (T-01) y predicción leen lecturas
@@ -23,7 +24,7 @@ class LecturaRecibida(BaseModel):
 
 class LecturaSalida(BaseModel):
     id: str
-    marca_de_tiempo: datetime
+    marca_de_tiempo: FechaUTC
     valores: dict[str, float]
 
 
@@ -31,7 +32,7 @@ class UltimaLecturaSalida(BaseModel):
     """Solo lo que C-03 necesita para decidir el Modo y mostrar la antigüedad: sin valores."""
 
     maquina_id: int
-    marca_de_tiempo: datetime
+    marca_de_tiempo: FechaUTC
 
 
 class MotivoSalida(BaseModel):
@@ -49,7 +50,7 @@ class CalidadSalida(BaseModel):
 
 
 def crear_router(recibir, consultar, resumir_calidad, verificar_servicio) -> APIRouter:
-    router = APIRouter(prefix="/v1")
+    router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
 
     @router.get("/salud")
     def salud():
@@ -114,20 +115,20 @@ def manejador_de_validacion(registrar_rechazo):
         campos = sorted({".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]) for e in exc.errors()})
         if request.url.path.endswith("/ingesta/lecturas"):
             registrar_rechazo(token_bearer(request), campos)
-        return JSONResponse({"detalle": "La solicitud no cumple el esquema.", "campos": campos}, status_code=422)
+        return problema(422, "La solicitud no cumple el esquema.", campos=campos)
     return manejador
 
 
 def manejador_de_http():
-    """Mismo formato de error que C-03: {"detalle": ...}. Sin trazas ni detalles internos (A10:2025)."""
+    """Mismo problema RFC 9457 que C-03 (ADR 0016). Sin trazas ni detalles internos (A10:2025)."""
     async def manejador(request: Request, exc: StarletteHTTPException):
         registrar_denegacion(request, exc)
-        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+        return problema(exc.status_code, str(exc.detail), cabeceras=getattr(exc, "headers", None))
     return manejador
 
 
 def manejador_generico():
     async def manejador(_request: Request, exc: Exception):
         registro.exception("Error no controlado", exc_info=exc)
-        return JSONResponse({"detalle": "Ocurrió un error. Inténtalo de nuevo."}, status_code=500)
+        return problema(500, "Ocurrió un error. Inténtalo de nuevo.")
     return manejador

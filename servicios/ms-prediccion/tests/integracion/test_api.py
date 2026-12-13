@@ -35,6 +35,7 @@ def test_salud_sin_credenciales(cliente):
 def test_sa02_consulta_el_riesgo_de_su_pyme(cliente):
     r = cliente.get("/v1/riesgo", params=P, headers=servicio())
     assert r.status_code == 200 and r.json()["valor"] == 0.82
+    assert r.json()["calculado_en"].endswith("Z")  # ADR 0016: UTC con sufijo Z
 
 
 def test_sin_token_es_401(cliente):
@@ -74,7 +75,7 @@ def test_alcance_o_pyme_equivocados_son_403(cliente, cabeceras, params):
 
 def test_maquina_sin_puntaje_es_404_con_formato_comun(cliente):
     r = cliente.get("/v1/riesgo", params={**P, "maquina_id": 99}, headers=servicio())
-    assert r.status_code == 404 and set(r.json()) == {"detalle"}
+    assert r.status_code == 404 and set(r.json()) == {"type", "title", "status", "detail"}
 
 
 def test_no_publica_documentacion(cliente):
