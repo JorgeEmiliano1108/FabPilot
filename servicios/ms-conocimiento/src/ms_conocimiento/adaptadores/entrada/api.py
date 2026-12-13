@@ -5,7 +5,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from fastapi.responses import JSONResponse
 
 from ..salida import repositorio
 from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, verificador_de_servicio
