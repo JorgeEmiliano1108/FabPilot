@@ -68,7 +68,7 @@ def _sobre_http() -> Adaptadores:
 def _en_memoria() -> Adaptadores:
     return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
                        memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(), memoria.TrazadorMemoria(),
-                       None, memoria.BuscadorDeConocimientoMemoria(), lambda pyme_id: frozenset(),
+                       None, memoria.BuscadorDeConocimientoMemoria(), memoria.ProveedorDeNombresMemoria(),
                        memoria.RegistroDeDiagnosticosMemoria())
 
 
