@@ -77,7 +77,7 @@ def test_un_borrador_ya_decidido_da_409_y_no_se_escribe_nada_mas(primera, segund
     b = crear_borrador(pyme_a, maquina_a)
     assert cliente_de(admin).post(url(b.pk, primera), {}, format="json").status_code == 200
     r = cliente_de(otro_admin).post(url(b.pk, segunda), {}, format="json")
-    assert r.status_code == 409 and set(r.json()) == {"detalle"}
+    assert r.status_code == 409 and set(r.json()) == {"type", "title", "status", "detail"}
     assert Aprobacion.objects.de(pyme_a).count() == 1 and Entrada.objects.de(pyme_a).count() == 1    # solo la primera decisión
 
 

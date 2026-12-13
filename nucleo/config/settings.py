@@ -120,7 +120,7 @@ DATABASES["conocimiento"] = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LANGUAGE_CODE = "es-mx"
-TIME_ZONE = "America/Mexico_City"
+TIME_ZONE = "UTC"  # ADR 0016 (DT-22): la API emite UTC con `Z`; la zona del usuario se aplica al mostrar
 USE_TZ = True
 STATIC_URL = "/api/estaticos/"
 STATIC_ROOT = BASE_DIR / "estaticos"
@@ -174,7 +174,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "nucleo_comun.paginacion.PaginacionDelNucleo",
     "PAGE_SIZE": 100,
     "MAX_PAGE_SIZE": 100,
-    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_SCHEMA_CLASS": "nucleo_comun.errores.EsquemaConProblemas",
     "EXCEPTION_HANDLER": "nucleo_comun.errores.manejador",
     # DT-04 / API4:2023: límite de ritmo por IP solo en acceso y refresco (las vistas declaran su alcance). [Supuesto] los valores.
     # La caché es la del proceso y gunicorn corre con 2: el límite efectivo puede llegar al doble. La garantía fuerte es el bloqueo por
