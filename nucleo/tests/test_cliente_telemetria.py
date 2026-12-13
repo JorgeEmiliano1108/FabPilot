@@ -79,3 +79,31 @@ def test_si_c06_no_responde_el_panel_no_se_cae(clave, monkeypatch):
 
     monkeypatch.setattr(cliente_telemetria.urllib.request, "urlopen", sin_red)
     assert cliente_telemetria.ultimas(1) == {}
+
+
+def test_calidad_pide_el_resumen_de_la_pyme_y_mapea_por_maquina(clave, monkeypatch):
+    """ND-03: aceptadas, rechazadas y motivos por Máquina; el cero no se confunde con «no se pudo»."""
+    peticiones = []
+
+    def urlopen(peticion, timeout, context):
+        peticiones.append(peticion)
+        return Respuesta([
+            {"maquina_id": 7, "aceptadas": 96, "rechazadas": 4,
+             "motivos": [{"motivo": "fuera de esquema: valores", "conteo": 4}]},
+        ])
+
+    monkeypatch.setattr(cliente_telemetria.urllib.request, "urlopen", urlopen)
+    desde, hasta = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc), datetime(2026, 12, 12, 0, 0, tzinfo=timezone.utc)
+    assert cliente_telemetria.calidad(1, desde=desde, hasta=hasta) == {
+        7: {"aceptadas": 96, "rechazadas": 4, "motivos": [{"motivo": "fuera de esquema: valores", "conteo": 4}]},
+    }
+    url = peticiones[0].full_url
+    assert "/v1/rechazos/resumen?" in url and "pyme_id=1" in url and "desde=2026-12-11" in url
+
+
+def test_sin_respuesta_de_c06_la_calidad_es_vacia_no_cero(clave, monkeypatch):
+    def sin_red(*a, **k):
+        raise OSError("sin red")
+
+    monkeypatch.setattr(cliente_telemetria.urllib.request, "urlopen", sin_red)
+    assert cliente_telemetria.calidad(1) == {}
