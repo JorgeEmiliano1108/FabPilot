@@ -4,9 +4,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from ms_telemetria.dominio.casos_de_uso import (ConsultarLecturas, RecibirLectura, RegistrarDispositivo,
-                                                  RegistrarRechazoDeEsquema, hash_de_token)
+                                                  RegistrarRechazoDeEsquema, ResumirCalidad, hash_de_token)
 from ms_telemetria.dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
-from ms_telemetria.dominio.modelos import Dispositivo, Lectura, LecturaEntrante
+from ms_telemetria.dominio.modelos import CalidadDeMaquina, Dispositivo, Lectura, LecturaEntrante, MotivoDeRechazo
 
 AHORA = datetime.now(timezone.utc)
 
@@ -50,6 +50,10 @@ class Lecturas:
 class Rechazos:
     def __init__(self):
         self.registro = []
+        self.calidad_guardada = []
+
+    def calidad(self, pyme_id, desde, hasta):
+        return self.calidad_guardada if pyme_id == 1 else []
 
     def registrar(self, dispositivo_id, motivo):
         self.registro.append((dispositivo_id, motivo))
@@ -134,3 +138,18 @@ def test_registrar_dispositivo_guarda_solo_el_hash_y_devuelve_el_token_una_vez()
     (id_, pyme, maquina, guardado), = dispositivos.registrados
     assert (id_, pyme, maquina) == ("sim-03", 1, 7)
     assert guardado == hash_de_token(token) and token not in guardado  # el token no se guarda
+
+
+def test_el_resumen_de_calidad_limita_la_ventana_igual_que_las_lecturas():
+    """ND-03: el agregado de rechazos se consulta por PYME y ventana, con el mismo máximo de 30 días."""
+    rechazos = Rechazos()
+    rechazos.calidad_guardada = [CalidadDeMaquina(
+        maquina_id=7, aceptadas=96, rechazadas=4,
+        motivos=[MotivoDeRechazo(motivo="fuera de esquema: valores", conteo=4)])]
+    resumir = ResumirCalidad(rechazos)
+    assert resumir(1, AHORA - timedelta(days=1), AHORA) == rechazos.calidad_guardada
+    assert rechazos.calidad_guardada[0].porcentaje_rechazo == pytest.approx(0.04)
+    with pytest.raises(ConsultaNoPermitida):
+        resumir(1, AHORA - timedelta(days=31), AHORA)
+    with pytest.raises(ConsultaNoPermitida):
+        resumir(1, AHORA, AHORA)

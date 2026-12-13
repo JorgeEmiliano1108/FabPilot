@@ -64,3 +64,20 @@ def test_registra_un_dispositivo_y_lo_encuentra_por_su_hash(motor):
     d = RepositorioDispositivosSQL(motor)
     d.registrar("sim-03", 1, 8, hash_de_token("tok-3"))
     assert d.buscar_por_hash_de_token(hash_de_token("tok-3")) == Dispositivo(id="sim-03", pyme_id=1, maquina_id=8)
+
+
+def test_resumen_de_calidad_une_aceptadas_y_rechazos_por_maquina(motor):
+    """ND-03: aceptadas de `lectura`, rechazadas del agregado, filtrado por PYME."""
+    hash_ = hash_de_token("tok-cal")
+    RepositorioDispositivosSQL(motor).registrar("sim-cal", 1, 11, hash_)
+    RepositorioLecturasSQL(motor).guardar(
+        Dispositivo(id="sim-cal", pyme_id=1, maquina_id=11),
+        LecturaEntrante(dispositivo_id="sim-cal", marca_de_tiempo=AHORA, valores={"vibracion_mm_s": 1.0}))
+    rechazos = RegistroDeRechazosSQL(motor)
+    for _ in range(2):
+        rechazos.registrar("sim-cal", "fuera de esquema: valores")
+    calidad = next(x for x in rechazos.calidad(1, AHORA - timedelta(hours=1), AHORA + timedelta(hours=1))
+                   if x.maquina_id == 11)  # la base compartida del módulo tiene más Máquinas
+    assert (calidad.aceptadas, calidad.rechazadas) == (1, 2)
+    assert calidad.motivos[0].motivo == "fuera de esquema: valores" and calidad.motivos[0].conteo == 2
+    assert all(x.maquina_id != 11 for x in rechazos.calidad(2, AHORA - timedelta(hours=1), AHORA + timedelta(hours=1)))  # aislamiento

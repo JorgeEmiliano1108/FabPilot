@@ -54,6 +54,10 @@ class RegistroDeRechazosMemoria:
     def __init__(self):
         self.registros: list[tuple[str | None, str, int]] = []
 
+    def calidad(self, pyme_id, desde, hasta):
+        """Sin dispositivos ni Lecturas en memoria no hay a quién atribuir la calidad: lista vacía."""
+        return []
+
     def registrar(self, dispositivo_id: str | None, motivo: str) -> None:
         clave = dispositivo_id or "desconocido"
         for i, (c, m, n) in enumerate(self.registros):
