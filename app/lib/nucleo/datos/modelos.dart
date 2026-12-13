@@ -5,7 +5,7 @@ class MaquinaPanel {
   const MaquinaPanel({
     required this.id, required this.nombre, required this.marca, required this.modelo,
     required this.umbral, required this.nivelDeRiesgo, this.puntaje, this.modo = 'predictivo',
-    this.ultimaLectura,
+    this.ultimaLectura, this.calidad,
   });
   final int id;
   final String nombre;
@@ -19,6 +19,8 @@ class MaquinaPanel {
   final double? puntaje;
   /// DT-86: marca de tiempo de la última Lectura que informa C-06; null si nunca hubo o C-06 no respondió.
   final DateTime? ultimaLectura;
+  /// ND-03: aceptadas frente a rechazadas de las últimas 24 h; null si C-06 no respondió.
+  final CalidadDeMaquina? calidad;
 
   bool get esModoBasico => modo != 'predictivo';
 
@@ -33,7 +35,35 @@ class MaquinaPanel {
         modo: (j['modo'] ?? 'predictivo').toString(),
         puntaje: j['puntaje'] == null ? null : double.tryParse(j['puntaje'].toString()),
         ultimaLectura: j['ultima_lectura'] == null ? null : DateTime.tryParse(j['ultima_lectura'].toString()),
+        calidad: j['calidad'] == null ? null : CalidadDeMaquina.fromJson(Map<String, dynamic>.from(j['calidad'] as Map)),
       );
+}
+
+/// ND-03: cifras de calidad de una Máquina en las últimas 24 h. Sin umbral ni semáforo: no hay ADR que los fije.
+class CalidadDeMaquina {
+  const CalidadDeMaquina({required this.aceptadas, required this.rechazadas, this.motivos = const []});
+  final int aceptadas;
+  final int rechazadas;
+  final List<MotivoDeRechazo> motivos;
+
+  int get total => aceptadas + rechazadas;
+  double get porcentajeRechazo => total == 0 ? 0 : rechazadas / total;
+
+  factory CalidadDeMaquina.fromJson(Map<String, dynamic> j) => CalidadDeMaquina(
+        aceptadas: (j['aceptadas'] as num?)?.toInt() ?? 0,
+        rechazadas: (j['rechazadas'] as num?)?.toInt() ?? 0,
+        motivos: (j['motivos'] as List<dynamic>? ?? [])
+            .map((m) => MotivoDeRechazo.fromJson(Map<String, dynamic>.from(m as Map))).toList(),
+      );
+}
+
+class MotivoDeRechazo {
+  const MotivoDeRechazo({required this.motivo, required this.conteo});
+  final String motivo;
+  final int conteo;
+
+  factory MotivoDeRechazo.fromJson(Map<String, dynamic> j) =>
+      MotivoDeRechazo(motivo: (j['motivo'] ?? '').toString(), conteo: (j['conteo'] as num?)?.toInt() ?? 0);
 }
 
 /// Foto legible de una Evidencia citada (RF-07/S11). El ID se conserva para trazabilidad.
