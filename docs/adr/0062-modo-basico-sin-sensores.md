@@ -23,7 +23,7 @@ El contrato de condición que se fija en el Corte 1 sigue siendo el del modelo e
 
 **Disparador del Corte 3 (IA avanzada).** La evaluación de agentes y el monitoreo de deriva siguen diferidos. Se activan **por PYME** cuando ocurra lo primero de: (a) existe al menos una fila en `lectura` para esa PYME, o (b) esa PYME importó un CSV de Lecturas aprobado. Una PYME sin ninguna de las dos sigue en Modo Básico y no paga el coste del pipeline.
 
-**Riesgo aceptado.** El intervalo de 180 días no tiene fuente bibliográfica y ahora es la promesa central del producto. Es configurable por entorno, está marcado como supuesto y se revisa con el primer cliente real.
+**Riesgo aceptado.** El intervalo de 180 días no tiene fuente bibliográfica y ahora es la promesa central del producto. Es configurable por entorno, está marcado como supuesto y se revisa con el primer cliente real; el supuesto, su dueño y su disparador están en `docs/operacion/intervalo-de-mantenimiento.md`.
 
 **Consecuencias.** Sin migración de esquema: `umbral` conserva su columna y su restricción; el valor por defecto se aplica en el serializador. Cambian `mantenimiento/plan.py`, `mantenimiento/servicio.py`, `mantenimiento/vistas.py`, `activos/{models,serializadores,vistas,modo}.py`, `hoy/vistas.py`, `notificaciones/contexto.py`, el pipeline de C-05, la app (Máquinas, Plan, Hoy, Chip) y los textos de `l10n`.
 
