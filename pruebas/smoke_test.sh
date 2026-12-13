@@ -41,7 +41,9 @@ fi
 
 # 4 · Salud directa de Django (TLS interno con la CA montada en el contenedor).
 if podman exec django python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)" 2>/dev/null; then
-  ok "django responde /api/v1/salud"
+  ok "django responde /api/v1/salud por HTTPS"
+elif podman exec django python -c "import urllib.request,sys; r=urllib.request.Request('http://127.0.0.1:8000/api/v1/salud',headers={'X-Forwarded-Proto':'https'}); sys.exit(0 if urllib.request.urlopen(r,timeout=3).status==200 else 1)" 2>/dev/null; then
+  mal "django responde por HTTP pero no por HTTPS: la imagen fijada es anterior al TLS interno (DT-09/DT-45)"
 else
   mal "django no responde /api/v1/salud (podman logs django)"
 fi
