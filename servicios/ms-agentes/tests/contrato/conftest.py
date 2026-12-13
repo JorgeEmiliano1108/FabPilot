@@ -62,7 +62,7 @@ class FalsoC05:
             return httpx.Response(403)
         riesgo = self.puntajes.get((pyme, maquina))
         if riesgo is None:
-            return httpx.Response(404, json={"detalle": "Esa máquina aún no tiene un puntaje calculado."})
+            return httpx.Response(404, json={"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Esa máquina aún no tiene un puntaje calculado."})
         return httpx.Response(200, json={"valor": riesgo.valor, "umbral": riesgo.umbral})
 
 

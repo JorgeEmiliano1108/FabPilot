@@ -80,4 +80,4 @@ def test_rechaza_otra_cuenta_y_otro_alcance():
 def test_un_host_denegado_devuelve_400_sin_contenido():
     r = cliente(DescargadorQueFalla()).post(
         "/v1/extraer", json={"url": URL, "marca": "H", "modelo": "M"}, headers=cabecera())
-    assert r.status_code == 400 and r.json()["detalle"] == "host_no_permitido"
+    assert r.status_code == 400 and r.json()["detail"] == "host_no_permitido"

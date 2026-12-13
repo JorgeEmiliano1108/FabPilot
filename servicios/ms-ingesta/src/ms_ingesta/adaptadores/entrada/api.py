@@ -11,7 +11,7 @@ from ...arranque.config import claves_publicas, leer
 from ...dominio.errores import IngestaError
 from ...dominio.extraer import extraer as extraer_markdown
 from ..salida.descargador import DescargadorHttp
-from .seguridad import CuentaDeServicio, verificador_de_servicio
+from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, verificador_de_servicio
 
 registro = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ class Solicitud(BaseModel):
 
 
 def crear_router(verificar, descargador) -> APIRouter:
-    router = APIRouter(prefix="/v1")
+    router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
 
     def exigir(cuenta: CuentaDeServicio) -> None:
         if cuenta.cuenta != "SA-06" or "ingesta:extraer" not in cuenta.alcances:
@@ -56,6 +56,6 @@ def crear_app(claves=None, descargador=None, permitidos=None) -> FastAPI:
     app.include_router(crear_router(verificador_de_servicio(claves, audiencia="ms-ingesta"), descargador))
 
     async def manejador(_request, exc: StarletteHTTPException):
-        return JSONResponse({"detalle": str(exc.detail)}, status_code=exc.status_code)
+        return problema(exc.status_code, str(exc.detail))
     app.add_exception_handler(HTTPException, manejador)
     return app

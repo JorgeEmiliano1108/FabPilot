@@ -53,7 +53,7 @@ def test_interruptor_apagado_no_ejecuta_el_grafo_y_devuelve_estado_claro():
     r = cliente.post(URL, json=CUERPO, headers=cab())
 
     assert r.status_code == 503
-    assert "deshabilitado" in r.json()["detalle"]
+    assert "deshabilitado" in r.json()["detail"]
     assert ejecutados == [] and lanzados == []
 
 
