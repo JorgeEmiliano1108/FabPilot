@@ -1,0 +1,67 @@
+#!/bin/bash
+# A1 (auditoría 2026-12, DT-45/DT-07): diagnóstico de solo lectura de la pila viva.
+# Comprueba que las unidades instaladas son las de ESTE repositorio, que los contenedores
+# clave están sanos y que X-Request-ID viaja por el proxy. No reinicia, no escribe y no
+# imprime secretos. Uso: pruebas/smoke_test.sh   (sale 1 si algo falla)
+set -uo pipefail
+raiz="$(cd "$(dirname "$0")/.." && pwd)"
+unidades="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"
+fallos=0
+ok() { echo "OK     $1"; }
+mal() { echo "FALLA  $1"; fallos=$((fallos + 1)); }
+aviso() { echo "AVISO  $1"; }
+
+# 1 · Las unidades instaladas apuntan a este repositorio (si no, la pila no es la del árbol).
+if [ -d "$unidades" ]; then
+  ajenas=$(find "$unidades" -maxdepth 1 -type l -exec readlink -f {} \; 2>/dev/null | grep -v "^$raiz/" | grep -v '^$' || true)
+  if [ -z "$ajenas" ]; then ok "las unidades instaladas apuntan a $raiz"
+  else mal "hay unidades de otro árbol instaladas; ejecuta infra/scripts/instalar.sh"; echo "$ajenas" | sed 's/^/         /' | head -5; fi
+else
+  mal "no existe $unidades: ejecuta infra/scripts/instalar.sh"
+fi
+
+# 2 · Contenedores esperados y su salud.
+for c in django ms-telemetria ms-prediccion postgres-nucleo postgres-telemetria; do
+  if ! podman container exists "$c" 2>/dev/null; then mal "$c no está corriendo"; continue; fi
+  estado=$(podman inspect "$c" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}sin-healthcheck{{end}}' 2>/dev/null)
+  case "$estado" in
+    "running healthy"|"running sin-healthcheck") ok "$c: $estado" ;;
+    *) mal "$c: $estado (podman logs $c)" ;;
+  esac
+done
+podman container exists proxy 2>/dev/null && ok "proxy está corriendo" || mal "proxy no está corriendo (systemctl --user start proxy)"
+
+# 3 · Montaje mínimo de claves de servicio (no lee secretos).
+salida=$(mktemp); trap 'rm -f "$salida"' EXIT
+if bash "$raiz/pruebas/seguridad/montajes_de_claves.sh" >"$salida" 2>&1; then
+  ok "montajes_de_claves.sh en verde"
+else
+  mal "montajes_de_claves.sh falló"; tail -5 "$salida"
+fi
+
+# 4 · Salud directa de Django (TLS interno con la CA montada en el contenedor).
+if podman exec django python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)" 2>/dev/null; then
+  ok "django responde /api/v1/salud por HTTPS"
+elif podman exec django python -c "import urllib.request,sys; r=urllib.request.Request('http://127.0.0.1:8000/api/v1/salud',headers={'X-Forwarded-Proto':'https'}); sys.exit(0 if urllib.request.urlopen(r,timeout=3).status==200 else 1)" 2>/dev/null; then
+  mal "django responde por HTTP pero no por HTTPS: la imagen fijada es anterior al TLS interno (DT-09/DT-45)"
+else
+  mal "django no responde /api/v1/salud (podman logs django)"
+fi
+
+# 5 · X-Request-ID por el proxy (cabecera de correlación de DT-07/DT-82).
+if podman container exists proxy 2>/dev/null; then
+  cabeceras=$(curl -sk -D - -o /dev/null --max-time 5 https://127.0.0.1:8443/api/v1/salud 2>/dev/null || true)
+  if echo "$cabeceras" | grep -qi '^x-request-id:'; then
+    ok "el proxy devuelve X-Request-ID"
+  else
+    mal "el proxy no devuelve X-Request-ID (¿imagen o unidad vieja?)"
+  fi
+  # La misma cabecera debe ir al núcleo: si el proxy la genera y el núcleo no la recibe, no correlaciona.
+  if echo "$cabeceras" | grep -q '^HTTP/'; then ok "el proxy responde en 8443"; else mal "el proxy no responde en 8443"; fi
+else
+  aviso "sin proxy no se puede comprobar X-Request-ID"
+fi
+
+echo
+[ "$fallos" -eq 0 ] && { echo "pila viva: todo en orden"; exit 0; }
+echo "pila viva: $fallos fallo(s)"; exit 1

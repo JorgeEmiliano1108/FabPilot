@@ -1,6 +1,38 @@
 {
   "components": {
     "schemas": {
+      "CalidadSalida": {
+        "description": "ND-03: aceptadas frente a rechazadas por Máquina. Cifras, sin semáforo.",
+        "properties": {
+          "aceptadas": {
+            "title": "Aceptadas",
+            "type": "integer"
+          },
+          "maquina_id": {
+            "title": "Maquina Id",
+            "type": "integer"
+          },
+          "motivos": {
+            "items": {
+              "$ref": "#/components/schemas/MotivoSalida"
+            },
+            "title": "Motivos",
+            "type": "array"
+          },
+          "rechazadas": {
+            "title": "Rechazadas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maquina_id",
+          "aceptadas",
+          "rechazadas",
+          "motivos"
+        ],
+        "title": "CalidadSalida",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -86,6 +118,44 @@
           "valores"
         ],
         "title": "LecturaSalida",
+        "type": "object"
+      },
+      "MotivoSalida": {
+        "properties": {
+          "conteo": {
+            "title": "Conteo",
+            "type": "integer"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "motivo",
+          "conteo"
+        ],
+        "title": "MotivoSalida",
+        "type": "object"
+      },
+      "UltimaLecturaSalida": {
+        "description": "Solo lo que C-03 necesita para decidir el Modo y mostrar la antigüedad: sin valores.",
+        "properties": {
+          "maquina_id": {
+            "title": "Maquina Id",
+            "type": "integer"
+          },
+          "marca_de_tiempo": {
+            "format": "date-time",
+            "title": "Marca De Tiempo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "maquina_id",
+          "marca_de_tiempo"
+        ],
+        "title": "UltimaLecturaSalida",
         "type": "object"
       },
       "ValidationError": {
@@ -259,6 +329,118 @@
           }
         },
         "summary": "Lecturas",
+        "tags": [
+          "consulta"
+        ]
+      }
+    },
+    "/v1/lecturas/ultimas": {
+      "get": {
+        "operationId": "ultimas_lecturas_v1_lecturas_ultimas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pyme_id",
+            "required": true,
+            "schema": {
+              "title": "Pyme Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UltimaLecturaSalida"
+                  },
+                  "title": "Response Ultimas Lecturas V1 Lecturas Ultimas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ultimas Lecturas",
+        "tags": [
+          "consulta"
+        ]
+      }
+    },
+    "/v1/rechazos/resumen": {
+      "get": {
+        "operationId": "resumen_de_calidad_v1_rechazos_resumen_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pyme_id",
+            "required": true,
+            "schema": {
+              "title": "Pyme Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Desde",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Hasta",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CalidadSalida"
+                  },
+                  "title": "Response Resumen De Calidad V1 Rechazos Resumen Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resumen De Calidad",
         "tags": [
           "consulta"
         ]

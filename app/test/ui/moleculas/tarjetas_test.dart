@@ -31,4 +31,27 @@ void main() {
 
     expect(find.text('Torno CNC 03'), findsOneWidget);
   });
+
+  _calidad();
+}
+
+void _calidad() {
+  testWidgets('la tarjeta de máquina muestra el porcentaje y el motivo más frecuente', (t) async {
+    await montarComponente(t, TarjetaDeMaquina(maquina: MaquinaPanel(
+      id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7,
+      nivelDeRiesgo: 'alto', puntaje: 0.82,
+      calidad: const CalidadDeMaquina(aceptadas: 96, rechazadas: 4,
+          motivos: [MotivoDeRechazo(motivo: 'marca futura', conteo: 4)]),
+    )), tam: const Size(412, 400));
+    expect(find.text('4 % rechazado · marca futura'), findsOneWidget);
+  });
+
+  testWidgets('sin rechazos lo dice; no deja un cero ambiguo', (t) async {
+    await montarComponente(t, TarjetaDeMaquina(maquina: MaquinaPanel(
+      id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7,
+      nivelDeRiesgo: 'alto', puntaje: 0.82,
+      calidad: const CalidadDeMaquina(aceptadas: 96, rechazadas: 0),
+    )), tam: const Size(412, 400));
+    expect(find.text('Sin rechazos hoy'), findsOneWidget);
+  });
 }

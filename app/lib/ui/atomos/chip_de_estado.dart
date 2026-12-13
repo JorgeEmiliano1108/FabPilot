@@ -11,6 +11,7 @@ enum EstadoDeDominio {
   abierto, cerrado, pendienteDeEnvio, sincronizado, errorDeEnvio,
   enProceso, completo, incompleto, sinEvidencia,
   borrador, aprobado, rechazado,
+  modoBasico, mantenimiento, maquinaMuda,
 }
 
 enum _Tono { riesgo, neutro, error }
@@ -66,6 +67,9 @@ class ChipDeEstado extends StatelessWidget {
         EstadoDeDominio.borrador => t.estadoBorrador,
         EstadoDeDominio.aprobado => t.estadoAprobado,
         EstadoDeDominio.rechazado => t.estadoRechazado,
+        EstadoDeDominio.modoBasico => t.modoBasico,
+        EstadoDeDominio.mantenimiento => t.estadoMantenimiento,
+        EstadoDeDominio.maquinaMuda => t.maquinaMuda,
       };
 
   IconData get _icono => switch (estado) {
@@ -83,6 +87,9 @@ class ChipDeEstado extends StatelessWidget {
         EstadoDeDominio.borrador => Icons.edit_note,
         EstadoDeDominio.aprobado => Icons.verified_outlined,
         EstadoDeDominio.rechazado => Icons.block,
+        EstadoDeDominio.modoBasico => Icons.event_repeat,
+        EstadoDeDominio.mantenimiento => Icons.event_available_outlined,
+        EstadoDeDominio.maquinaMuda => Icons.sensors_off,
       };
 
   @override

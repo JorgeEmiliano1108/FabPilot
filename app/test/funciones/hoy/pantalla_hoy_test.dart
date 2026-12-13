@@ -35,6 +35,12 @@ const _paro = ItemDeHoy(
   titulo: 'Prensa 02', detalle: 'Atasco en husillo', estado: 'abierto',
   creado: '2026-12-08T07:00:00Z',
 );
+const _mantenimiento = ItemDeHoy(
+  tipo: 'mantenimiento', id: 5, maquinaId: 9, maquinaNombre: '',
+  titulo: 'Mantenimiento sugerido para Taladro 01',
+  detalle: 'Fecha sugerida: 2026-12-15. Mantenimiento por fecha de compra.',
+  estado: 'pendiente', creado: '2026-12-08T04:23:00Z',
+);
 const _conDatos = ColaDeHoy(
   decision: GrupoDeHoy(items: [_borrador, _alerta]),
   operacion: GrupoDeHoy(items: [_paro]),
@@ -62,8 +68,24 @@ void main() {
     expect(find.text('Atasco en husillo'), findsOneWidget);
   });
 
-  testWidgets('carga parcial: un grupo con error no oculta los otros', (t) async {
+  testWidgets('el mantenimiento por fecha de compra abre el Plan de la máquina', (t) async {
     const cola = ColaDeHoy(
+      decision: GrupoDeHoy(items: []),
+      operacion: GrupoDeHoy(items: []),
+      analisis: GrupoDeHoy(items: []),
+      mantenimiento: GrupoDeHoy(items: [_mantenimiento]),
+    );
+    await montar(t, Rol.r01, repositorio: RepoHoy(cola: cola));
+
+    expect(find.text('Mantenimiento por fecha de compra'), findsOneWidget);
+    expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget);
+
+    await t.tap(find.text('Mantenimiento sugerido para Taladro 01'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/plan-mantenimiento/9');
+  });
+
+  testWidgets('carga parcial: un grupo con error no oculta los otros', (t) async {    const cola = ColaDeHoy(
       decision: GrupoDeHoy(items: [], error: 'No pudimos cargar esta sección.'),
       operacion: GrupoDeHoy(items: [_paro]),
       analisis: GrupoDeHoy(items: []),

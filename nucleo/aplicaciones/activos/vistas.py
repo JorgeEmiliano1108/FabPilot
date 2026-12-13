@@ -12,7 +12,9 @@ from aplicaciones.paros.models import Paro
 from nucleo_comun.vistas import VistaDePyme
 from nucleo_comun.roles import Rol
 
+from . import cliente_telemetria
 from .models import Maquina
+from .modo import modo_de
 from .serializadores import MaquinaAltaSerializador, MaquinaSerializador
 from .tablero import calcular_tablero
 
@@ -85,12 +87,24 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
 
         El riesgo se deriva de la última Alerta (C-03 ya la tiene). Sin Alerta no hay
         evaluación: el nivel es `sin_dato` y nunca `bajo`, para no confundir ausencia de
-        información con riesgo bajo (CONTEXT.md, DESIGN §6). La última lectura en tiempo
-        real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01 montada en
-        el contenedor de Django: se declara no verificable en la Matriz.
+        información con riesgo bajo (CONTEXT.md, DESIGN §6).
+
+        `ultima_lectura` viene de C-06 (DT-86) y no de una suposición: una sola consulta por
+        panel con SA-01. Si C-06 no responde queda `null`, que la app distingue de «nunca hubo».
+
+        `modo` (ADR 0062) separa la Máquina sin sensores (Básico: se mantiene por fecha de
+        compra) de la evaluada (Predictivo). Sin este campo la app no puede explicar la
+        ausencia de puntaje y la muestra como un error.
+
+        `calidad` (ND-03) resume las últimas 24 h: aceptadas, rechazadas y motivos. `null`
+        cuando C-06 no responde; un objeto con `rechazadas: 0` no es lo mismo que `null`.
         """
         pyme = request.user.pyme
         maquinas = Maquina.objects.de(pyme).order_by("nombre")
+        # Una sola llamada a C-06 para todo el panel (DT-86); si no responde, el Modo usa la Alerta.
+        ultimas_lecturas = cliente_telemetria.ultimas(pyme.pk)
+        # ND-03: la calidad del día también llega en una sola llamada; `{}` es «no se pudo saber».
+        calidades = cliente_telemetria.calidad(pyme.pk)
         filas = []
         for maquina in maquinas:
             alerta = Alerta.objects.de(pyme).filter(maquina=maquina).order_by("-creada_en").first()
@@ -102,11 +116,14 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
                 nivel = "medio"
             else:
                 nivel = "bajo"
+            ultima_lectura = ultimas_lecturas.get(maquina.pk)
             filas.append({
                 "id": maquina.pk, "nombre": maquina.nombre,
                 "marca": maquina.marca, "modelo": maquina.modelo,
                 "umbral": str(maquina.umbral), "nivel_de_riesgo": nivel,
+                "modo": modo_de(maquina, ultima_lectura),
                 "puntaje": str(alerta.puntaje) if alerta else None,
-                "ultima_lectura": None,
+                "ultima_lectura": ultima_lectura.isoformat() if ultima_lectura else None,
+                "calidad": calidades.get(maquina.pk),
             })
         return Response({"maquinas": filas})

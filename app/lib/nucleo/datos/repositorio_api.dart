@@ -261,11 +261,13 @@ class RepositorioApi {
 
   Future<MaquinaCreada> crearMaquina({
     required String nombre, required String numeroSerie, required String marca,
-    required String modelo, required String fechaCompra, required double umbral,
+    required String modelo, required String fechaCompra, double? umbral,
   }) async =>
       MaquinaCreada.fromJson(Map<String, dynamic>.from(await _api.post('/api/v1/maquinas/', {
         'nombre': nombre, 'numero_serie': numeroSerie, 'marca': marca, 'modelo': modelo,
-        'fecha_compra': fechaCompra, 'umbral': umbral,
+        'fecha_compra': fechaCompra,
+        // ADR 0062: en Modo Básico la app no pide umbral; omitirlo deja que el servidor lo fije.
+        'umbral': ?umbral,
       }) as Map));
 }
 

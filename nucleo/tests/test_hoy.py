@@ -51,6 +51,34 @@ def test_el_tecnico_no_ve_la_cola(db, pyme_a, crear_usuario):
     assert cliente.get(URL).status_code == 403
 
 
+def test_el_mantenimiento_por_fecha_de_compra_aparece_en_hoy(db, pyme_a, maquina_a, crear_usuario):
+    """ADR 0062: una PYME sin sensores no ve la cola vacía si tiene un mantenimiento pendiente."""
+    from aplicaciones.notificaciones.models import Notificacion
+
+    Notificacion.objects.create(
+        pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO, titulo="Mantenimiento sugerido para Torno CNC 03",
+        cuerpo="Fecha sugerida: 2026-06-30.", referencia_id=f"maquina:{maquina_a.pk}:2026-06-30",
+    )
+    cliente = APIClient()
+    cliente.force_authenticate(crear_usuario(Rol.ADMIN, pyme_a))
+
+    grupo = cliente.get(URL).json()["grupos"]["mantenimiento"]
+
+    assert [i["tipo"] for i in grupo["items"]] == ["mantenimiento"]
+    assert grupo["items"][0]["maquina_id"] == maquina_a.pk
+    assert cliente.get(URL).json()["conteos"]["mantenimiento"] == 1
+
+
+def test_un_mantenimiento_ya_leido_no_ocupa_hoy(db, pyme_a, crear_usuario):
+    from aplicaciones.notificaciones.models import Notificacion
+
+    Notificacion.objects.create(pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO, titulo="Viejo",
+                                cuerpo="Ya leído.", leida=True)
+    cliente = APIClient()
+    cliente.force_authenticate(crear_usuario(Rol.ADMIN, pyme_a))
+    assert cliente.get(URL).json()["grupos"]["mantenimiento"]["items"] == []
+
+
 def test_no_mezcla_datos_de_otra_pyme(db, pyme_a, pyme_b, maquina_a, maquina_b, crear_usuario, crear_borrador):
     admin = crear_usuario(Rol.ADMIN, pyme_a)
     crear_borrador(pyme_b, maquina_b, monto=Decimal("4000.00"))

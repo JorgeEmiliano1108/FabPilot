@@ -26,6 +26,7 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md` (ADR-0041 fija 
 | Decisiones del alcance final (ADR 0028–0035: NIM, Borrador, fichas, AG-05, metadatos, panel, CRUD y Review) | [0028](adr/0028-nvidia-nim-como-e01.md), [0029](adr/0029-borrador-con-alerta-y-repuesto.md), [0030](adr/0030-fuentes-de-fichas-tecnicas.md), [0031](adr/0031-ag-05-conocimiento-de-maquina.md), [0032](adr/0032-metadatos-de-maquina-en-el-diagnostico.md), [0033](adr/0033-observabilidad-con-panel-de-componentes.md), [0034](adr/0034-crud-de-componentes-y-repuestos.md), [0035](adr/0035-sprint-review-y-no-verificables.md) | ADR |
 | Decisiones de la ampliación para entrega (ADR 0036–0040: notificaciones, mantenimiento, alta de máquinas, nota técnica y Render) | [0036](adr/0036-notificaciones-en-app.md), [0037](adr/0037-mantenimiento-por-riesgo-y-fecha.md), [0038](adr/0038-alta-de-maquinas-por-administrador.md), [0039](adr/0039-nota-tecnica-en-informe.md), [0040](adr/0040-render-y-sembrador-de-demo.md) | Matriz §9.5 |
 | Fuente única de verdad documental y nomenclatura de pantallas (ADR 0041) | [0041](adr/0041-fuente-unica-y-nomenclatura-de-pantallas.md) | Matriz §9.5; `DESIGN.md` §8 |
+| Modo Básico: el producto funciona sin sensores (ADR 0062) | [0062](adr/0062-modo-basico-sin-sensores.md) | Matriz §3 (RF-03, RF-06), §7 y §9.3 |
 | Diseño de Fab v2: narrativa, paleta reconciliada e inventario P-01…P-27 | [el-diseno-de-fab-v2.md](diseno/el-diseno-de-fab-v2.md) | ADR 0041 |
 | Model card de C-05 (métricas y límites del modelo de riesgo) | [calidad/model-card.md](calidad/model-card.md) | RNF-ML-01/02 |
 | Evidencia de entrega MVP (ampliacion 27-nov) | [seguridad/evidencia-mvp-entrega.md](seguridad/evidencia-mvp-entrega.md) | Matriz §9.5 |
@@ -40,7 +41,8 @@ Fuente de verdad: `MATRIZ_TRAZABILIDAD.md` §3, §4, §9 y §9.5, `sprint-review
 - **Verificado:** autenticación, aislamiento por PYME y denegación por defecto (483 pruebas del núcleo); tokens de servicio Ed25519 con claves mínimas por contenedor (ADR 0006 v2).
 - **Roles (D-33, ADR 0021):** R-01 Administrador reúne los antiguos R-01, R-02 y R-03; R-04 es el Técnico; R-05 queda fuera de la PYME.
 - **RF-06:** `ModeloRedNeuronal` versionado (`riesgo-v1`) con persistencia en `pg-riesgo`. Spearman 0.8673 y recall 0.875 (RNF-ML-01/02). Ver `calidad/model-card.md`.
-- **Alerta interna:** C-05 la crea por el endpoint interno con SA-03. Sin lecturas devuelve `sin_evidencia`, un resultado válido del dominio.
+- **Alerta interna:** C-05 la crea por el endpoint interno con SA-03. Desde el pivote del 2026-12-11 (ADR 0062), sin Lecturas no hay Puntaje de riesgo ni Alerta: el pipeline devuelve `None` y no escribe una fila «sana» en `pg-riesgo`.
+- **Modo Básico (ADR 0062, 2026-12-11):** una Máquina con nombre y fecha de compra funciona sin sensores; el Plan nace de la fecha de compra con una tarea «Revisión general» (180 días por defecto) y el aviso corre por timer diario. El contrato de condición (`vibracion_mm_s`, `temperatura_c`) sigue siendo obligatorio para cada Lectura.
 - **Agente:** T-01 a T-06 y AG-05 con catálogo semilla aprobado por R-01 (RF-15, ADR 0030/0031); bitácora de agente y bitácora técnica.
 - **Borrador:** FK a `Alerta` y `Repuesto` y límite de monto por PYME (ADR 0029); una sola decisión humana por borrador.
 - **Asistente de IA:** E-01 es NVIDIA NIM, API compatible con OpenAI, con fallback y API key en el Podman secret `nim_api_key` (ADR 0028).

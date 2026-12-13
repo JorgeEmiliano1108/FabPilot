@@ -27,7 +27,28 @@ class LecturaSalida(BaseModel):
     valores: dict[str, float]
 
 
-def crear_router(recibir, consultar, verificar_servicio) -> APIRouter:
+class UltimaLecturaSalida(BaseModel):
+    """Solo lo que C-03 necesita para decidir el Modo y mostrar la antigüedad: sin valores."""
+
+    maquina_id: int
+    marca_de_tiempo: datetime
+
+
+class MotivoSalida(BaseModel):
+    motivo: str
+    conteo: int
+
+
+class CalidadSalida(BaseModel):
+    """ND-03: aceptadas frente a rechazadas por Máquina. Cifras, sin semáforo."""
+
+    maquina_id: int
+    aceptadas: int
+    rechazadas: int
+    motivos: list[MotivoSalida]
+
+
+def crear_router(recibir, consultar, resumir_calidad, verificar_servicio) -> APIRouter:
     router = APIRouter(prefix="/v1")
 
     @router.get("/salud")
@@ -56,6 +77,31 @@ def crear_router(recibir, consultar, verificar_servicio) -> APIRouter:
         try:
             return [LecturaSalida(id=item.etiqueta, marca_de_tiempo=item.marca_de_tiempo, valores=item.valores)
                     for item in consultar(pyme_id, maquina_id, desde, hasta, limite)]
+        except ConsultaNoPermitida as e:
+            raise HTTPException(422, str(e))
+
+    @router.get("/lecturas/ultimas", response_model=list[UltimaLecturaSalida], tags=["consulta"])
+    def ultimas_lecturas(
+        cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)], pyme_id: int,
+    ):
+        # Misma autorización que /lecturas: la última marca de tiempo también revela actividad de la PYME.
+        if cuenta.cuenta not in CUENTAS_QUE_LEEN or "lecturas:leer" not in cuenta.alcances or cuenta.pyme_id != pyme_id:
+            raise HTTPException(403, "No tienes permiso para consultar estas lecturas.")
+        return [UltimaLecturaSalida(maquina_id=maquina_id, marca_de_tiempo=marca)
+                for maquina_id, marca in consultar.ultimas(pyme_id)]
+
+    @router.get("/rechazos/resumen", response_model=list[CalidadSalida], tags=["consulta"])
+    def resumen_de_calidad(
+        cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)],
+        pyme_id: int, desde: datetime, hasta: datetime,
+    ):
+        # Misma autorización que /lecturas: el agregado también revela actividad de la PYME.
+        if cuenta.cuenta not in CUENTAS_QUE_LEEN or "lecturas:leer" not in cuenta.alcances or cuenta.pyme_id != pyme_id:
+            raise HTTPException(403, "No tienes permiso para consultar estas lecturas.")
+        try:
+            return [CalidadSalida(maquina_id=x.maquina_id, aceptadas=x.aceptadas, rechazadas=x.rechazadas,
+                                  motivos=[MotivoSalida(motivo=m.motivo, conteo=m.conteo) for m in x.motivos])
+                    for x in resumir_calidad(pyme_id, desde, hasta)]
         except ConsultaNoPermitida as e:
             raise HTTPException(422, str(e))
 
