@@ -13,6 +13,8 @@ Estado: aceptada (2026-12-06). Resuelve R-1 sin exigir mTLS en esta ola.
 
 **Riesgo aceptado.** En Render los servicios corren en loopback dentro de un mismo contenedor y siguen en HTTP; no hay red `app` que cifrar. La pila viva necesita rotar certificados y reiniciar para que el SAN nuevo esté activo: es una tarea operativa, no un cambio de código.
 
+**Riesgo conocido (2026-12-12, DT-09/DT-45).** Las unidades Quadlet fijan las imágenes por digest (`Image=sha256:…`) y esos digests son anteriores a este ADR. Por eso la pila viva sirve HTTP en `:8000` mientras el healthcheck configurado espera HTTPS: el contenedor queda `unhealthy` aunque el servicio responda, y el proxy lo alcanza porque habla HTTP aguas abajo. `pruebas/smoke_test.sh` lo distingue («responde por HTTP pero no por HTTPS»). Corregirlo exige reconstruir las imágenes, repinarlas y actualizar `infra/imagenes.sha256`: es una tarea de infraestructura separada, no se hace a ciegas en esta iteración.
+
 **Consecuencias.** 13 unidades montan hoja y CA; `pruebas/seguridad/tls_interno.sh` falla si aparece una URL interna `http://`, si un servidor no declara su certificado o si el proxy deja de verificar. Las suites de servicios y el núcleo siguen en verde porque en pruebas no existe el archivo de CA y los clientes usan la verificación estándar.
 
 **Alternativas descartadas.** mTLS completo (más superficie operativa sin ganar autorización sobre lo que ya da el JWT); confiar en la red Podman como control único (R-1); certificado único compartido (una filtración comprometería todos los servicios).
