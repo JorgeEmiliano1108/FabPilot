@@ -94,7 +94,7 @@ def test_t05_monto_sobre_el_limite_no_crea_borrador_y_aviso(pyme_a, alerta_de):
     }, format="json")
 
     assert r.status_code == 422
-    assert "detalle" in r.json()
+    assert "detail" in r.json()
     assert not Borrador.objects.de(pyme_a).exists()
 
 
