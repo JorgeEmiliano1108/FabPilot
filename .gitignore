@@ -65,7 +65,6 @@ skills-main/
 
 # Notas locales, issue tracker local y planeación externa (no se versionan)
 .scratch/
-AGENTS.md
 Modelfile.opencode
 Plan_Desarrollo_FabPilot_v4.docx
 
