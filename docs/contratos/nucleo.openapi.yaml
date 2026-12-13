@@ -2234,10 +2234,47 @@ components:
       - maquina_nombre
       - puntaje
       - umbral
+    AprobacionSerializador:
+      type: object
+      description: 'ADR 0016: la decisión también es un registro de operación con
+        metadatos y clave entera.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resultado:
+          allOf:
+          - $ref: '#/components/schemas/ResultadoEnum'
+          readOnly: true
+        pyme:
+          type: integer
+          readOnly: true
+        creado_por_tipo:
+          allOf:
+          - $ref: '#/components/schemas/CreadoPorTipoEnum'
+          readOnly: true
+        creado_por:
+          type: string
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - creado_en
+      - creado_por
+      - creado_por_tipo
+      - id
+      - pyme
+      - resultado
     BorradorSerializador:
       type: object
-      description: 'Solo campos explícitos (API3:2023): sin la PYME ni los metadatos
-        internos.'
+      description: |-
+        Solo campos explícitos (API3:2023), con los metadatos mínimos del ADR 0016.
+
+        `pyme` sale del filtro por token, nunca del cuerpo; se publica como entero para que el
+        cliente pueda comprobar a quién pertenece el registro. `aprobacion` es nula mientras no
+        haya decisión y lleva la procedencia de quien decidió cuando la hay.
       properties:
         id:
           type: integer
@@ -2260,13 +2297,37 @@ components:
           allOf:
           - $ref: '#/components/schemas/BorradorSerializadorEstadoEnum'
           readOnly: true
+        pyme:
+          type: integer
+          readOnly: true
+        creado_por_tipo:
+          allOf:
+          - $ref: '#/components/schemas/CreadoPorTipoEnum'
+          readOnly: true
+        creado_por:
+          type: string
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        aprobacion:
+          allOf:
+          - $ref: '#/components/schemas/AprobacionSerializador'
+          readOnly: true
+          nullable: true
       required:
+      - aprobacion
       - cantidad
+      - creado_en
+      - creado_por
+      - creado_por_tipo
       - descripcion
       - estado
       - id
       - maquina
       - monto
+      - pyme
     BorradorSerializadorEstadoEnum:
       enum:
       - pendiente
@@ -2404,6 +2465,16 @@ components:
         * `completo` - Completo
         * `incompleto` - Incompleto
         * `cerrada` - Cerrada
+    CreadoPorTipoEnum:
+      enum:
+      - persona
+      - cuenta_de_servicio
+      - dispositivo
+      type: string
+      description: |-
+        * `persona` - persona
+        * `cuenta_de_servicio` - cuenta_de_servicio
+        * `dispositivo` - dispositivo
     CrearBorradorSerializador:
       type: object
       properties:
@@ -3586,6 +3657,14 @@ components:
       - id
       - nombre
       - precio
+    ResultadoEnum:
+      enum:
+      - aprobado
+      - rechazado
+      type: string
+      description: |-
+        * `aprobado` - aprobado
+        * `rechazado` - rechazado
     ResumenSerializador:
       type: object
       properties:
