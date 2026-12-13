@@ -54,3 +54,15 @@ def test_el_nivel_de_riesgo_viene_de_la_ultima_alerta(crear_usuario, cliente_de,
     # DESIGN §5: la tarjeta de máquina muestra el puntaje contra el umbral, no solo el nivel.
     assert fila["puntaje"] == "0.85"
     assert fila["ultima_lectura"] is None  # declarado no verificable en la Matriz §9.3
+
+
+def test_el_panel_expone_la_calidad_del_dia_por_maquina(crear_usuario, cliente_de, pyme_a, maquina_a, monkeypatch):
+    """ND-03: el Administrador ve aceptadas/rechazadas; sin C-06 el campo es null, no un cero falso."""
+    from aplicaciones.activos import cliente_telemetria
+
+    monkeypatch.setattr(cliente_telemetria, "calidad", lambda pyme_id: {
+        maquina_a.pk: {"aceptadas": 96, "rechazadas": 4,
+                       "motivos": [{"motivo": "marca futura", "conteo": 4}]},
+    })
+    fila = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get("/api/v1/maquinas/panel/").json()["maquinas"][0]
+    assert fila["calidad"] == {"aceptadas": 96, "rechazadas": 4, "motivos": [{"motivo": "marca futura", "conteo": 4}]}

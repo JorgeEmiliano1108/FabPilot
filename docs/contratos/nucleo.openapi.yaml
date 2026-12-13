@@ -1610,13 +1610,17 @@ paths:
 
         El riesgo se deriva de la última Alerta (C-03 ya la tiene). Sin Alerta no hay
         evaluación: el nivel es `sin_dato` y nunca `bajo`, para no confundir ausencia de
-        información con riesgo bajo (CONTEXT.md, DESIGN §6). La última lectura en tiempo
-        real exigiría que C-03 llamara a C-06, para lo que no hay clave SA-01 montada en
-        el contenedor de Django: se declara no verificable en la Matriz.
+        información con riesgo bajo (CONTEXT.md, DESIGN §6).
+
+        `ultima_lectura` viene de C-06 (DT-86) y no de una suposición: una sola consulta por
+        panel con SA-01. Si C-06 no responde queda `null`, que la app distingue de «nunca hubo».
 
         `modo` (ADR 0062) separa la Máquina sin sensores (Básico: se mantiene por fecha de
         compra) de la evaluada (Predictivo). Sin este campo la app no puede explicar la
         ausencia de puntaje y la muestra como un error.
+
+        `calidad` (ND-03) resume las últimas 24 h: aceptadas, rechazadas y motivos. `null`
+        cuando C-06 no responde; un objeto con `rechazadas: 0` no es lo mismo que `null`.
       tags:
       - maquinas
       security:
