@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 # Perfil del servicio: lo escribe el generador. `cuentas_entrantes` son las cuentas cuyo token acepta el verificador (ADR 0006 v2).
-PERFIL = {"cuentas_entrantes": ("SA-01",)}
+PERFIL = {"cuentas_entrantes": ("SA-01", "SA-02")}
 
 
 def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) -> str | None:

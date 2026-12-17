@@ -17,6 +17,8 @@ Tmpfs=/run/secrets
 # ADR 0006 v2: firma como SA-02 con su privada y verifica a SA-01 con su pública. Ninguna otra clave de servicio.
 Secret=jwt_sa02_privada,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_privada
 Secret=jwt_sa01_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa01_publica
+# SA-02 también entra: C-03 conversa con la PYME real (ADR 0052, DT-90).
+Secret=jwt_sa02_publica,type=mount,uid=10001,mode=0400,target=/run/secrets/jwt_sa02_publica
 # ADR 0028: NIM es E-01. La API key solo se lee como archivo (NIM_API_KEY_FILE); nunca como variable de entorno.
 Secret=nim_api_key,type=mount,uid=10001,mode=0400,target=/run/secrets/nim_api_key
 Secret=tls_ms-agentes_cert,type=mount,uid=10001,mode=0400,target=/run/secrets/tls.crt
@@ -35,6 +37,7 @@ Environment=URL_PREDICCION=https://ms-prediccion:8000
 Environment=URL_CONOCIMIENTO=https://ms-conocimiento:8000
 Environment=JWT_SA_02_PRIVADA_FILE=/run/secrets/jwt_sa02_privada
 Environment=JWT_SA_01_PUBLICA_FILE=/run/secrets/jwt_sa01_publica
+Environment=JWT_SA_02_PUBLICA_FILE=/run/secrets/jwt_sa02_publica
 HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=20s
