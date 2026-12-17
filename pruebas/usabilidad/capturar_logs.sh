@@ -24,7 +24,8 @@ trap limpiar EXIT INT TERM
 } > "$dir/estado.txt" 2>&1
 
 # Teléfono: solo las líneas de Flutter (el Registro de la app escribe por developer.log).
-adb logcat -v utc -s flutter:I '*:S' > "$dir/app.logcat" 2>&1 &
+# threadtime: fecha, hora y milisegundos; `utc` no existe en Android 13.
+adb logcat -v threadtime -s flutter:I '*:S' > "$dir/app.logcat" 2>&1 &
 pids+=($!)
 
 # Pila local: desde el inicio de la captura, con marca de tiempo. Nunca postgres (SQL con datos).
