@@ -1,7 +1,9 @@
 """S5 - Conversaciones en C-03: 202, persistencia, PYME aislada y limite de ritmo."""
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 from rest_framework import status
 
 from aplicaciones.alertas.models import Alerta
@@ -153,6 +155,31 @@ def test_contexto_de_mantenimiento_lleva_la_maquina(cliente_de, crear_usuario, p
     mensaje = MensajeDeConversacion.objects.de(pyme_a).get(pk=r.json()["mensaje_id"])
     servicio.procesar_mensaje(mensaje, "¿qué mantenimiento toca?", responder=responder)
     assert vistos[0]["maquina_id"] == maquina_a.pk and vistos[0]["alerta_id"] is None
+
+
+def test_el_trabajo_del_hilo_abre_y_cierra_su_conexion(monkeypatch):
+    """DT-101: el hilo del lanzador no puede dejar retenida la conexión de la petición."""
+    llamadas = []
+    monkeypatch.setattr(servicio, "close_old_connections", lambda: llamadas.append(1))
+
+    servicio._en_hilo(lambda: None)()
+
+    assert llamadas == [1, 1]
+
+
+def test_un_mensaje_en_proceso_abandonado_se_recupera(crear_usuario, pyme_a, alerta):
+    """DT-101: si el proceso muere, el mensaje no queda en_proceso para siempre."""
+    usuario = crear_usuario("R-01", pyme_a)
+    conversacion = Conversacion.objects.create(pyme=pyme_a, usuario=usuario,
+                                               contexto_tipo="alerta", contexto_id=alerta.pk)
+    viejo = servicio.enviar_mensaje(conversacion, "primera")
+    MensajeDeConversacion.objects.de(pyme_a).filter(pk=viejo.pk).update(
+        creado_en=timezone.now() - timedelta(hours=1))
+
+    servicio.enviar_mensaje(conversacion, "segunda")
+
+    viejo.refresh_from_db()
+    assert viejo.estado == "incompleto"
 
 
 def test_responder_firma_con_la_pyme_del_contexto(monkeypatch):
