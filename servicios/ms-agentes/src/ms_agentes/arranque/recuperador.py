@@ -26,7 +26,7 @@ class Recuperador:
         except Exception:
             # No se pierde la fila: se devuelve al outbox con espera exponencial en C-03.
             registro.exception("outbox_recuperacion_fallida", extra={"diagnostico_id": fila["diagnostico_id"]})
-            self._outbox.liberar(fila["diagnostico_id"])
+            self._outbox.liberar(fila["diagnostico_id"], fila["lease"])
         return True
 
     def bucle(self, detener=None) -> None:

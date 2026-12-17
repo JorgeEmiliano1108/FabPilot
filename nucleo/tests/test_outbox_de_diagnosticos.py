@@ -27,12 +27,14 @@ def test_reclamar_devuelve_la_fila_y_la_bloquea(pyme_a, maquina_a):
     cliente = cliente_de(pyme_a.pk)
     r = cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
     assert r.status_code == 200, r.content
-    assert r.json() == {
+    datos = r.json()
+    assert {k: v for k, v in datos.items() if k != "lease"} == {
         "pendiente": True, "diagnostico_id": diagnostico.pk, "alerta_id": diagnostico.alerta_id,
         "maquina_id": maquina_a.pk, "pyme_id": pyme_a.pk, "traza_id": "", "intento": 1,
     }
     diagnostico.refresh_from_db()
     assert diagnostico.intentos == 1 and diagnostico.bloqueado_hasta > timezone.now()
+    assert datos["lease"] and diagnostico.lease == datos["lease"]
 
     # Un segundo worker no puede llevarse la misma fila mientras el lease está vivo.
     assert cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json").json() == {"pendiente": False}
@@ -54,25 +56,51 @@ def test_un_lease_vencido_se_reclama_otra_vez(pyme_a, maquina_a):
     assert r.json()["intento"] == 2
 
 
+def reclamar(cliente):
+    respuesta = cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert respuesta.json().get("pendiente") is True, respuesta.content
+    return respuesta.json()["lease"]
+
+
 def test_liberar_reintresa_con_espera_y_cierra_tras_tres_intentos(pyme_a, maquina_a):
     diagnostico = crear_diagnostico(pyme_a, maquina_a)
     cliente = cliente_de(pyme_a.pk)
-    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
-    r = cliente.post("/api/interno/v1/diagnosticos/liberar/", {"diagnostico_id": diagnostico.pk}, format="json")
+    r = cliente.post("/api/interno/v1/diagnosticos/liberar/",
+                     {"diagnostico_id": diagnostico.pk, "lease": reclamar(cliente)}, format="json")
     assert r.status_code == 200 and r.json()["reintentar"] is True
     diagnostico.refresh_from_db()
     assert diagnostico.bloqueado_hasta is None and diagnostico.disponible_en > timezone.now()
     assert cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json").json()["pendiente"] is False
 
     Diagnostico.objects.sin_filtro_de_pyme().filter(pk=diagnostico.pk).update(disponible_en=timezone.now() - timedelta(seconds=1))
-    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
-    cliente.post("/api/interno/v1/diagnosticos/liberar/", {"diagnostico_id": diagnostico.pk}, format="json")
+    cliente.post("/api/interno/v1/diagnosticos/liberar/",
+                 {"diagnostico_id": diagnostico.pk, "lease": reclamar(cliente)}, format="json")
     Diagnostico.objects.sin_filtro_de_pyme().filter(pk=diagnostico.pk).update(disponible_en=timezone.now() - timedelta(seconds=1))
-    cliente.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
-    r = cliente.post("/api/interno/v1/diagnosticos/liberar/", {"diagnostico_id": diagnostico.pk}, format="json")
+    r = cliente.post("/api/interno/v1/diagnosticos/liberar/",
+                     {"diagnostico_id": diagnostico.pk, "lease": reclamar(cliente)}, format="json")
     assert r.json()["reintentar"] is False
     diagnostico.refresh_from_db()
     assert diagnostico.estado == EstadoDiagnostico.INCOMPLETO
+
+
+def test_solo_el_lease_que_reclamo_puede_liberar(pyme_a, maquina_a):
+    """DT-89: otro worker (o uno sin lease) no puede devolver al outbox una fila ajena."""
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    cliente = cliente_de(0)
+    lease = reclamar(cliente)
+    assert lease
+
+    ajeno = cliente.post("/api/interno/v1/diagnosticos/liberar/",
+                         {"diagnostico_id": diagnostico.pk, "lease": "de-otro-worker"}, format="json")
+    assert ajeno.status_code == 409
+    diagnostico.refresh_from_db()
+    assert diagnostico.bloqueado_hasta is not None
+
+    propio = cliente.post("/api/interno/v1/diagnosticos/liberar/",
+                          {"diagnostico_id": diagnostico.pk, "lease": lease}, format="json")
+    assert propio.status_code == 200, propio.content
+    diagnostico.refresh_from_db()
+    assert diagnostico.bloqueado_hasta is None
 
 
 def test_liberar_sin_lease_vigente_es_409(pyme_a, maquina_a):

@@ -4,6 +4,7 @@ Cada vista declara la cuenta de servicio y el alcance que la pueden llamar. La P
 siempre sale del token firmado, nunca del cuerpo: un servicio no puede actuar sobre
 otra PYME aunque conozca sus identificadores.
 """
+import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -162,9 +163,11 @@ class ReclamarDiagnosticoVista(APIView):
                            .order_by("creado_en").first())
             if diagnostico is None:
                 return Response({"pendiente": False})
+            lease = uuid.uuid4().hex
             diagnostico.bloqueado_hasta = ahora + self.LEASE
             diagnostico.intentos += 1
-            diagnostico.save(update_fields=["bloqueado_hasta", "intentos"])
+            diagnostico.lease = lease
+            diagnostico.save(update_fields=["bloqueado_hasta", "intentos", "lease"])
         return Response({
             "pendiente": True,
             "diagnostico_id": diagnostico.pk,
@@ -175,6 +178,7 @@ class ReclamarDiagnosticoVista(APIView):
             "pyme_id": diagnostico.pyme_id,
             "traza_id": diagnostico.traza_id,
             "intento": diagnostico.intentos,
+            "lease": lease,
         })
 
 
@@ -194,21 +198,26 @@ class LiberarDiagnosticoVista(APIView):
             diagnostico_id = int(request.data.get("diagnostico_id", 0))
         except (TypeError, ValueError):
             raise SolicitudInvalida() from None
+        lease = str(request.data.get("lease") or "")
         base = (Diagnostico.objects.sin_filtro_de_pyme() if pyme_de(request) == 0
                 else Diagnostico.objects.de(pyme_de(request)))
-        diagnostico = get_object_or_404(base, pk=diagnostico_id)
-        ahora = timezone.now()
-        if diagnostico.estado != EstadoDiagnostico.EN_PROCESO or diagnostico.bloqueado_hasta is None \
-                or diagnostico.bloqueado_hasta <= ahora:
-            raise ConflictoDeDiagnostico()
-        if diagnostico.intentos >= self.INTENTOS_MAXIMOS:
-            diagnostico.estado = EstadoDiagnostico.INCOMPLETO
+        with transaction.atomic():
+            diagnostico = get_object_or_404(base.select_for_update(), pk=diagnostico_id)
+            ahora = timezone.now()
+            # Solo el worker que recibió este lease puede liberar: otro worker pudo reclamar la fila (DT-89).
+            if not lease or diagnostico.lease != lease or diagnostico.estado != EstadoDiagnostico.EN_PROCESO \
+                    or diagnostico.bloqueado_hasta is None or diagnostico.bloqueado_hasta <= ahora:
+                raise ConflictoDeDiagnostico()
+            if diagnostico.intentos >= self.INTENTOS_MAXIMOS:
+                diagnostico.estado = EstadoDiagnostico.INCOMPLETO
+                diagnostico.bloqueado_hasta = None
+                diagnostico.lease = ""
+                diagnostico.save(update_fields=["estado", "bloqueado_hasta", "lease"])
+                return Response({"estado": diagnostico.estado, "reintentar": False})
             diagnostico.bloqueado_hasta = None
-            diagnostico.save(update_fields=["estado", "bloqueado_hasta"])
-            return Response({"estado": diagnostico.estado, "reintentar": False})
-        diagnostico.bloqueado_hasta = None
-        diagnostico.disponible_en = ahora + timedelta(seconds=30 * diagnostico.intentos)
-        diagnostico.save(update_fields=["bloqueado_hasta", "disponible_en"])
+            diagnostico.lease = ""
+            diagnostico.disponible_en = ahora + timedelta(seconds=30 * diagnostico.intentos)
+            diagnostico.save(update_fields=["bloqueado_hasta", "lease", "disponible_en"])
         return Response({"estado": diagnostico.estado, "reintentar": True})
 
 
