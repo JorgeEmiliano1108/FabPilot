@@ -139,3 +139,60 @@ def test_una_maquina_sin_evidencia_no_produce_resultado_ni_diagnostico():
 
     assert resultados == []
     assert alertas.creadas == [] and diagnosticos.pedidos == []
+
+
+def test_una_maquina_con_error_no_aborta_el_lote_y_deja_traza(caplog):
+    """DT-95: un fallo de C-06 en una máquina no puede tumbar el lote entero."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+
+    class LecturasPorMaquina(Lecturas):
+        def recientes(self, pyme, maquina, desde, hasta):
+            if maquina == 8:
+                raise RuntimeError("C-06 caído con token-secreto")
+            return super().recientes(pyme, maquina, desde, hasta)
+
+    evaluar = EvaluarMaquina(LecturasPorMaquina((1,)), Modelo([1.0, 0.2]), Alertas(),
+                             AlmacenEnMemoria(), ahora=lambda: AHORA)
+    lote = EvaluarLote(evaluar, Diagnosticos(), ahora=lambda: AHORA)
+
+    resultados = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=m, umbral=0.7) for m in (7, 8, 9)])
+
+    assert [r.maquina_id for r in resultados] == [7, 9]
+    eventos = [json.loads(r.getMessage()) for r in caplog.records if r.name == "seguridad"]
+    assert eventos == [{"evento": "maquina_no_evaluada", "motivo": "RuntimeError",
+                        "pyme_id": 1, "maquina_id": 8}]
+    assert "token-secreto" not in caplog.text
+
+
+def test_la_cache_se_poda_al_cambiar_de_ventana():
+    """DT-95: `_evaluadas` no puede crecer sin límite en un proceso largo; lo viejo no se reutiliza."""
+    lote, _, _, _ = construir([1.0] * 4)
+    maquina = MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)
+
+    for horas in (0, 6, 12, 18):
+        lote.evaluar([maquina], ahora=AHORA + timedelta(hours=horas))
+
+    assert len(lote._evaluadas) == 1
+
+
+class RelojQueAvanza:
+    def __init__(self):
+        self.t = 0
+
+    def __call__(self):
+        self.t += 50
+        return self.t
+
+
+def test_el_lote_respeta_su_presupuesto(caplog):
+    """DT-95: un lote lento no debe quedarse horas; lo pendiente se declara."""
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    evaluar = EvaluarMaquina(Lecturas((1,)), Modelo([1.0] * 3), Alertas(),
+                             AlmacenEnMemoria(), ahora=lambda: AHORA)
+    lote = EvaluarLote(evaluar, Diagnosticos(), ahora=lambda: AHORA, presupuesto_s=120, reloj=RelojQueAvanza())
+
+    resultados = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=m, umbral=0.7) for m in (7, 8, 9)])
+
+    assert len(resultados) == 2
+    eventos = [json.loads(r.getMessage()) for r in caplog.records if r.name == "seguridad"]
+    assert eventos == [{"evento": "lote_interrumpido", "evaluadas": 2, "pendientes": 1}]

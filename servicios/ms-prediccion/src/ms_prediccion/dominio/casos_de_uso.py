@@ -1,6 +1,8 @@
 """Casos de uso de C-05. Leen lecturas SOLO por el puerto hacia C-06 (P-I02) y no tocan ninguna base."""
 import json
 import logging
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Literal
 
@@ -58,6 +60,20 @@ def inicio_de_ventana(instante: datetime) -> datetime:
                                 seconds=instante.second, microseconds=instante.microsecond)
 
 
+def _registrar_maquina_fallida(maquina: MaquinaAEvaluar, motivo: str) -> None:
+    """Una máquina con error no tumba el lote, pero deja su motivo (sin mensajes ni credenciales)."""
+    logging.getLogger("seguridad").warning(json.dumps({
+        "evento": "maquina_no_evaluada", "motivo": motivo,
+        "pyme_id": maquina.pyme_id, "maquina_id": maquina.maquina_id,
+    }, ensure_ascii=False, sort_keys=True))
+
+
+def _registrar_interrupcion(evaluadas: int, pendientes: int) -> None:
+    logging.getLogger("seguridad").warning(json.dumps({
+        "evento": "lote_interrumpido", "evaluadas": evaluadas, "pendientes": pendientes,
+    }, ensure_ascii=False, sort_keys=True))
+
+
 def _registrar_fallo(resultado: ResultadoDeRiesgo, motivo: str) -> None:
     """Evento de seguridad: ids y motivo, nunca un token, una clave ni el cuerpo de la respuesta."""
     logging.getLogger("seguridad").warning(json.dumps({
@@ -74,20 +90,39 @@ class EvaluarLote:
     """
 
     def __init__(self, evaluar: EvaluarMaquina, diagnosticos: "SolicitadorDeDiagnosticos | None" = None,
-                 ahora=lambda: datetime.now(timezone.utc), registro: "RegistroDePredicciones | None" = None):
+                 ahora=lambda: datetime.now(timezone.utc), registro: "RegistroDePredicciones | None" = None,
+                 presupuesto_s: float = 120.0, reloj=time.monotonic):
         self._evaluar, self._diagnosticos, self._ahora, self._registro = evaluar, diagnosticos, ahora, registro
+        self._presupuesto_s, self._reloj = presupuesto_s, reloj
         self._evaluadas: dict[tuple[int, int, datetime], ResultadoDeRiesgo] = {}
+        # Dos lotes a la vez comparten caché y registro: el candado protege la comprobación y la escritura.
+        self._candado = threading.Lock()
 
     def evaluar(self, maquinas: list[MaquinaAEvaluar], ahora: datetime | None = None) -> list[ResultadoDeRiesgo]:
+        with self._candado:
+            return self._evaluar_lote(maquinas, ahora)
+
+    def _evaluar_lote(self, maquinas: list[MaquinaAEvaluar], ahora: datetime | None) -> list[ResultadoDeRiesgo]:
         instante = ahora or self._ahora()
         inicio = inicio_de_ventana(instante)
+        # Las claves llevan la ventana: lo de ventanas pasadas nunca se reutiliza y solo ocupa memoria.
+        for clave in [c for c in self._evaluadas if c[2] < inicio]:
+            del self._evaluadas[clave]
         resultados: list[ResultadoDeRiesgo] = []
+        arranque = self._reloj()
         for maquina in maquinas:
+            if self._reloj() - arranque > self._presupuesto_s:
+                _registrar_interrupcion(len(resultados), len(maquinas) - len(resultados))
+                break
             clave = (maquina.pyme_id, maquina.maquina_id, inicio)
             if clave in self._evaluadas:
                 resultados.append(self._evaluadas[clave])
                 continue
-            puntaje = self._evaluar(maquina, ahora=instante)
+            try:
+                puntaje = self._evaluar(maquina, ahora=instante)
+            except Exception as exc:  # una máquina no puede tumbar el lote ni el temporizador
+                _registrar_maquina_fallida(maquina, type(exc).__name__)
+                continue
             if puntaje is None:  # sin Lecturas: Modo Básico, no se registra ni se puntúa
                 continue
             resultado = ResultadoDeRiesgo(
