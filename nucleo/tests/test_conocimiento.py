@@ -41,6 +41,16 @@ def test_sa02_busca_conocimiento_y_la_pyme_sale_del_token(monkeypatch):
                        "embedding": None, "top_k": 5}]
 
 
+def test_un_embedding_gigante_es_400(monkeypatch):
+    """DT-103: la lista de entrada tiene tope declarado; antes se aceptaba cualquiera."""
+    from aplicaciones.conocimiento import repositorio
+    monkeypatch.setattr(repositorio, "buscar", lambda **_: [])
+    r = cliente(1).post(URL, {"marca": "Haas", "modelo": "VF-2", "consulta": "aceite",
+                             "embedding": [0.0] * 1025}, format="json")
+    assert r.status_code == 422
+    assert r["Content-Type"].startswith("application/problem+json")
+
+
 def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
     pem = PARES["SA-02"].private_bytes(
         encoding=serialization.Encoding.PEM,

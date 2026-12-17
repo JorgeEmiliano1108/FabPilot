@@ -12,6 +12,14 @@ from . import repositorio, servicio
 from .models import IngestaDeManual
 
 
+def _documento_id(pk) -> int:
+    """El id de la URL es dato del cliente: no numérico es 404, no un 500 (DT-103)."""
+    try:
+        return int(pk)
+    except (TypeError, ValueError):
+        raise NotFound("Ese Manual no existe en tu PYME.") from None
+
+
 class ManualSerializador(serializers.Serializer):
     marca = serializers.CharField(max_length=80)
     modelo = serializers.CharField(max_length=80)
@@ -40,7 +48,7 @@ class ManualVista(viewsets.GenericViewSet):
         return Response(repositorio.listar(pyme_id=request.user.pyme_id))
 
     def retrieve(self, request, pk=None):
-        documento = repositorio.obtener(pyme_id=request.user.pyme_id, documento_id=int(pk))
+        documento = repositorio.obtener(pyme_id=request.user.pyme_id, documento_id=_documento_id(pk))
         if documento is None:
             raise NotFound("Ese Manual no existe en tu PYME.")
         return Response(documento)
@@ -65,12 +73,12 @@ class ManualVista(viewsets.GenericViewSet):
     @action(detail=True, methods=["post"], url_path="aprobar")
     @transaction.atomic
     def aprobar(self, request, pk=None):
-        if not repositorio.aprobar(pyme_id=request.user.pyme_id, documento_id=int(pk)):
+        if not repositorio.aprobar(pyme_id=request.user.pyme_id, documento_id=_documento_id(pk)):
             raise NotFound("Ese Manual no existe en tu PYME.")
-        self._bitacora(request, "aprobar", int(pk))
+        self._bitacora(request, "aprobar", _documento_id(pk))
         # S3: un Manual que viene de una Ingesta solo inyecta las tareas que R-01 confirmó.
         ingesta = (IngestaDeManual.objects.de(request.user.pyme)
-                   .filter(documento_id=int(pk), estado=IngestaDeManual.Estado.PENDIENTE).first())
+                   .filter(documento_id=_documento_id(pk), estado=IngestaDeManual.Estado.PENDIENTE).first())
         if ingesta is not None:
             servicio.aplicar_tareas_confirmadas(ingesta)
             ingesta.estado = IngestaDeManual.Estado.APROBADA
@@ -80,12 +88,12 @@ class ManualVista(viewsets.GenericViewSet):
                 pyme=request.user.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
                 accion="aprobar tareas de ingesta", referencia=f"ingesta:{ingesta.pk}",
             )
-        return Response({"id": int(pk), "aprobado": True})
+        return Response({"id": _documento_id(pk), "aprobado": True})
 
     @action(detail=True, methods=["post"], url_path="rechazar")
     @transaction.atomic
     def rechazar(self, request, pk=None):
-        if not repositorio.rechazar(pyme_id=request.user.pyme_id, documento_id=int(pk)):
+        if not repositorio.rechazar(pyme_id=request.user.pyme_id, documento_id=_documento_id(pk)):
             raise NotFound("Ese Manual no existe en tu PYME.")
-        self._bitacora(request, "rechazar", int(pk))
-        return Response({"id": int(pk), "aprobado": False})
+        self._bitacora(request, "rechazar", _documento_id(pk))
+        return Response({"id": _documento_id(pk), "aprobado": False})

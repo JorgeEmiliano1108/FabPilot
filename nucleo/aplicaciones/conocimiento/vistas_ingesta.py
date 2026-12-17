@@ -34,7 +34,7 @@ class TareaSerializador(serializers.Serializer):
 
 
 class SolicitudTareas(serializers.Serializer):
-    tareas = TareaSerializador(many=True)
+    tareas = TareaSerializador(many=True, max_length=50)
 
 
 class SolicitudConsulta(serializers.Serializer):
