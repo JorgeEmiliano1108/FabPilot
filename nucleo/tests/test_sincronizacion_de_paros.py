@@ -100,6 +100,8 @@ def test_datos_invalidos_se_rechazan_antes_de_escribir(crear_usuario, cliente_de
     r = cliente.post(URL, {"paros": [malo]}, format="json")
 
     assert r.status_code == 422
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+    assert "paros.causa" in r.json()["campos"]
     assert Paro.objects.de(pyme_a).count() == 0
 
 

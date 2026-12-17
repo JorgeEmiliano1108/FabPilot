@@ -12,7 +12,7 @@ from rest_framework.exceptions import APIException, ParseError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
-from nucleo_comun.errores import Conflicto
+from nucleo_comun.errores import Conflicto, SolicitudInvalida
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
@@ -95,7 +95,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         if uuid_cliente is not None:
             serializador = self.get_serializer(data=request.data)
             if not serializador.is_valid():
-                return Response(serializador.errors, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+                raise SolicitudInvalida(campos=serializador.errors)
             uuid_cliente = serializador.validated_data.get("uuid_cliente")
             if uuid_cliente is not None:
                 existente = Paro.objects.de(request.user.pyme).filter(uuid_cliente=uuid_cliente).first()
@@ -168,7 +168,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
             if paro.fin is not None:
                 raise Conflicto("El paro ya está cerrado; solo el Administrador puede corregirlo.")
             if fin <= paro.inicio:
-                return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+                raise SolicitudInvalida("El fin debe ser posterior al inicio.")
             paro.fin = fin
             paro.save(update_fields=["fin"])
             self._bitacora(paro, f"Cerró el paro {paro.pk} de {paro.maquina.nombre}")
@@ -192,7 +192,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                 raise Conflicto("El paro está abierto; ciérralo antes de corregirlo.")
             fin = datos.get("fin", paro.fin)
             if fin <= paro.inicio:
-                return Response({"detalle": "El fin debe ser posterior al inicio."}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+                raise SolicitudInvalida("El fin debe ser posterior al inicio.")
             for campo, valor in datos.items():
                 setattr(paro, campo, valor)
             paro.save(update_fields=list(datos))
@@ -216,7 +216,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         """
         serializador = LoteParosSerializador(data=request.data)
         if not serializador.is_valid():
-            return Response(serializador.errors, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            raise SolicitudInvalida(campos=serializador.errors)
         pyme = request.user.pyme
         ahora = timezone.now()
         resultados = []

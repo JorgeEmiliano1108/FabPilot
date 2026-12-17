@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -65,7 +66,12 @@ class EventosVista(_VistaDelVigilante):
         componente = request.query_params.get("componente", "")
         if componente:
             consulta = consulta.filter(componente=componente[:40])
-        limite = min(int(request.query_params.get("limite", 50)), 50)
+        try:
+            limite = int(request.query_params.get("limite", 50))
+        except ValueError:
+            raise ValidationError("limite debe ser un entero.") from None
+        if not 1 <= limite <= 50:
+            raise ValidationError("limite debe estar entre 1 y 50.")
         return Response({"eventos": [{
             "componente": e.componente, "nivel": e.nivel, "mensaje": _enmascarar(e.mensaje),
             "solicitud": e.solicitud, "creado": e.creado.isoformat(),
@@ -79,7 +85,7 @@ class LogsVista(_VistaDelVigilante):
         nivel = request.query_params.get("nivel", "")
         if nivel:
             if nivel not in dict(RegistroDeSistema.Nivel.choices):
-                return Response({"detalle": "Nivel inválido."}, status=400)
+                raise ValidationError("Nivel inválido.")
             consulta = consulta.filter(nivel=nivel)
         componente = request.query_params.get("componente", "")[:40]
         if componente:
@@ -96,7 +102,7 @@ class LogsVista(_VistaDelVigilante):
                 continue
             fecha = parse_datetime(valor)
             if fecha is None:
-                return Response({"detalle": f"{nombre} debe ser una fecha ISO 8601."}, status=400)
+                raise ValidationError(f"{nombre} debe ser una fecha ISO 8601.")
             if timezone.is_naive(fecha):
                 fecha = timezone.make_aware(fecha)
             consulta = consulta.filter(**{campo: fecha})
@@ -104,9 +110,9 @@ class LogsVista(_VistaDelVigilante):
             limite = int(request.query_params.get("limite", 50))
             offset = int(request.query_params.get("offset", 0))
         except ValueError:
-            return Response({"detalle": "limite y offset deben ser enteros."}, status=400)
+            raise ValidationError("limite y offset deben ser enteros.") from None
         if not 1 <= limite <= 100 or offset < 0:
-            return Response({"detalle": "limite debe estar entre 1 y 100 y offset no puede ser negativo."}, status=400)
+            raise ValidationError("limite debe estar entre 1 y 100 y offset no puede ser negativo.")
         total = consulta.count()
         return Response({"total": total, "limite": limite, "offset": offset, "logs": [{
             "id": r.pk, "nivel": r.nivel, "componente": r.componente, "evento": r.evento,
@@ -127,18 +133,17 @@ class RegistrarLogsVista(APIView):
     def post(self, request):
         eventos = request.data.get("eventos")
         if not isinstance(eventos, list) or not 1 <= len(eventos) <= 50:
-            return Response({"detalle": "Envía entre 1 y 50 eventos."}, status=400)
+            raise ValidationError("Envía entre 1 y 50 eventos.")
         filas = []
         for evento in eventos:
             if not isinstance(evento, dict):
-                return Response({"detalle": "Cada evento debe ser un objeto."}, status=400)
+                raise ValidationError("Cada evento debe ser un objeto.")
             nivel = str(evento.get("nivel", "info"))
             componente = str(evento.get("componente", ""))[:40]
             mensaje = str(evento.get("mensaje", ""))
             if (nivel not in dict(RegistroDeSistema.Nivel.choices) or not componente
                     or not mensaje or len(mensaje) > 500):
-                return Response({"detalle": "Evento inválido: nivel, componente y mensaje (máx. 500) son obligatorios."},
-                                status=400)
+                raise ValidationError("Evento inválido: nivel, componente y mensaje (máx. 500) son obligatorios.")
             filas.append(RegistroDeSistema(
                 nivel=nivel, componente=componente, evento=str(evento.get("evento", ""))[:64],
                 mensaje=_enmascarar(mensaje, 500), solicitud=str(evento.get("solicitud", ""))[:64],

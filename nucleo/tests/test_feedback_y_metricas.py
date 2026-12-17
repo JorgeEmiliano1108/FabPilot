@@ -52,13 +52,23 @@ def test_r04_no_puede_opinar_del_repuesto(cliente_de, crear_usuario, pyme_a, ale
     r = tecnico.post(URL, {"tipo": "repuesto", "referencia_id": borrador.pk,
                            "valor": "correcto"}, format="json")
     assert r.status_code == 403
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
+def test_un_valor_que_no_corresponde_al_tipo_es_400_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta):
+    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    r = admin.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk, "valor": "correcto"}, format="json")
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
 def test_un_feedback_por_persona_y_contexto(cliente_de, crear_usuario, pyme_a, alerta):
     admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
     cuerpo = {"tipo": "utilidad", "referencia_id": alerta.pk, "valor": "util"}
     assert admin.post(URL, cuerpo, format="json").status_code == 201
-    assert admin.post(URL, cuerpo, format="json").status_code == 409
+    repetido = admin.post(URL, cuerpo, format="json")
+    assert repetido.status_code == 409
+    assert repetido["Content-Type"].startswith("application/problem+json"), repetido["Content-Type"]
 
 
 def test_la_nota_se_enmascara(cliente_de, crear_usuario, pyme_a, alerta):

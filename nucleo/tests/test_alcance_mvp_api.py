@@ -59,6 +59,8 @@ def test_uuid_invalido_se_rechaza(crear_usuario, cliente_de, pyme_a, maquina_a):
     r = cliente.post("/api/v1/paros/", {"uuid_cliente": "no-uuid", "maquina": maquina_a.pk,
                      "inicio": "2026-11-26T12:00:00Z", "fin": None, "tipo": "no_planificado", "causa": "x"}, format="json")
     assert r.status_code == 422
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+    assert "uuid_cliente" in r.json()["campos"]
 
 
 def _paro_abierto(cliente, maquina, inicio="2026-11-30T08:00:00Z"):
@@ -85,7 +87,9 @@ def test_r04_cierra_un_paro_abierto_y_queda_en_bitacora(crear_usuario, cliente_d
 def test_cerrar_dos_veces_da_409_y_fin_anterior_da_422(crear_usuario, cliente_de, pyme_a, maquina_a):
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="cierre2@prueba.mx"))
     paro = _paro_abierto(cliente, maquina_a).json()["id"]
-    assert cliente.patch(f"/api/v1/paros/{paro}/cerrar/", {"fin": "2026-11-30T07:00:00Z"}, format="json").status_code == 422
+    anterior = cliente.patch(f"/api/v1/paros/{paro}/cerrar/", {"fin": "2026-11-30T07:00:00Z"}, format="json")
+    assert anterior.status_code == 422
+    assert anterior["Content-Type"].startswith("application/problem+json"), anterior["Content-Type"]
     assert cliente.patch(f"/api/v1/paros/{paro}/cerrar/", {"fin": "2026-11-30T10:00:00Z"}, format="json").status_code == 200
     assert cliente.patch(f"/api/v1/paros/{paro}/cerrar/", {"fin": "2026-11-30T11:00:00Z"}, format="json").status_code == 409
 
@@ -102,6 +106,9 @@ def test_solo_r01_corrige_un_paro_cerrado(crear_usuario, cliente_de, pyme_a, pym
     correccion = admin.patch(f"/api/v1/paros/{paro}/corregir/", {"causa": "Causa corregida"}, format="json")
     assert correccion.status_code == 200, correccion.content
     assert correccion.json()["causa"] == "Causa corregida"
+    invalido = admin.patch(f"/api/v1/paros/{paro}/corregir/", {"fin": "2020-01-01T00:00:00Z"}, format="json")
+    assert invalido.status_code == 422
+    assert invalido["Content-Type"].startswith("application/problem+json"), invalido["Content-Type"]
 
 
 def test_historial_por_maquina_esta_paginado_y_aislado(crear_usuario, cliente_de, pyme_a, pyme_b, maquina_a, maquina_b):

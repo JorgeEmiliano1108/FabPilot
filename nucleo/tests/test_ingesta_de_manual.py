@@ -80,10 +80,20 @@ def test_r01_encola_y_el_worker_deja_la_vista_previa_sin_aprobar(cliente_de, cre
     assert Entrada.objects.de(pyme_a).filter(accion="ingestar manual").exists()
 
 
+def test_ingesta_deshabilitada_es_503_en_problem_json(cliente_de, crear_usuario, pyme_a, settings):
+    settings.INGESTA_HABILITADA = False
+    r = cliente_de(crear_usuario("R-01", pyme_a)).post(
+        URL, {"url": url_valida(), "marca": "Haas", "modelo": "VF-2"}, format="json")
+    assert r.status_code == 503
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
 def test_host_fuera_de_la_allowlist_no_se_encola(cliente_de, crear_usuario, pyme_a):
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
     r = cliente.post(URL, {"url": "https://otro.mx/manual", "marca": "Haas", "modelo": "VF-2"}, format="json")
-    assert r.status_code == 400 and "allowlist" in r.json()["detalle"]
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+    assert "allowlist" in r.json()["detail"]
     assert IngestaDeManual.objects.de(pyme_a).count() == 0
 
 

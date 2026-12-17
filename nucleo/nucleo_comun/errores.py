@@ -9,6 +9,7 @@ from http import HTTPStatus
 from drf_spectacular.openapi import AutoSchema, OpenApiResponse
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -24,6 +25,26 @@ class Conflicto(APIException):
     status_code = 409
     default_detail = "La operación entra en conflicto con el estado actual del recurso."
     default_code = "conflicto"
+
+
+class SolicitudInvalida(APIException):
+    """422: la petición no cumple el esquema. El detalle guía al cliente y no repite el cuerpo recibido."""
+
+    status_code = 422
+    default_detail = "La solicitud no cumple el esquema de la API."
+    default_code = "solicitud_invalida"
+
+    def __init__(self, detail=None, campos=None):
+        super().__init__(detail)
+        self.campos = campos
+
+
+class ServicioNoDisponible(APIException):
+    """503: una integración externa no está configurada o no responde. El detalle nunca describe la configuración."""
+
+    status_code = 503
+    default_detail = "El servicio no está disponible ahora. Inténtalo de nuevo más tarde."
+    default_code = "servicio_no_disponible"
 
 
 NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
@@ -46,14 +67,44 @@ def _registrar_denegacion(estado, exc, peticion):
     seguridad.evento(nombre, **{k: v for k, v in comunes.items() if v is not None}, **campos)
 
 
+def _rutas(datos, prefijo=""):
+    """Rutas de campo de lo que devolvió DRF, aplanadas y sin mensajes del validador (H-08).
+
+    Un dict anida por campo; una lista de dicts (serializador many) no aporta índice; una
+    lista de cadenas en la raíz son directamente nombres de campo.
+    """
+    if isinstance(datos, dict):
+        rutas = []
+        for clave, valor in datos.items():
+            if str(clave).isdigit():  # índice de un serializador many: no es un campo
+                rutas.extend(_rutas(valor, prefijo))
+                continue
+            ruta = f"{prefijo}{clave}"
+            if isinstance(valor, dict) or (isinstance(valor, list) and any(isinstance(v, dict) for v in valor)):
+                rutas.extend(_rutas(valor, f"{ruta}."))
+            else:
+                rutas.append(ruta)
+        return rutas
+    if isinstance(datos, list):
+        if not prefijo and datos and all(isinstance(v, str) for v in datos):
+            return list(datos)
+        return [r for valor in datos if isinstance(valor, (dict, list)) for r in _rutas(valor, prefijo)]
+    return [prefijo.rstrip(".")] if prefijo else []
+
+
+def _campos(datos):
+    """`campos` es siempre un objeto `{ruta: []}`: una sola forma, sin mensajes (ADR 0016, H-08)."""
+    return {ruta: [] for ruta in _rutas(datos)} if datos else None
+
+
 def _del_error(exc, datos):
     """(detail, campos) desde lo que devolvió DRF. Un error de campo no se convierte en texto crudo."""
     if isinstance(datos, dict) and "detail" in datos:
         resto = {k: v for k, v in datos.items() if k != "detail"}
-        return str(datos["detail"]), resto or getattr(exc, "campos", None)
+        return str(datos["detail"]), _campos(resto or getattr(exc, "campos", None))
     if isinstance(datos, (dict, list)) and datos:
-        return "La solicitud no es válida.", datos
-    return str(datos), getattr(exc, "campos", None)
+        return "La solicitud no es válida.", _campos(datos)
+    return str(datos), _campos(getattr(exc, "campos", None))
 
 
 def manejador(exc, contexto):
@@ -93,12 +144,17 @@ class EsquemaConProblemas(AutoSchema):
         if not operacion:
             return operacion
         respuestas = operacion.setdefault("responses", {})
-        estados = {"401", "403", "500"}
+        # Solo las operaciones que autentican pueden responder 401/403: /salud y el webhook (firma, no
+        # usuario) son públicas. Una vista sin clases de permiso es una función de Django sin DRF: pública.
+        permisos = getattr(self.view, "permission_classes", None)
+        es_drf = permisos is not None or hasattr(self.view, "authentication_classes")
+        publica = not es_drf or not permisos or all(issubclass(p, AllowAny) for p in permisos)
+        estados = {"500"} if publica else {"401", "403", "500"}
         ruta = args[0] if args else ""
         if "{" in ruta:
             estados.add("404")
         if "requestBody" in operacion:
-            estados.add("422")
+            estados.add("400")  # validación de DRF; el 422 propio se declara en su vista
         estados |= {e for e in respuestas if e[:1] in {"4", "5"}}
         for estado in sorted(estados):
             actual = respuestas.get(estado) or {}

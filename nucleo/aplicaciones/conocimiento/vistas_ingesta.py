@@ -3,8 +3,10 @@ from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ParseError
 from rest_framework.response import Response
 
+from nucleo_comun.errores import Conflicto, ServicioNoDisponible
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
@@ -67,13 +69,13 @@ class IngestaVista(VistaDePyme):
     @extend_schema(request=SolicitudIngesta, responses={202: IngestaSerializador}, summary="Encolar una Ingesta de Manual")
     def create(self, request):
         if not settings.INGESTA_HABILITADA:
-            return Response({"detalle": "La ingesta web está deshabilitada."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            raise ServicioNoDisponible("La ingesta web está deshabilitada.")
         esquema = SolicitudIngesta(data=request.data)
         esquema.is_valid(raise_exception=True)
         datos = esquema.validated_data
         correcto, motivo = url_aceptable(datos["url"], hosts_permitidos())
         if not correcto:
-            return Response({"detalle": f"El host no está en la allowlist ({motivo})."}, status=status.HTTP_400_BAD_REQUEST)
+            raise ParseError(f"El host no está en la allowlist ({motivo}).")
         ingesta = IngestaDeManual.objects.create(
             pyme=request.user.pyme, solicitado_por=request.user,
             url=datos["url"], marca=datos["marca"], modelo=datos["modelo"],
@@ -98,8 +100,7 @@ class IngestaVista(VistaDePyme):
         if request.method == "GET":
             return Response(ingesta.tareas)
         if ingesta.estado != IngestaDeManual.Estado.PENDIENTE:
-            return Response({"detalle": "Solo se pueden editar tareas pendientes de revisión."},
-                            status=status.HTTP_409_CONFLICT)
+            raise Conflicto("Solo se pueden editar tareas pendientes de revisión.")
         esquema = SolicitudTareas(data=request.data)
         esquema.is_valid(raise_exception=True)
         ingesta.tareas = esquema.validated_data["tareas"]

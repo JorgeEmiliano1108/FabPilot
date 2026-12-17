@@ -35,6 +35,25 @@ def falso_responder(contexto, traza_id):
     return RESPUESTA
 
 
+def test_conversacion_deshabilitada_es_503_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta, settings):
+    settings.CONVERSACION_HABILITADA = False
+    r = cliente_de(crear_usuario("R-01", pyme_a)).post(
+        URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}, format="json")
+    assert r.status_code == 503
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
+def test_continuar_con_otro_contexto_es_400_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
+    monkeypatch.setattr(servicio, "_responder_por_http", falso_responder)
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    creada = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"},
+                          format="json").json()
+    r = cliente.post(f"{URL}{creada['id']}/mensajes/",
+                     {"contexto_tipo": "alerta", "contexto_id": alerta.pk + 1, "pregunta": "otra"}, format="json")
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
 def test_r01_encola_y_el_servicio_guarda_la_respuesta(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
     monkeypatch.setattr(servicio, "_responder_por_http", falso_responder)
     cliente = cliente_de(crear_usuario("R-01", pyme_a))

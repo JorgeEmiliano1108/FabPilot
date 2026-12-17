@@ -96,6 +96,31 @@ def test_el_vigilante_crea_pyme_usuario_y_maquina_con_bitacora(vigilante):
     assert [e["accion"] for e in entradas][:3] == ["crear máquina", "crear usuario", "crear pyme"]
 
 
+def test_un_filtro_de_logs_invalido_es_400_en_problem_json(vigilante):
+    r = vigilante.get(BASE + "logs/", {"nivel": "inventado"})
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
+@pytest.mark.parametrize("limite", ["abc", -1, 0])
+def test_el_limite_de_eventos_se_valida(vigilante, limite):
+    r = vigilante.get(BASE + "eventos/", {"limite": limite})
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
+@pytest.mark.parametrize("parametros", [
+    {"desde": "no-es-fecha"},
+    {"limite": "muchos"},
+    {"limite": 0},
+    {"offset": -1},
+])
+def test_otros_filtros_de_logs_invalidos_son_400_en_problem_json(vigilante, parametros):
+    r = vigilante.get(BASE + "logs/", parametros)
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
 def test_la_bitacora_del_panel_no_expone_correos(vigilante):
     vigilante.post(BASE + "pymes/", {"nombre": "PYME Correo", "limite_monto": "1000.00"}, format="json")
     texto = vigilante.get(BASE + "bitacora/").content.decode()
