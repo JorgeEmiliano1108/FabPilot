@@ -109,7 +109,7 @@ def construir_responder() -> ResponderConversacion:
 
     return ResponderConversacion(
         lecturas=lambda p, m: herramientas(p, m).t01_leer_lecturas("AG-02"),
-        riesgo=lambda p, m: herramientas(p, m).t02_consultar_riesgo("AG-02"),
+        riesgo=lambda p, m: herramientas(p, m).t02_consultar_riesgo("AG-03"),
         paros=lambda p, m: herramientas(p, m).t03_leer_historial_paros("AG-03"),
         ficha=lambda marca, modelo, p: (
             herramientas(p, 0, marca, modelo).t06_consultar_ficha("AG-05") if marca and modelo else None),

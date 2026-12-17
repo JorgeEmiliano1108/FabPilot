@@ -66,6 +66,14 @@ class ResponderConversacion:
         return self._cerrar(contexto, traza_id, propuesta.respuesta,
                             [por_referencia[c] for c in usadas], EstadoDeConversacion.COMPLETO, citas, nombres)
 
+    def _seguro(self, herramienta: str, funcion, *args, defecto):
+        """Una herramienta caída o mal cableada degrada la evidencia, no la conversación (DT-91)."""
+        try:
+            return funcion(*args)
+        except Exception:
+            registro.exception("conversacion_herramienta_fallida", extra={"herramienta": herramienta})
+            return defecto
+
     def _reunir(self, contexto: ContextoDeConversacion) -> tuple[list[dict], list[CitaDeConversacion]]:
         evidencia: list[dict] = []
         citas: list[CitaDeConversacion] = []
@@ -83,10 +91,10 @@ class ResponderConversacion:
                     referencia=referencia, tipo=tipo, resumen=resumen[:200],
                     fuente=str(item.get("fuente") or "")[:120],
                     pagina=pagina if isinstance(pagina, int) else None))
-        for lectura in self._lecturas(contexto.pyme_id, contexto.maquina_id):
+        for lectura in self._seguro("T-01", self._lecturas, contexto.pyme_id, contexto.maquina_id, defecto=[]):
             evidencia.append({"referencia": lectura.id, "tipo": "lectura", "texto": str(lectura.valores)})
             citas.append(CitaDeConversacion(referencia=lectura.id, tipo="lectura", resumen=str(lectura.valores)))
-        for paro in self._paros(contexto.pyme_id, contexto.maquina_id):
+        for paro in self._seguro("T-03", self._paros, contexto.pyme_id, contexto.maquina_id, defecto=[]):
             evidencia.append({"referencia": paro.id, "tipo": "paro", "texto": f"{paro.tipo}: {paro.causa}"})
             citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa, fecha=paro.inicio.isoformat()))
         if contexto.contexto_estable:
@@ -98,16 +106,18 @@ class ResponderConversacion:
             citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha",
                                             fuente=str(estable.get("fuente") or "")))
         else:
-            ficha = self._ficha(contexto.marca, contexto.modelo, contexto.pyme_id) if contexto.marca and contexto.modelo else None
+            ficha = (self._seguro("T-06", self._ficha, contexto.marca, contexto.modelo, contexto.pyme_id, defecto=None)
+                     if contexto.marca and contexto.modelo else None)
             if ficha is not None:
                 referencia = f"F-{ficha.id}" if ficha.id else "F-0"
                 evidencia.append({"referencia": referencia, "tipo": "ficha", "texto": ficha.markdown[:2000]})
                 citas.append(CitaDeConversacion(referencia=referencia, tipo="ficha", resumen=ficha.uso_previsto[:200]))
-        riesgo = self._riesgo(contexto.pyme_id, contexto.maquina_id)
+        riesgo = self._seguro("T-02", self._riesgo, contexto.pyme_id, contexto.maquina_id, defecto=None)
         if riesgo is not None:
             evidencia.append({"referencia": "riesgo", "tipo": "riesgo",
                               "texto": f"Puntaje {riesgo.valor:.2f}, umbral {riesgo.umbral:.2f}"})
-        for fragmento in self._conocimiento(contexto.pyme_id, contexto.marca, contexto.modelo, contexto.pregunta):
+        for fragmento in self._seguro("T-07", self._conocimiento, contexto.pyme_id, contexto.marca,
+                                      contexto.modelo, contexto.pregunta, defecto=[]):
             referencia = f"M-{fragmento.documento_id}#p{fragmento.pagina}"
             evidencia.append({"referencia": referencia, "tipo": "manual", "texto": fragmento.texto[:2000]})
             citas.append(CitaDeConversacion(referencia=referencia, tipo="manual",

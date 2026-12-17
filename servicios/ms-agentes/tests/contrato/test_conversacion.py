@@ -4,11 +4,13 @@ import uuid
 from datetime import datetime, timezone
 
 import jwt
+import pytest
 from fastapi.testclient import TestClient
 
 from ms_agentes.adaptadores.salida import memoria
 from ms_agentes.arranque.principal import montar
 from ms_agentes.dominio.conversacion import ResponderConversacion
+from ms_agentes.dominio.errores import HerramientaNoPermitida
 from ms_agentes.dominio.modelos import (ContextoDeConversacion, DiagnosticoDeConversacion,
                                         EstadoDeConversacion, FichaTecnica, FragmentoDeConocimiento,
                                         LecturaResumen, ParoResumen, PropuestaDeConversacion)
@@ -31,10 +33,10 @@ class ModeloFalso:
         return self.propuesta
 
 
-def herramientas(*, lecturas=True, paros=True, ficha=True, conocimiento=True):
+def herramientas(*, lecturas=True, paros=True, ficha=True, conocimiento=True, riesgo=lambda p, m: None):
     return dict(
         lecturas=lambda p, m: [LecturaResumen(id="L-1", marca_de_tiempo=AHORA, valores={"temp": 82.0})] if lecturas else [],
-        riesgo=lambda p, m: None,
+        riesgo=riesgo,
         paros=lambda p, m: [ParoResumen(id="P-3", inicio=AHORA, fin=None, tipo="no_planificado", causa="ruido")] if paros else [],
         ficha=lambda marca, modelo, p: FichaTecnica(id=5, marca=marca, modelo=modelo, markdown="# Ficha") if ficha else None,
         conocimiento=lambda p, marca, modelo, consulta: [FragmentoDeConocimiento(
@@ -80,6 +82,17 @@ def test_cita_inventada_termina_incompleto_sin_citas():
     r = case(CTX, "traza-2")
     assert r.estado is EstadoDeConversacion.INCOMPLETO and r.citas == []
     assert "No puedo responder" in r.respuesta
+
+
+@pytest.mark.parametrize("error", [HerramientaNoPermitida("AG-02 no puede usar T-02."), RuntimeError("C-06 caído")])
+def test_una_herramienta_que_falla_no_tumba_la_conversacion(error):
+    """DT-91: el error de una herramienta degrada la evidencia; nunca un 500."""
+    caso, _ = responder(ModeloFalso(), riesgo=lambda p, m: (_ for _ in ()).throw(error))
+
+    r = caso(CTX, "traza-error")
+
+    assert r.estado is EstadoDeConversacion.COMPLETO
+    assert [c.referencia for c in r.citas] == ["L-1", "M-11#p14"]
 
 
 def test_sin_evidencia_es_resultado_valido():
