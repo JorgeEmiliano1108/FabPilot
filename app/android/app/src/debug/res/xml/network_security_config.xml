@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en depuración: el teléfono de pruebas confía en la CA local que instala la persona
+     (además de las roots del sistema), para hablar con la pila de podman por HTTPS con
+     `adb reverse`. La release conserva la configuración estricta de src/main: solo
+     Let's Encrypt y GTS, sin almacén del sistema ni CA de usuario. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
