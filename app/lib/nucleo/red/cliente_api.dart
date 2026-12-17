@@ -1,14 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show SocketException, TlsException;
+import 'dart:io' show HttpClient, SocketException, TlsException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as h;
+import 'package:http/io_client.dart';
 import 'package:uuid/uuid.dart';
 
 import '../registro/registro.dart';
 import '../sesion/almacen_de_tokens.dart';
 import '../sesion/sesion.dart';
+import 'ca_de_desarrollo.dart';
 import 'rutas_de_auth.dart';
 
 /// URL del proxy C-02. Flutter NUNCA llama a un microservicio directo (RNF-01); solo existe esta base.
@@ -269,10 +271,17 @@ final almacenDeTokensProvider = Provider<AlmacenDeTokens>((ref) => AlmacenDeToke
 
 final registroProvider = Provider<Registro>((ref) => Registro());
 
+/// Solo en desarrollo: si se compiló con la CA local, el cliente la confía además de las roots.
+h.Client? clienteHttpDeDesarrollo() {
+  final contexto = contextoConCaLocal();
+  return contexto == null ? null : IOClient(HttpClient(context: contexto));
+}
+
 final clienteApiProvider = Provider<ClienteApi>((ref) => ClienteApi(
       base: validarUrlDelProxy(urlDelProxy),
       tokens: ref.watch(almacenDeTokensProvider),
       alVencerSesion: () => ref.read(sesionProvider.notifier).marcarVencida(),
       alCambiarConexion: (v) => ref.read(conexionProvider.notifier).fijar(v),
       registro: ref.watch(registroProvider),
+      cliente: clienteHttpDeDesarrollo(),
     ));
