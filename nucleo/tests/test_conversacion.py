@@ -131,6 +131,42 @@ def test_contexto_de_mantenimiento_lleva_la_maquina(cliente_de, crear_usuario, p
     assert vistos[0]["maquina_id"] == maquina_a.pk and vistos[0]["alerta_id"] is None
 
 
+def test_responder_firma_con_la_pyme_del_contexto(monkeypatch):
+    """DT-90: el token de C-03 hacia C-04 lleva la PYME de la conversación, no 0."""
+    import jwt
+    from cryptography.hazmat.primitives import serialization
+
+    from aplicaciones.conversaciones import cliente as cliente_c04
+    from tests.claves import PARES
+
+    monkeypatch.setenv("URL_AGENTES", "https://ms-agentes:8443")
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", PARES["SA-02"].private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()).decode())
+    monkeypatch.setattr(cliente_c04, "contexto_tls_interno", lambda: None)
+    visto = {}
+
+    class Respuesta:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b'{"estado": "completo", "respuesta": "ok", "citas": [], "traza_id": "t"}'
+
+    def urlopen(peticion, timeout, context):
+        visto["token"] = peticion.headers["Authorization"].split()[1]
+        return Respuesta()
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert cliente_c04.responder({"pyme_id": 7}, "traza")["respuesta"] == "ok"
+    datos = jwt.decode(visto["token"], PARES["SA-02"].public_key(), algorithms=["EdDSA"],
+                       options={"verify_aud": False})
+    assert datos["pyme"] == 7 and datos["sub"] == "SA-02"
+
+
 def test_contexto_estable_tiene_hash_e_invalida_al_cambiar(pyme_a, maquina_a, settings):
     from aplicaciones.componentes.models import FichaDeModelo
     maquina_a.marca, maquina_a.modelo = "Haas", "VF-2"

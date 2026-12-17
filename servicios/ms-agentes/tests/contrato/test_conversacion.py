@@ -121,6 +121,26 @@ def cliente(responder_case):
     return TestClient(montar(ejecutar, {"SA-02": PARES["SA-02"].public_key()}, responder=responder_case))
 
 
+def test_con_el_perfil_real_sa02_conversa_y_sa01_no(monkeypatch):
+    """DT-90: el PERFIL generado incluye SA-02; no se inyectan las claves a mano."""
+    from cryptography.hazmat.primitives import serialization
+
+    from ms_agentes.arranque.config import claves_publicas
+
+    for cuenta in ("SA-01", "SA-02"):
+        pem = PARES[cuenta].public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+        monkeypatch.setenv(f"JWT_{cuenta.replace('-', '_')}_PUBLICA", pem)
+    caso, _ = responder(ModeloFalso())
+    c = TestClient(montar(lambda ctx, traza: None, claves_publicas(), responder=caso))
+    cuerpo = {"pyme_id": 1, "maquina_id": 7, "marca": "Haas", "modelo": "VF-2", "pregunta": "aceite"}
+
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera(cuenta="SA-02")).status_code == 200
+    assert c.post("/v1/conversaciones", json=cuerpo,
+                  headers=cabecera(cuenta="SA-01", scope="diagnosticos:iniciar")).status_code == 403
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera(cuenta="SA-02", pyme=2)).status_code == 403
+
+
 def test_api_exige_sa02_alcance_y_pyme():
     caso, _ = responder(ModeloFalso())
     c = cliente(caso)

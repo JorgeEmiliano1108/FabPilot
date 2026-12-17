@@ -20,7 +20,8 @@ SERVICIOS = {
     "ms-telemetria": {"paquete": "ms_telemetria", "emite": False, "entrantes": ("SA-01", "SA-02", "SA-03"),
                       "base_de_datos": {"usuario": "svc_telemetria", "host": "postgres-telemetria", "nombre": "telemetria"}},
     "ms-prediccion": {"paquete": "ms_prediccion", "emite": True, "entrantes": ("SA-02",), "base_de_datos": None},
-    "ms-agentes": {"paquete": "ms_agentes", "emite": True, "entrantes": ("SA-01",), "base_de_datos": None},
+    # SA-01 inicia diagnósticos; SA-02 conversa (ADR 0052). Cada ruta comprueba cuál puede.
+    "ms-agentes": {"paquete": "ms_agentes", "emite": True, "entrantes": ("SA-01", "SA-02"), "base_de_datos": None},
     "ms-conocimiento": {"paquete": "ms_conocimiento", "emite": False, "entrantes": ("SA-02",), "base_de_datos": None},
     "ms-ingesta": {"paquete": "ms_ingesta", "emite": False, "entrantes": ("SA-06",), "base_de_datos": None},
 }
