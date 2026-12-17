@@ -48,6 +48,14 @@ def test_r01_crea_un_manual_sin_aprobar_y_no_se_puede_buscar(cliente_de, crear_u
     assert documento_id > 0
 
 
+def test_un_id_no_numerico_es_404_no_500(cliente_de, crear_usuario, pyme_a):
+    """DT-103: `int(pk)` sin validar rompía con 500."""
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    r = cliente.get(f"{URL}abc/")
+    assert r.status_code == 404
+    assert r["Content-Type"].startswith("application/problem+json")
+
+
 def test_si_falla_la_bitacora_no_queda_el_manual(cliente_de, crear_usuario, pyme_a, monkeypatch):
     """DT-102: documento, fragmentos y bitácora son una sola unidad."""
     cliente = cliente_de(crear_usuario("R-01", pyme_a))

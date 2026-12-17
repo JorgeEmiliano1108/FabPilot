@@ -13,7 +13,8 @@ class BuscarConocimientoSerializador(serializers.Serializer):
     marca = serializers.CharField(max_length=80)
     modelo = serializers.CharField(max_length=80)
     consulta = serializers.CharField(max_length=200)
-    embedding = serializers.ListField(child=serializers.FloatField(), required=False, allow_null=True, default=None)
+    embedding = serializers.ListField(child=serializers.FloatField(), required=False, allow_null=True,
+                                      default=None, max_length=1024)
     top_k = serializers.IntegerField(min_value=1, max_value=10, required=False, default=5)
 
 

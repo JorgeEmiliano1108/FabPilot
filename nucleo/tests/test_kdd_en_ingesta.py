@@ -75,6 +75,15 @@ def test_las_tareas_llegan_sin_confirmar_y_r01_puede_editarlas(cliente_de, crear
     assert IngestaDeManual.objects.de(pyme_a).get(pk=ingesta.pk).tareas[0]["como"] == "Drenar y cargar 3 L"
 
 
+def test_una_lista_gigante_de_tareas_es_400(cliente_de, crear_usuario, pyme_a):
+    """DT-103: la lista de tareas tiene tope; un cuerpo enorme no llega al modelo."""
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    ingesta, _ = ingesta_lista(cliente, pyme_a)
+    tarea = {"tarea": "Revisar", "cada_cuanto": "1 mes"}
+    r = cliente.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": [tarea] * 51}, format="json")
+    assert r.status_code == 400
+
+
 def test_r04_y_otra_pyme_no_pueden_editar_las_tareas(cliente_de, crear_usuario, pyme_a, pyme_b):
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
