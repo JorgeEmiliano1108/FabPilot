@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:mantenimiento_predictivo/nucleo/estados/estado_de_pantalla.dart'
 import 'package:mantenimiento_predictivo/nucleo/estados/estados.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/rutas_de_auth.dart';
+import 'package:mantenimiento_predictivo/nucleo/registro/registro.dart' as registro_app;
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
@@ -146,6 +148,32 @@ void main() {
       } on ErrorDelServidor catch (e) {
         expect(e.erroresPorCampo, isEmpty);
       }
+    });
+
+    test('cada petición lleva su X-Request-ID y se registra sin token ni cuerpo', () async {
+      final ids = <String>[];
+      final lineas = <String>[];
+      final c = ClienteApi(
+        base: 'https://proxy:8443',
+        tokens: AlmacenEnMemoria()..guardar(acceso: 'acceso-1', refresco: 'r'),
+        alVencerSesion: () {}, alCambiarConexion: (_) {},
+        cliente: MockClient((p) async {
+          ids.add(p.headers['X-Request-ID'] ?? '');
+          return h.Response('{"a":1}', 200);
+        }),
+        registro: registro_app.Registro(salida: lineas.add),
+      );
+      await c.get('/api/v1/maquinas/');
+      await c.get('/api/v1/maquinas/');
+
+      expect(ids, hasLength(2));
+      expect(ids.toSet(), hasLength(2));
+      expect(ids.every((i) => RegExp(r'^[0-9a-f]{32}$').hasMatch(i)), isTrue);
+      final ultimo = jsonDecode(lineas.last) as Map;
+      expect(ultimo['evento'], 'http');
+      expect(ultimo['request_id'], ids.last);
+      expect(ultimo['estado'], 200);
+      expect(lineas.join(), isNot(contains('acceso-1')));
     });
 
     test('un 502 con HTML del proxy da ErrorDelServidor, no FormatException', () async {

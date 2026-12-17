@@ -9,13 +9,18 @@ ok(){ echo "OK     $1"; }
 mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
 
 tpl="$raiz/infra/proxy/nginx.conf.tpl"
-grep -q 'add_header X-Request-ID $request_id always;' "$tpl" \
+grep -q 'add_header X-Request-ID $id_de_peticion always;' "$tpl" \
   && ok "nginx emite X-Request-ID también en 404/413/429/502" \
   || mal "nginx no emite X-Request-ID"
 grep -q 'proxy_hide_header X-Request-ID;' "$tpl" \
   && ok "nginx descarta la cabecera del destino" \
   || mal "nginx no descarta la cabecera del destino"
-n=$(grep -c 'proxy_set_header X-Request-ID $request_id;' "$tpl")
+grep -q 'map $http_x_request_id $id_de_peticion' "$tpl" \
+  && grep -q '"~^\[0-9A-Fa-f\]{32}\$" \$http_x_request_id;' "$tpl" \
+  && grep -q 'default $request_id;' "$tpl" \
+  && ok "el ID del cliente se acepta solo con 32 hex; si no, lo genera nginx" \
+  || mal "el ID del cliente no se valida o no hay respaldo de nginx"
+n=$(grep -c 'proxy_set_header X-Request-ID $id_de_peticion;' "$tpl")
 [ "$n" -ge 3 ] \
   && ok "nginx propaga el ID en $n ubicaciones (2 API + ingesta)" \
   || mal "nginx propaga el ID en $n ubicaciones (se esperaban al menos 3)"
