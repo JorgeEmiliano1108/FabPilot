@@ -61,6 +61,8 @@ class Diagnostico(models.Model):
     intentos = models.PositiveIntegerField(default=0)
     disponible_en = models.DateTimeField(default=timezone.now)
     bloqueado_hasta = models.DateTimeField(null=True, blank=True)
+    # Ficha del lease vigente: solo el worker que lo recibió al reclamar puede liberar la fila.
+    lease = models.CharField(max_length=32, blank=True, default="")
 
     objects = PymeManager()
 

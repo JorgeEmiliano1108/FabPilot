@@ -3,7 +3,7 @@ from ms_agentes.arranque.recuperador import Recuperador
 
 FILA = {
     "pendiente": True, "diagnostico_id": 7, "alerta_id": 11, "maquina_id": 3,
-    "pyme_id": 1, "traza_id": "abc", "intento": 1,
+    "pyme_id": 1, "traza_id": "abc", "intento": 1, "lease": "l1",
 }
 
 
@@ -15,8 +15,8 @@ class OutboxFalso:
         self.llamadas += 1
         return self.fila if self.llamadas == 1 else None
 
-    def liberar(self, diagnostico_id):
-        self.liberados.append(diagnostico_id)
+    def liberar(self, diagnostico_id, lease):
+        self.liberados.append((diagnostico_id, lease))
 
 
 def test_correr_una_ejecuta_con_el_contexto_de_la_fila():
@@ -37,7 +37,7 @@ def test_un_fallo_devuelve_la_fila_al_outbox():
         raise RuntimeError("reinicio del contenedor")
 
     Recuperador(outbox, fallar).correr_una()
-    assert outbox.liberados == [7]
+    assert outbox.liberados == [(7, "l1")]
 
 
 def test_sin_filas_no_ejecuta():

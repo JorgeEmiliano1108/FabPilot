@@ -52,8 +52,9 @@ class ClienteOutbox(_Base):
         datos = r.json()
         return datos if datos.get("pendiente") else None
 
-    def liberar(self, diagnostico_id: int) -> None:
-        r = self._http.post("/api/interno/v1/diagnosticos/liberar/", json={"diagnostico_id": diagnostico_id},
+    def liberar(self, diagnostico_id: int, lease: str) -> None:
+        r = self._http.post("/api/interno/v1/diagnosticos/liberar/",
+                            json={"diagnostico_id": diagnostico_id, "lease": lease},
                             headers=self._cab("diagnosticos:crear", 0))
         r.raise_for_status()
 
