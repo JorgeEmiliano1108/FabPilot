@@ -96,6 +96,18 @@ def test_el_vigilante_crea_pyme_usuario_y_maquina_con_bitacora(vigilante):
     assert [e["accion"] for e in entradas][:3] == ["crear máquina", "crear usuario", "crear pyme"]
 
 
+@pytest.mark.parametrize("rol, con_pyme", [(Rol.OPERADOR_PLATAFORMA, True), (Rol.TECNICO, False)])
+def test_alta_de_usuario_con_rol_y_pyme_incoherentes_es_400(vigilante, pyme_a, rol, con_pyme):
+    """DT-100: el CheckConstraint de la base no puede ser el primer validador (daría 500)."""
+    cuerpo = {"email": f"incoherente-{rol}-{con_pyme}@prueba.mx", "password": "Clave-segura-1234!",
+              "nombre": "Ana López", "rol": rol}
+    if con_pyme:
+        cuerpo["pyme"] = pyme_a.pk
+    r = vigilante.post(BASE + "usuarios/", cuerpo, format="json")
+    assert r.status_code == 400, r.content
+    assert r["Content-Type"].startswith("application/problem+json")
+
+
 def test_un_filtro_de_logs_invalido_es_400_en_problem_json(vigilante):
     r = vigilante.get(BASE + "logs/", {"nivel": "inventado"})
     assert r.status_code == 400
