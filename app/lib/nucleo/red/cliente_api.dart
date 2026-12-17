@@ -4,7 +4,9 @@ import 'dart:io' show SocketException, TlsException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as h;
+import 'package:uuid/uuid.dart';
 
+import '../registro/registro.dart';
 import '../sesion/almacen_de_tokens.dart';
 import '../sesion/sesion.dart';
 import 'rutas_de_auth.dart';
@@ -77,7 +79,7 @@ class ConexionNotifier extends Notifier<bool> {
 final conexionProvider = NotifierProvider<ConexionNotifier, bool>(ConexionNotifier.new);
 
 class ClienteApi {
-  ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, this.timeout = const Duration(seconds: 10), this.timeoutLargo = const Duration(seconds: 90), h.Client? cliente}) : _http = cliente ?? h.Client();
+  ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, this.timeout = const Duration(seconds: 10), this.timeoutLargo = const Duration(seconds: 90), h.Client? cliente, this.registro}) : _http = cliente ?? h.Client();
   final String base;
   final AlmacenDeTokens tokens;
   final void Function() alVencerSesion;
@@ -87,6 +89,15 @@ class ClienteApi {
   /// Margen del segundo intento, cuando el servidor puede estar despertando.
   final Duration timeoutLargo;
   final h.Client _http;
+  /// Registro estructurado de la app (una línea por petición); nulo en las pruebas que no lo miran.
+  final Registro? registro;
+
+  String _idDePeticion() => const Uuid().v4().replaceAll('-', '');
+
+  void _registrarPeticion(String ruta, String id, Stopwatch reloj, {int? estado, String? motivo}) {
+    registro?.evento('http', capa: 'red', ruta: ruta, estado: estado, ms: reloj.elapsedMilliseconds,
+        id: id, motivo: motivo, nivel: motivo == null ? 'INFO' : 'WARNING');
+  }
 
   /// Refresh en vuelo (S8a). El servidor rota el refresh en cada uso, así que dos peticiones que reciben 401 a la vez no pueden
   /// refrescar cada una por su cuenta: la segunda espera al refresh en curso. Un solo refresh a la vez, por cliente.
@@ -118,24 +129,32 @@ class ClienteApi {
   Future<String?> _hacerRefresco() async {
     final refresco = await tokens.leerRefresco();
     if (refresco == null) return null;
+    final id = _idDePeticion();
+    final reloj = Stopwatch()..start();
     final peticion = h.Request('POST', _uri(RutasDeAuth.refresco))
       ..headers['Content-Type'] = 'application/json'
       ..headers['Accept'] = 'application/json'
+      ..headers['X-Request-ID'] = id
       ..body = jsonEncode({'refresh': refresco});
     h.Response r;
     try {
       r = await h.Response.fromStream(await _http.send(peticion).timeout(timeout));
     } on SocketException {
+      _registrarPeticion(RutasDeAuth.refresco, id, reloj, motivo: 'sin_conexion');
       alCambiarConexion(false);
       throw SinConexion();
     } on TimeoutException {
+      _registrarPeticion(RutasDeAuth.refresco, id, reloj, motivo: 'tiempo_agotado');
       throw TiempoAgotado();
     } on TlsException {
+      _registrarPeticion(RutasDeAuth.refresco, id, reloj, motivo: 'certificado');
       throw ErrorDeCertificado();
     } on h.ClientException {
+      _registrarPeticion(RutasDeAuth.refresco, id, reloj, motivo: 'sin_conexion');
       alCambiarConexion(false);
       throw SinConexion();
     }
+    _registrarPeticion(RutasDeAuth.refresco, id, reloj, estado: r.statusCode);
     if (r.statusCode == 401 || r.statusCode == 403) {
       await tokens.borrar();
       return null;
@@ -156,31 +175,40 @@ class ClienteApi {
 
   Future<dynamic> _enviar(String metodo, String ruta, {Object? cuerpo, bool reintentado = false, bool texto = false, bool reintentoFrio = false}) async {
     final acceso = await tokens.leerAcceso();
+    final id = _idDePeticion();
+    final reloj = Stopwatch()..start();
     final peticion = h.Request(metodo, _uri(ruta))
       ..headers['Content-Type'] = 'application/json'
-      ..headers['Accept'] = 'application/json';
+      ..headers['Accept'] = 'application/json'
+      // El proxy lo respeta si tiene 32 hex: así su línea y la de la app comparten request_id.
+      ..headers['X-Request-ID'] = id;
     if (acceso != null) peticion.headers['Authorization'] = 'Bearer $acceso';
     if (cuerpo != null) peticion.body = jsonEncode(cuerpo);
     h.Response r;
     try {
       r = await h.Response.fromStream(await _http.send(peticion).timeout(reintentoFrio ? timeoutLargo : timeout));
     } on SocketException {
+      _registrarPeticion(ruta, id, reloj, motivo: 'sin_conexion');
       alCambiarConexion(false);
       throw SinConexion();
     } on TimeoutException {
       // El plan Free duerme tras 15 min: el primer arranque puede tardar ~90 s (ADR 0040).
       // Solo se reintenta lo idempotente: repetir un POST/PATCH a ciegas duplica altas y decisiones.
       final idempotente = metodo == 'GET' || metodo == 'HEAD';
+      _registrarPeticion(ruta, id, reloj, motivo: 'tiempo_agotado');
       if (!reintentoFrio && idempotente) return _enviar(metodo, ruta, cuerpo: cuerpo, reintentado: reintentado, texto: texto, reintentoFrio: true);
       throw TiempoAgotado();
     } on TlsException {
       // Certificado no confiable o reloj desfasado: hay red, pero no se puede verificar el servidor.
+      _registrarPeticion(ruta, id, reloj, motivo: 'certificado');
       throw ErrorDeCertificado();
     } on h.ClientException {
+      _registrarPeticion(ruta, id, reloj, motivo: 'sin_conexion');
       alCambiarConexion(false);
       throw SinConexion();
     }
     alCambiarConexion(true);
+    _registrarPeticion(ruta, id, reloj, estado: r.statusCode);
     if (r.statusCode == 401 && !RutasDeAuth.deSesion.contains(ruta)) {
       // RF-01: se intenta refrescar una vez sin perder lo que la persona hacía; si el refresh no vale, se pide reautenticar.
       if (!reintentado && await _refrescar() != null) return _enviar(metodo, ruta, cuerpo: cuerpo, reintentado: true, texto: texto, reintentoFrio: reintentoFrio);
@@ -239,9 +267,12 @@ class ClienteApi {
 
 final almacenDeTokensProvider = Provider<AlmacenDeTokens>((ref) => AlmacenDeTokens.porPlataforma());
 
+final registroProvider = Provider<Registro>((ref) => Registro());
+
 final clienteApiProvider = Provider<ClienteApi>((ref) => ClienteApi(
       base: validarUrlDelProxy(urlDelProxy),
       tokens: ref.watch(almacenDeTokensProvider),
       alVencerSesion: () => ref.read(sesionProvider.notifier).marcarVencida(),
       alCambiarConexion: (v) => ref.read(conexionProvider.notifier).fijar(v),
+      registro: ref.watch(registroProvider),
     ));

@@ -10,9 +10,15 @@ http {
   # S3/WP-01b: una línea JSON por petición con el ID que genera nginx. `escape=json` impide falsificar la línea
   # con un dato del cliente. Nunca se registra `$request_uri`: la query puede llevar un correo; `$uri` es la ruta normalizada.
   map $status $nivel_log { default INFO; ~^4 WARNING; ~^5 ERROR; }
+  # La app puede traer su propio ID (32 hex) para unir su registro con el del proxy; si falta o no
+  # tiene esa forma exacta, se usa el que genera nginx. Nunca se interpola un dato libre en el log.
+  map $http_x_request_id $id_de_peticion {
+    default $request_id;
+    "~^[0-9A-Fa-f]{32}$" $http_x_request_id;
+  }
   log_format json escape=json
     '{"ts":"$time_iso8601","nivel":"$nivel_log","logger":"proxy","evento":"acceso",'
-    '"request_id":"$request_id","metodo":"$request_method","ruta":"$uri",'
+    '"request_id":"$id_de_peticion","metodo":"$request_method","ruta":"$uri",'
     '"estado":$status,"bytes":$body_bytes_sent,"duracion_s":$request_time,'
     '"upstream_s":"$upstream_response_time"}';
   access_log /dev/stdout json;
@@ -57,7 +63,7 @@ http {
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
     # S3/WP-05: C-02 es la única fuente de X-Request-ID. `always` lo pone también en 404, 413, 429 y 502;
     # la cabecera que pueda traer el destino se descarta para que no haya dos identificadores distintos.
-    add_header X-Request-ID $request_id always;
+    add_header X-Request-ID $id_de_peticion always;
     proxy_hide_header X-Request-ID;
     proxy_hide_header X-Content-Type-Options;
     proxy_hide_header Strict-Transport-Security;
@@ -83,7 +89,7 @@ http {
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
-      proxy_set_header X-Request-ID $request_id;
+      proxy_set_header X-Request-ID $id_de_peticion;
     }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
@@ -95,7 +101,7 @@ http {
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-Proto https;
       proxy_set_header X-Forwarded-For $remote_addr;
-      proxy_set_header X-Request-ID $request_id;
+      proxy_set_header X-Request-ID $id_de_peticion;
     }
     location /ingesta/ {
       limit_req zone=ingesta burst=100 nodelay;
@@ -107,7 +113,7 @@ http {
       proxy_ssl_name ms-telemetria;
       proxy_set_header Host django;
       proxy_set_header X-Forwarded-For $remote_addr;
-      proxy_set_header X-Request-ID $request_id;
+      proxy_set_header X-Request-ID $id_de_peticion;
     }
     # Comprobación de salud del propio proxy (no expone ningún servicio interno).
     location = /salud { default_type text/plain; return 200 "ok\n"; }
