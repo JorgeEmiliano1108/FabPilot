@@ -47,13 +47,22 @@ def crear_sesion(borrador, clave: str, idempotency_key: str) -> dict:
 
 
 def verificar_firma(cabecera: str, cuerpo: bytes, secreto: str) -> bool:
-    try:
-        partes = dict(parte.split("=", 1) for parte in cabecera.split(","))
-        firma = partes["v1"]
-        instante = int(partes["t"])
-    except (ValueError, KeyError, AttributeError):
+    if not secreto or not cabecera:
+        return False  # sin secreto configurado no se acepta nada: un HMAC con clave vacía sería forjable
+    instante, firmas = None, []
+    for parte in cabecera.split(","):
+        clave, _, valor = parte.partition("=")
+        if clave.strip() == "t":
+            try:
+                instante = int(valor)
+            except ValueError:
+                return False
+        elif clave.strip() == "v1":
+            firmas.append(valor)
+    if instante is None or not firmas:
         return False
     if abs(int(time.time()) - instante) > 300:
         return False
     esperada = hmac.new(secreto.encode(), str(instante).encode() + b"." + cuerpo, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(esperada, firma)
+    # Durante la rotación del secreto Stripe manda varias `v1`: vale cualquiera que coincida.
+    return any(hmac.compare_digest(esperada, firma) for firma in firmas)
