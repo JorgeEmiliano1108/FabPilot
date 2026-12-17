@@ -140,7 +140,11 @@ class ClienteApi {
       await tokens.borrar();
       return null;
     }
-    if (r.statusCode >= 400) return null;
+    if (r.statusCode >= 400) {
+      // Un 5xx o un 429 no prueba que el refresh sea inválido: se conserva la sesión y se reintenta.
+      throw ErrorDelServidor(r.statusCode, 'No se pudo renovar la sesión.',
+          reintentarEn: r.statusCode == 429 ? _esperaDe(r.headers) : null);
+    }
     final cuerpo = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
     final acceso = cuerpo is Map ? cuerpo['access'] : null;
     if (acceso is! String) return null;
@@ -165,8 +169,9 @@ class ClienteApi {
       throw SinConexion();
     } on TimeoutException {
       // El plan Free duerme tras 15 min: el primer arranque puede tardar ~90 s (ADR 0040).
-      // Un timeout no prueba que el teléfono esté sin red, así que se reintenta una vez con más margen.
-      if (!reintentoFrio) return _enviar(metodo, ruta, cuerpo: cuerpo, reintentado: reintentado, texto: texto, reintentoFrio: true);
+      // Solo se reintenta lo idempotente: repetir un POST/PATCH a ciegas duplica altas y decisiones.
+      final idempotente = metodo == 'GET' || metodo == 'HEAD';
+      if (!reintentoFrio && idempotente) return _enviar(metodo, ruta, cuerpo: cuerpo, reintentado: reintentado, texto: texto, reintentoFrio: true);
       throw TiempoAgotado();
     } on TlsException {
       // Certificado no confiable o reloj desfasado: hay red, pero no se puede verificar el servidor.
@@ -183,7 +188,15 @@ class ClienteApi {
       throw SesionVencida();
     }
     final cuerpoTexto = utf8.decode(r.bodyBytes);
-    final cuerpoJson = texto ? null : (r.body.isEmpty ? null : jsonDecode(cuerpoTexto));
+    dynamic cuerpoJson;
+    if (!texto && r.body.isNotEmpty) {
+      try {
+        cuerpoJson = jsonDecode(cuerpoTexto);
+      } on FormatException {
+        // Un 502 del proxy llega en HTML: si es un error, se informa como tal; un 200 ilegible sigue siendo un fallo.
+        if (r.statusCode < 400) rethrow;
+      }
+    }
     if (r.statusCode >= 400) {
       // ADR 0016: el servidor manda RFC 9457 (`detail` + extensiones). Se acepta `detalle` solo
       // para no dejar el mensaje en blanco si la app habla con un despliegue anterior.
@@ -191,14 +204,28 @@ class ClienteApi {
       final porCampo = <String, List<String>>{};
       if (cuerpoJson is Map) {
         for (final entrada in cuerpoJson.entries) {
-          if (entrada.key == 'detail' || entrada.key == 'detalle') continue;
-          final valor = entrada.value;
-          if (entrada.key == 'campos' && valor is List) {
-            // El núcleo marca los nombres de campo sin devolver el mensaje del validador (API3:2023).
-            for (final nombre in valor) {
-              porCampo[nombre.toString()] = const [];
-            }
+          if (entrada.key == 'detail' || entrada.key == 'detalle' || entrada.key == 'type' ||
+              entrada.key == 'title' || entrada.key == 'status') {
             continue;
+          }
+          final valor = entrada.value;
+          if (entrada.key == 'campos') {
+            // Forma canónica del núcleo: `{campo: [mensajes]}`; se acepta la lista durante la transición.
+            if (valor is Map) {
+              for (final campo in valor.entries) {
+                final mensajes = campo.value;
+                porCampo[campo.key.toString()] =
+                    mensajes is List ? mensajes.map((m) => m.toString()).toList() : [mensajes.toString()];
+              }
+              continue;
+            }
+            if (valor is List) {
+              // Núcleo anterior: solo los nombres de campo, sin el mensaje del validador (API3:2023).
+              for (final nombre in valor) {
+                porCampo[nombre.toString()] = const [];
+              }
+              continue;
+            }
           }
           porCampo[entrada.key.toString()] =
               valor is List ? valor.map((v) => v.toString()).toList() : [valor.toString()];

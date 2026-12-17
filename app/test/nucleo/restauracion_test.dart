@@ -75,6 +75,19 @@ void main() {
     expect(await tokens.leerCorreo(), 'laura@pyme.mx');
   });
 
+  test('un 500 al refrescar conserva los tokens para reintentar', () async {
+    final tokens = AlmacenEnMemoria();
+    await tokens.guardar(acceso: 'viejo', refresco: 'r', correo: 'laura@pyme.mx');
+    final c = _contenedor(tokens, MockClient((_) async => _json('{}', 500)));
+    addTearDown(c.dispose);
+
+    await c.read(restauracionDeSesionProvider).restaurar();
+
+    expect(c.read(sesionProvider).autenticada, isFalse);
+    expect(await tokens.leerRefresco(), 'r');
+    expect(await tokens.leerCorreo(), 'laura@pyme.mx');
+  });
+
   test('sin refresh guardado no llama a la red', () async {
     final tokens = AlmacenEnMemoria();
     final c = _contenedor(tokens, MockClient((_) async => throw StateError('no debía llamarse')));
