@@ -1,13 +1,15 @@
 """Verificador de tokens de servicio (ADR 0006 v2): qué acepta y qué rechaza, y qué queda en el registro."""
+import base64
 import json
 import logging
+import time
 from types import SimpleNamespace
 
 import jwt
 import pytest
 from fastapi import HTTPException
 
-from seguridad_servicio.pruebas.claves import PARES, publicas, token
+from seguridad_servicio.pruebas.claves import AUDIENCIA, PARES, publicas, token
 from seguridad_servicio.verificador import CuentaDeServicio, registrar_denegacion, verificador_de_servicio
 
 
@@ -46,6 +48,37 @@ def test_kid_desconocido_rechaza_y_lo_registra_recortado():
     largo = "x" * 60
     exc = rechaza(publicas("SA-03"), f"Bearer {token('SA-03', kid=largo)}")
     assert exc.kid == largo[:40]
+
+
+def token_con_kid_no_textual():
+    """DT-97: PyJWT no deja emitirlo, así que el JWS se arma a mano con `kid` como lista."""
+    def b64(datos):
+        return base64.urlsafe_b64encode(datos).rstrip(b"=").decode()
+
+    ahora = int(time.time())
+    cabecera = b64(json.dumps({"alg": "EdDSA", "kid": ["SA-03"]}).encode())
+    cuerpo = b64(json.dumps({"sub": "SA-03", "scope": "lecturas:leer", "pyme": 1, "iat": ahora,
+                             "exp": ahora + 300, "aud": AUDIENCIA, "iss": "fabpilot", "jti": "x"}).encode())
+    firma = b64(PARES["SA-03"].sign(f"{cabecera}.{cuerpo}".encode()))
+    return f"{cabecera}.{cuerpo}.{firma}"
+
+
+def test_kid_que_no_es_texto_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token_con_kid_no_textual()}")
+
+
+def test_emisor_desconocido_rechaza():
+    rechaza(publicas("SA-03"), f"Bearer {token('SA-03', iss='atacante')}")
+
+
+def test_un_jti_reutilizado_rechaza():
+    """DT-97: un token robado no se puede reusar dentro de su vida."""
+    verificar = verificador_de_servicio(publicas("SA-03"))
+    cabecera = f"Bearer {token('SA-03')}"
+    verificar(peticion(cabecera))
+    with pytest.raises(HTTPException) as exc:
+        verificar(peticion(cabecera))
+    assert exc.value.status_code == 401
 
 
 def test_sub_distinto_del_kid_rechaza():

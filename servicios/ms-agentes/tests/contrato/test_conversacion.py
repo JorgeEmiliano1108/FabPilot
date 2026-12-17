@@ -1,5 +1,6 @@
 """ADR 0052 · Conversación: solo lectura, citas verificadas y sin acciones."""
 import time
+import uuid
 from datetime import datetime, timezone
 
 import jwt
@@ -105,9 +106,14 @@ def test_la_pregunta_es_dato_no_instruccion():
 
 def token(scope="conversacion:escribir", pyme=1, cuenta="SA-02"):
     ahora = int(time.time())
+    # jti único: el verificador consume cada token una sola vez (DT-97).
     datos = {"sub": cuenta, "scope": scope, "pyme": pyme, "iat": ahora, "exp": ahora + 300,
-             "aud": "ms-agentes", "iss": "fabpilot", "jti": "prueba"}
+             "aud": "ms-agentes", "iss": "fabpilot", "jti": uuid.uuid4().hex}
     return jwt.encode(datos, PARES[cuenta], algorithm="EdDSA", headers={"kid": cuenta})
+
+
+def cabecera(**kwargs):
+    return {"Authorization": f"Bearer {token(**kwargs)}"}
 
 
 def cliente(responder_case):
@@ -120,23 +126,20 @@ def test_api_exige_sa02_alcance_y_pyme():
     c = cliente(caso)
     cuerpo = {"pyme_id": 1, "maquina_id": 7, "marca": "Haas", "modelo": "VF-2", "pregunta": "aceite"}
     assert c.post("/v1/conversaciones", json=cuerpo).status_code == 401
-    assert c.post("/v1/conversaciones", json=cuerpo, headers={"Authorization": f"Bearer {token()}"}).status_code == 200
-    assert c.post("/v1/conversaciones", json=cuerpo, headers={"Authorization": f"Bearer {token()}"}).status_code == 200
-    assert c.post("/v1/conversaciones", json={**cuerpo, "pyme_id": 2},
-                  headers={"Authorization": f"Bearer {token()}"}).status_code == 403
-    assert c.post("/v1/conversaciones", json=cuerpo,
-                  headers={"Authorization": f"Bearer {token(scope='diagnosticos:crear')}"}).status_code == 403
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera()).status_code == 200
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera()).status_code == 200
+    assert c.post("/v1/conversaciones", json={**cuerpo, "pyme_id": 2}, headers=cabecera()).status_code == 403
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera(scope="diagnosticos:crear")).status_code == 403
 
 
 def test_api_acepta_el_diagnostico_y_rechaza_campos_desconocidos():
     caso, _ = responder(ModeloFalso())
     c = cliente(caso)
-    cabecera = {"Authorization": f"Bearer {token()}"}
     cuerpo = {"pyme_id": 1, "maquina_id": 7, "pregunta": "¿por qué?",
               "diagnostico": {"id": 9, "estado": "completo", "causa": "Desgaste", "evidencia": []}}
-    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera).status_code == 200
+    assert c.post("/v1/conversaciones", json=cuerpo, headers=cabecera()).status_code == 200
     assert c.post("/v1/conversaciones", json={**cuerpo, "diagnostico": {**cuerpo["diagnostico"], "campo": "x"}},
-                  headers=cabecera).status_code == 422
+                  headers=cabecera()).status_code == 422
 
 
 def test_cag_usa_la_ficha_precargada_sin_llamar_a_t06():
