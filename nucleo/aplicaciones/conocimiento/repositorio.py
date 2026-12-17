@@ -11,7 +11,7 @@ import urllib.request
 import uuid
 import jwt
 from cryptography.hazmat.primitives import serialization
-from django.db import connections
+from django.db import connections, transaction
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
@@ -168,7 +168,7 @@ def aprobar(*, pyme_id: int, documento_id: int) -> bool:
     documento = obtener(pyme_id=pyme_id, documento_id=documento_id)
     if documento is None:
         return False
-    with connections[ALIAS].cursor() as cursor:
+    with transaction.atomic(using=ALIAS), connections[ALIAS].cursor() as cursor:
         # Solo una versión aprobada por marca y modelo: desindexa la anterior.
         cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=false "
                        "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND id<>%s AND aprobado",
