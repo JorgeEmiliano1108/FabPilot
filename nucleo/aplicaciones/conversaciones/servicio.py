@@ -2,9 +2,12 @@
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 
 from django.apps import apps
 from django.conf import settings
+from django.db import close_old_connections, transaction
+from django.utils import timezone
 
 from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia
 from aplicaciones.bitacora.models import Entrada
@@ -13,10 +16,23 @@ from . import cliente
 from .models import Conversacion, MensajeDeConversacion
 
 _LANZADOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="conversacion")
+# Un mensaje En proceso más viejo que esto se dio por abandonado (el proceso murió) y se recupera.
+MARGEN_EN_PROCESO = timedelta(minutes=10)
+
+
+def _en_hilo(func):
+    """Envuelve el trabajo del hilo: conexión propia y siempre cerrada al terminar (DT-101)."""
+    def tarea():
+        close_old_connections()
+        try:
+            func()
+        finally:
+            close_old_connections()
+    return tarea
 
 
 def lanzar(func) -> None:
-    _LANZADOR.submit(func)
+    _LANZADOR.submit(_en_hilo(func))
 
 
 def _responder_por_http(contexto: dict, traza_id: str) -> dict:
@@ -90,6 +106,11 @@ def contexto_para(conversacion: Conversacion) -> dict:
 
 
 def enviar_mensaje(conversacion: Conversacion, pregunta: str) -> MensajeDeConversacion:
+    # Estado recuperable (DT-101): un En proceso huérfano no puede quedarse así para siempre.
+    MensajeDeConversacion.objects.de(conversacion.pyme).filter(
+        conversacion=conversacion, rol="asistente", estado="en_proceso",
+        creado_en__lt=timezone.now() - MARGEN_EN_PROCESO,
+    ).update(estado="incompleto")
     MensajeDeConversacion.objects.create(
         pyme=conversacion.pyme, conversacion=conversacion, rol="persona",
         contenido=pregunta[:500], estado="completo",
@@ -126,11 +147,13 @@ def procesar_mensaje(mensaje: MensajeDeConversacion, pregunta: str, responder=No
         conversacion.estado = (Conversacion.Estado.COMPLETO if mensaje.estado == "completo"
                                else Conversacion.Estado.INCOMPLETO)
         conversacion.traza_id = mensaje.traza_id
-    mensaje.save(update_fields=["estado", "contenido", "citas", "traza_id"])
-    conversacion.save(update_fields=["estado", "traza_id", "actualizado_en"])
-    Entrada.objects.create(
-        pyme=conversacion.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=conversacion.usuario,
-        tipo=Entrada.Tipo.AGENTE,
-        accion="consultar asistente", referencia=f"conversacion:{conversacion.pk}",
-    )
+    # Todo o nada: si la bitácora falla, el mensaje queda En proceso y la recuperación lo retoma (DT-101).
+    with transaction.atomic():
+        mensaje.save(update_fields=["estado", "contenido", "citas", "traza_id"])
+        conversacion.save(update_fields=["estado", "traza_id", "actualizado_en"])
+        Entrada.objects.create(
+            pyme=conversacion.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=conversacion.usuario,
+            tipo=Entrada.Tipo.AGENTE,
+            accion="consultar asistente", referencia=f"conversacion:{conversacion.pk}",
+        )
     return mensaje
