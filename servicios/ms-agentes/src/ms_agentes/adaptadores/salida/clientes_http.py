@@ -38,8 +38,8 @@ class _Base:
         self._clave = privada_sa02
         self._audiencia = AUDIENCIAS_POR_HOST.get(self._http.base_url.host, "fabpilot")
 
-    def _cab(self, scope: str, pyme_id: int) -> dict:
-        token = emitir('SA-02', self._clave, scope, pyme_id, audiencia=self._audiencia)
+    def _cab(self, scope: str, pyme_id: int, alcance: str = "") -> dict:
+        token = emitir('SA-02', self._clave, scope, pyme_id, audiencia=self._audiencia, alcance=alcance)
         return {"Authorization": f"Bearer {token}", **cabecera_de_correlacion()}
 
 
@@ -47,7 +47,8 @@ class ClienteOutbox(_Base):
     """Ola 5: reclama y libera filas del outbox de C-03 con SA-02 (`pyme=0`, ámbito de plataforma)."""
 
     def reclamar(self) -> dict | None:
-        r = self._http.post("/api/interno/v1/diagnosticos/reclamar/", headers=self._cab("diagnosticos:crear", 0))
+        r = self._http.post("/api/interno/v1/diagnosticos/reclamar/",
+                            headers=self._cab("diagnosticos:crear", 0, alcance="plataforma"))
         r.raise_for_status()
         datos = r.json()
         return datos if datos.get("pendiente") else None
@@ -55,7 +56,7 @@ class ClienteOutbox(_Base):
     def liberar(self, diagnostico_id: int, lease: str) -> None:
         r = self._http.post("/api/interno/v1/diagnosticos/liberar/",
                             json={"diagnostico_id": diagnostico_id, "lease": lease},
-                            headers=self._cab("diagnosticos:crear", 0))
+                            headers=self._cab("diagnosticos:crear", 0, alcance="plataforma"))
         r.raise_for_status()
 
 
