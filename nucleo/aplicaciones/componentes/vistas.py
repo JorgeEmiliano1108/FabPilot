@@ -3,6 +3,7 @@
 Denegar por defecto: R-04 solo puede listar (panel de componentes); R-01 crea,
 edita y desactiva. Cada cambio queda en la Bitácora de solo inserción.
 """
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import mixins
 from rest_framework.decorators import action
@@ -18,15 +19,17 @@ from .serializadores import ComponenteSerializador, FichaDeModeloSerializador, R
 class _CatalogoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
                     mixins.UpdateModelMixin, VistaDePyme):
     def perform_create(self, serializador):
-        serializador.save(pyme=self.request.user.pyme, aprobado_por=self.request.user if serializador.validated_data.get("aprobado") else None,
-                          aprobado_en=timezone.now() if serializador.validated_data.get("aprobado") else None)
-        self._bitacora("crear", serializador.instance)
+        with transaction.atomic():  # el objeto y su bitácora, juntos o nada (DT-102)
+            serializador.save(pyme=self.request.user.pyme, aprobado_por=self.request.user if serializador.validated_data.get("aprobado") else None,
+                              aprobado_en=timezone.now() if serializador.validated_data.get("aprobado") else None)
+            self._bitacora("crear", serializador.instance)
 
     def perform_update(self, serializador):
         cambios = serializador.validated_data.get("aprobado")
-        serializador.save(aprobado_por=self.request.user if cambios else serializador.instance.aprobado_por,
-                          aprobado_en=timezone.now() if cambios else serializador.instance.aprobado_en)
-        self._bitacora("editar", serializador.instance)
+        with transaction.atomic():
+            serializador.save(aprobado_por=self.request.user if cambios else serializador.instance.aprobado_por,
+                              aprobado_en=timezone.now() if cambios else serializador.instance.aprobado_en)
+            self._bitacora("editar", serializador.instance)
 
     def _bitacora(self, accion, objeto):
         from aplicaciones.bitacora.models import Entrada

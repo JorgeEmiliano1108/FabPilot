@@ -26,6 +26,17 @@ def test_r01_hace_crud_de_componentes_y_r04_solo_puede_listar(crear_usuario, cli
     assert Entrada.objects.de(pyme_a).count() == 3  # crear, editar, desactivar
 
 
+def test_si_falla_la_bitacora_no_queda_el_componente(crear_usuario, cliente_de, pyme_a, monkeypatch):
+    """DT-102: el alta y su entrada de bitácora son una sola unidad."""
+    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    monkeypatch.setattr(Entrada.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("fallo")))
+
+    r = admin.post("/api/v1/componentes/", {"nombre": "Husillo", "tipo": "mecanico"}, format="json")
+
+    assert r.status_code == 500
+    assert not Componente.objects.de(pyme_a).exists()
+
+
 def test_componente_ajeno_es_404(crear_usuario, cliente_de, pyme_a, pyme_b):
     ajeno = Componente.objects.create(pyme=pyme_b, nombre="Ajeno", tipo="mecanico")
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))

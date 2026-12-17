@@ -48,6 +48,17 @@ def test_r01_crea_un_manual_sin_aprobar_y_no_se_puede_buscar(cliente_de, crear_u
     assert documento_id > 0
 
 
+def test_si_falla_la_bitacora_no_queda_el_manual(cliente_de, crear_usuario, pyme_a, monkeypatch):
+    """DT-102: documento, fragmentos y bitácora son una sola unidad."""
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    monkeypatch.setattr(Entrada.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("fallo")))
+
+    r = crear(cliente)
+
+    assert r.status_code == 500
+    assert repositorio.listar(pyme_id=pyme_a.pk) == []
+
+
 def test_aprobar_indexa_y_deja_entrada_en_bitacora(cliente_de, crear_usuario, pyme_a):
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
     documento_id = crear(cliente).json()["id"]

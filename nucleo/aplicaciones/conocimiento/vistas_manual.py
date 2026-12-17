@@ -1,4 +1,5 @@
 """F2.4 · Ciclo de aprobación de un Manual. Solo R-01 puede crear, aprobar o rechazar."""
+from django.db import transaction
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -44,6 +45,7 @@ class ManualVista(viewsets.GenericViewSet):
             raise NotFound("Ese Manual no existe en tu PYME.")
         return Response(documento)
 
+    @transaction.atomic
     def create(self, request):
         esquema = ManualSerializador(data=request.data)
         esquema.is_valid(raise_exception=True)
@@ -61,6 +63,7 @@ class ManualVista(viewsets.GenericViewSet):
         return Response({"id": documento_id}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], url_path="aprobar")
+    @transaction.atomic
     def aprobar(self, request, pk=None):
         if not repositorio.aprobar(pyme_id=request.user.pyme_id, documento_id=int(pk)):
             raise NotFound("Ese Manual no existe en tu PYME.")
@@ -80,6 +83,7 @@ class ManualVista(viewsets.GenericViewSet):
         return Response({"id": int(pk), "aprobado": True})
 
     @action(detail=True, methods=["post"], url_path="rechazar")
+    @transaction.atomic
     def rechazar(self, request, pk=None):
         if not repositorio.rechazar(pyme_id=request.user.pyme_id, documento_id=int(pk)):
             raise NotFound("Ese Manual no existe en tu PYME.")
