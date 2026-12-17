@@ -7,8 +7,40 @@ from ...dominio.errores import ContenidoNoUtilizable, FuenteNoPermitida
 from ...dominio.extraer import validar_url
 
 MAX_BYTES = 10 * 1024 * 1024
+MAX_ROBOTS = 100_000
 TIPOS = {"text/html", "application/xhtml+xml", "text/plain", "text/markdown", "application/pdf"}
 AGENTE = "FabPilotBot/1.0"
+PRODUCTO = AGENTE.split("/")[0].lower()  # lo que se compara con `User-agent:`
+
+
+def _grupos_de_robots(texto: str) -> list[dict]:
+    """Grupos `User-agent` con sus reglas, como los define RFC 9309 (un grupo empieza al repetir el agente)."""
+    grupos, actual = [], None
+    for linea in texto.splitlines():
+        clave, _, valor = linea.partition("#")[0].partition(":")
+        clave, valor = clave.strip().lower(), valor.strip()
+        if clave == "user-agent":
+            if actual is None or actual["reglas"]:
+                actual = {"agentes": [], "reglas": []}
+                grupos.append(actual)
+            actual["agentes"].append(valor.split("/")[0].lower())
+        elif clave in ("allow", "disallow") and actual is not None:
+            actual["reglas"].append((clave, valor))
+    return grupos
+
+
+def _robots_permite(texto: str, ruta: str) -> bool:
+    """Gana el grupo de nuestro producto; si no hay, el genérico. Dentro, la regla más larga."""
+    grupos = _grupos_de_robots(texto)
+    mios = [g for g in grupos if PRODUCTO in g["agentes"]] or [g for g in grupos if "*" in g["agentes"]]
+    decision = None  # (longitud de la regla, permite)
+    for grupo in mios:
+        for clave, valor in grupo["reglas"]:
+            if valor and ruta.startswith(valor):
+                candidata = (len(valor), clave == "allow")
+                if decision is None or candidata[0] > decision[0] or (candidata[0] == decision[0] and candidata[1]):
+                    decision = candidata
+    return decision is None or decision[1]
 
 
 class DescargadorHttp:
@@ -43,21 +75,16 @@ class DescargadorHttp:
         partes = urlparse(url)
         robots = f"{partes.scheme}://{partes.netloc}/robots.txt"
         try:
-            respuesta = self.cliente.get(robots, follow_redirects=False)
+            with self.cliente.stream("GET", robots, follow_redirects=False) as respuesta:
+                if respuesta.status_code == 404:
+                    return True
+                if respuesta.status_code != 200:
+                    return False
+                texto = b""
+                for trozo in respuesta.iter_bytes():
+                    texto += trozo
+                    if len(texto) > MAX_ROBOTS:
+                        return False  # un robots enorme no se puede interpretar entero: fallar cerrado
         except httpx.HTTPError:
             return False  # fallar cerrado: sin robots verificable no se descarga
-        if respuesta.status_code == 404:
-            return True
-        if respuesta.status_code >= 500:
-            return False
-        if respuesta.status_code != 200:
-            return False
-        aplica, denegadas = False, []
-        for linea in respuesta.text.splitlines():
-            clave, _, valor = linea.partition(":")
-            clave, valor = clave.strip().lower(), valor.strip()
-            if clave == "user-agent":
-                aplica = valor in ("*", AGENTE)
-            elif clave == "disallow" and aplica and valor:
-                denegadas.append(valor)
-        return not any(partes.path.startswith(regla) for regla in denegadas)
+        return _robots_permite(texto.decode("utf-8", "replace"), partes.path)

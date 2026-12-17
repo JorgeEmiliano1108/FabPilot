@@ -23,13 +23,15 @@ MAX_PAGINAS = 200
 def validar_url(url: str, permitidos: set[str]) -> None:
     try:
         partes = urlparse(url)
+        # `hostname` y `port` validan al accederse: ':abc' o corchetes mal formados lanzan ValueError.
+        hostname, puerto = partes.hostname, partes.port
     except ValueError:
         raise FuenteNoPermitida("url_invalida") from None
     if partes.scheme != "https" or partes.username or partes.password:
         raise FuenteNoPermitida("esquema_o_credenciales_no_permitidos")
-    if (partes.hostname or "").lower() not in {h.lower() for h in permitidos}:
+    if (hostname or "").lower() not in {h.lower() for h in permitidos}:
         raise FuenteNoPermitida("host_no_permitido")
-    if partes.port not in (None, 443) or partes.query or partes.fragment:
+    if puerto not in (None, 443) or partes.query or partes.fragment:
         raise FuenteNoPermitida("destino_no_permitido")
 
 
@@ -134,7 +136,8 @@ def pdf_a_markdown(datos: bytes) -> tuple[str, str, list[str]]:
 
 
 def extraer(datos: bytes, tipo: str, url: str, marca: str, modelo: str) -> dict:
-    validar_url(url, {urlparse(url).hostname or ""})
+    # La URL ya la validó el descargador contra la allowlist antes de traer los bytes (DT-96);
+    # esta función es pura y no finge validar contra su propio hostname.
     es_pdf = tipo == "application/pdf" or datos[:4] == b"%PDF"
     if es_pdf:
         markdown, titulo, avisos = pdf_a_markdown(datos)

@@ -16,6 +16,12 @@ def test_url_solo_https_y_host_exacto():
             validar_url(url, {HOST})
 
 
+def test_url_con_puerto_no_numerico_es_fuente_no_permitida():
+    """DT-96: urlparse acepta ':abc' pero `partes.port` lanza ValueError; debe ser 400, no 500."""
+    with pytest.raises(FuenteNoPermitida):
+        validar_url(f"https://{HOST}:abc/manual", {HOST})
+
+
 def test_html_sanea_script_atributos_y_lenguaje_de_instruccion():
     html = """<html><head><title>Manual VF-2</title></head><body>
     <script>alert(1)</script>
