@@ -16,6 +16,14 @@ from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, exigir_t
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_LEEN = {"SA-01", "SA-02", "SA-03"}  # Matriz §6.2: Django, agentes (T-01) y predicción leen lecturas
 
+# /salud es operativa y pública: fuera del router que declara RESPUESTAS_DE_ERROR (no usa token ni cuerpo).
+router_publico = APIRouter(prefix="/v1")
+
+
+@router_publico.get("/salud")
+def salud():
+    return {"estado": "ok"}
+
 
 class LecturaRecibida(BaseModel):
     id: str
@@ -50,10 +58,6 @@ class CalidadSalida(BaseModel):
 
 def crear_router(recibir, consultar, resumir_calidad, verificar_servicio) -> APIRouter:
     router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
-
-    @router.get("/salud")
-    def salud():
-        return {"estado": "ok"}
 
     @router.post("/ingesta/lecturas", status_code=201, response_model=LecturaRecibida, tags=["ingesta"])
     def ingerir(lectura: LecturaEntrante, token: Annotated[str, Depends(exigir_token)]):

@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -67,10 +68,6 @@ def crear_router(ejecutar, verificar_servicio, lanzar=None, responder=None, esta
                                 "pyme_id": pyme_id, "maquina_id": maquina_id}, ensure_ascii=False, sort_keys=True))
         raise HTTPException(503, "Los agentes están deshabilitados (estado: deshabilitado).")
 
-    @router.get("/salud")
-    def salud():
-        return {"estado": "ok", "agentes_habilitados": bool(esta_habilitado())}
-
     @router.post("/diagnosticos", response_model=SolicitudAceptada, status_code=status.HTTP_202_ACCEPTED, tags=["diagnostico"])
     def diagnosticar(cuerpo: SolicitudDeDiagnostico, cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)]):
         # La PYME sale del token firmado por C-03; si el cuerpo dice otra, se rechaza (el modelo ni el cliente la eligen).
@@ -106,6 +103,14 @@ def manejador_de_http():
     async def m(request, exc: StarletteHTTPException):
         registrar_denegacion(request, exc)
         return problema(exc.status_code, str(exc.detail), cabeceras=getattr(exc, "headers", None))
+    return m
+
+
+def manejador_de_validacion():
+    """422 sin repetir lo recibido (ADR 0016, H-64): el detalle no incluye el cuerpo."""
+    async def m(_request, exc: RequestValidationError):
+        campos = sorted({".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]) for e in exc.errors()})
+        return problema(422, "La solicitud no cumple el esquema.", campos=campos)
     return m
 
 

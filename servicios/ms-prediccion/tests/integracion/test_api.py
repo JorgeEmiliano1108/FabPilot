@@ -42,6 +42,18 @@ def test_sin_token_es_401(cliente):
     assert cliente.get("/v1/riesgo", params=P).status_code == 401
 
 
+def test_un_parametro_invalido_es_422_en_problem_json(cliente):
+    r = cliente.get("/v1/riesgo", params={"pyme_id": "x", "maquina_id": 7}, headers=servicio())
+    assert r.status_code == 422
+    assert r.headers["content-type"].startswith("application/problem+json")
+
+
+def test_el_contrato_no_declara_autenticacion_ni_cuerpo_en_salud(cliente):
+    """H-13: /salud es pública y sin cuerpo; declararle 401/403/422 enseña errores que no existen."""
+    respuestas = cliente.app.openapi()["paths"]["/v1/salud"]["get"]["responses"]
+    assert set(respuestas) == {"200"}
+
+
 # ADR 0006 v2 / A-1: solo EdDSA, con la pública que indica `kid` y con `sub` igual a `kid`.
 RECHAZADOS = {
     "firmado por otra cuenta con kid de SA-02": lambda: servicio(clave=PARES["SA-03"]),

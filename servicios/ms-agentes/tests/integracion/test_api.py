@@ -118,6 +118,18 @@ def test_sin_token_es_401(cliente):
     assert cliente.post(URL, json=CUERPO).status_code == 401
 
 
+def test_un_cuerpo_invalido_es_422_en_problem_json(cliente):
+    r = cliente.post(URL, json={"pyme_id": 1, "maquina_id": "no-entero", "alerta_id": 42}, headers=cab())
+    assert r.status_code == 422
+    assert r.headers["content-type"].startswith("application/problem+json")
+
+
+def test_el_contrato_no_declara_autenticacion_ni_cuerpo_en_salud(cliente):
+    """H-13: /salud es pública y sin cuerpo; declararle 401/403/422 enseña errores que no existen."""
+    respuestas = cliente.app.openapi()["paths"]["/v1/salud"]["get"]["responses"]
+    assert set(respuestas) == {"200"}
+
+
 def test_la_respuesta_devuelve_el_identificador_de_la_solicitud(cliente):
     r = cliente.get("/v1/salud", headers={"X-Request-ID": "abc-123"})
     assert r.headers["X-Request-ID"] == "abc-123"
