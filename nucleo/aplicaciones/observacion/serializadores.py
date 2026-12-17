@@ -28,6 +28,15 @@ class UsuarioSerializador(serializers.Serializer):
         validate_password(valor)
         return valor
 
+    def validate(self, datos):
+        """La misma regla del CheckConstraint, pero como 400: el operador de plataforma no tiene PYME
+        y cualquier otro rol no existe sin ella (DT-100)."""
+        if datos["rol"] == Rol.OPERADOR_PLATAFORMA and datos.get("pyme") is not None:
+            raise serializers.ValidationError({"pyme": "El operador de plataforma no pertenece a una PYME."})
+        if datos["rol"] != Rol.OPERADOR_PLATAFORMA and datos.get("pyme") is None:
+            raise serializers.ValidationError({"pyme": "Este rol necesita una PYME."})
+        return datos
+
     def create(self, datos):
         return get_user_model().objects.create_user(**datos)
 
