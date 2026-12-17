@@ -7,9 +7,10 @@ from typing import NamedTuple
 
 import httpx
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as HTTPException
 
-from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_generico
+from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_de_validacion, manejador_generico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import cabecera_de_correlacion, middleware_de_correlacion
 from ..adaptadores.salida import memoria
@@ -172,8 +173,15 @@ def crear_app() -> FastAPI:
 def montar(ejecutar, claves: dict, lanzar=None, responder=None, esta_habilitado=None) -> FastAPI:
     app = FastAPI(title="C-04 ms-agentes", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
+
+    # /salud es operativa y pública: fuera del router que declara RESPUESTAS_DE_ERROR (ni token ni cuerpo).
+    @app.get("/v1/salud", responses={200: {"description": "Estado del servicio"}})
+    def salud():
+        return {"estado": "ok", "agentes_habilitados": bool((esta_habilitado or (lambda: True))())}
+
     app.include_router(crear_router(ejecutar, verificador_de_servicio(claves, audiencia="ms-agentes"), lanzar=lanzar, responder=responder,
                                     esta_habilitado=esta_habilitado))
+    app.add_exception_handler(RequestValidationError, manejador_de_validacion())
     app.add_exception_handler(HTTPException, manejador_de_http())
     app.add_exception_handler(Exception, manejador_generico())
     return app

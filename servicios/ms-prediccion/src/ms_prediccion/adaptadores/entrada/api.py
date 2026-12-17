@@ -3,6 +3,7 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -11,6 +12,14 @@ from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, registra
 
 registro = logging.getLogger(__name__)
 CUENTAS_QUE_CONSULTAN = {"SA-02"}  # T-02 la usa AG-03 (Matriz §6.3); SA-02 solo lee
+
+# /salud es operativa y pública: fuera del router que declara RESPUESTAS_DE_ERROR (no usa token ni cuerpo).
+router_publico = APIRouter(prefix="/v1")
+
+
+@router_publico.get("/salud")
+def salud():
+    return {"estado": "ok"}
 
 
 class RiesgoSalida(BaseModel):
@@ -22,10 +31,6 @@ class RiesgoSalida(BaseModel):
 
 def crear_router(consultar_riesgo, verificar_servicio, disparar_lote=None, clave_de_lote: str | None = None) -> APIRouter:
     router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
-
-    @router.get("/salud")
-    def salud():
-        return {"estado": "ok"}
 
     @router.post("/lote", tags=["riesgo"], summary="Disparar la evaluación (solo el temporizador interno)")
     def lote(request: Request):
@@ -56,6 +61,14 @@ def manejador_de_http():
     async def m(request, exc: StarletteHTTPException):
         registrar_denegacion(request, exc)
         return problema(exc.status_code, str(exc.detail), cabeceras=getattr(exc, "headers", None))
+    return m
+
+
+def manejador_de_validacion():
+    """422 sin repetir lo recibido (ADR 0016, H-64): el detalle no incluye el cuerpo."""
+    async def m(_request, exc: RequestValidationError):
+        campos = sorted({".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]) for e in exc.errors()})
+        return problema(422, "La solicitud no cumple el esquema.", campos=campos)
     return m
 
 

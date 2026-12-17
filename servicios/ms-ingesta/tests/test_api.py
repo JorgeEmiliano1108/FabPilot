@@ -81,3 +81,34 @@ def test_un_host_denegado_devuelve_400_sin_contenido():
     r = cliente(DescargadorQueFalla()).post(
         "/v1/extraer", json={"url": URL, "marca": "H", "modelo": "M"}, headers=cabecera())
     assert r.status_code == 400 and r.json()["detail"] == "host_no_permitido"
+    assert r.headers["content-type"].startswith("application/problem+json")
+
+
+def test_los_errores_son_problem_json_y_el_401_conserva_su_cabecera():
+    """H-64: el contrato promete problem+json; el runtime debe cumplirlo también sin token y en 422/404."""
+    c = cliente()
+    validacion = c.post("/v1/extraer", json={"marca": "Haas"}, headers=cabecera())
+    assert validacion.status_code == 422
+    assert validacion.headers["content-type"].startswith("application/problem+json")
+    assert "input" not in validacion.json()
+
+    ruta = c.get("/v1/no-existe")
+    assert ruta.status_code == 404
+    assert ruta.headers["content-type"].startswith("application/problem+json")
+
+    sin_token = c.post("/v1/extraer", json={"url": URL, "marca": "H", "modelo": "M"})
+    assert sin_token.status_code == 401
+    assert sin_token.headers["content-type"].startswith("application/problem+json")
+    assert sin_token.headers["www-authenticate"] == "Bearer"
+
+
+def test_toda_respuesta_lleva_la_correlacion():
+    c = cliente()
+    assert c.get("/v1/salud").headers["x-request-id"]
+    assert c.get("/v1/salud", headers={"X-Request-ID": "abc123"}).headers["x-request-id"] == "abc123"
+
+
+def test_el_contrato_no_declara_autenticacion_ni_cuerpo_en_salud():
+    """H-13: /salud es pública y sin cuerpo; declararle 401/403/422 enseña errores que no existen."""
+    respuestas = cliente().app.openapi()["paths"]["/v1/salud"]["get"]["responses"]
+    assert set(respuestas) == {"200"}

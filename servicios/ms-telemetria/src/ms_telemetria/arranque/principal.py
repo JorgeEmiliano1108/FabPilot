@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import create_engine
 
-from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_de_validacion, manejador_generico
+from ..adaptadores.entrada.api import crear_router, manejador_de_http, manejador_de_validacion, manejador_generico, router_publico
 from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
@@ -50,6 +50,7 @@ def montar(recibir, consultar, resumir_calidad, registrar_rechazo, claves: dict)
     # Sin /docs ni /openapi.json públicos (API9:2023): el contrato se genera a docs/contratos/.
     app = FastAPI(title="C-06 ms-telemetría", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.middleware("http")(middleware_de_correlacion)
+    app.include_router(router_publico)
     app.include_router(crear_router(recibir, consultar, resumir_calidad, verificador_de_servicio(claves, audiencia="ms-telemetria")))
     app.add_exception_handler(RequestValidationError, manejador_de_validacion(registrar_rechazo))
     app.add_exception_handler(StarletteHTTPException, manejador_de_http())

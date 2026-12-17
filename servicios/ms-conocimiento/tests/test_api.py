@@ -96,3 +96,32 @@ def test_crear_rechaza_una_pyme_distinta_a_la_del_token(cliente):
     cuerpo = {"pyme_id": 2, "marca": "Haas", "modelo": "VF-2", "fuente": "Manual", "url": "https://x",
               "hash_contenido": "h1", "markdown": "# Manual"}
     assert cliente.post("/v1/manuales", json=cuerpo, headers=cab(scope="conocimiento:editar")).status_code == 403
+
+
+def test_toda_respuesta_lleva_la_correlacion(cliente):
+    assert cliente.get("/v1/salud").headers["x-request-id"]
+    r = cliente.get("/v1/salud", headers={"X-Request-ID": "abc123"})
+    assert r.headers["x-request-id"] == "abc123"
+
+
+def test_el_contrato_no_declara_autenticacion_ni_cuerpo_en_salud(cliente):
+    """H-13: /salud es pública y sin cuerpo; declararle 401/403/422 enseña errores que no existen."""
+    respuestas = cliente.app.openapi()["paths"]["/v1/salud"]["get"]["responses"]
+    assert set(respuestas) == {"200"}
+
+
+def test_los_errores_son_problem_json_y_el_401_conserva_su_cabecera(cliente):
+    """H-64: el contrato promete problem+json; el runtime debe cumplirlo también sin token y en 422/404."""
+    validacion = cliente.post("/v1/buscar", json={"modelo": "VF-2", "consulta": "aceite"}, headers=cab())
+    assert validacion.status_code == 422
+    assert validacion.headers["content-type"].startswith("application/problem+json")
+    assert "input" not in validacion.json()
+
+    ruta = cliente.get("/v1/no-existe")
+    assert ruta.status_code == 404
+    assert ruta.headers["content-type"].startswith("application/problem+json")
+
+    sin_token = cliente.get("/v1/manuales")
+    assert sin_token.status_code == 401
+    assert sin_token.headers["content-type"].startswith("application/problem+json")
+    assert sin_token.headers["www-authenticate"] == "Bearer"

@@ -3,13 +3,23 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..salida import repositorio
-from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, verificador_de_servicio
+from ...correlacion import middleware_de_correlacion
+from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, registrar_denegacion, verificador_de_servicio
 
 registro = logging.getLogger(__name__)
+
+# /salud es operativa y pública: fuera del router que declara RESPUESTAS_DE_ERROR (no usa token ni cuerpo).
+router_publico = APIRouter(prefix="/v1")
+
+
+@router_publico.get("/salud")
+def salud():
+    return {"estado": "ok"}
 
 
 class Busqueda(BaseModel):
@@ -43,10 +53,6 @@ def crear_router(verificar, repo=repositorio) -> APIRouter:
     def exigir(cuenta: CuentaDeServicio, alcance: str, pyme_id: int):
         if cuenta.cuenta != "SA-02" or alcance not in cuenta.alcances or cuenta.pyme_id != pyme_id:
             raise HTTPException(403, "No tienes permiso sobre este conocimiento.")
-
-    @router.get("/salud")
-    def salud():
-        return {"estado": "ok"}
 
     @router.post("/buscar")
     def buscar(cuerpo: Busqueda, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
@@ -99,9 +105,23 @@ def crear_app(claves=None, repo=repositorio) -> FastAPI:
 
     claves = claves if claves is not None else claves_publicas()
     app = FastAPI(title="C-10 ms-conocimiento", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.middleware("http")(middleware_de_correlacion)
+    app.include_router(router_publico)
     app.include_router(crear_router(verificador_de_servicio(claves, audiencia="ms-conocimiento"), repo))
 
-    async def manejador(_request, exc: StarletteHTTPException):
-        return problema(exc.status_code, str(exc.detail))
-    app.add_exception_handler(HTTPException, manejador)
+    async def manejador_de_validacion(_request, exc: RequestValidationError):
+        campos = sorted({".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]) for e in exc.errors()})
+        return problema(422, "La solicitud no cumple el esquema.", campos=campos)
+
+    async def manejador(request, exc: StarletteHTTPException):
+        registrar_denegacion(request, exc)
+        return problema(exc.status_code, str(exc.detail), cabeceras=getattr(exc, "headers", None))
+
+    async def generico(_request, exc: Exception):
+        registro.exception("Error no controlado", exc_info=exc)
+        return problema(500, "Ocurrió un error. Inténtalo de nuevo.")
+
+    app.add_exception_handler(RequestValidationError, manejador_de_validacion)
+    app.add_exception_handler(StarletteHTTPException, manejador)
+    app.add_exception_handler(Exception, generico)
     return app

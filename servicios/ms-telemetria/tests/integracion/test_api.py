@@ -35,6 +35,13 @@ def servicio(cuenta, scope="lecturas:leer", pyme=1, **extra):
     return token(cuenta, scope=scope, pyme=pyme, **extra)
 
 
+def test_el_contrato_no_declara_autenticacion_ni_cuerpo_en_salud(entorno):
+    """H-13: /salud es pública y sin cuerpo; declararle 401/403/422 enseña errores que no existen."""
+    cliente, _, _ = entorno
+    respuestas = cliente.app.openapi()["paths"]["/v1/salud"]["get"]["responses"]
+    assert set(respuestas) == {"200"}
+
+
 def test_lectura_valida_se_guarda(entorno):
     cliente, lecturas, _ = entorno
     r = cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-01"))
