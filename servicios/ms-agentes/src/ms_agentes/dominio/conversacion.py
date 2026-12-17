@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from .modelos import (CitaDeConversacion, ContextoDeConversacion, EstadoDeConversacion,
                       RespuestaDeConversacion)
 from .privacidad import enmascarar, enmascarar_texto
+from .texto_publico import sanear_para_mostrar
 
 if TYPE_CHECKING:  # ADR 0012: solo para anotar tipos.
     from ..puertos.salida import ModeloDeConversacion, Trazador
@@ -21,6 +22,8 @@ ACCIONES = re.compile(
     r"(?i)\b(aprobar|aprueba|apruebe|rechazar|rechaza|rechace|pagar|paga|pague|comprar|compra|"
     r"enviar|envía|crear|crea|borrador|orden)\b"
 )
+# Forma de las referencias del dominio (L-20481, M-11#p14, F-12, C-7, P-318): nada más es citable.
+REFERENCIA = re.compile(r"^[A-Z]{1,2}-\d{1,12}(#p\d{1,6})?$")
 NEGACION = ("No puedo aprobar, rechazar, pagar ni crear una orden. "
             "Usa la pantalla de Borradores: la decisión es de una persona.")
 SIN_EVIDENCIA = "Sin evidencia suficiente para responder sobre esta Máquina."
@@ -52,6 +55,8 @@ class ResponderConversacion:
             "diagnostico": contexto.diagnostico.model_dump() if contexto.diagnostico else None,
             "citas_permitidas": sorted(permitidas),
         }
+        # El LLM ve lo mismo que vería un tercero: nombres, correos y teléfonos enmascarados (DT-92).
+        datos = enmascarar(datos, nombres)
         try:
             propuesta = self._modelo.responder_conversacion(datos)
         except Exception:
@@ -81,8 +86,8 @@ class ResponderConversacion:
             # La evidencia del Diagnóstico ya fue validada por C-04 al generarlo: es citable aquí.
             for item in contexto.diagnostico.evidencia[-20:]:
                 referencia = str(item.get("referencia") or "")
-                if not referencia:
-                    continue
+                if not REFERENCIA.fullmatch(referencia):
+                    continue  # el cuerpo no define qué es citable (DT-92)
                 tipo = str(item.get("tipo") or "diagnostico")
                 resumen = str(item.get("resumen") or "")
                 pagina = item.get("pagina")
@@ -126,7 +131,7 @@ class ResponderConversacion:
         return evidencia, citas
 
     def _cerrar(self, contexto, traza_id, texto, citas, estado, permitidas, nombres) -> RespuestaDeConversacion:
-        respuesta = enmascarar_texto(texto, nombres)
+        respuesta = sanear_para_mostrar(enmascarar_texto(texto, nombres)) or ""
         self._trazador.registrar(enmascarar({
             "traza_id": traza_id, "pyme_id": contexto.pyme_id, "maquina_id": contexto.maquina_id,
             "alerta_id": contexto.alerta_id, "mantenimiento_id": contexto.mantenimiento_id,
