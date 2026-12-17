@@ -14,7 +14,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException, NotFound
+from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -45,6 +45,19 @@ class SolicitudInvalida(APIException):
 def pyme_de(request):
     """Única fuente de la PYME: el token de servicio verificado (nunca el cuerpo)."""
     return request.user.pyme_id
+
+
+def base_de_diagnosticos(request):
+    """Outbox: el alcance explícito de plataforma ve todas las PYMES; sin él, solo la del token (DT-104).
+
+    `pyme=0` por sí solo no levanta el filtro: un token sin el claim de alcance es un error de
+    configuración y se rechaza con 403 en vez de devolver silenciosamente «sin pendientes».
+    """
+    if pyme_de(request) == 0:
+        if not request.user.plataforma:
+            raise PermissionDenied("pyme=0 requiere el alcance explícito de plataforma.")
+        return Diagnostico.objects.sin_filtro_de_pyme()
+    return Diagnostico.objects.de(pyme_de(request))
 
 
 class AlertaInternaVista(APIView):
@@ -153,8 +166,7 @@ class ReclamarDiagnosticoVista(APIView):
         ahora = timezone.now()
         # SA-02 con `pyme=0` es el worker del outbox: reclama de cualquier PYME. El token de
         # escritura del resultado sigue llevando la PYME real (ADR 0048 enmendada).
-        base = (Diagnostico.objects.sin_filtro_de_pyme() if pyme_de(request) == 0
-                else Diagnostico.objects.de(pyme_de(request)))
+        base = base_de_diagnosticos(request)
         with transaction.atomic():
             diagnostico = (base
                            .select_for_update(skip_locked=True)
@@ -199,8 +211,7 @@ class LiberarDiagnosticoVista(APIView):
         except (TypeError, ValueError):
             raise SolicitudInvalida() from None
         lease = str(request.data.get("lease") or "")
-        base = (Diagnostico.objects.sin_filtro_de_pyme() if pyme_de(request) == 0
-                else Diagnostico.objects.de(pyme_de(request)))
+        base = base_de_diagnosticos(request)
         with transaction.atomic():
             diagnostico = get_object_or_404(base.select_for_update(), pk=diagnostico_id)
             ahora = timezone.now()

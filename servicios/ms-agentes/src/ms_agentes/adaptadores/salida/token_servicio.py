@@ -12,8 +12,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
 def emitir(cuenta: str, privada: Ed25519PrivateKey, scope: str, pyme_id: int, vigencia_s: int = 300,
-           audiencia: str = "fabpilot", emisor: str = "fabpilot") -> str:
+           audiencia: str = "fabpilot", emisor: str = "fabpilot", alcance: str = "") -> str:
     ahora = int(time.time())
     datos = {"sub": cuenta, "scope": scope, "pyme": pyme_id, "iat": ahora, "exp": ahora + vigencia_s,
              "aud": audiencia, "iss": emisor, "jti": uuid.uuid4().hex}
+    if alcance:
+        datos["alcance"] = alcance  # privilegio explícito (p. ej. «plataforma» en el outbox, DT-104)
     return jwt.encode(datos, privada, algorithm="EdDSA", headers={"kid": cuenta})

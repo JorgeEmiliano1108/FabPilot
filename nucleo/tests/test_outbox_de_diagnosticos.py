@@ -9,9 +9,11 @@ from aplicaciones.alertas.models import Alerta, Diagnostico, EstadoDiagnostico
 from tests.claves import token as firmar
 
 
-def cliente_de(pyme_id):
+def cliente_de(pyme_id, plataforma=True):
+    """El worker de plataforma firma con pyme=0 y el claim explícito de alcance (DT-104)."""
+    extra = {"alcance": "plataforma"} if pyme_id == 0 and plataforma else {}
     c = APIClient()
-    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_id)}")
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_id, **extra)}")
     return c
 
 
@@ -116,3 +118,20 @@ def test_el_worker_con_pyme_cero_recibe_la_pyme_real_del_diagnostico(pyme_a, maq
     r = cliente_de(0).post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
     assert r.status_code == 200, r.content
     assert r.json()["pyme_id"] == pyme_a.pk
+
+
+def test_el_worker_necesita_el_alcance_explicito_de_plataforma(pyme_a, maquina_a):
+    """DT-104: pyme=0 por sí solo no levanta el filtro de PYME; hace falta el claim de alcance."""
+    crear_diagnostico(pyme_a, maquina_a)
+    r = cliente_de(0, plataforma=False).post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert r.status_code == 403
+
+
+def test_un_token_de_plataforma_no_actua_como_una_pyme(pyme_a, maquina_a):
+    """El alcance de plataforma lleva pyme=0; con una PYME en el token sería un doble papel."""
+    crear_diagnostico(pyme_a, maquina_a)
+    r = cliente_de(pyme_a.pk, plataforma=False).post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert r.status_code == 200  # sin claim, token normal de PYME
+    c = APIClient()
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_a.pk, alcance='plataforma')}")
+    assert c.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json").status_code == 401

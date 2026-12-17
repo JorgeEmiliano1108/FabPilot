@@ -19,8 +19,11 @@ class CuentaDeServicio:
     is_authenticated = True
     is_active = True
 
-    def __init__(self, cuenta: str, alcances: frozenset[str], pyme_id: int):
+    def __init__(self, cuenta: str, alcances: frozenset[str], pyme_id: int, plataforma: bool = False):
         self.cuenta, self.alcances, self.pyme_id = cuenta, alcances, pyme_id
+        # Privilegio global explícito (DT-104): solo el claim `alcance=plataforma` lo concede,
+        # nunca el simple hecho de que `pyme` valga 0.
+        self.plataforma = plataforma
 
 
 # Los emisores de tokens de servicio hacia el núcleo son los servicios FastAPI (C-04 y C-05),
@@ -56,7 +59,11 @@ class TokenDeServicio(BaseAuthentication):
         pyme = datos.get("pyme")
         if not isinstance(pyme, int) or isinstance(pyme, bool):
             raise _rechazo(cuenta)
-        return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), pyme), None
+        alcance = datos.get("alcance", "")
+        if alcance not in ("", "plataforma") or (alcance == "plataforma" and pyme != 0):
+            raise _rechazo(cuenta)
+        return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), pyme,
+                                plataforma=alcance == "plataforma"), None
 
 
 class PermisoDeServicio(BasePermission):
