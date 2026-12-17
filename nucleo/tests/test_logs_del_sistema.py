@@ -2,6 +2,7 @@
 import time
 from datetime import timedelta
 
+import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -80,7 +81,23 @@ def test_un_lote_de_ingreso_no_pasa_de_50_eventos(db):
     c = APIClient()
     c.credentials(HTTP_AUTHORIZATION=f"Bearer {_token()}")
     eventos = [{"nivel": "info", "componente": "ms-agentes", "mensaje": f"evento {i}"} for i in range(51)]
-    assert c.post(INTERNO, {"eventos": eventos}, format="json").status_code == 400
+    r = c.post(INTERNO, {"eventos": eventos}, format="json")
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
+@pytest.mark.parametrize("cuerpo", [
+    {"eventos": "no-es-lista"},
+    {"eventos": []},
+    {"eventos": ["no-es-objeto"]},
+    {"eventos": [{"nivel": "info", "componente": "", "mensaje": "x"}]},
+])
+def test_un_lote_de_ingreso_invalido_es_400_en_problem_json(db, cuerpo):
+    c = APIClient()
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {_token()}")
+    r = c.post(INTERNO, cuerpo, format="json")
+    assert r.status_code == 400
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
 def test_la_retencion_borra_lo_viejo_y_conserva_lo_nuevo(db):

@@ -74,7 +74,7 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
             return MaquinaAltaSerializador
         return MaquinaSerializador
 
-    @extend_schema(request=MaquinaAltaSerializador, responses={201: MaquinaSerializador},
+    @extend_schema(request=MaquinaAltaSerializador, responses={201: MaquinaSerializador, 422: None},
                    summary="Registrar una Máquina (solo R-01)")
     def create(self, request, *args, **kwargs):
         alta = self.get_serializer(data=request.data)

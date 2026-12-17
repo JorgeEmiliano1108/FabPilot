@@ -33,7 +33,8 @@ def test_datos_invalidos_es_422_con_campos_como_extension(cliente_de, crear_usua
     r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).post(
         "/api/v1/maquinas/", {"nombre": "", "umbral": "2"}, format="json")
     datos = problema(r, 422)
-    assert datos["campos"]
+    assert set(datos["campos"]) == {"nombre", "umbral"}
+    assert all(valor == [] for valor in datos["campos"].values())
 
 
 def test_conflicto_es_409_en_problem_json(cliente_de, crear_usuario, crear_borrador, pyme_a, maquina_a):
@@ -56,6 +57,18 @@ def test_error_inesperado_es_500_en_problem_json_sin_detalle_interno(cliente_de,
     r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get("/api/v1/tablero/")
     datos = problema(r, 500)
     assert "secreto-interno" not in r.content.decode() and datos["detail"] == "Ocurrió un error. Inténtalo de nuevo."
+
+
+def test_informe_sin_maquina_es_422_en_problem_json(cliente_de, crear_usuario, pyme_a):
+    """DT-22 reabierta: una vista que devuelve `Response({"detalle"})` se salta el sobre RFC 9457."""
+    datos = problema(cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get("/api/v1/informes/tecnico/"), 422)
+    assert "maquina_id" in datos["detail"]
+
+
+def test_informe_solo_para_roles_de_la_pyme(cliente_de, crear_usuario, pyme_a):
+    r = cliente_de(crear_usuario(Rol.OPERADOR_PLATAFORMA, None)).get("/api/v1/informes/tecnico/?maquina_id=1")
+    assert r.status_code == 403
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
 def test_las_fechas_salen_en_utc_con_z(cliente_de, crear_usuario, crear_borrador, pyme_a, maquina_a):

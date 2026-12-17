@@ -86,6 +86,16 @@ def test_r04_y_otra_pyme_no_pueden_editar_las_tareas(cliente_de, crear_usuario, 
     assert otra.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": tareas}, format="json").status_code == 404
 
 
+def test_no_se_editan_tareas_de_una_ingesta_ya_aprobada(cliente_de, crear_usuario, pyme_a):
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    ingesta, _ = ingesta_lista(cliente, pyme_a)
+    tareas = cliente.get(f"{URL}{ingesta.pk}/tareas/").json()
+    IngestaDeManual.objects.de(pyme_a).filter(pk=ingesta.pk).update(estado=IngestaDeManual.Estado.APROBADA)
+    r = cliente.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": tareas}, format="json")
+    assert r.status_code == 409
+    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
+
+
 def test_al_aprobar_el_manual_solo_entran_las_tareas_confirmadas(cliente_de, crear_usuario, pyme_a):
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)

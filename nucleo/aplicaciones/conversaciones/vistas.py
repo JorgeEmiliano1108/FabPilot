@@ -4,9 +4,10 @@ from django.core.cache import cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, Throttled
+from rest_framework.exceptions import NotFound, Throttled, ValidationError
 from rest_framework.response import Response
 
+from nucleo_comun.errores import ServicioNoDisponible
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
@@ -51,7 +52,7 @@ class ConversacionVista(VistaDePyme):
     def _autorizar_pregunta(self, request):
         """Interruptor y cuota por usuario; la misma regla rige crear y continuar."""
         if not settings.CONVERSACION_HABILITADA:
-            return Response({"detalle": "La Conversación está deshabilitada."}, status=503)
+            raise ServicioNoDisponible("La Conversación está deshabilitada.")
         clave = f"conversacion:{request.user.pk}"
         usadas = int(cache.get(clave) or 0)
         if usadas >= LIMITE_POR_HORA:
@@ -108,7 +109,7 @@ class ConversacionVista(VistaDePyme):
         esquema.is_valid(raise_exception=True)
         if (esquema.validated_data["contexto_tipo"] != conversacion.contexto_tipo
                 or esquema.validated_data["contexto_id"] != conversacion.contexto_id):
-            return Response({"detalle": "El contexto no coincide con esta conversación."}, status=400)
+            raise ValidationError("El contexto no coincide con esta conversación.")
         mensaje = servicio.enviar_mensaje(conversacion, esquema.validated_data["pregunta"])
         pregunta = esquema.validated_data["pregunta"]
         servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje, pregunta))

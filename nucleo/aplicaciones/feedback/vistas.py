@@ -3,10 +3,11 @@ from django.apps import apps
 from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from nucleo_comun.errores import Conflicto
 from nucleo_comun.permisos import RolPermitido
 from nucleo_comun.roles import Rol
 
@@ -18,6 +19,12 @@ class SolicitudFeedback(serializers.Serializer):
     referencia_id = serializers.IntegerField(min_value=1)
     valor = serializers.ChoiceField(choices=("util", "no_util", "correcto", "incorrecto"))
     nota = serializers.CharField(max_length=500, allow_blank=True, required=False, default="")
+
+    def validate(self, datos):
+        permitidos = ("util", "no_util") if datos["tipo"] == "utilidad" else ("correcto", "incorrecto")
+        if datos["valor"] not in permitidos:
+            raise serializers.ValidationError("Valor no válido para este tipo.")
+        return datos
 
 
 class FeedbackVista(APIView):
@@ -31,14 +38,11 @@ class FeedbackVista(APIView):
         esquema.is_valid(raise_exception=True)
         datos = esquema.validated_data
         if datos["tipo"] == "repuesto" and request.user.rol != Rol.ADMIN:
-            return Response({"detalle": "Solo R-01 puede opinar del Repuesto."}, status=403)
+            raise PermissionDenied("Solo R-01 puede opinar del Repuesto.")
         modelo_ref = apps.get_model("alertas", "Alerta") if datos["tipo"] == "utilidad" \
             else apps.get_model("ordenes", "Borrador")
         if not modelo_ref.objects.de(request.user.pyme).filter(pk=datos["referencia_id"]).exists():
             raise NotFound("Ese objeto no existe en tu PYME.")
-        permitidos = ("util", "no_util") if datos["tipo"] == "utilidad" else ("correcto", "incorrecto")
-        if datos["valor"] not in permitidos:
-            return Response({"detalle": "Valor no válido para este tipo."}, status=400)
         try:
             Feedback.objects.create(
                 pyme=request.user.pyme, usuario=request.user, tipo=datos["tipo"],
@@ -46,7 +50,7 @@ class FeedbackVista(APIView):
                 nota=servicio.enmascarar(datos["nota"], request.user.pyme),
             )
         except IntegrityError:
-            return Response({"detalle": "Ya dejaste tu opinión sobre este objeto."}, status=409)
+            raise Conflicto("Ya dejaste tu opinión sobre este objeto.") from None
         return Response({"tipo": datos["tipo"], "referencia_id": datos["referencia_id"], "valor": datos["valor"]},
                         status=status.HTTP_201_CREATED)
 
