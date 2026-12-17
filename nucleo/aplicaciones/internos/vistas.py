@@ -170,7 +170,9 @@ class ReclamarDiagnosticoVista(APIView):
             "diagnostico_id": diagnostico.pk,
             "alerta_id": diagnostico.alerta_id,
             "maquina_id": diagnostico.alerta.maquina_id,
-            "pyme_id": pyme_de(request),
+            # La PYME es la de la fila reclamada, no la del token: el worker de plataforma
+            # firma con pyme=0 y construiría el contexto del diagnóstico con PYME 0 (DT-88).
+            "pyme_id": diagnostico.pyme_id,
             "traza_id": diagnostico.traza_id,
             "intento": diagnostico.intentos,
         })
