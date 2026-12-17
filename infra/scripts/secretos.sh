@@ -47,5 +47,17 @@ if ! podman secret exists nim_api_key 2>/dev/null; then
   fi
 fi
 
+# Stripe (pago de prueba, ADR 0016): los valores salen del panel de Stripe, nunca se generan al azar ni se imprimen.
+# Son opcionales: sin ellos el pago queda deshabilitado (STRIPE_SANDBOX_HABILITADO=false) y el webhook falla cerrado.
+entrada(){
+  podman secret exists "$1" 2>/dev/null && { echo "ya existe: $1"; return 0; }
+  local valor="${!2:-}"
+  if [ -z "$valor" ] && [ -t 0 ]; then echo "Introduce $1 (no se mostrará):" >&2; read -rs valor; fi
+  if [ -z "$valor" ]; then echo "AVISO: falta $1 (exporta $2 o ejecuta interactivo); el pago quedará deshabilitado" >&2; return 1; fi
+  printf '%s' "$valor" | podman secret create "$1" - >/dev/null && echo "creado: $1 (valor no mostrado)"
+}
+entrada stripe_clave_secreta STRIPE_CLAVE_SECRETA || true
+entrada stripe_secreto_webhook STRIPE_SECRETO_WEBHOOK || true
+
 # TLS: CA local + certificado con SAN del host. Zero trust: la app fía solo en esta CA.
 "$(dirname "$0")/certificados.sh"
