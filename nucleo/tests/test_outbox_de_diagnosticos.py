@@ -80,3 +80,11 @@ def test_liberar_sin_lease_vigente_es_409(pyme_a, maquina_a):
     r = cliente_de(pyme_a.pk).post("/api/interno/v1/diagnosticos/liberar/",
                                    {"diagnostico_id": diagnostico.pk}, format="json")
     assert r.status_code == 409
+
+
+def test_el_worker_con_pyme_cero_recibe_la_pyme_real_del_diagnostico(pyme_a, maquina_a):
+    """DT-88: SA-02 con pyme=0 reclama de cualquier PYME, pero la respuesta debe llevar la de la fila."""
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    r = cliente_de(0).post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+    assert r.status_code == 200, r.content
+    assert r.json()["pyme_id"] == pyme_a.pk
