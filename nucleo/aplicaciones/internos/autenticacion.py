@@ -23,6 +23,12 @@ class CuentaDeServicio:
         self.cuenta, self.alcances, self.pyme_id = cuenta, alcances, pyme_id
 
 
+# Los emisores de tokens de servicio hacia el núcleo son los servicios FastAPI (C-04 y C-05),
+# que firman con `iss="fabpilot"` (valor por defecto de `token_servicio.emitir`). C-03 no se
+# llama a sí mismo con token de servicio. Un `iss` fuera de esta lista es 401 (DT-97).
+EMISORES_ESPERADOS = frozenset({"fabpilot"})
+
+
 class TokenDeServicio(BaseAuthentication):
     def authenticate_header(self, request):
         return 'Bearer realm="servicio"'
@@ -34,6 +40,8 @@ class TokenDeServicio(BaseAuthentication):
         cuenta = None
         try:
             cuenta = jwt.get_unverified_header(partes[1]).get("kid")
+            if not isinstance(cuenta, str):  # un kid no textual no es una clave: 401, no un 500 (DT-97)
+                raise _rechazo(cuenta)
             publica = settings.CLAVES_SERVICIO.get(cuenta)
             if publica is None:
                 raise _rechazo(cuenta)
@@ -41,7 +49,7 @@ class TokenDeServicio(BaseAuthentication):
                                options={"require": ["exp", "sub", "scope", "pyme", "aud", "iss", "iat", "jti"]})
         except jwt.PyJWTError:
             raise _rechazo(cuenta)
-        if (datos["sub"] != cuenta or not datos["iss"] or not datos["jti"]
+        if (datos["sub"] != cuenta or datos["iss"] not in EMISORES_ESPERADOS or not datos["jti"]
                 or datos["exp"] - datos["iat"] > 300):
             raise _rechazo(cuenta)
         # ADR 0006 / D-07: el token de servicio lleva la PYME sobre la que actúa; sin ella no hay acceso.

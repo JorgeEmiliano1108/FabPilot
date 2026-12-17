@@ -45,6 +45,22 @@ def test_sa03_sin_el_alcance_es_403(db):
     assert llamar(token("SA-03", "otra:cosa")).status_code == 403
 
 
+def token_con_kid_no_textual():
+    """DT-97: PyJWT no deja emitirlo, así que el JWS se arma a mano con `kid` como lista."""
+    import base64
+    import json
+
+    def b64(datos):
+        return base64.urlsafe_b64encode(datos).rstrip(b"=").decode()
+
+    ahora = int(time.time())
+    cabecera = b64(json.dumps({"alg": "EdDSA", "kid": ["SA-03"]}).encode())
+    cuerpo = b64(json.dumps({"sub": "SA-03", "scope": "alertas:crear", "pyme": 1, "iat": ahora,
+                             "exp": ahora + 300, "aud": "nucleo", "iss": "fabpilot", "jti": "x"}).encode())
+    firma = b64(PARES["SA-03"].sign(f"{cabecera}.{cuerpo}".encode()))
+    return f"{cabecera}.{cuerpo}.{firma}"
+
+
 # ADR 0006 v2 / A-1: solo EdDSA, con la pública que indica `kid` y con `sub` igual a `kid`.
 RECHAZADOS = {
     "sub distinto de kid": lambda: firmar("SA-03", sub="SA-02"),
@@ -52,6 +68,8 @@ RECHAZADOS = {
     "HS256": lambda: firmar("SA-03", clave="secreto-cualquiera-de-32-bytes!!", alg="HS256"),
     "alg none": lambda: jwt.encode({"sub": "SA-03", "scope": "alertas:crear", "pyme": 1, "exp": int(time.time()) + 300},
                                    None, algorithm="none", headers={"kid": "SA-03"}),
+    "kid no textual": token_con_kid_no_textual,
+    "emisor desconocido": lambda: firmar("SA-03", iss="atacante"),
     "pyme texto": lambda: firmar("SA-03", pyme="1"),
     "pyme booleana": lambda: firmar("SA-03", pyme=True),
     "sin scope": lambda: firmar("SA-03", sin=("scope",)),

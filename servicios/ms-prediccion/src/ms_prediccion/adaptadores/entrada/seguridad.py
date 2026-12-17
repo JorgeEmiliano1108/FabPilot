@@ -3,6 +3,9 @@
 import json
 import logging
 import re
+import threading
+import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -91,9 +94,35 @@ def registrar_denegacion(request: Request, exc: HTTPException) -> None:
     registro.warning(json.dumps(datos, ensure_ascii=False, sort_keys=True))
 
 
-def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: str = "fabpilot"):
-    """Valida un token de servicio (ADR 0006 v2 + DT-62): `kid` elige la pública, solo EdDSA, `sub` = `kid`,
-    `aud` = servicio destino, `iss`/`iat`/`jti` obligatorios y vida ≤ 300 s."""
+def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: str = "fabpilot",
+                            emisores: frozenset[str] = frozenset({"nucleo", "fabpilot"})):
+    """Valida un token de servicio (ADR 0006 v2 + DT-62, DT-97): `kid` elige la pública, solo EdDSA,
+    `sub` = `kid`, `aud` = servicio destino, `iss` conocido, `iat`/`jti` obligatorios y vida ≤ 300 s.
+
+    Los emisores legítimos son C-03 (`iss="nucleo"`) y los servicios que emiten (`iss="fabpilot"`);
+    un `iss` fuera de `emisores` se rechaza. Cada `jti` se consume una vez por proceso: es una
+    defensa parcial (con varios workers o réplicas cada uno tiene su caché; mTLS sería la completa).
+    """
+    # jti ya visto → instante en que deja de recordarse. Acotada: no crece sin límite.
+    vistos: OrderedDict[str, float] = OrderedDict()
+    MAXIMO_JTI = 10_000
+    candado = threading.Lock()
+
+    def _consumir(jti: str, exp: int) -> bool:
+        ahora = time.time()
+        with candado:
+            while vistos:
+                clave, hasta = next(iter(vistos.items()))
+                if hasta > ahora:
+                    break
+                vistos.popitem(last=False)
+            if jti in vistos:
+                return False
+            if len(vistos) >= MAXIMO_JTI:
+                vistos.popitem(last=False)
+            vistos[jti] = min(float(exp), ahora + 300)
+            return True
+
     def verificar(request: Request) -> CuentaDeServicio:
         token = token_bearer(request)
         if not token:
@@ -101,6 +130,8 @@ def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: st
         kid = None
         try:
             kid = jwt.get_unverified_header(token).get("kid")
+            if not isinstance(kid, str):  # un kid no textual no es una clave: 401, no un 500 (DT-97)
+                raise _rechazo(kid)
             publica = publicas.get(kid)
             if publica is None:
                 raise _rechazo(kid)
@@ -109,8 +140,10 @@ def verificador_de_servicio(publicas: dict[str, Ed25519PublicKey], audiencia: st
         except jwt.PyJWTError:
             raise _rechazo(kid)
         pyme = datos["pyme"]
-        if (datos["sub"] != kid or not isinstance(pyme, int) or isinstance(pyme, bool)
-                or not datos["iss"] or not datos["jti"] or datos["exp"] - datos["iat"] > 300):
+        if (datos["sub"] != kid or datos["iss"] not in emisores or not isinstance(pyme, int)
+                or isinstance(pyme, bool) or not datos["jti"] or datos["exp"] - datos["iat"] > 300):
+            raise _rechazo(kid)
+        if not _consumir(datos["jti"], datos["exp"]):
             raise _rechazo(kid)
         return CuentaDeServicio(kid, frozenset(str(datos["scope"]).split()), pyme)
     return verificar
