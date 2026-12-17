@@ -1,6 +1,7 @@
 """S5 · API de Conversaciones. 202 inmediato; el resultado se consulta después."""
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
@@ -53,12 +54,23 @@ class ConversacionVista(VistaDePyme):
         """Interruptor y cuota por usuario; la misma regla rige crear y continuar."""
         if not settings.CONVERSACION_HABILITADA:
             raise ServicioNoDisponible("La Conversación está deshabilitada.")
+
+    def _consumir_cuota(self, request):
+        """Descuenta una pregunta con contador atómico; solo gasta la petición que se atiende (DT-98)."""
         clave = f"conversacion:{request.user.pk}"
-        usadas = int(cache.get(clave) or 0)
-        if usadas >= LIMITE_POR_HORA:
+        try:
+            if cache.add(clave, 1, 3600):
+                return
+            usadas = cache.incr(clave)
+        except ValueError:  # la clave expiró entre add e incr
+            cache.add(clave, 1, 3600)
+            return
+        if usadas > LIMITE_POR_HORA:
+            try:
+                cache.decr(clave)  # la rechazada no gasta cupo
+            except ValueError:
+                pass
             raise Throttled(detail="Demasiadas preguntas. Inténtalo más tarde.")
-        cache.set(clave, usadas + 1, 3600)
-        return None
 
     def list(self, request):
         return Response(self.get_serializer(self.get_queryset(), many=True).data)
@@ -71,9 +83,7 @@ class ConversacionVista(VistaDePyme):
     @extend_schema(request=SolicitudDeConversacion, responses={202: ConversacionSerializador},
                    summary="Enviar una pregunta al Asistente")
     def create(self, request):
-        respuesta = self._autorizar_pregunta(request)
-        if respuesta is not None:
-            return respuesta
+        self._autorizar_pregunta(request)
         esquema = SolicitudDeConversacion(data=request.data)
         esquema.is_valid(raise_exception=True)
         datos = esquema.validated_data
@@ -87,6 +97,7 @@ class ConversacionVista(VistaDePyme):
                 pyme=request.user.pyme, usuario=request.user,
                 contexto_tipo=datos["contexto_tipo"], contexto_id=datos["contexto_id"],
             )
+        self._consumir_cuota(request)
         mensaje = servicio.enviar_mensaje(conversacion, datos["pregunta"])
         pregunta = datos["pregunta"]
         servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje, pregunta))
@@ -97,20 +108,22 @@ class ConversacionVista(VistaDePyme):
     @action(detail=True, methods=["post"], url_path="mensajes")
     @extend_schema(request=SolicitudDeConversacion, responses={202: None}, summary="Continuar una conversación")
     def mensajes(self, request, pk=None):
+        self._autorizar_pregunta(request)
         conversacion = self.get_object()
-        respuesta = self._autorizar_pregunta(request)
-        if respuesta is not None:
-            return respuesta
-        turnos = MensajeDeConversacion.objects.de(request.user.pyme).filter(
-            conversacion=conversacion, rol="persona").count()
-        if turnos >= 10:
-            raise Throttled(detail="La conversación llegó a su límite de 10 turnos. Abre una nueva.")
         esquema = SolicitudDeConversacion(data=request.data)
         esquema.is_valid(raise_exception=True)
         if (esquema.validated_data["contexto_tipo"] != conversacion.contexto_tipo
                 or esquema.validated_data["contexto_id"] != conversacion.contexto_id):
             raise ValidationError("El contexto no coincide con esta conversación.")
-        mensaje = servicio.enviar_mensaje(conversacion, esquema.validated_data["pregunta"])
+        with transaction.atomic():
+            # Bloqueo de la fila: dos mensajes a la vez no pueden pasar ambos el tope de 10 turnos (DT-98).
+            conversacion = self.get_queryset().select_for_update().get(pk=conversacion.pk)
+            turnos = MensajeDeConversacion.objects.de(request.user.pyme).filter(
+                conversacion=conversacion, rol="persona").count()
+            if turnos >= 10:
+                raise Throttled(detail="La conversación llegó a su límite de 10 turnos. Abre una nueva.")
+            self._consumir_cuota(request)
+            mensaje = servicio.enviar_mensaje(conversacion, esquema.validated_data["pregunta"])
         pregunta = esquema.validated_data["pregunta"]
         servicio.lanzar(lambda: servicio.procesar_mensaje(mensaje, pregunta))
         return Response({"id": conversacion.pk, "mensaje_id": mensaje.pk, "estado": mensaje.estado},
