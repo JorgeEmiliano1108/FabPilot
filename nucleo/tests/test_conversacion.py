@@ -106,6 +106,30 @@ def test_se_reutiliza_la_conversacion_abierta(cliente_de, crear_usuario, pyme_a,
     assert len([m for m in mensajes if m['rol'] == 'persona']) == 2
 
 
+def test_una_pregunta_invalida_no_consume_cuota(cliente_de, crear_usuario, pyme_a, alerta):
+    """DT-98: se valida antes de descontar; un 404 no gasta cupo de la hora."""
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    for _ in range(25):
+        r = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": 999999, "pregunta": "x"}, format="json")
+        assert r.status_code == 404
+    r = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}, format="json")
+    assert r.status_code == 202
+
+
+def test_el_turno_once_de_una_conversacion_es_429(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
+    """DT-98: el tope de 10 turnos también se cuenta antes de crear el mensaje."""
+    monkeypatch.setattr(servicio, "lanzar", lambda fn: None)
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    creada = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "0"},
+                          format="json").json()
+    for n in range(1, 10):
+        assert cliente.post(f"{URL}{creada['id']}/mensajes/", {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+                                                              "pregunta": str(n)}, format="json").status_code == 202
+    r = cliente.post(f"{URL}{creada['id']}/mensajes/", {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+                                                       "pregunta": "once"}, format="json")
+    assert r.status_code == 429
+
+
 def test_limite_de_ritmo_por_usuario(cliente_de, crear_usuario, pyme_a, alerta):
     cliente = cliente_de(crear_usuario("R-01", pyme_a))
     cuerpo = {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}
