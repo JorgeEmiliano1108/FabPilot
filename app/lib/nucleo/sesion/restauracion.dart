@@ -42,6 +42,8 @@ class RestauracionDeSesion {
           );
     } on FalloDeRed {
       // Sin red no se invalida la sesión: los tokens sirven cuando vuelva la conexión.
+    } on ErrorDelServidor {
+      // El servidor falló o limitó el refresco: tampoco es prueba de que la sesión haya muerto.
     } catch (_) {
       await tokens.borrar();
     }

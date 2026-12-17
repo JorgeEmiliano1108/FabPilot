@@ -12,6 +12,7 @@ import 'package:mantenimiento_predictivo/nucleo/estados/async.dart';
 import 'package:mantenimiento_predictivo/nucleo/estados/estado_de_pantalla.dart' as estado;
 import 'package:mantenimiento_predictivo/nucleo/estados/estados.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
+import 'package:mantenimiento_predictivo/nucleo/red/rutas_de_auth.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/almacen_de_tokens.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/sesion.dart';
@@ -123,6 +124,49 @@ void main() {
       await expectLater(c.get('/api/v1/salud'), throwsA(isA<TiempoAgotado>()));
     });
 
+    test('un timeout de POST no se reintenta: un alta no se duplica', () async {
+      // Solo GET/HEAD son idempotentes: reintentar un POST a ciegas puede crear dos máquinas, dos pagos o dos paros.
+      var intentos = 0;
+      final c = cliente(MockClient((_) async {
+        intentos++;
+        throw TimeoutException('servidor frío');
+      }), Registro());
+      await expectLater(c.post('/api/v1/maquinas/', {}), throwsA(isA<TiempoAgotado>()));
+      expect(intentos, 1);
+    });
+
+    test('los miembros del problema no se confunden con campos del formulario', () async {
+      final c = cliente(MockClient((_) async => h.Response(
+          '{"type":"about:blank","title":"Forbidden","status":403,"detail":"No puedes."}',
+          403,
+          headers: {'content-type': 'application/problem+json'})), Registro());
+      try {
+        await c.get('/api/v1/maquinas/');
+        fail('debía lanzar');
+      } on ErrorDelServidor catch (e) {
+        expect(e.erroresPorCampo, isEmpty);
+      }
+    });
+
+    test('un 502 con HTML del proxy da ErrorDelServidor, no FormatException', () async {
+      final c = cliente(MockClient((_) async => h.Response('<html>Bad Gateway</html>', 502)), Registro());
+      await expectLater(c.get('/api/v1/maquinas/'),
+          throwsA(isA<ErrorDelServidor>().having((e) => e.estado, 'estado', 502)));
+    });
+
+    test('un 500 al refrescar conserva los tokens y no cierra la sesión', () async {
+      // Un fallo del servidor no es prueba de que la sesión haya muerto: borrar los tokens expulsa a la persona.
+      final almacen = AlmacenEnMemoria();
+      final r = Registro();
+      final c = cliente(MockClient((peticion) async {
+        if (peticion.url.path == RutasDeAuth.refresco) return h.Response('{}', 500);
+        return h.Response('{"detail":"token vencido"}', 401);
+      }), r, almacen: almacen);
+      await expectLater(c.get('/api/v1/maquinas/'), throwsA(isA<ErrorDelServidor>()));
+      expect(await almacen.leerAcceso(), 'acceso-1');
+      expect(r.vencidas, 0);
+    });
+
     test('TLS no confiable: ErrorDeCertificado, no SinConexion', () async {
       final c = cliente(MockClient((_) async => throw HandshakeException('certificado')), Registro());
       await expectLater(c.get('/api/v1/salud'), throwsA(isA<ErrorDeCertificado>()));
@@ -183,6 +227,24 @@ void main() {
         expect(e.detalle, 'La solicitud no es valida.');
         expect(e.erroresPorCampo.keys, containsAll(['causa', 'fin']));
         expect(e.mensajeDeCampo('causa'), isNull); // el servidor no devuelve el mensaje del validador
+      }
+    });
+
+    test('un 422 con `campos` como objeto marca cada campo con sus mensajes', () async {
+      // H-08: forma canónica del núcleo `{campo: [mensajes]}`; la lista sigue aceptándose durante la transición.
+      final c = cliente(
+        MockClient((_) async => h.Response(
+            '{"type":"about:blank","title":"Unprocessable Entity","status":422,"detail":"La solicitud no es valida.","campos":{"causa":[],"fin":[]}}',
+            422,
+            headers: {'content-type': 'application/problem+json'})),
+        Registro(),
+      );
+      try {
+        await c.post('/api/v1/paros/', {});
+        fail('debía lanzar');
+      } on ErrorDelServidor catch (e) {
+        expect(e.erroresPorCampo.keys, containsAll(['causa', 'fin']));
+        expect(e.erroresPorCampo.containsKey('campos'), isFalse);
       }
     });
   });
