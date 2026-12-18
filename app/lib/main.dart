@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
-import 'nucleo/sesion/restauracion.dart';
+import 'arranque.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final contenedor = ProviderContainer();
-  // Antes de la primera pantalla: si hay refresh guardado, se intenta retomar la sesión.
-  await contenedor.read(restauracionDeSesionProvider).restaurar();
-  runApp(UncontrolledProviderScope(container: contenedor, child: const AplicacionMantenimiento()));
+  // DT-105: el primer frame no espera a la red; `Arranque` restaura la sesión en segundo plano.
+  runApp(const ProviderScope(child: Arranque(construirApp: _aplicacion)));
 }
+
+Widget _aplicacion() => const AplicacionMantenimiento();
