@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/componentes_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/sesion/rol.dart';
@@ -12,11 +12,6 @@ import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final componentesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentes());
-final repuestosProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).repuestos());
-final manualesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales());
-final ingestasProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).ingestas());
 
 /// S1: R-01 pide una fuente web permitida. El worker extrae y deja el resultado pendiente.
 class _FormularioDeIngesta extends ConsumerStatefulWidget {
@@ -44,7 +39,7 @@ class _EstadoFormularioDeIngesta extends ConsumerState<_FormularioDeIngesta> {
     final t = Textos.of(context);
     setState(() => _enviando = true);
     try {
-      await ref.read(repositorioApiProvider).crearIngesta(
+      await ref.read(accionesDelCatalogoProvider).crearIngesta(
         url: _url.text.trim(), marca: _marca.text.trim(), modelo: _modelo.text.trim(),
       );
       if (!mounted) return;
@@ -114,7 +109,7 @@ class _EstadoDialogoDeTareas extends ConsumerState<_DialogoDeTareas> {
     final t = Textos.of(context);
     setState(() => _guardando = true);
     try {
-      await ref.read(repositorioApiProvider).guardarTareasIngesta(widget.ingestaId, _tareas);
+      await ref.read(accionesDelCatalogoProvider).guardarTareasIngesta(widget.ingestaId, _tareas);
       if (mounted) Navigator.of(context).pop();
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
@@ -187,7 +182,7 @@ class _EstadoDialogoDeConsulta extends ConsumerState<_DialogoDeConsulta> {
   Future<void> _consultar() async {
     setState(() => _buscando = true);
     try {
-      final respuesta = await ref.read(repositorioApiProvider).consultarBorrador(widget.ingestaId, _pregunta.text.trim());
+      final respuesta = await ref.read(accionesDelCatalogoProvider).consultarBorrador(widget.ingestaId, _pregunta.text.trim());
       if (mounted) setState(() => _respuesta = respuesta);
     } on ErrorDelServidor catch (e) {
       if (!mounted) return;
@@ -279,7 +274,7 @@ class _BandejaDeIngestas extends ConsumerWidget {
                           title: Text(t.verIngesta),
                           content: SingleChildScrollView(
                             child: FutureBuilder<IngestaItem>(
-                              future: ref.read(repositorioApiProvider).vistaPreviaIngesta(ingesta.id),
+                              future: ref.read(accionesDelCatalogoProvider).vistaPreviaIngesta(ingesta.id),
                               builder: (_, instantanea) => instantanea.hasData
                                   ? Text(instantanea.data!.markdown)
                                   : Text(ingesta.estado.replaceAll('_', ' ')),
@@ -292,7 +287,7 @@ class _BandejaDeIngestas extends ConsumerWidget {
                       icon: const Icon(Icons.fact_check_outlined),
                       tooltip: t.verTareas,
                       onPressed: () async {
-                        final tareas = await ref.read(repositorioApiProvider).tareasDeIngesta(ingesta.id);
+                        final tareas = await ref.read(accionesDelCatalogoProvider).tareasDeIngesta(ingesta.id);
                         if (!context.mounted) return;
                         await showDialog<void>(
                           context: context,
@@ -328,7 +323,7 @@ class _BandejaDeManuales extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Textos.of(context);
     Future<void> decidir(int id, bool aprobar) async {
-      await ref.read(repositorioApiProvider).decidirManual(id, aprobar: aprobar);
+      await ref.read(accionesDelCatalogoProvider).decidirManual(id, aprobar: aprobar);
       if (context.mounted) ref.invalidate(manualesProvider);
     }
 
@@ -415,7 +410,7 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     final t = Textos.of(context);
     if (_nombre.text.trim().isEmpty || _tipo.text.trim().isEmpty) return;
     setState(() => _enviando = true);
-    final repo = ref.read(repositorioApiProvider);
+    final repo = ref.read(accionesDelCatalogoProvider);
     try {
       if (_esRepuesto) {
         if (_editando == null) {
@@ -461,7 +456,7 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     );
     if (!confirmado || !mounted) return;
     setState(() => _desactivandoId = item.id);
-    final repo = ref.read(repositorioApiProvider);
+    final repo = ref.read(accionesDelCatalogoProvider);
     try {
       if (esRepuesto) {
         await repo.desactivarRepuesto(item.id);

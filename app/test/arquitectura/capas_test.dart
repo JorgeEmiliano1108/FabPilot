@@ -88,22 +88,20 @@ List<String> violacionesDePaginas(Map<String, String> archivos) => [
         if (p.posix.basename(ruta).startsWith('pantalla_') && !RegExp(r'^funciones/[^/]+/presentacion/pantalla_[a-z_]+\.dart$').hasMatch(ruta)) ruta
     ];
 
-/// DT-106: las páginas no importan el repositorio de datos; pasan por providers. Las 13 de hoy están congeladas: la lista solo puede encogerse.
-const paginasConRepositorio = {
-  'funciones/componentes/presentacion/pantalla_componentes.dart',
-};
+/// DT-106: las páginas no importan el repositorio de datos; pasan por providers. Las 13 de origen ya migraron: la lista quedó vacía y no debe volver a crecer.
+const Set<String> paginasConRepositorio = {};
 
-List<String> violacionesDeRepositorioEnPaginas(Map<String, String> archivos) => [
+List<String> violacionesDeRepositorioEnPaginas(Map<String, String> archivos, {Set<String> congeladas = paginasConRepositorio}) => [
       for (final e in archivos.entries)
         if (e.key.contains('/presentacion/') &&
-            !paginasConRepositorio.contains(e.key) &&
+            !congeladas.contains(e.key) &&
             imports(e.key, e.value).contains('nucleo/datos/repositorio_api.dart'))
           '${e.key} importa el repositorio de datos'
     ];
 
 /// La lista congelada no debe conservar páginas que ya migraron.
-List<String> listaCongeladaObsoleta(Map<String, String> archivos) => [
-      for (final r in paginasConRepositorio)
+List<String> listaCongeladaObsoleta(Map<String, String> archivos, {Set<String> congeladas = paginasConRepositorio}) => [
+      for (final r in congeladas)
         if (!imports(r, archivos[r] ?? '').contains('nucleo/datos/repositorio_api.dart')) r
     ];
 
@@ -145,10 +143,12 @@ void main() {
     test('una página nueva que importa el repositorio de datos', () {
       const imp = "import '../../../nucleo/datos/repositorio_api.dart';";
       expect(violacionesDeRepositorioEnPaginas({'funciones/nueva/presentacion/pantalla_nueva.dart': imp}), hasLength(1));
-      expect(violacionesDeRepositorioEnPaginas({'funciones/componentes/presentacion/pantalla_componentes.dart': imp}), isEmpty);
+      expect(violacionesDeRepositorioEnPaginas({'funciones/componentes/presentacion/pantalla_componentes.dart': imp},
+          congeladas: {'funciones/componentes/presentacion/pantalla_componentes.dart'}), isEmpty);
     });
     test('una entrada de la lista congelada que ya no importa el repositorio', () {
-      expect(listaCongeladaObsoleta({for (final r in paginasConRepositorio) r: ''}), hasLength(paginasConRepositorio.length));
+      const congeladas = {'funciones/a/presentacion/pantalla_a.dart', 'funciones/b/presentacion/pantalla_b.dart'};
+      expect(listaCongeladaObsoleta({for (final r in congeladas) r: ''}, congeladas: congeladas), hasLength(2));
     });
     test('una página fuera de presentacion/', () {
       expect(violacionesDePaginas({'funciones/alerta/pantalla_alerta.dart': '', 'funciones/paros/presentacion/pantalla_paros.dart': ''}), ['funciones/alerta/pantalla_alerta.dart']);

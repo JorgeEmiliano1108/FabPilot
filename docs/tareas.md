@@ -25,7 +25,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-21 (DT-76) | Parcial: una sola fuente generada; falta la doble prueba de P-U06 |
 | T-25 (DT-32) | Parcial: servicios con `filterwarnings = error`; núcleo sin medir |
 | T-23, T-24 (DT-03) | **Sin hacer: decisión tuya.** `pytest-cov` y mypy son dependencias nuevas, y `uv add` refrescó pins ajenos (la lock está desfasada) |
-| T-34 (DT-106) | Parcial: 10 de 13 páginas migradas; quedan hoja_de_chat, pantalla_componentes y pantalla_panel |
+| T-34 (DT-106) | Hecha: 13 de 13 páginas migradas, lista congelada vacía |
 | El resto | Sin empezar |
 
 ---
