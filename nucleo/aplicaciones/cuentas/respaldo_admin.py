@@ -4,6 +4,8 @@ Solo bloquea cuando la petición viene de `/api/admin/`: el acceso por API ya cu
 Mientras la cuenta está bloqueada no se evalúa la contraseña, ni siquiera la correcta (el bloqueo no es un oráculo)."""
 from django.contrib.auth.backends import ModelBackend
 
+from nucleo_comun.registro import ip_de
+
 from . import bloqueo
 
 RUTA_DEL_ADMIN = "/api/admin/"
@@ -17,11 +19,11 @@ class RespaldoConBloqueo(ModelBackend):
     def authenticate(self, request, username=None, password=None, **kwargs):
         if request is None or not request.path.startswith(RUTA_DEL_ADMIN) or not username:
             return super().authenticate(request, username=username, password=password, **kwargs)
-        if bloqueo.segundos_de_bloqueo(username):
+        if bloqueo.segundos_de_bloqueo(username, ip_de(request)):
             return None
         usuario = super().authenticate(request, username=username, password=password, **kwargs)
         if usuario is None:
-            bloqueo.registrar_fallo(username)
+            bloqueo.registrar_fallo(username, ip_de(request))
             return None
-        bloqueo.registrar_exito(username)
+        bloqueo.registrar_exito(username, ip_de(request))
         return usuario

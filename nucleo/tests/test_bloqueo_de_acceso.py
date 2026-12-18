@@ -113,3 +113,22 @@ def test_el_refresco_tambien_tiene_limite_de_ritmo(db):
     codigos = [c.post("/api/v1/auth/refresh/", {"refresh": "no-es-un-token"}, format="json", HTTP_X_FORWARDED_FOR="203.0.113.8").status_code
                for _ in range(31)]
     assert codigos[:30] == [401] * 30 and codigos[30] == 429
+
+
+# DT-56 (decisión del 2026-12-18, ADR 0008 enmendado): el bloqueo es por cuenta e IP. Quien conozca un correo ya no bloquea a la víctima
+# desde otra IP; un tope global por cuenta (50 fallos en la ventana) frena el ataque distribuido y deja un evento de alerta.
+def test_cinco_fallos_desde_una_ip_no_bloquean_a_la_cuenta_desde_otra(crear_usuario, pyme_a):
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    assert [entrar(u.email, ip="203.0.113.20").status_code for _ in range(5)] == [401] * 5
+    assert entrar(u.email, CLAVE, ip="203.0.113.20").status_code == 429     # la IP atacante sigue bloqueada
+    assert entrar(u.email, CLAVE, ip="198.51.100.30").status_code == 200    # la víctima entra desde la suya
+
+
+def test_el_tope_global_bloquea_la_cuenta_ante_un_ataque_distribuido_y_avisa(crear_usuario, pyme_a, caplog):
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    with caplog.at_level("WARNING", logger="seguridad"):
+        for n in range(10):                              # 10 IP × 5 fallos = 50: el tope global
+            for _ in range(5):
+                entrar(u.email, ip=f"203.0.113.{100 + n}")
+    assert entrar(u.email, CLAVE, ip="198.51.100.31").status_code == 429    # ninguna IP nueva entra mientras dure
+    assert "cuenta_bloqueada_global" in [r.getMessage() for r in caplog.records]

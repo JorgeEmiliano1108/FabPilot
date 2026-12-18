@@ -48,7 +48,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
 
 
 class IntentoDeAcceso(models.Model):
-    """Intentos fallidos de acceso por correo (RF-01, DT-04). La clave es el SHA-256 del correo normalizado: sirve igual para un correo
+    """Intentos fallidos de acceso por correo y por correo + IP (RF-01, DT-04, DT-56). La clave es el SHA-256 del correo normalizado (o de su clave con la IP): sirve igual para un correo
     que no existe, así la respuesta no revela qué cuentas existen (A07:2025), y la tabla no guarda correos de desconocidos."""
 
     clave = models.CharField(max_length=64, unique=True)
