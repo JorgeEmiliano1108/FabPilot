@@ -66,22 +66,6 @@ def obtener(*, pyme_id, documento_id):
     return dict(filas[0]) if filas else None
 
 
-def crear_documento(*, pyme_id, marca, modelo, fuente, url, hash_contenido, markdown):
-    markdown = sanear(markdown)
-    with _conectar() as conexion, conexion.cursor() as cursor:
-        cursor.execute("SELECT id FROM conocimiento.documento_de_conocimiento "
-                       "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND url=%s AND hash_contenido=%s",
-                       [pyme_id, marca, modelo, url, hash_contenido])
-        previo = cursor.fetchone()
-        if previo:
-            return previo["id"]
-        cursor.execute("INSERT INTO conocimiento.documento_de_conocimiento "
-                       "(pyme_id, marca, modelo, fuente, url, hash_contenido, markdown, aprobado) "
-                       "VALUES (%s,%s,%s,%s,%s,%s,%s,false) RETURNING id",
-                       [pyme_id, marca, modelo, fuente, url, hash_contenido, markdown])
-        return cursor.fetchone()["id"]
-
-
 def fragmentar(markdown):
     """S2: los marcadores `<!-- pagina: N -->` fijan la página real del PDF."""
     pagina, bloque, fragmentos = 1, [], []
@@ -111,9 +95,28 @@ def fragmentar(markdown):
     return fragmentos
 
 
-def indexar(*, pyme_id, documento_id, marca, modelo, hash_contenido, markdown):
-    fragmentos = fragmentar(sanear(markdown))
+def registrar_manual(*, pyme_id, marca, modelo, fuente, url, hash_contenido, markdown):
+    """DT-93: documento y fragmentos en una sola transacción; si algo falla, no queda nada.
+
+    Un Manual con el mismo origen y hash se reutiliza y su markdown se actualiza (se vuelve a indexar, sin aprobar).
+    """
+    markdown = sanear(markdown)
+    fragmentos = fragmentar(markdown)
     with _conectar() as conexion, conexion.cursor() as cursor:
+        cursor.execute("SELECT id FROM conocimiento.documento_de_conocimiento "
+                       "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND url=%s AND hash_contenido=%s FOR UPDATE",
+                       [pyme_id, marca, modelo, url, hash_contenido])
+        previo = cursor.fetchone()
+        if previo:
+            documento_id = previo["id"]
+            cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET markdown=%s, aprobado=false "
+                           "WHERE pyme_id=%s AND id=%s", [markdown, pyme_id, documento_id])
+        else:
+            cursor.execute("INSERT INTO conocimiento.documento_de_conocimiento "
+                           "(pyme_id, marca, modelo, fuente, url, hash_contenido, markdown, aprobado) "
+                           "VALUES (%s,%s,%s,%s,%s,%s,%s,false) RETURNING id",
+                           [pyme_id, marca, modelo, fuente, url, hash_contenido, markdown])
+            documento_id = cursor.fetchone()["id"]
         cursor.execute("DELETE FROM conocimiento.fragmento_de_conocimiento WHERE documento_id=%s AND pyme_id=%s",
                        [documento_id, pyme_id])
         for pagina, texto in fragmentos:
@@ -121,14 +124,17 @@ def indexar(*, pyme_id, documento_id, marca, modelo, hash_contenido, markdown):
                            "(pyme_id, documento_id, marca, modelo, pagina, texto, hash_contenido, aprobado) "
                            "VALUES (%s,%s,%s,%s,%s,%s,%s,false)",
                            [pyme_id, documento_id, marca, modelo, pagina, texto, hash_contenido])
-    return len(fragmentos)
+    return documento_id
 
 
 def _cambiar_estado(*, pyme_id, documento_id, aprobado):
-    documento = obtener(pyme_id=pyme_id, documento_id=documento_id)
-    if documento is None:
-        return False
+    """Una sola transacción: el documento se bloquea y la aprobación deja a lo sumo una versión aprobada por máquina."""
     with _conectar() as conexion, conexion.cursor() as cursor:
+        cursor.execute("SELECT id, marca, modelo FROM conocimiento.documento_de_conocimiento "
+                       "WHERE pyme_id=%s AND id=%s FOR UPDATE", [pyme_id, documento_id])
+        documento = cursor.fetchone()
+        if documento is None:
+            return False
         if aprobado:
             cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=false "
                            "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND id<>%s AND aprobado",
