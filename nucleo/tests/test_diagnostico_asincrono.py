@@ -6,15 +6,13 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia
-from tests.claves import token as firmar
+from tests.claves import ClienteDeServicio
 
 URL = "/api/interno/v1/alertas/"
 
 
 def cliente(pyme_id):
-    c = APIClient()
-    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-03', scope='alertas:crear', pyme=pyme_id)}")
-    return c
+    return ClienteDeServicio('SA-03', scope='alertas:crear', pyme=pyme_id)
 
 
 def test_la_alerta_nace_con_un_diagnostico_en_proceso(pyme_a, maquina_a):
@@ -30,8 +28,7 @@ def test_la_alerta_nace_con_un_diagnostico_en_proceso(pyme_a, maquina_a):
 
 def test_el_resultado_final_reemplaza_al_placeholder_y_el_primero_gana(pyme_a, maquina_a):
     alerta_id = cliente(pyme_a.pk).post(URL, {"maquina_id": maquina_a.pk, "puntaje": 0.85}, format="json").json()["id"]
-    agente = APIClient()
-    agente.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_a.pk)}")
+    agente = ClienteDeServicio('SA-02', scope='diagnosticos:crear', pyme=pyme_a.pk)
     cuerpo = {
         "alerta_id": alerta_id, "maquina_id": maquina_a.pk, "estado": "completo",
         "causa_probable": "Rodamiento desgastado", "traza_id": "t" * 32,

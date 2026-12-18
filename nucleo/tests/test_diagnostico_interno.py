@@ -7,17 +7,14 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.utils import timezone
-from rest_framework.test import APIClient
 
 from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia
 from aplicaciones.paros.models import Paro
-from tests.claves import token as firmar
+from tests.claves import ClienteDeServicio
 
 
 def cliente_de(pyme_id, alcance="diagnosticos:crear", cuenta="SA-02"):
-    c = APIClient()
-    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar(cuenta, scope=alcance, pyme=pyme_id)}")
-    return c
+    return ClienteDeServicio(cuenta, scope=alcance, pyme=pyme_id)
 
 
 def crear_alerta(pyme, maquina):

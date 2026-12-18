@@ -18,7 +18,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-01 | Hecha: DT-80 y DT-60 ya estaban al día; DT-77 corregida a 14 scripts |
 | T-12 (DT-57) | Parcial: bloqueo en el login del admin; falta restringir `/api/admin/` por IP en el proxy |
 | T-13 (DT-56) | Hecha: bloqueo por cuenta + IP y tope global por cuenta con evento (decisión del 2026-12-18, ADR 0008 enmendado) |
-| T-14 (DT-97) | **Sin hacer: decisión tuya.** Pide una caché de `jti` compartida entre workers y podría romper clientes que reutilicen token |
+| T-14 (DT-97) | Hecha: caché de replay de `jti` en PostgreSQL para el núcleo y guarda de un proceso para los servicios (decisión del 2026-12-18, ADR 0006 enmendado) |
 | T-16 (DT-68) | Sin hacer: solo `lectura` puede ser de solo inserción (`rechazo_agregado` necesita `UPDATE`); se prueba con roles reales de PostgreSQL. Fila corregida |
 | T-17 (DT-69) | Hecha: imagen del núcleo sin `tests/` y contraseñas fuera de `argv`, con dos guardas |
 | T-20 (DT-77) | Parcial: 21 scripts usan `pruebas/lib/comun.sh`; falta `infra/versiones.env` |

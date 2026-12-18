@@ -63,6 +63,10 @@ def puede_borrar(tabla):
         return "permitido"
     except DatabaseError: return "denegado"
 comprobar("svc_django NO puede borrar (por eso flushexpiredtokens no corre con este rol)", puede_borrar("cuentas_intento_acceso"), "denegado")
+import time
+from aplicaciones.internos.replay import consumir
+comprobar("DT-97: svc_django consume un jti (INSERT en internos_jti_consumido) y rechaza su reenvío", (consumir("jti-de-roles", int(time.time()) + 300), consumir("jti-de-roles", int(time.time()) + 300)), (True, False))
+comprobar("DT-97: svc_django NO puede borrar jti (la purga es de depurar_jti con el rol de migraciones)", puede_borrar("internos_jti_consumido"), "denegado")
 from aplicaciones.activos.models import Maquina
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.ordenes.models import Aprobacion, Borrador
@@ -88,4 +92,7 @@ comprobar("PL-13: la decisión dejó su entrada de bitácora", Entrada.objects.d
 print("roles y migraciones: todo en orden" if fallos == 0 else f"roles y migraciones: {fallos} fallo(s)")
 sys.exit(1 if fallos else 0)
 PY
-django svc_django solo-pruebas-svc -v "$d/ejercicio.py:/ejercicio.py:ro" "$img" python manage.py shell -c "exec(open('/ejercicio.py').read())"
+django svc_django solo-pruebas-svc -v "$d/ejercicio.py:/ejercicio.py:ro" "$img" python manage.py shell -c "exec(open('/ejercicio.py').read())" || exit 1
+echo "--- purga de mantenimiento como migraciones_nucleo (infra/scripts/limpiar-tokens.sh)"
+django migraciones_nucleo solo-pruebas-mig "$img" sh -c 'python manage.py flushexpiredtokens && python manage.py depurar_jti' >"$d/purga.out" 2>&1 \
+  && echo "OK     flushexpiredtokens y depurar_jti corren con el rol de migraciones: $(tail -1 "$d/purga.out")" || { echo "FALLA  purga: $(tail -2 "$d/purga.out")"; exit 1; }

@@ -15,14 +15,11 @@ from aplicaciones.bitacora.models import Entrada
 from aplicaciones.componentes.models import Repuesto
 from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
-from tests.claves import token as firmar
+from tests.claves import ClienteDeServicio, token as firmar
 
 
 def cliente(pyme_id, cuenta="SA-02", alcance="herramientas:leer"):
-    c = APIClient()
-    tk = firmar(cuenta, scope=alcance, pyme=pyme_id)
-    c.credentials(HTTP_AUTHORIZATION=f"Bearer {tk}")
-    return c
+    return ClienteDeServicio(cuenta, scope=alcance, pyme=pyme_id)
 
 
 def crear_paro(pyme, maquina, causa, inicio, registrado_por):

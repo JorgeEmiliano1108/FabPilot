@@ -6,15 +6,13 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from aplicaciones.alertas.models import Alerta, Diagnostico, EstadoDiagnostico
-from tests.claves import token as firmar
+from tests.claves import ClienteDeServicio, token as firmar
 
 
 def cliente_de(pyme_id, plataforma=True):
     """El worker de plataforma firma con pyme=0 y el claim explícito de alcance (DT-104)."""
     extra = {"alcance": "plataforma"} if pyme_id == 0 and plataforma else {}
-    c = APIClient()
-    c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_id, **extra)}")
-    return c
+    return ClienteDeServicio('SA-02', scope='diagnosticos:crear', pyme=pyme_id, **extra)
 
 
 def crear_diagnostico(pyme, maquina):
