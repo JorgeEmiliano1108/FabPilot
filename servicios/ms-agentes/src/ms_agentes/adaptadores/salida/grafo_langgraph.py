@@ -96,6 +96,84 @@ def detalles_de_evidencia(estado: Estado, ids: list[str], nombres: frozenset[str
         )
     return [por_id[i] for i in ids if i in por_id]
 
+NODOS_DE_TRABAJO = ("monitor", "conocimiento", "diagnostico", "abastecimiento")
+
+
+def ids_validos_para_citar(e: Estado, paros) -> set[str]:
+    """LLM09: lo único que el modelo puede citar es lo que las herramientas devolvieron."""
+    validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
+    if e.get("ficha"):
+        validos |= {f"C-{c.id}" for c in e["ficha"].componentes}
+        if e["ficha"].id:
+            validos.add(f"F-{e['ficha'].id}")
+    validos |= {f"M-{f.documento_id}#p{f.pagina}" for f in e.get("fragmentos", [])}
+    return validos
+
+
+class NodosDelGrafo:
+    """Los cinco nodos del grafo (DT-79). Cada método es un paso con su agente y sus herramientas, y se prueba por separado."""
+
+    def __init__(self, modelo, herr: HerramientasDeAlerta, control: ControlDeEjecucion, nombres: frozenset[str]):
+        self._modelo, self._herr, self._control, self._nombres = modelo, herr, control, nombres
+
+    def supervisor(self, e: Estado) -> Estado:  # AG-01: sin herramientas; solo decide quién sigue
+        self._control.registrar_paso()
+        if "lecturas" not in e:
+            return {"siguiente": "monitor"}
+        if "ficha" not in e:
+            return {"siguiente": "conocimiento"}
+        if "diagnostico" not in e:
+            return {"siguiente": "diagnostico"}
+        if e["diagnostico"].estado is EstadoDiagnostico.COMPLETO and not e.get("abastecimiento_hecho"):
+            return {"siguiente": "abastecimiento"}
+        return {"siguiente": "fin"}
+
+    def monitor(self, e: Estado) -> Estado:  # AG-02: T-01
+        self._control.registrar_paso()
+        return {"lecturas": self._herr.t01_leer_lecturas("AG-02")}
+
+    def conocimiento(self, e: Estado) -> Estado:  # AG-05: T-06 (ADR 0031) y T-07 (ADR 0044)
+        self._control.registrar_paso()
+        return {"ficha": self._herr.t06_consultar_ficha("AG-05"),
+                "fragmentos": self._herr.t07_buscar_conocimiento("AG-05")}
+
+    def diagnostico(self, e: Estado) -> Estado:  # AG-03: T-02, T-03
+        self._control.registrar_paso()
+        riesgo, paros = self._herr.t02_consultar_riesgo("AG-03"), self._herr.t03_leer_historial_paros("AG-03")
+        parcial: Estado = {"riesgo": riesgo, "paros": paros}
+        if not e["lecturas"] and not paros:  # RF-07: sin datos no se inventa una causa
+            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
+        propuesta = self._modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, self._nombres))
+        self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
+        validos = ids_validos_para_citar(e, paros)
+        if not set(propuesta.ids_citados) <= validos:
+            raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
+        citados = sorted(propuesta.ids_citados)
+        return {**parcial, "diagnostico": Diagnostico(
+            estado=EstadoDiagnostico.COMPLETO,
+            causa_probable=sanear_para_mostrar(propuesta.causa_probable),
+            evidencia=citados,
+            evidencia_detalle=detalles_de_evidencia({**e, **parcial}, citados, self._nombres),
+        )}
+
+    def abastecimiento(self, e: Estado) -> Estado:  # AG-04: T-04, T-05
+        self._control.registrar_paso()
+        candidatos = self._herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
+        if not candidatos:
+            return {"abastecimiento_hecho": True}
+        propuesta = self._modelo.elegir_repuesto(datos_para_el_modelo(e, self._nombres), candidatos)
+        self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
+        if propuesta is None:
+            return {"abastecimiento_hecho": True}
+        if propuesta.repuesto_id not in {c.id for c in candidatos}:  # LLM05: solo del catálogo de la PYME
+            raise PropuestaInvalida(propuesta.repuesto_id)
+        try:
+            return {"abastecimiento_hecho": True,
+                    "borrador_id": self._herr.t05_crear_borrador_orden("AG-04", propuesta.repuesto_id, propuesta.cantidad)}
+        except MontoExcedeLimite:
+            return {"abastecimiento_hecho": True, "omitido_por_limite": True}
+
+
 
 class EjecutorLangGraph:
     def __init__(self, modelo, nombres_a_enmascarar=None):
@@ -111,77 +189,13 @@ class EjecutorLangGraph:
                                     borrador_omitido_por_limite=bool(final.get("omitido_por_limite")))
 
     def _construir(self, herr: HerramientasDeAlerta, control: ControlDeEjecucion, nombres: frozenset[str]):
-        modelo = self._modelo
-
-        def supervisor(e: Estado) -> Estado:  # AG-01: sin herramientas; solo decide quién sigue
-            control.registrar_paso()
-            if "lecturas" not in e:
-                return {"siguiente": "monitor"}
-            if "ficha" not in e:
-                return {"siguiente": "conocimiento"}
-            if "diagnostico" not in e:
-                return {"siguiente": "diagnostico"}
-            if e["diagnostico"].estado is EstadoDiagnostico.COMPLETO and not e.get("abastecimiento_hecho"):
-                return {"siguiente": "abastecimiento"}
-            return {"siguiente": "fin"}
-
-        def monitor(e: Estado) -> Estado:  # AG-02: T-01
-            control.registrar_paso()
-            return {"lecturas": herr.t01_leer_lecturas("AG-02")}
-
-        def conocimiento(e: Estado) -> Estado:  # AG-05: T-06 (ADR 0031) y T-07 (ADR 0044)
-            control.registrar_paso()
-            return {"ficha": herr.t06_consultar_ficha("AG-05"),
-                    "fragmentos": herr.t07_buscar_conocimiento("AG-05")}
-
-        def diagnostico(e: Estado) -> Estado:  # AG-03: T-02, T-03
-            control.registrar_paso()
-            riesgo, paros = herr.t02_consultar_riesgo("AG-03"), herr.t03_leer_historial_paros("AG-03")
-            parcial: Estado = {"riesgo": riesgo, "paros": paros}
-            if not e["lecturas"] and not paros:  # RF-07: sin datos no se inventa una causa
-                return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
-            propuesta = modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, nombres))
-            control.registrar_tokens(modelo.tokens_ultima_llamada)
-            validos = {x.id for x in e["lecturas"]} | {p.id for p in paros}
-            if e.get("ficha"):
-                validos |= {f"C-{c.id}" for c in e["ficha"].componentes}
-                if e["ficha"].id:
-                    validos.add(f"F-{e['ficha'].id}")
-            validos |= {f"M-{f.documento_id}#p{f.pagina}" for f in e.get("fragmentos", [])}
-            if not set(propuesta.ids_citados) <= validos:  # LLM09: solo se cita lo que las herramientas devolvieron
-                raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
-            citados = sorted(propuesta.ids_citados)
-            return {**parcial, "diagnostico": Diagnostico(
-                estado=EstadoDiagnostico.COMPLETO,
-                causa_probable=sanear_para_mostrar(propuesta.causa_probable),
-                evidencia=citados,
-                evidencia_detalle=detalles_de_evidencia({**e, **parcial}, citados, nombres),
-            )}
-
-        def abastecimiento(e: Estado) -> Estado:  # AG-04: T-04, T-05
-            control.registrar_paso()
-            candidatos = herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
-            if not candidatos:
-                return {"abastecimiento_hecho": True}
-            propuesta = modelo.elegir_repuesto(datos_para_el_modelo(e, nombres), candidatos)
-            control.registrar_tokens(modelo.tokens_ultima_llamada)
-            if propuesta is None:
-                return {"abastecimiento_hecho": True}
-            if propuesta.repuesto_id not in {c.id for c in candidatos}:  # LLM05: solo del catálogo de la PYME
-                raise PropuestaInvalida(propuesta.repuesto_id)
-            try:
-                return {"abastecimiento_hecho": True, "borrador_id": herr.t05_crear_borrador_orden("AG-04", propuesta.repuesto_id, propuesta.cantidad)}
-            except MontoExcedeLimite:
-                return {"abastecimiento_hecho": True, "omitido_por_limite": True}
-
+        nodos = NodosDelGrafo(self._modelo, herr, control, nombres)
         g = StateGraph(Estado)
-        for nombre, nodo in (("supervisor", supervisor), ("monitor", monitor), ("conocimiento", conocimiento),
-                             ("diagnostico", diagnostico), ("abastecimiento", abastecimiento)):
-            g.add_node(nombre, nodo)
+        for nombre in NODOS_DE_TRABAJO:
+            g.add_node(nombre, getattr(nodos, nombre))
+        g.add_node("supervisor", nodos.supervisor)
         g.add_edge(START, "supervisor")
-        g.add_conditional_edges("supervisor", lambda e: e["siguiente"],
-                                {"monitor": "monitor", "conocimiento": "conocimiento", "diagnostico": "diagnostico",
-                                 "abastecimiento": "abastecimiento", "fin": END})
-        for n in ("monitor", "conocimiento", "diagnostico", "abastecimiento"):
+        g.add_conditional_edges("supervisor", lambda e: e["siguiente"], {**{n: n for n in NODOS_DE_TRABAJO}, "fin": END})
+        for n in NODOS_DE_TRABAJO:
             g.add_edge(n, "supervisor")
         return g.compile()
