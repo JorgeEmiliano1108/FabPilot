@@ -6,7 +6,7 @@ requires-python = ">=3.14"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest==9.2.0"]
+dev = ["pytest==9.2.0", "import-linter==2.15"]
 
 [tool.uv]
 package = false
@@ -14,3 +14,14 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+# DT-03: el generador de Lecturas es puro y reproducible (semilla fija): no conoce la red ni al cliente HTTP.
+[tool.importlinter]
+root_packages = ["simulador"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "El generador no usa la red ni el cliente"
+type = "forbidden"
+source_modules = ["simulador.generador"]
+forbidden_modules = ["simulador.cliente", "urllib", "ssl", "http", "socket"]
