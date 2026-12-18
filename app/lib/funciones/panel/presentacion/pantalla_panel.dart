@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/panel_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/tema/tokens.dart';
@@ -11,12 +11,6 @@ import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/tarjetas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import 'logs_del_sistema.dart';
-
-final componentesPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentesDeLaPlataforma());
-final bitacoraPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).bitacoraDeLaPlataforma());
-final eventosPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).eventosDeLaPlataforma());
-final trazasAsistenteProvider = FutureProvider<List<TrazaAsistente>>((ref) async =>
-    (await ref.watch(repositorioApiProvider).trazasDelAsistente())['trazas'] as List<TrazaAsistente>);
 
 /// R-05: panel operativo del Vigilante (ADR 0042). Solo salud, bitácoras y altas.
 class PantallaPanel extends ConsumerStatefulWidget {
@@ -55,7 +49,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
   Future<void> _comprobar(String nombre) async {
     final t = Textos.of(context);
     try {
-      await ref.read(repositorioApiProvider).comprobarComponente(nombre);
+      await ref.read(accionesDelPanelProvider).comprobarComponente(nombre);
       if (!mounted) return;
       ref.invalidate(componentesPlataformaProvider);
       ref.invalidate(eventosPlataformaProvider);
@@ -71,16 +65,16 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
   Future<void> _guardar() async {
     final t = Textos.of(context);
     setState(() => _enviando = true);
-    final repo = ref.read(repositorioApiProvider);
+    final repo = ref.read(accionesDelPanelProvider);
     try {
       switch (_alta) {
         case 0:
           await repo.crearPyme(nombre: _campos[0].text.trim(), limiteMonto: _campos[1].text.trim());
         case 1:
-          await repo.crearUsuarioPlataforma(email: _campos[0].text.trim(), password: _campos[1].text,
+          await repo.crearUsuario(email: _campos[0].text.trim(), password: _campos[1].text,
               nombre: _campos[2].text.trim(), rol: _campos[3].text.trim());
         case 2:
-          await repo.crearMaquinaPlataforma(pyme: int.tryParse(_campos[0].text.trim()) ?? 0,
+          await repo.crearMaquina(pyme: int.tryParse(_campos[0].text.trim()) ?? 0,
               nombre: _campos[1].text.trim(), umbral: _campos[2].text.trim());
       }
       ref.invalidate(bitacoraPlataformaProvider);

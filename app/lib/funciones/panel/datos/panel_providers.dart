@@ -1,0 +1,30 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../nucleo/datos/modelos.dart';
+import '../../../nucleo/datos/repositorio_api.dart';
+
+/// Panel operativo del Vigilante (R-05, ADR 0042). La página no habla con el repositorio de datos (DT-106).
+final componentesPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentesDeLaPlataforma());
+final bitacoraPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).bitacoraDeLaPlataforma());
+final eventosPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).eventosDeLaPlataforma());
+final trazasAsistenteProvider = FutureProvider<List<TrazaAsistente>>(
+    (ref) async => (await ref.watch(repositorioApiProvider).trazasDelAsistente())['trazas'] as List<TrazaAsistente>);
+
+/// Acciones del Operador de la plataforma: comprobar un componente y dar de alta PYMEs, usuarios y máquinas.
+class AccionesDelPanel {
+  AccionesDelPanel(this._ref);
+  final Ref _ref;
+
+  Future<void> comprobarComponente(String nombre) => _ref.read(repositorioApiProvider).comprobarComponente(nombre);
+
+  Future<void> crearPyme({required String nombre, required String limiteMonto}) =>
+      _ref.read(repositorioApiProvider).crearPyme(nombre: nombre, limiteMonto: limiteMonto);
+
+  Future<void> crearUsuario({required String email, required String password, required String nombre, required String rol}) =>
+      _ref.read(repositorioApiProvider).crearUsuarioPlataforma(email: email, password: password, nombre: nombre, rol: rol);
+
+  Future<void> crearMaquina({required int pyme, required String nombre, required String umbral}) =>
+      _ref.read(repositorioApiProvider).crearMaquinaPlataforma(pyme: pyme, nombre: nombre, umbral: umbral);
+}
+
+final accionesDelPanelProvider = Provider((ref) => AccionesDelPanel(ref));
