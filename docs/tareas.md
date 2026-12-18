@@ -24,7 +24,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-20 (DT-77) | Parcial: 21 scripts usan `pruebas/lib/comun.sh`; falta `infra/versiones.env` |
 | T-21 (DT-76) | Parcial: una sola fuente generada; falta la doble prueba de P-U06 |
 | T-25 (DT-32) | Parcial: servicios con `filterwarnings = error`; núcleo sin medir |
-| T-23, T-24 (DT-03) | **Sin hacer: decisión tuya.** `pytest-cov` y mypy son dependencias nuevas, y `uv add` refrescó pins ajenos (la lock está desfasada) |
+| T-23, T-24 (DT-03) | **Decidido (2026-12-18): adelante, con los locks primero.** Comprobado: los 7 `uv.lock` están sincronizados (`uv lock --check`) y `uv add --dev pytest-cov` solo añade `coverage` y `pytest-cov`; la premisa de «lock desfasada» era falsa y no hace falta un PR de refresco. Siguiente: pytest-cov con umbral medido y mypy por paquete |
 | T-34 (DT-106) | Hecha: 13 de 13 páginas migradas, lista congelada vacía |
 | T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro, 84 de 84 en verde; DT-109 era un falso positivo y se cerró con diagnóstico |
 | T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
