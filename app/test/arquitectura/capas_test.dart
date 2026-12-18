@@ -88,6 +88,37 @@ List<String> violacionesDePaginas(Map<String, String> archivos) => [
         if (p.posix.basename(ruta).startsWith('pantalla_') && !RegExp(r'^funciones/[^/]+/presentacion/pantalla_[a-z_]+\.dart$').hasMatch(ruta)) ruta
     ];
 
+/// DT-106: las páginas no importan el repositorio de datos; pasan por providers. Las 13 de hoy están congeladas: la lista solo puede encogerse.
+const paginasConRepositorio = {
+  'funciones/alerta/presentacion/hoja_de_evidencia.dart',
+  'funciones/alerta/presentacion/pantalla_alerta.dart',
+  'funciones/asistente/presentacion/hoja_de_chat.dart',
+  'funciones/bitacora/presentacion/pantalla_bitacora.dart',
+  'funciones/borradores/presentacion/pantalla_borradores.dart',
+  'funciones/componentes/presentacion/pantalla_componentes.dart',
+  'funciones/historial/presentacion/pantalla_historial.dart',
+  'funciones/informe/presentacion/pantalla_informe.dart',
+  'funciones/maquinas/presentacion/pantalla_maquinas.dart',
+  'funciones/notificaciones/presentacion/pantalla_notificaciones.dart',
+  'funciones/panel/presentacion/logs_del_sistema.dart',
+  'funciones/panel/presentacion/pantalla_panel.dart',
+  'funciones/tablero/presentacion/pantalla_tablero.dart',
+};
+
+List<String> violacionesDeRepositorioEnPaginas(Map<String, String> archivos) => [
+      for (final e in archivos.entries)
+        if (e.key.contains('/presentacion/') &&
+            !paginasConRepositorio.contains(e.key) &&
+            imports(e.key, e.value).contains('nucleo/datos/repositorio_api.dart'))
+          '${e.key} importa el repositorio de datos'
+    ];
+
+/// La lista congelada no debe conservar páginas que ya migraron.
+List<String> listaCongeladaObsoleta(Map<String, String> archivos) => [
+      for (final r in paginasConRepositorio)
+        if (!imports(r, archivos[r] ?? '').contains('nucleo/datos/repositorio_api.dart')) r
+    ];
+
 void main() {
   final lib = leerLib();
 
@@ -98,6 +129,8 @@ void main() {
     test('el dominio de cada función es puro', () => expect(violacionesDeDominio(lib), isEmpty));
     test('sin print ni debugPrint', () => expect(violacionesDeRegistro(lib), isEmpty));
     test('las páginas están en funciones/<f>/presentacion/', () => expect(violacionesDePaginas(lib), isEmpty));
+    test('ninguna página nueva importa el repositorio de datos (DT-106)', () => expect(violacionesDeRepositorioEnPaginas(lib), isEmpty));
+    test('la lista congelada de DT-106 no tiene entradas obsoletas', () => expect(listaCongeladaObsoleta(lib), isEmpty));
   });
 
   group('Las reglas detectan violaciones (control negativo)', () {
@@ -121,6 +154,14 @@ void main() {
       }), hasLength(3));
     });
     test('un print o un debugPrint', () => expect(violacionesDeRegistro({'a.dart': "print('x');", 'b.dart': 'debugPrint(t);', 'c.dart': 'imprimir(x);'}), hasLength(2)));
+    test('una página nueva que importa el repositorio de datos', () {
+      const imp = "import '../../../nucleo/datos/repositorio_api.dart';";
+      expect(violacionesDeRepositorioEnPaginas({'funciones/nueva/presentacion/pantalla_nueva.dart': imp}), hasLength(1));
+      expect(violacionesDeRepositorioEnPaginas({'funciones/alerta/presentacion/pantalla_alerta.dart': imp}), isEmpty);
+    });
+    test('una entrada de la lista congelada que ya no importa el repositorio', () {
+      expect(listaCongeladaObsoleta({for (final r in paginasConRepositorio) r: ''}), hasLength(paginasConRepositorio.length));
+    });
     test('una página fuera de presentacion/', () {
       expect(violacionesDePaginas({'funciones/alerta/pantalla_alerta.dart': '', 'funciones/paros/presentacion/pantalla_paros.dart': ''}), ['funciones/alerta/pantalla_alerta.dart']);
     });
