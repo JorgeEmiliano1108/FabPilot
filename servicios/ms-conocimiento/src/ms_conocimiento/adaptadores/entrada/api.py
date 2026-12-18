@@ -90,11 +90,9 @@ def crear_router(verificar, repo=repositorio) -> APIRouter:
         exigir(cuenta, "conocimiento:editar", cuerpo.pyme_id)
         # DT-94: el hash lo calcula el servidor; el `hash_contenido` del cuerpo se acepta por compatibilidad y se ignora.
         huella = hashlib.sha256(cuerpo.markdown.encode()).hexdigest()
-        documento_id = repo.crear_documento(pyme_id=cuerpo.pyme_id, marca=cuerpo.marca, modelo=cuerpo.modelo,
-                                            fuente=cuerpo.fuente, url=cuerpo.url,
-                                            hash_contenido=huella, markdown=cuerpo.markdown)
-        repo.indexar(pyme_id=cuerpo.pyme_id, documento_id=documento_id, marca=cuerpo.marca, modelo=cuerpo.modelo,
-                     hash_contenido=huella, markdown=cuerpo.markdown)
+        documento_id = repo.registrar_manual(pyme_id=cuerpo.pyme_id, marca=cuerpo.marca, modelo=cuerpo.modelo,
+                                             fuente=cuerpo.fuente, url=cuerpo.url, hash_contenido=huella,
+                                             markdown=cuerpo.markdown)
         return {"id": documento_id}
 
     @router.post("/manuales/{documento_id}/aprobar")

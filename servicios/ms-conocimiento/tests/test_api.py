@@ -18,13 +18,9 @@ class RepoFalso:
         self.visto = kwargs
         return [FRAGMENTO]
 
-    def crear_documento(self, **kwargs):
+    def registrar_manual(self, **kwargs):
         self.visto = kwargs
         return 11
-
-    def indexar(self, **kwargs):
-        self.visto = kwargs
-        return 1
 
     def aprobar(self, **kwargs):
         self.visto = kwargs
