@@ -32,6 +32,12 @@ orjson = { path = "vendor/orjson" }
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
+# DT-32: todo aviso falla, salvo estos de terceros, filtrados por su mensaje exacto (no hay parche propio posible).
+filterwarnings = [
+    "error",
+    # langsmith (dependencia de langgraph) usa `asyncio.iscoroutinefunction`; lo corrige langsmith.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated",
+]
 
 # RNF-02 / P-U06 / Matriz §2.3. El dominio NO importa frameworks ni clientes; las capas solo apuntan hacia abajo.
 [tool.importlinter]

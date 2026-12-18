@@ -29,6 +29,7 @@ def motor():
         c.execute(text("insert into dispositivo(id,pyme_id,maquina_id,token_hash) values ('sim-01',1,7,:h),('sim-02',2,9,:h2)"),
                   {"h": hash_de_token("tok-1"), "h2": hash_de_token("tok-2")})
     yield m
+    m.dispose()  # DT-32: sin esto la conexión se cierra al recolectar basura y pytest avisa de un ResourceWarning
     command.downgrade(cfg, "base")
 
 
