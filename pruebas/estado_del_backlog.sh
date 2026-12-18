@@ -91,9 +91,26 @@ else
   mal "la regla de cierre no lista DT-19 y DT-23"
 fi
 
-# Autoprueba: declarar DT-84 hecha sin la URL de la corrida de la matriz debe detectarse.
+# La lista «Cerrados hasta hoy» del encabezado debe coincidir con las filas cuyo estado es Hecha o Cerrada.
+cerradas_en_filas=$(python3 - "$deuda" <<'PY'
+import re, sys
+ids = []
+for l in open(sys.argv[1], encoding="utf-8"):
+    m = re.match(r"\| (DT-\d+) \|", l)
+    if m and re.match(r"(Hecha|Cerrada)", re.sub(r"[*~]", "", l.rstrip().rstrip("|").split(" | ")[-1]).strip()):
+        ids.append(m.group(1))
+print(" ".join(sorted(ids)))
+PY
+)
+cerradas_en_cabecera=$(grep -m1 '^\*\*Regla de cierre' "$deuda" | grep -o 'Cerrados hasta hoy[^:]*: .*' | grep -oE 'DT-[0-9]+' | sort | tr '\n' ' ' | sed 's/ $//')
+if [ "$cerradas_en_filas" = "$cerradas_en_cabecera" ]; then ok "la lista de cerradas del encabezado coincide con las filas"; else mal "la lista de cerradas del encabezado no coincide con las filas Hecha/Cerrada"; fi
+
 if [ -z "${DEUDA_MD:-}" ]; then
   falso=$(mktemp)
+  # La guarda de la cabecera detecta un ID cerrado que falta en la lista.
+  sed '/^\*\*Regla de cierre/ s/DT-02, //' "$deuda" > "$falso"
+  if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta un cerrado ausente de la cabecera"; else ok "detecta un cerrado ausente de la cabecera"; fi
+  # Autoprueba: declarar DT-84 hecha sin la URL de la corrida de la matriz debe detectarse.
   awk -F'|' 'BEGIN{OFS="|"} /^\| DT-84 \|/{$NF=" Hecha "} {print}' "$deuda" > "$falso"
   if DEUDA_MD="$falso" "$0" >/dev/null 2>&1; then mal "no detecta DT-84 hecha sin URL"; else ok "detecta DT-84 hecha sin URL"; fi
   awk -F'|' 'BEGIN{OFS="|"} /^\| DT-84 \|/{$NF=" Hecha (2026-12-10: corrida https://github.com/JorgeEmiliano1108/FabPilot/actions/runs/1, 4/4 APIs) "} {print}' "$deuda" > "$falso"
