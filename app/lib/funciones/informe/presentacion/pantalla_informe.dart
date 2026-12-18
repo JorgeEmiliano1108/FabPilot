@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
+import '../datos/informe_providers.dart';
 
 /// RF-22: el informe Markdown se genera en C-03 y se muestra/descarga desde la app (sin PDF en Flutter).
 /// El técnico añade una nota (máx. 500 caracteres): se escribe en la bitácora y se vuelve a pedir el informe.
@@ -38,7 +38,7 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
     final contexto = context;
     setState(() => _cargando = true);
     try {
-      final texto = await ref.read(repositorioApiProvider).informe(_maquinaId!);
+      final texto = await ref.read(descargarInformeProvider)(_maquinaId!);
       if (!mounted) return true;
       setState(() => _markdown = texto);
       return true;
@@ -60,7 +60,7 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
     if (_maquinaId == null || nota.isEmpty || nota.length > maxNota) return;
     setState(() => _guardandoNota = true);
     try {
-      await ref.read(repositorioApiProvider).escribirBitacora(maquina: _maquinaId!, accion: nota);
+      await ref.read(agregarNotaAlInformeProvider)(maquina: _maquinaId!, nota: nota);
     } catch (e) {
       if (contexto.mounted) {
         final detalle = e is ErrorDelServidor && e.detalle.isNotEmpty ? e.detalle : t.errorGuardar;

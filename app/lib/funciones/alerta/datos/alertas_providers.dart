@@ -18,3 +18,7 @@ final opinarDeAlertaProvider = Provider<Future<void> Function({required int aler
   (ref) => ({required alertaId, required valor}) =>
       ref.read(repositorioApiProvider).enviarFeedback(tipo: 'utilidad', referenciaId: alertaId, valor: valor),
 );
+
+/// Evidencia citada por una Alerta: un Paro o un Manual por id. La hoja de evidencia no habla con el repositorio de datos (DT-106).
+final paroDeEvidenciaProvider = Provider<Future<ParoItem> Function(int id)>((ref) => (id) => ref.read(repositorioApiProvider).paro(id));
+final manualDeEvidenciaProvider = Provider<Future<ManualItem> Function(int id)>((ref) => (id) => ref.read(repositorioApiProvider).manual(id));

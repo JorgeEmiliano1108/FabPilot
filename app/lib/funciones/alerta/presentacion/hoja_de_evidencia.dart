@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/alertas_providers.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 
@@ -93,10 +93,10 @@ class _EstadoHojaDeParo extends ConsumerState<_HojaDeParo> {
   @override
   void initState() {
     super.initState();
-    _futuro = ref.read(repositorioApiProvider).paro(widget.id);
+    _futuro = ref.read(paroDeEvidenciaProvider)(widget.id);
   }
 
-  void _reintentar() => setState(() => _futuro = ref.read(repositorioApiProvider).paro(widget.id));
+  void _reintentar() => setState(() => _futuro = ref.read(paroDeEvidenciaProvider)(widget.id));
 
   @override
   Widget build(BuildContext context) {
@@ -156,10 +156,10 @@ class _EstadoHojaDeManual extends ConsumerState<_HojaDeManual> {
   @override
   void initState() {
     super.initState();
-    _futuro = ref.read(repositorioApiProvider).manual(widget.id);
+    _futuro = ref.read(manualDeEvidenciaProvider)(widget.id);
   }
 
-  void _reintentar() => setState(() => _futuro = ref.read(repositorioApiProvider).manual(widget.id));
+  void _reintentar() => setState(() => _futuro = ref.read(manualDeEvidenciaProvider)(widget.id));
 
   @override
   Widget build(BuildContext context) {
