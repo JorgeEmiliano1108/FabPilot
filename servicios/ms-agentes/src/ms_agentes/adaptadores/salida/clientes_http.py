@@ -10,6 +10,7 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion
+from ...dominio.errores import ServicioExternoRechazo
 from ...dominio.modelos import (ComponenteDeFicha, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen,
                                 ParoResumen, Repuesto, Riesgo)
 from .token_servicio import emitir
@@ -24,6 +25,14 @@ AUDIENCIAS_POR_HOST = {
     "ms-conocimiento": "ms-conocimiento",
     "ms-ingesta": "ms-ingesta",
 }
+
+
+def _verificar(r: httpx.Response) -> None:
+    """DT-27: un estado de error se traduce a un error del dominio; `httpx` no cruza el puerto."""
+    try:
+        r.raise_for_status()
+    except httpx.HTTPStatusError:
+        raise ServicioExternoRechazo(r.status_code) from None
 
 
 def verificar_tls():
@@ -49,7 +58,7 @@ class ClienteOutbox(_Base):
     def reclamar(self) -> dict | None:
         r = self._http.post("/api/interno/v1/diagnosticos/reclamar/",
                             headers=self._cab("diagnosticos:crear", 0, alcance="plataforma"))
-        r.raise_for_status()
+        _verificar(r)
         datos = r.json()
         return datos if datos.get("pendiente") else None
 
@@ -57,7 +66,7 @@ class ClienteOutbox(_Base):
         r = self._http.post("/api/interno/v1/diagnosticos/liberar/",
                             json={"diagnostico_id": diagnostico_id, "lease": lease},
                             headers=self._cab("diagnosticos:crear", 0, alcance="plataforma"))
-        r.raise_for_status()
+        _verificar(r)
 
 
 class ClienteTelemetria(_Base):
@@ -65,7 +74,7 @@ class ClienteTelemetria(_Base):
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id,
                                                   "desde": desde.isoformat(), "hasta": hasta.isoformat()},
                            headers=self._cab("lecturas:leer", pyme_id))
-        r.raise_for_status()
+        _verificar(r)
         return [LecturaResumen(**x) for x in r.json()]
 
 
@@ -75,7 +84,7 @@ class ClientePrediccion(_Base):
                            headers=self._cab("riesgo:leer", pyme_id))
         if r.status_code == 404:
             return None
-        r.raise_for_status()
+        _verificar(r)
         d = r.json()
         return Riesgo(valor=d["valor"], umbral=d["umbral"])
 
@@ -86,7 +95,7 @@ class ClienteConocimiento(_Base):
     def buscar(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]:
         r = self._http.post("/v1/buscar", json={"marca": marca, "modelo": modelo, "consulta": consulta},
                             headers=self._cab("conocimiento:leer", pyme_id))
-        r.raise_for_status()
+        _verificar(r)
         return [FragmentoDeConocimiento(**x) for x in r.json()]
 
 
@@ -96,19 +105,19 @@ class ClienteNucleo(_Base):
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime) -> list[ParoResumen]:
         r = self._http.get("/api/interno/v1/paros/", params={"maquina_id": maquina_id, "desde": desde.isoformat()},
                            headers=self._cab("paros:leer", pyme_id))
-        r.raise_for_status()
+        _verificar(r)
         return [ParoResumen(**x) for x in r.json()["paros"]]
 
     def buscar(self, pyme_id: int, texto: str) -> list[Repuesto]:
         r = self._http.get("/api/interno/v1/repuestos/", params={"texto": texto[:80]},
                            headers=self._cab("catalogo:leer", pyme_id))
-        r.raise_for_status()
+        _verificar(r)
         return [Repuesto(**x) for x in r.json()["repuestos"]]
 
     def nombres(self, pyme_id: int) -> frozenset[str]:
         """RNF-06: nombres de la PYME para enmascararlos antes de enviar datos a NIM o a la traza."""
         r = self._http.get("/api/interno/v1/personas/", headers=self._cab("personas:leer", pyme_id))
-        r.raise_for_status()
+        _verificar(r)
         return frozenset(r.json()["nombres"])
 
     def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int, traza_id: str = "") -> str:
@@ -116,7 +125,7 @@ class ClienteNucleo(_Base):
                             json={"alerta_id": alerta_id, "repuesto_id": repuesto_id,
                                   "cantidad": cantidad, "traza_id": traza_id},
                             headers=self._cab("borradores:crear", pyme_id))
-        r.raise_for_status()
+        _verificar(r)
         return str(r.json()["id"])
 
     def guardar_diagnostico(self, *, pyme_id: int, maquina_id: int, alerta_id: int,
@@ -134,7 +143,7 @@ class ClienteNucleo(_Base):
             },
             headers=self._cab("diagnosticos:crear", pyme_id),
         )
-        r.raise_for_status()
+        _verificar(r)
         return r.status_code
 
     def informar_etapa(self, *, pyme_id: int, maquina_id: int, alerta_id: int, traza_id: str, etapa: str) -> None:
@@ -144,14 +153,14 @@ class ClienteNucleo(_Base):
             json={"alerta_id": alerta_id, "maquina_id": maquina_id, "traza_id": traza_id, "etapa": etapa},
             headers=self._cab("diagnosticos:crear", pyme_id),
         )
-        r.raise_for_status()
+        _verificar(r)
 
     def buscar_ficha(self, pyme_id: int, marca: str, modelo: str) -> FichaTecnica | None:
         r = self._http.get("/api/interno/v1/fichas/", params={"marca": marca, "modelo": modelo},
                            headers=self._cab("fichas:leer", pyme_id))
         if r.status_code == 404:
             return None
-        r.raise_for_status()
+        _verificar(r)
         d = r.json()
         return FichaTecnica(
             id=d.get("ficha_id"),

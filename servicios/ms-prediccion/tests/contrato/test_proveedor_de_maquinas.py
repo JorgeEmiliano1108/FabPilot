@@ -1,5 +1,7 @@
 """Contrato de ProveedorDeMaquinas (ADR 0014): el único camino de C-05 a las máquinas y umbrales."""
 import httpx
+
+from ms_prediccion.dominio.errores import ServicioExternoRechazo
 import jwt
 
 from ms_prediccion.adaptadores.salida.clientes_http import ClienteMaquinasNucleo
@@ -34,6 +36,7 @@ def test_un_fallo_de_red_no_se_traga_la_excepcion():
                                     httpx.Client(base_url="http://falso", transport=httpx.MockTransport(falso)))
     try:
         cliente.listar()
-    except httpx.HTTPStatusError:
+    except ServicioExternoRechazo as e:
+        assert e.estado == 500
         return
     raise AssertionError("un 500 de C-03 debe fallar cerrado, no devolver una lista vacía")

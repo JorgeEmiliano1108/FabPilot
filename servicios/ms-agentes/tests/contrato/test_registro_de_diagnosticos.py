@@ -2,9 +2,11 @@
 import json
 
 import httpx
+
 import jwt
 import pytest
 
+from ms_agentes.dominio.errores import ServicioExternoRechazo
 from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo
 from ms_agentes.dominio.modelos import Diagnostico, EstadoDiagnostico, EvidenciaCita
 
@@ -67,6 +69,6 @@ def test_las_etapas_se_informan_con_sa02_y_sin_pyme_en_el_cuerpo():
 
 def test_un_rechazo_de_c03_no_pasa_desapercibido():
     transport = httpx.MockTransport(lambda _: httpx.Response(403))
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(ServicioExternoRechazo):
         cliente(transport).guardar_diagnostico(
             pyme_id=1, maquina_id=7, alerta_id=42, diagnostico=diagnostico(), traza_id="t" * 32)
