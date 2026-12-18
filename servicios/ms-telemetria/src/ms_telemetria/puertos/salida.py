@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Protocol
 
-from ..dominio.modelos import Dispositivo, Lectura, LecturaEntrante
+from ..dominio.modelos import CalidadDeMaquina, Dispositivo, Lectura, LecturaEntrante
 
 
 class RepositorioDispositivos(Protocol):
@@ -21,3 +21,5 @@ class RepositorioLecturas(Protocol):
 
 class RegistroDeRechazos(Protocol):
     def registrar(self, dispositivo_id: str | None, motivo: str) -> None: ...
+
+    def calidad(self, pyme_id: int, desde: datetime, hasta: datetime) -> list[CalidadDeMaquina]: ...

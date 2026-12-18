@@ -6,6 +6,7 @@ que S2 pueda citar `M-<documento>#p<n>`.
 """
 import hashlib
 import re
+from typing import Any
 from html.parser import HTMLParser
 from io import BytesIO
 from urllib.parse import urlparse
@@ -36,7 +37,7 @@ def validar_url(url: str, permitidos: set[str]) -> None:
 
 
 class _Lector(HTMLParser):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.omitir = 0
         self.titulo = ""
@@ -44,7 +45,7 @@ class _Lector(HTMLParser):
         self._encabezado = False
         self.partes: list[str] = []
 
-    def handle_starttag(self, etiqueta, attrs):
+    def handle_starttag(self, etiqueta: str, attrs: list[tuple[str, str | None]]) -> None:
         if etiqueta in {"script", "style", "noscript", "iframe", "form"}:
             self.omitir += 1
         if etiqueta == "title":
@@ -56,7 +57,7 @@ class _Lector(HTMLParser):
         if re.fullmatch(r"h[1-6]", etiqueta):
             self._encabezado = True
 
-    def handle_endtag(self, etiqueta):
+    def handle_endtag(self, etiqueta: str) -> None:
         if etiqueta in {"script", "style", "noscript", "iframe", "form"} and self.omitir:
             self.omitir -= 1
         if etiqueta == "title":
@@ -66,7 +67,7 @@ class _Lector(HTMLParser):
         if re.fullmatch(r"h[1-6]", etiqueta) or etiqueta in {"p", "div", "li", "tr", "section", "table"}:
             self.partes.append("\n")
 
-    def handle_data(self, dato):
+    def handle_data(self, dato: str) -> None:
         if self.omitir:
             return
         texto = " ".join(dato.split())
@@ -85,7 +86,8 @@ def html_a_markdown(html: str) -> tuple[str, str]:
     lector = _Lector()
     lector.feed(html)
     lineas = [linea.strip() for linea in "".join(lector.partes).splitlines()]
-    limpias, en_blanco = [], False
+    limpias: list[str] = []
+    en_blanco = False
     for linea in lineas:
         if not linea:
             if not en_blanco and limpias:
@@ -135,7 +137,7 @@ def pdf_a_markdown(datos: bytes) -> tuple[str, str, list[str]]:
     return "\n\n".join(bloques), titulo, avisos
 
 
-def extraer(datos: bytes, tipo: str, url: str, marca: str, modelo: str) -> dict:
+def extraer(datos: bytes, tipo: str, url: str, marca: str, modelo: str) -> dict[str, Any]:
     # La URL ya la validó el descargador contra la allowlist antes de traer los bytes (DT-96);
     # esta función es pura y no finge validar contra su propio hostname.
     es_pdf = tipo == "application/pdf" or datos[:4] == b"%PDF"

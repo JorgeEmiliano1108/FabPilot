@@ -24,7 +24,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-20 (DT-77) | Parcial: 21 scripts usan `pruebas/lib/comun.sh`; falta `infra/versiones.env` |
 | T-21 (DT-76) | Parcial: una sola fuente generada; falta la doble prueba de P-U06 |
 | T-25 (DT-32) | Parcial: servicios con `filterwarnings = error`; núcleo sin medir |
-| T-23, T-24 (DT-03) | **Decidido (2026-12-18): adelante, con los locks primero.** Comprobado: los 7 `uv.lock` están sincronizados (`uv lock --check`) y `uv add --dev pytest-cov` solo añade `coverage` y `pytest-cov`; la premisa de «lock desfasada» era falsa y no hace falta un PR de refresco. Siguiente: pytest-cov con umbral medido y mypy por paquete |
+| T-23, T-24 (DT-03) | Hechas: cobertura de ramas con trinquete (nucleo y 5 servicios) y mypy estricto en `dominio/` de los 5 servicios, con control negativo cada una; el hallazgo de mypy quedó como DT-110 |
 | T-34 (DT-106) | Hecha: 13 de 13 páginas migradas, lista congelada vacía |
 | T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro, 84 de 84 en verde; DT-109 era un falso positivo y se cerró con diagnóstico |
 | T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
@@ -149,15 +149,15 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 - **Tipo:** AFK
 - **Qué:** medir la cobertura de hoy por paquete y fijar `fail_under` en la cifra medida menos 1, en cada `pyproject.toml`.
 - **Aceptación:**
-  - [ ] Cifras registradas en `iso25012-25040.md` §3.
-  - [ ] Borrar una prueba hace bajar la cobertura por debajo del umbral y el harness falla.
+  - [x] Cifras registradas en `iso25012-25040.md` §3.
+  - [x] Borrar una prueba hace bajar la cobertura por debajo del umbral y el harness falla.
 
 ### T-24 · mypy gradual en `dominio/` (DT-03, parte 3)
 - **Tipo:** AFK · **Bloqueada por:** T-23
 - **Qué:** mypy con `strict` solo en `*/dominio/`, y la ampliación por PR. Ampliar ruff a un conjunto de reglas decidido por escrito (cabecera de `pruebas/lint.sh`).
 - **Aceptación:**
-  - [ ] mypy en verde en los cinco paquetes.
-  - [ ] La regla se documenta en DT-03.
+  - [x] mypy en verde en los cinco paquetes.
+  - [x] La regla se documenta en DT-03.
 
 ### T-25 · Pruebas sin avisos (DT-32)
 - **Tipo:** AFK

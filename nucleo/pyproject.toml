@@ -15,7 +15,12 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "pytest-django==4.14.0", "import-linter==2.15"]
+dev = [
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "import-linter==2.15",
+    "pytest-cov==7.1.0",
+]
 
 [tool.uv]
 package = false
@@ -57,3 +62,13 @@ allow_indirect_imports = true
 name = "Las costuras de la API interna son independientes entre sí"
 type = "independence"
 modules = ["aplicaciones.internos.diagnosticos", "aplicaciones.internos.catalogo", "aplicaciones.internos.borradores"]
+
+# DT-03: cobertura de ramas con trinquete. `fail_under` es lo medido el 2026-12-18 (92 %) menos 1: absorbe el redondeo y no deja
+# bajar la cobertura sin decidirlo. Solo aplica con `--cov` (los harnesses lo pasan en la corrida completa). Subirlo es parte de cada mejora.
+[tool.coverage.run]
+source = ["aplicaciones", "nucleo_comun", "config"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 91
+skip_covered = true

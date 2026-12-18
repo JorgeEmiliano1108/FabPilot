@@ -15,7 +15,12 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "import-linter==2.15"]
+dev = [
+    "pytest==9.2.0",
+    "import-linter==2.15",
+    "pytest-cov==7.1.0",
+    "mypy==2.5.0",
+]
 
 [tool.uv]
 package = false
@@ -60,3 +65,20 @@ layers = ["ms_prediccion.arranque", "ms_prediccion.adaptadores", "ms_prediccion.
 name = "Los adaptadores de entrada y de salida son independientes"
 type = "independence"
 modules = ["ms_prediccion.adaptadores.entrada", "ms_prediccion.adaptadores.salida"]
+
+# DT-03: cobertura de ramas con trinquete. `fail_under` es lo medido el 2026-12-18 (75 %) menos 1: absorbe el redondeo y no deja
+# bajar la cobertura sin decidirlo. Solo aplica con `--cov` (los harnesses lo pasan en la corrida completa). Subirlo es parte de cada mejora.
+[tool.coverage.run]
+source = ["ms_prediccion"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 74
+skip_covered = true
+
+# DT-03: mypy estricto solo en el dominio (`mypy` sin argumentos lo revisa). Se amplía por PR, un paquete a la vez, nunca se relaja.
+# `ignore_missing_imports`: pydantic y las dependencias externas no se tipan aquí; lo que se revisa es el código propio.
+[tool.mypy]
+files = ["src/ms_prediccion/dominio"]
+strict = true
+ignore_missing_imports = true

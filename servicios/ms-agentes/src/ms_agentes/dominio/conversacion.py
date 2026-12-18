@@ -6,7 +6,8 @@ y no paga. Toda cita debe pertenecer al conjunto recuperado en esta respuesta.
 import logging
 import re
 import uuid
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from .modelos import (CitaDeConversacion, ContextoDeConversacion, EstadoDeConversacion,
                       RespuestaDeConversacion)
@@ -30,8 +31,9 @@ SIN_EVIDENCIA = "Sin evidencia suficiente para responder sobre esta Máquina."
 
 
 class ResponderConversacion:
-    def __init__(self, *, lecturas, riesgo, paros, ficha, conocimiento, modelo: "ModeloDeConversacion",
-                 trazador: "Trazador", nombres_a_enmascarar=lambda pyme_id: frozenset()):
+    def __init__(self, *, lecturas: Callable[..., Any], riesgo: Callable[..., Any], paros: Callable[..., Any], ficha: Callable[..., Any],
+                 conocimiento: Callable[..., Any], modelo: "ModeloDeConversacion", trazador: "Trazador",
+                 nombres_a_enmascarar: Callable[[int], frozenset[str]] = lambda pyme_id: frozenset()):
         self._lecturas, self._riesgo, self._paros = lecturas, riesgo, paros
         self._ficha, self._conocimiento = ficha, conocimiento
         self._modelo, self._trazador, self._nombres = modelo, trazador, nombres_a_enmascarar
@@ -71,7 +73,7 @@ class ResponderConversacion:
         return self._cerrar(contexto, traza_id, propuesta.respuesta,
                             [por_referencia[c] for c in usadas], EstadoDeConversacion.COMPLETO, citas, nombres)
 
-    def _seguro(self, herramienta: str, funcion, *args, defecto):
+    def _seguro(self, herramienta: str, funcion: Callable[..., Any], *args: Any, defecto: Any) -> Any:
         """Una herramienta caída o mal cableada degrada la evidencia, no la conversación (DT-91)."""
         try:
             return funcion(*args)
@@ -79,8 +81,8 @@ class ResponderConversacion:
             registro.exception("conversacion_herramienta_fallida", extra={"herramienta": herramienta})
             return defecto
 
-    def _reunir(self, contexto: ContextoDeConversacion) -> tuple[list[dict], list[CitaDeConversacion]]:
-        evidencia: list[dict] = []
+    def _reunir(self, contexto: ContextoDeConversacion) -> tuple[list[dict[str, Any]], list[CitaDeConversacion]]:
+        evidencia: list[dict[str, Any]] = []
         citas: list[CitaDeConversacion] = []
         if contexto.diagnostico is not None:
             # La evidencia del Diagnóstico ya fue validada por C-04 al generarlo: es citable aquí.
@@ -101,7 +103,7 @@ class ResponderConversacion:
             citas.append(CitaDeConversacion(referencia=lectura.id, tipo="lectura", resumen=str(lectura.valores)))
         for paro in self._seguro("T-03", self._paros, contexto.pyme_id, contexto.maquina_id, defecto=[]):
             evidencia.append({"referencia": paro.id, "tipo": "paro", "texto": f"{paro.tipo}: {paro.causa}"})
-            citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa, fecha=paro.inicio.isoformat()))
+            citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa))  # DT-110: la fecha del paro no viaja (el modelo no tiene el campo)
         if contexto.contexto_estable:
             estable = contexto.contexto_estable
             referencia = str(estable.get("referencia") or "F-0")
@@ -130,7 +132,8 @@ class ResponderConversacion:
                                             pagina=fragmento.pagina))
         return evidencia, citas
 
-    def _cerrar(self, contexto, traza_id, texto, citas, estado, permitidas, nombres) -> RespuestaDeConversacion:
+    def _cerrar(self, contexto: ContextoDeConversacion, traza_id: str, texto: str, citas: list[CitaDeConversacion],
+                estado: EstadoDeConversacion, permitidas: list[CitaDeConversacion], nombres: frozenset[str]) -> RespuestaDeConversacion:
         respuesta = sanear_para_mostrar(enmascarar_texto(texto, nombres)) or ""
         self._trazador.registrar(enmascarar({
             "traza_id": traza_id, "pyme_id": contexto.pyme_id, "maquina_id": contexto.maquina_id,

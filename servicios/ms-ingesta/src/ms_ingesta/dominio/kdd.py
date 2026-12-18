@@ -6,6 +6,7 @@ y edita cada tarea antes de que llegue a la Ficha de modelo.
 """
 import re
 
+from typing import Any
 from .saneo import sanear_texto
 
 INTERVALO = re.compile(r"(?i)\bcada\s+(\d+(?:[.,]\d+)?)\s*(horas?|h|meses?|d[ií]as?|d|km|kil[oó]metros?)\b")
@@ -27,7 +28,7 @@ def _limpiar_tarea(texto: str) -> str:
     return re.sub(r"\s+", " ", texto).strip(" .;,:-")
 
 
-def tareas_de_mantenimiento(markdown: str) -> list[dict]:
+def tareas_de_mantenimiento(markdown: str) -> list[dict[str, Any]]:
     pagina, tareas, vistas = 1, [], set()
     for linea_cruda in markdown.splitlines():
         marca = MARCA_PAGINA.search(linea_cruda)
