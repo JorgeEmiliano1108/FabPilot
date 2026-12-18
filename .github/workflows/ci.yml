@@ -29,6 +29,8 @@ jobs:
         run: pipx install uv==0.13.6
       - name: Imports sin usar y errores de sintaxis (ruff, S1)
         run: pruebas/lint.sh
+      - name: Tipos estrictos en el dominio de los servicios (mypy, DT-03)
+        run: pruebas/tipos.sh
       - name: El código de seguridad generado coincide con su fuente (S2)
         run: infra/scripts/generar-seguridad.py --comprobar
       - name: Pruebas del núcleo

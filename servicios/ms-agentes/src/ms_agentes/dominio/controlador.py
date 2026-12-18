@@ -1,12 +1,13 @@
 """Control de consumo por ejecución (RNF-07, LLM10, API4:2023): pasos, tiempo y tokens."""
 import time
+from collections.abc import Callable
 
 from .errores import LimiteExcedido
 from .limites import MAX_PASOS, MAX_SEGUNDOS, MAX_TOKENS
 
 
 class ControlDeEjecucion:
-    def __init__(self, max_pasos: int = MAX_PASOS, max_segundos: float = MAX_SEGUNDOS, max_tokens: int = MAX_TOKENS, reloj=time.monotonic):
+    def __init__(self, max_pasos: int = MAX_PASOS, max_segundos: float = MAX_SEGUNDOS, max_tokens: int = MAX_TOKENS, reloj: Callable[[], float] = time.monotonic):
         self._max_pasos, self._max_segundos, self._max_tokens, self._reloj = max_pasos, max_segundos, max_tokens, reloj
         self._inicio = reloj()
         self.pasos = 0

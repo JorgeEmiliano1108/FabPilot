@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
@@ -37,14 +37,14 @@ class BuscadorDeConocimiento(Protocol):  # T-07 → C-10 en C-03, solo fragmento
 class ModeloDeLenguaje(Protocol):      # E-01
     tokens_ultima_llamada: int
 
-    def diagnosticar(self, contexto: dict) -> PropuestaDeDiagnostico: ...
-    def elegir_repuesto(self, contexto: dict, candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None: ...
+    def diagnosticar(self, contexto: dict[str, Any]) -> PropuestaDeDiagnostico: ...
+    def elegir_repuesto(self, contexto: dict[str, Any], candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None: ...
 
 
 class ModeloDeConversacion(Protocol):      # E-01, solo lectura (ADR 0052)
     tokens_ultima_llamada: int
 
-    def responder_conversacion(self, contexto: dict) -> PropuestaDeConversacion: ...
+    def responder_conversacion(self, contexto: dict[str, Any]) -> PropuestaDeConversacion: ...
 
 
 class EjecutorDeGrafo(Protocol):
@@ -58,4 +58,4 @@ class RegistroDeDiagnosticos(Protocol):  # salida hacia C-03, con token SA-02
 
 
 class Trazador(Protocol):              # E-02
-    def registrar(self, traza: dict) -> None: ...
+    def registrar(self, traza: dict[str, Any]) -> None: ...

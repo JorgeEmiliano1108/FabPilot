@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Literal
 
 from .modelos import MaquinaAEvaluar, PuntajeDeRiesgo, ResultadoDeRiesgo
@@ -19,7 +20,8 @@ VENTANA_DE_LECTURAS = timedelta(hours=6)  # 24 lecturas a 15 min; misma ventana 
 class EvaluarMaquina:
     """RF-06: calcula el puntaje de una máquina y, si supera su umbral, crea la alerta (una sola vez por evaluación)."""
 
-    def __init__(self, lecturas: "ProveedorDeLecturas", modelo: "ModeloDeRiesgo", alertas: "PublicadorDeAlertas", almacen: "AlmacenDeRiesgo", ahora=lambda: datetime.now(timezone.utc)):
+    def __init__(self, lecturas: "ProveedorDeLecturas", modelo: "ModeloDeRiesgo", alertas: "PublicadorDeAlertas", almacen: "AlmacenDeRiesgo",
+                 ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
         self._lecturas, self._modelo, self._alertas, self._almacen, self._ahora = lecturas, modelo, alertas, almacen, ahora
 
     def __call__(self, maquina: MaquinaAEvaluar, ahora: datetime | None = None) -> PuntajeDeRiesgo | None:
@@ -90,8 +92,8 @@ class EvaluarLote:
     """
 
     def __init__(self, evaluar: EvaluarMaquina, diagnosticos: "SolicitadorDeDiagnosticos | None" = None,
-                 ahora=lambda: datetime.now(timezone.utc), registro: "RegistroDePredicciones | None" = None,
-                 presupuesto_s: float = 120.0, reloj=time.monotonic):
+                 ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc), registro: "RegistroDePredicciones | None" = None,
+                 presupuesto_s: float = 120.0, reloj: Callable[[], float] = time.monotonic):
         self._evaluar, self._diagnosticos, self._ahora, self._registro = evaluar, diagnosticos, ahora, registro
         self._presupuesto_s, self._reloj = presupuesto_s, reloj
         self._evaluadas: dict[tuple[int, int, datetime], ResultadoDeRiesgo] = {}

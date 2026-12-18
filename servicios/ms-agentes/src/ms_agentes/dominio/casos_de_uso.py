@@ -2,7 +2,8 @@
 import logging
 import time
 import uuid
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from .controlador import ControlDeEjecucion
 from .errores import CitaInventada, LimiteExcedido
@@ -16,7 +17,9 @@ registro = logging.getLogger(__name__)
 
 
 class EjecutarDiagnostico:
-    def __init__(self, ejecutor: "EjecutorDeGrafo", trazador: "Trazador", fabrica_de_herramientas, *, registro: "RegistroDeDiagnosticos", fabrica_de_control=ControlDeEjecucion, nombres_a_enmascarar=lambda pyme_id: frozenset()):
+    def __init__(self, ejecutor: "EjecutorDeGrafo", trazador: "Trazador", fabrica_de_herramientas: Callable[..., Any], *, registro: "RegistroDeDiagnosticos",
+                 fabrica_de_control: Callable[..., ControlDeEjecucion] = ControlDeEjecucion,
+                 nombres_a_enmascarar: Callable[[int], frozenset[str]] = lambda pyme_id: frozenset()):
         self._ejecutor, self._trazador, self._herramientas, self._control, self._nombres = ejecutor, trazador, fabrica_de_herramientas, fabrica_de_control, nombres_a_enmascarar
         self._registro = registro
 
@@ -68,7 +71,7 @@ class EjecutarDiagnostico:
             return False
         return True
 
-    def _trazar(self, contexto: ContextoDeAlerta, resultado: ResultadoDeEjecucion, llamadas, etapas: list[str]) -> None:
+    def _trazar(self, contexto: ContextoDeAlerta, resultado: ResultadoDeEjecucion, llamadas: Any, etapas: list[str]) -> None:
         """RNF-06: 100 % de ejecuciones trazadas, solo IDs y datos técnicos, con datos personales enmascarados."""
         traza = {
             "traza_id": resultado.traza_id, "pyme_id": contexto.pyme_id, "maquina_id": contexto.maquina_id, "alerta_id": contexto.alerta_id,

@@ -1,4 +1,5 @@
 """Entidades de C-04. Solo biblioteca estándar y Pydantic (Matriz §2.3)."""
+from typing import Any
 from datetime import datetime
 from enum import StrEnum
 
@@ -40,9 +41,9 @@ class FichaTecnica(BaseModel):
     marca: str
     modelo: str
     componentes: list[ComponenteDeFicha] = []
-    fuentes: list[dict] = []
+    fuentes: list[dict[str, Any]] = []
     uso_previsto: str = ""
-    mantenimiento: list[dict] = []
+    mantenimiento: list[dict[str, Any]] = []
     markdown: str = ""
 
 
@@ -87,7 +88,7 @@ class DiagnosticoDeConversacion(BaseModel):
     estado: str = Field(default="", max_length=24)
     causa: str = Field(default="", max_length=300)
     traza_id: str = Field(default="", max_length=64)
-    evidencia: list[dict] = []
+    evidencia: list[dict[str, Any]] = []
 
 
 class ContextoDeConversacion(BaseModel):
@@ -99,9 +100,9 @@ class ContextoDeConversacion(BaseModel):
     mantenimiento_id: int | None = None
     marca: str = ""
     modelo: str = ""
-    historial: list[dict] = []
+    historial: list[dict[str, Any]] = []
     pregunta: str = Field(min_length=1, max_length=500)
-    contexto_estable: dict | None = None  # ADR 0054: CAG selectivo con hash y referencia
+    contexto_estable: dict[str, Any] | None = None  # ADR 0054: CAG selectivo con hash y referencia
     diagnostico: DiagnosticoDeConversacion | None = None  # ADR 0052: por qué se diagnosticó
 
 

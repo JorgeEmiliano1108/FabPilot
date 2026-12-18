@@ -4,6 +4,7 @@ El modelo NUNCA elige la PYME, la máquina ni la alerta: `HerramientasDeAlerta` 
 recibe. Cada agente solo puede usar sus herramientas (Matriz §2.2). Ninguna herramienta aprueba, edita, borra ni envía (LLM06).
 """
 from datetime import datetime, timedelta, timezone
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida
@@ -25,7 +26,7 @@ HERRAMIENTAS_POR_AGENTE: dict[str, frozenset[str]] = {
 
 class HerramientasDeAlerta:
     def __init__(self, contexto: ContextoDeAlerta, lecturas: "LectorDeLecturas", riesgo: "ConsultorDeRiesgo", paros: "LectorDeHistorialParos",
-                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora=lambda: datetime.now(timezone.utc),
+                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
                  fichas: "BuscadorDeFichas | None" = None, conocimiento: "BuscadorDeConocimiento | None" = None):
         self._ctx, self._lecturas, self._riesgo, self._paros, self._repuestos, self._borradores, self._ahora = contexto, lecturas, riesgo, paros, repuestos, borradores, ahora
         self._fichas, self._conocimiento = fichas, conocimiento
