@@ -1,6 +1,6 @@
 # Autenticación de usuarios: simplejwt con tiempos configurables
 
-Estado: aceptada (v1, 2026-11-08: bloqueo por intentos y límite de ritmo en PL-08; rotación de refresh y lista negra en PL-09)
+Estado: aceptada (v1, 2026-11-08: bloqueo por intentos y límite de ritmo en PL-08; rotación de refresh y lista negra en PL-09; enmienda DT-56 del 2026-12-18: bloqueo por cuenta e IP)
 
 **Contexto.** RF-01: token de acceso de 15 min y de refresco de 8 h, bloqueo de 15 min tras 5 intentos [meta propuesta].
 
@@ -18,6 +18,13 @@ Estado: aceptada (v1, 2026-11-08: bloqueo por intentos y límite de ritmo en PL-
 - **Registro:** al bloquear una cuenta se escribe un aviso con los 12 primeros caracteres de la huella, nunca el correo. No pasa por la bitácora porque ningún código la escribe todavía.
 - **Verificado:** 14 pruebas nuevas (`nucleo/tests/test_bloqueo_de_acceso.py`; núcleo 62 passed y 9 xfailed). Nueve mutaciones del código (umbral, ventana, normalización, duración, reinicio, consulta del bloqueo, ambos límites de ritmo y `NUM_PROXIES`) hacen fallar al menos una prueba. `makemigrations --check` no detecta cambios; el contrato OpenAPI no cambia; Semgrep da 0 hallazgos ERROR y gitleaks no encuentra fugas.
 - **Riesgos que quedan:** (1) **bloqueo como arma:** quien conozca un correo puede bloquearlo 15 minutos una y otra vez; es el costo de la regla de RF-01 y se acota con el límite de ritmo por IP y el de Nginx, sin eliminarse. (2) Un atacante con muchas IPs puede probar contraseñas, 5 por correo y ventana, sin pasar el límite por IP. (3) `Retry-After` revela que la cuenta está bloqueada, a quien ya agotó los 5 intentos. (4) El contrato OpenAPI no documenta el 429. (5) Se confía en `X-Forwarded-For` solo si el tráfico entra por C-02; el puerto del núcleo no está publicado (P-S09).
+
+**Enmienda (DT-56, 2026-12-18): bloqueo por cuenta e IP, con tope global por cuenta.**
+- **Decisión** (del responsable, 2026-12-18): el riesgo (1) deja de aceptarse. Cada fallo cuenta en dos filas de `cuentas_intento_acceso`, las dos por huella: **cuenta + IP** (SHA-256 de la clave del correo y la IP de `ip_de`, la misma que usa el límite de ritmo) y **cuenta**. 5 fallos de una IP bloquean solo a esa IP para esa cuenta, 15 min. 50 fallos desde cualquier IP (`LOGIN_MAX_FALLIDOS_CUENTA`, [Supuesto] el valor) bloquean la cuenta entera y emiten `cuenta_bloqueada_global`. Un acceso correcto reinicia las dos.
+- **Por qué no retroceso exponencial:** con retroceso el atacante sigue estorbando a la víctima desde cualquier IP; con cuenta + IP la víctima entra desde la suya y el ataque distribuido queda acotado por el tope global y visible por el evento.
+- **Sin migración:** la columna `clave` ya mide 64 caracteres y es única; la fila del par es otra huella en la misma tabla. Ni el correo ni la IP quedan en claro.
+- **Verificado:** `test_cinco_fallos_desde_una_ip_no_bloquean_a_la_cuenta_desde_otra` y `test_el_tope_global_bloquea_la_cuenta_ante_un_ataque_distribuido_y_avisa` (rojas antes del cambio); las 14 previas y las 3 del admin (DT-57) siguen en verde.
+- **Riesgo que queda:** un atacante con 10 IP o más aún puede bloquear la cuenta entera 15 min, y lo puede repetir; ahora deja un evento por bloqueo y le cuesta 10 veces más que antes.
 - **Aplicarlo en una pila en marcha:** hay que ejecutar `infra/scripts/migrar-nucleo.sh` (migración 0002) antes de reiniciar `django`; sin la tabla, el acceso responde 500.
 
 **Rotación de refresh y lista negra (PL-09, DT-04, RF-01; 2026-11-08).**
