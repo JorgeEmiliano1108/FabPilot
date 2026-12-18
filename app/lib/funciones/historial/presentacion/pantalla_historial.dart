@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/historial_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../ui/moleculas/moleculas.dart';
@@ -49,9 +49,7 @@ class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
       _errorMas = null;
     });
     try {
-      final siguiente = await ref
-          .read(repositorioApiProvider)
-          .parosPaginados(maquinaId: _maquinaId, offset: base.length + _extra.length);
+      final siguiente = await ref.read(parosSiguientesProvider)(maquinaId: _maquinaId, offset: base.length + _extra.length);
       final ids = {for (final p in [...base, ..._extra]) p.id};
       if (!mounted) return;
       setState(() {

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../nucleo/red/cliente_api.dart';
@@ -48,7 +47,7 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
     if (maquina == null || _accion.text.trim().isEmpty) return;
     setState(() => _enviando = true);
     try {
-      await ref.read(repositorioApiProvider).escribirBitacora(maquina: maquina, accion: _accion.text.trim());
+      await ref.read(escribirBitacoraProvider)(maquina: maquina, accion: _accion.text.trim());
       if (!mounted) return;
       _accion.clear();
       ref.invalidate(bitacoraProvider((maquinaId: _maquinaId, tipo: _tipo)));

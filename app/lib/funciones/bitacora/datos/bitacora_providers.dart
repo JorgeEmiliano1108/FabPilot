@@ -13,3 +13,9 @@ final bitacoraProvider =
           .watch(repositorioApiProvider)
           .bitacora(maquinaId: filtro.maquinaId, tipo: filtro.tipo),
     );
+
+/// Escritura de la Bitácora. La página no habla con el repositorio de datos (DT-106): pasa por aquí.
+final escribirBitacoraProvider = Provider<Future<void> Function({required int maquina, required String accion})>(
+  (ref) => ({required maquina, required accion}) =>
+      ref.read(repositorioApiProvider).escribirBitacora(maquina: maquina, accion: accion),
+);
