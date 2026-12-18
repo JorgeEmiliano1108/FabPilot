@@ -12,8 +12,17 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion, campo_de_correlacion
 from ...dominio.modelos import LecturaResumen, MaquinaAEvaluar, PuntajeDeRiesgo
+from ...dominio.errores import ServicioExternoRechazo
 from .claves_de_servicio import clave_privada
 from .token_servicio import emitir
+
+
+def _verificar(r: httpx.Response) -> None:
+    """DT-27: un estado de error se traduce a un error del dominio; `httpx` no cruza el puerto."""
+    try:
+        r.raise_for_status()
+    except httpx.HTTPStatusError:
+        raise ServicioExternoRechazo(r.status_code) from None
 
 
 def _registrar_fallo(alerta_id: int, motivo: str, estado: int | None = None) -> None:
@@ -38,7 +47,7 @@ class ClienteTelemetria:
     def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id, "desde": desde.isoformat(), "hasta": hasta.isoformat()},
                            headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id, audiencia='ms-telemetria')}", **cabecera_de_correlacion()})
-        r.raise_for_status()
+        _verificar(r)
         return [LecturaResumen(id=x["id"], marca_de_tiempo=x["marca_de_tiempo"], valores=x["valores"]) for x in r.json()]
 
 
@@ -59,7 +68,7 @@ class ClienteMaquinasNucleo:
         r = self._http.get("/api/interno/v1/maquinas/",
                            headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'maquinas:leer:todas', 0, audiencia='nucleo')}",
                                     **cabecera_de_correlacion()})
-        r.raise_for_status()
+        _verificar(r)
         return [MaquinaAEvaluar(pyme_id=m["pyme_id"], maquina_id=m["maquina_id"], umbral=m["umbral"])
                 for m in r.json()["maquinas"]]
 
@@ -80,7 +89,7 @@ class ClienteAlertasNucleo:
                 return None
             r = self._http.post("/api/interno/v1/alertas/", json={"maquina_id": puntaje.maquina_id, "puntaje": puntaje.valor, "umbral": puntaje.umbral},
                                 headers={"Authorization": f"Bearer {emitir('SA-03', clave, 'alertas:crear', puntaje.pyme_id, audiencia='nucleo')}", **cabecera_de_correlacion()})
-            r.raise_for_status()
+            _verificar(r)
             try:
                 id_alerta = r.json().get("id")
             except (ValueError, AttributeError):

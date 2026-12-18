@@ -2,8 +2,10 @@
 import json
 
 import httpx
+
 import jwt
 
+from ms_agentes.dominio.errores import ServicioExternoRechazo
 from ms_agentes.adaptadores.salida.clientes_http import ClienteConocimiento
 from tests.claves import PARES
 
@@ -41,5 +43,5 @@ def test_busca_fragmentos_con_sa02_y_sin_pyme_en_el_cuerpo():
 
 def test_un_rechazo_de_c03_no_pasa_desapercibido():
     transport = httpx.MockTransport(lambda _: httpx.Response(403))
-    with __import__("pytest").raises(httpx.HTTPStatusError):
+    with __import__("pytest").raises(ServicioExternoRechazo):
         cliente(transport).buscar(pyme_id=1, marca="Haas", modelo="VF-2", consulta="aceite")
