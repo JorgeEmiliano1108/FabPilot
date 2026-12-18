@@ -15,6 +15,17 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-22 (DT-03) | Hecha para `simulador`; DT-03 sigue parcial (mypy y cobertura) |
 | T-31 (DT-107) | Hecha: 916 pruebas del núcleo, contrato sin deriva |
 | T-40 (DT-105) | Hecha con prueba de widget; sin medición en dispositivo |
+| T-01 | Hecha: DT-80 y DT-60 ya estaban al día; DT-77 corregida a 14 scripts |
+| T-12 (DT-57) | Parcial: bloqueo en el login del admin; falta restringir `/api/admin/` por IP en el proxy |
+| T-13 (DT-56) | **Sin hacer: decisión tuya.** Cambia el modelo de bloqueo del ADR 0008 (cuenta + IP) y su tabla |
+| T-14 (DT-97) | **Sin hacer: decisión tuya.** Pide una caché de `jti` compartida entre workers y podría romper clientes que reutilicen token |
+| T-16 (DT-68) | Sin hacer: solo `lectura` puede ser de solo inserción (`rechazo_agregado` necesita `UPDATE`); se prueba con roles reales de PostgreSQL. Fila corregida |
+| T-17 (DT-69) | Hecha: imagen del núcleo sin `tests/` y contraseñas fuera de `argv`, con dos guardas |
+| T-20 (DT-77) | Parcial: 21 scripts usan `pruebas/lib/comun.sh`; falta `infra/versiones.env` |
+| T-21 (DT-76) | Parcial: una sola fuente generada; falta la doble prueba de P-U06 |
+| T-25 (DT-32) | Parcial: servicios con `filterwarnings = error`; núcleo sin medir |
+| T-23, T-24 (DT-03) | **Sin hacer: decisión tuya.** `pytest-cov` y mypy son dependencias nuevas, y `uv add` refrescó pins ajenos (la lock está desfasada) |
+| T-34 (DT-106) | Parcial: migrada `notificaciones`; quedan 12 páginas |
 | El resto | Sin empezar |
 
 ---
