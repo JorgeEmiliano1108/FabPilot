@@ -16,6 +16,8 @@ SECRET_KEY = leer("DJANGO_SECRET_KEY", obligatorio=True)
 SIGNING_KEY = leer("DJANGO_SIGNING_KEY", defecto=SECRET_KEY)
 ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",")
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
+# DT-57: el inicio de sesión del admin comparte el bloqueo por intentos del acceso por API.
+AUTHENTICATION_BACKENDS = ["aplicaciones.cuentas.respaldo_admin.RespaldoConBloqueo"]
 # ADR 0050: producción arranca sin ingesta web hasta que legal apruebe el manifiesto de cada dominio.
 INGESTA_HABILITADA = leer_bool("INGESTA_HABILITADA", False)
 STRIPE_SANDBOX_HABILITADO = leer_bool("STRIPE_SANDBOX_HABILITADO", False)
