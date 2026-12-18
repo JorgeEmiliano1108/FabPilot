@@ -12,3 +12,9 @@ final alertasProvider = FutureProvider(
 final alertaProvider = FutureProvider.family<AlertaItem, int>(
   (ref, id) => ref.watch(repositorioApiProvider).alerta(id),
 );
+
+/// Opinión sobre la utilidad de una Alerta. La página no habla con el repositorio de datos (DT-106).
+final opinarDeAlertaProvider = Provider<Future<void> Function({required int alertaId, required String valor})>(
+  (ref) => ({required alertaId, required valor}) =>
+      ref.read(repositorioApiProvider).enviarFeedback(tipo: 'utilidad', referenciaId: alertaId, valor: valor),
+);

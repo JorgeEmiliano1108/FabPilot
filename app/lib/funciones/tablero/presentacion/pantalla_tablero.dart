@@ -3,13 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/tablero_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/moleculas/estado_vacio.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final tableroProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).tablero());
 
 /// RF-10 (P6): indicadores del mes para R-01. Los números vienen de C-03; sin datos no se inventan ceros.
 class PantallaTablero extends ConsumerWidget {

@@ -3,15 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/logs_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final logsDelSistemaProvider = FutureProvider.family<List<LogDeSistema>, ({String? nivel, String texto})>(
-  (ref, filtro) => ref.watch(repositorioApiProvider).logsDelSistema(nivel: filtro.nivel, texto: filtro.texto),
-);
 
 String etiquetaDeNivel(Textos t, String nivel) => switch (nivel) {
       'aviso' => t.nivelAviso,

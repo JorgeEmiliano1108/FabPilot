@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/sesion/rol.dart';
@@ -83,7 +82,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
       _errorGeneral = null;
     });
     try {
-      await ref.read(repositorioApiProvider).crearMaquina(
+      await ref.read(crearMaquinaProvider)(
             nombre: _nombre.text.trim(),
             numeroSerie: _numeroSerie.text.trim(),
             marca: _marca.text.trim(),

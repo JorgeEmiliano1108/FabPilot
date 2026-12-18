@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../asistente/presentacion/hoja_de_chat.dart';
 import 'hoja_de_evidencia.dart';
@@ -92,8 +91,7 @@ class PantallaAlerta extends ConsumerWidget {
 
   Future<void> _opinar(BuildContext context, WidgetRef ref, int alertaId, String valor) async {
     final t = Textos.of(context);
-    await ref.read(repositorioApiProvider).enviarFeedback(
-      tipo: 'utilidad', referenciaId: alertaId, valor: valor);
+    await ref.read(opinarDeAlertaProvider)(alertaId: alertaId, valor: valor);
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.feedbackGracias)));
   }
 

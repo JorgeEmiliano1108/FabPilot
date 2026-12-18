@@ -91,14 +91,10 @@ List<String> violacionesDePaginas(Map<String, String> archivos) => [
 /// DT-106: las páginas no importan el repositorio de datos; pasan por providers. Las 13 de hoy están congeladas: la lista solo puede encogerse.
 const paginasConRepositorio = {
   'funciones/alerta/presentacion/hoja_de_evidencia.dart',
-  'funciones/alerta/presentacion/pantalla_alerta.dart',
   'funciones/asistente/presentacion/hoja_de_chat.dart',
   'funciones/componentes/presentacion/pantalla_componentes.dart',
   'funciones/informe/presentacion/pantalla_informe.dart',
-  'funciones/maquinas/presentacion/pantalla_maquinas.dart',
-  'funciones/panel/presentacion/logs_del_sistema.dart',
   'funciones/panel/presentacion/pantalla_panel.dart',
-  'funciones/tablero/presentacion/pantalla_tablero.dart',
 };
 
 List<String> violacionesDeRepositorioEnPaginas(Map<String, String> archivos) => [
@@ -153,7 +149,7 @@ void main() {
     test('una página nueva que importa el repositorio de datos', () {
       const imp = "import '../../../nucleo/datos/repositorio_api.dart';";
       expect(violacionesDeRepositorioEnPaginas({'funciones/nueva/presentacion/pantalla_nueva.dart': imp}), hasLength(1));
-      expect(violacionesDeRepositorioEnPaginas({'funciones/alerta/presentacion/pantalla_alerta.dart': imp}), isEmpty);
+      expect(violacionesDeRepositorioEnPaginas({'funciones/componentes/presentacion/pantalla_componentes.dart': imp}), isEmpty);
     });
     test('una entrada de la lista congelada que ya no importa el repositorio', () {
       expect(listaCongeladaObsoleta({for (final r in paginasConRepositorio) r: ''}), hasLength(paginasConRepositorio.length));
