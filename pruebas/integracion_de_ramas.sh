@@ -11,8 +11,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 fallos=0
-ok(){ echo "OK     $1"; }
-mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/comun.sh"
 
 # 1, 2 y 3: delegamos en los gates específicos para no duplicar aserciones.
 for g in pruebas/seguridad/correlacion.sh pruebas/seguridad/log_json.sh pruebas/seguridad/modo_de_produccion.sh; do

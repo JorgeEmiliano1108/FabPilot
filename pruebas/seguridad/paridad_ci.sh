@@ -11,7 +11,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 ci="${CI_YML:-$raiz/.github/workflows/ci.yml}"; local_sh="${CI_LOCAL:-$raiz/pruebas/ci-local.sh}"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 [ -f "$ci" ] && [ -f "$local_sh" ] || { echo "FALLA  no se encuentran $ci o $local_sh"; exit 1; }
 
 # 1. Etapas de ci-local.sh que son scripts del repositorio (de pruebas o de infra).

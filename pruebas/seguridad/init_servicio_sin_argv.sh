@@ -4,7 +4,7 @@
 # roles y cada uno inicia sesión con la contraseña de su secreto. Uso: pruebas/seguridad/init_servicio_sin_argv.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 if grep -qE -- '-v +(svc_pw|mig_pw)' "$raiz/infra/postgres/init-servicio.sh"; then mal "init-servicio.sh pasa una contraseña con -v (visible en /proc)"
 else ok "init-servicio.sh no pasa contraseñas con -v"; fi
 n=pg-prueba-init-servicio; d=$(mktemp -d)

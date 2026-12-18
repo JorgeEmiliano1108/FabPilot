@@ -11,7 +11,7 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 flujos="${FLUJOS:-$raiz/.github/workflows}"
 fallos=0; acciones=0
-ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 
 [ -d "$flujos" ] || { echo "FALLA  no existe $flujos"; exit 1; }
 shopt -s nullglob
