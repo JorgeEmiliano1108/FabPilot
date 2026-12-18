@@ -4,6 +4,19 @@ Plan: `docs/plan.md`. Cada tarea es una rebanada vertical (skill `to-issues`). *
 Flujo de cada tarea AFK (skill `tdd`): escribir **una** prueba que falle a través de la interfaz pública → implementar lo mínimo → repetir → refactorizar en verde → actualizar la fila en `deuda-tecnica.md` y la evidencia en `calidad/iso25012-25040.md` §3 → commit convencional en español.
 Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si se toca una ruta o un esquema, `pruebas/contratos_congelados.sh`.
 
+## Estado (2026-12-18)
+
+| Tarea | Resultado |
+|---|---|
+| T-00 | Hecha: guarda de cerradas reubicada con autoprueba; trabajo pendiente en commits |
+| T-10 (DT-94) | Hecha: C-10 con cotas, embedding de 1024 valores finitos y hash del servidor; 27 pruebas |
+| T-11 (DT-93) | Parcial: transacción única y `FOR UPDATE`; falta el índice único parcial y una prueba contra PostgreSQL real |
+| T-15 (DT-42) | Parcial: `SECURITY.md` y guía escritos; falta simulacro y confirmar el canal |
+| T-22 (DT-03) | Hecha para `simulador`; DT-03 sigue parcial (mypy y cobertura) |
+| T-31 (DT-107) | Hecha: 916 pruebas del núcleo, contrato sin deriva |
+| T-40 (DT-105) | Hecha con prueba de widget; sin medición en dispositivo |
+| El resto | Sin empezar |
+
 ---
 
 ## Fase 0 · Verdad
