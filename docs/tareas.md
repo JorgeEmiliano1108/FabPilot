@@ -29,7 +29,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
   - [ ] `cd app && flutter test test/arquitectura/capas_test.dart` en verde.
   - [ ] Dos commits: `test(app): barrera de DT-106 contra páginas que importan el repositorio` y `docs(deuda): revisión del 2026-12-18 y guarda de la lista de cerradas`.
 
-### T-01 · Volver a comprobar DT-80, DT-60 y el recuento de DT-77
+### T-01 · Volver a comprobar DT-80, DT-60 y el recuento de DT-77 (hecha: DT-80 y DT-60 ya estaban al día; DT-77 corregida a 14 scripts)
 - **Tipo:** AFK · **Bloqueada por:** T-00
 - **Qué:** `principal.py:51` ya devuelve `EvaluarMaquina`. Hay que confirmar si queda cableado muerto (`ordenes`, `notificaciones`, `tablero`). La anotación de DT-60 dice que ya hay `timeout=15`. DT-77 cuenta 7 scripts y hay 14. Reescribir las tres filas al estado medido.
 - **Aceptación:**
