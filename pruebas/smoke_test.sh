@@ -7,8 +7,7 @@ set -uo pipefail
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 unidades="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"
 fallos=0
-ok() { echo "OK     $1"; }
-mal() { echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/comun.sh"
 aviso() { echo "AVISO  $1"; }
 
 # 1 · Las unidades instaladas apuntan a este repositorio (si no, la pila no es la del árbol).

@@ -7,7 +7,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 dir="${QUADLET_DIR:-$raiz/infra/quadlet}"; secretos="${SECRETOS_SH:-$raiz/infra/scripts/secretos.sh}"
-fallos=0; ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 
 # Tabla del ADR 0006 v2 (reparto de claves). Cualquier contenedor que no figure aquí no debe montar ninguna clave de servicio.
 # C-03 firma SA-02 hacia C-04/C-10 y SA-06 hacia C-11; C-04 firma SA-02 hacia las herramientas.

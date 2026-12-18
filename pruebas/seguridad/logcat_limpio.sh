@@ -11,8 +11,7 @@ set -uo pipefail
 app_relacionada='[VDIWEF]/([Ff]lutter|dio|okhttp|http)|[VDIWEF][[:space:]]+(flutter|dio|okhttp|http)[[:space:]:]'
 
 fallos=0
-ok(){ echo "OK     $1"; }
-mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 
 # Número de líneas que casan el patrón y lista de números de línea, sin el texto.
 hallazgos(){ # $1 archivo, $2 patrón, $3 solo líneas de la app (sí/no)

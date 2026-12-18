@@ -5,8 +5,7 @@
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 fallos=0
-ok(){ echo "OK     $1"; }
-mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 
 principal="$raiz/servicios/ms-agentes/src/ms_agentes/arranque/principal.py"
 api="$raiz/servicios/ms-agentes/src/ms_agentes/adaptadores/entrada/api.py"

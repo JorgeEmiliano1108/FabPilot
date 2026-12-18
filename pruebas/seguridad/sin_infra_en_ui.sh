@@ -15,7 +15,7 @@ raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 ui="${UI:-$raiz/app/lib}"
 patron='urlDelProxy|API_URL|hostDelServidor|String\.fromEnvironment'
 fallos=0
-ok(){ echo "OK     $1"; }; mal(){ echo "FALLA  $1"; fallos=$((fallos + 1)); }
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 
 # Líneas que violan la regla en un árbol: solo cuentan las capas de presentación.
 hay_violaciones() {
