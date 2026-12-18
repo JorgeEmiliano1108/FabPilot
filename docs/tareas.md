@@ -26,7 +26,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-25 (DT-32) | Parcial: servicios con `filterwarnings = error`; núcleo sin medir |
 | T-23, T-24 (DT-03) | **Sin hacer: decisión tuya.** `pytest-cov` y mypy son dependencias nuevas, y `uv add` refrescó pins ajenos (la lock está desfasada) |
 | T-34 (DT-106) | Hecha: 13 de 13 páginas migradas, lista congelada vacía |
-| T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro; 83 de 84 pasan y un hallazgo (DT-109) queda registrado |
+| T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro, 84 de 84 en verde; DT-109 era un falso positivo y se cerró con diagnóstico |
 | T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
 | El resto | Sin empezar |
 

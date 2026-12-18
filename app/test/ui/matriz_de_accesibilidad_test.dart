@@ -8,6 +8,7 @@ import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/nucleo/tema/modo_de_tema.dart';
 
 import '../ayudas.dart';
+import 'banco.dart';
 
 const _casos = <(String, Size, ThemeMode)>[
   ('320 claro', Size(320, 568), ThemeMode.light),
@@ -41,9 +42,10 @@ const _rutas = <(Rol, String)>[
   (Rol.r04, '/plan-mantenimiento/1'),
 ];
 
-/// Hallazgos medidos y todavía sin corregir: el caso se omite con su fila de deuda, no se silencia en silencio.
-const _conocidos = <String, String>{
-  'R-01 /paros · 700 claro': 'DT-109: «Mostrando 0 de 0» (14 sp) mide contraste 2,96 contra el mínimo de 4,5',
+/// Falsos positivos de `textContrastGuideline` (DT-109): texto centrado en una fracción subpíxel que el antialiasing aclara. En esos casos
+/// se conservan las pautas de objetivo táctil y de etiqueta, y el contraste se mide con los colores reales (`contrasteReal`).
+const _contrasteMedidoPorColor = <String, String>{
+  'R-01 /paros · 700 claro': 'Mostrando 0 de 0',
 };
 
 void main() {
@@ -51,7 +53,7 @@ void main() {
     final nombreRol = rol == Rol.r01 ? 'R-01' : 'R-04';
     for (final (nombre, tam, modo) in _casos) {
       final titulo = '$nombreRol $ruta · $nombre';
-      testWidgets('$titulo · pautas de accesibilidad', skip: _conocidos[titulo] != null, (t) async {
+      testWidgets('$titulo · pautas de accesibilidad', (t) async {
         final c = await montar(t, rol, tam: tam);
         c.read(modoDeTemaProvider.notifier).cambiar(modo);
         GoRouterAyuda.de(t).go(ruta);
@@ -59,7 +61,12 @@ void main() {
         final manejo = t.ensureSemantics();
         await expectLater(t, meetsGuideline(androidTapTargetGuideline));
         await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(t, meetsGuideline(textContrastGuideline));
+        final texto = _contrasteMedidoPorColor[titulo];
+        if (texto == null) {
+          await expectLater(t, meetsGuideline(textContrastGuideline));
+        } else {
+          expect(contrasteReal(t, find.text(texto)), greaterThanOrEqualTo(4.5));
+        }
         manejo.dispose();
       });
     }
