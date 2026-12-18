@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
+import '../datos/conversacion_providers.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/organismos/organismos.dart';
@@ -94,15 +94,15 @@ class _EstadoHojaDeChat extends ConsumerState<_HojaDeChat> {
     if (texto.isEmpty || _enviando) return;
     final t = Textos.of(context);
     setState(() => _enviando = true);
-    final repo = ref.read(repositorioApiProvider);
+    final repo = ref.read(accionesDeConversacionProvider);
     try {
       if (_conversacionId == null) {
-        final creada = await repo.crearConversacion(
+        final creada = await repo.crear(
           contextoTipo: widget.contextoTipo, contextoId: widget.contextoId, pregunta: texto,
         );
         _conversacionId = creada.id;
       } else {
-        await repo.enviarMensaje(_conversacionId!,
+        await repo.enviar(_conversacionId!,
           contextoTipo: widget.contextoTipo, contextoId: widget.contextoId, pregunta: texto);
       }
       if (!mounted) return;
@@ -146,7 +146,7 @@ class _EstadoHojaDeChat extends ConsumerState<_HojaDeChat> {
     }
     _cargando = true;
     try {
-      final mensajes = await ref.read(repositorioApiProvider).conversacion(id);
+      final mensajes = await ref.read(accionesDeConversacionProvider).mensajes(id);
       if (!mounted) return;
       setState(() => _mensajes
         ..clear()
