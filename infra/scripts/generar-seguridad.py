@@ -17,11 +17,11 @@ CABECERA = "# GENERADO por infra/scripts/generar-seguridad.py desde libs/segurid
 
 # Perfil de cada servicio: qué cuentas acepta (ADR 0006 v2), si emite tokens y, si usa base, sus valores por defecto.
 SERVICIOS = {
-    "ms-telemetria": {"paquete": "ms_telemetria", "emite": False, "entrantes": ("SA-01", "SA-02", "SA-03"),
+    "ms-telemetria": {"paquete": "ms_telemetria", "emite": False, "arquitectura": True, "entrantes": ("SA-01", "SA-02", "SA-03"),
                       "base_de_datos": {"usuario": "svc_telemetria", "host": "postgres-telemetria", "nombre": "telemetria"}},
-    "ms-prediccion": {"paquete": "ms_prediccion", "emite": True, "entrantes": ("SA-02",), "base_de_datos": None},
+    "ms-prediccion": {"paquete": "ms_prediccion", "emite": True, "arquitectura": True, "entrantes": ("SA-02",), "base_de_datos": None},
     # SA-01 inicia diagnósticos; SA-02 conversa (ADR 0052). Cada ruta comprueba cuál puede.
-    "ms-agentes": {"paquete": "ms_agentes", "emite": True, "entrantes": ("SA-01", "SA-02"), "base_de_datos": None},
+    "ms-agentes": {"paquete": "ms_agentes", "emite": True, "arquitectura": True, "entrantes": ("SA-01", "SA-02"), "base_de_datos": None},
     "ms-conocimiento": {"paquete": "ms_conocimiento", "emite": False, "entrantes": ("SA-02",), "base_de_datos": None},
     "ms-ingesta": {"paquete": "ms_ingesta", "emite": False, "entrantes": ("SA-06",), "base_de_datos": None},
 }
@@ -62,6 +62,11 @@ def destinos() -> dict[Path, str]:
         # DT-62: cada servicio exige `aud` igual a su propio nombre; sus pruebas deben emitir con esa audiencia.
         claves = fuente("pruebas/claves.py").replace('AUDIENCIA = "fabpilot"', f'AUDIENCIA = "{servicio}"')
         generados[RAIZ / "servicios" / servicio / "tests" / "claves.py"] = CABECERA + claves
+
+        # DT-76: la prueba de arquitectura (P-U06) es la misma en los servicios con dominio; solo cambia el paquete.
+        if cfg.get("arquitectura"):
+            plantilla = fuente("pruebas/arquitectura_plantilla.py").replace("<<paquete>>", cfg["paquete"])
+            generados[RAIZ / "servicios" / servicio / "tests" / "unidad" / "test_arquitectura.py"] = CABECERA + plantilla
     return generados
 
 

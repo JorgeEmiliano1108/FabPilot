@@ -1,4 +1,5 @@
-"""RNF-02 / P-U06: la prueba de arquitectura debe PASAR con el código actual y FALLAR si se rompe la regla."""
+# GENERADO por infra/scripts/generar-seguridad.py desde libs/seguridad_servicio/. No editar a mano.
+"""RNF-02 / P-U06 (DT-76: una sola fuente, generada en los tres servicios con dominio): la prueba de arquitectura debe PASAR con el código actual y FALLAR si se rompe la regla."""
 import ast
 import shutil
 import subprocess
