@@ -125,3 +125,60 @@ def test_los_errores_son_problem_json_y_el_401_conserva_su_cabecera(cliente):
     assert sin_token.status_code == 401
     assert sin_token.headers["content-type"].startswith("application/problem+json")
     assert sin_token.headers["www-authenticate"] == "Bearer"
+
+
+DIMENSION = 1024
+
+
+@pytest.mark.parametrize("embedding", [
+    [0.1] * (DIMENSION - 1),
+    [0.1] * (DIMENSION + 1),
+    "NaN",
+    "Infinity",
+])
+def test_buscar_rechaza_un_embedding_que_no_es_de_1024_valores_finitos(cliente, embedding):
+    """DT-94: antes se recortaba en silencio a 1024 y NaN llegaba a PostgreSQL como 500."""
+    if isinstance(embedding, str):  # el cliente de pruebas no serializa NaN: se envía el JSON crudo, como un cliente hostil
+        valores = ",".join(["0.1"] * (DIMENSION - 1) + [embedding])
+    else:
+        valores = ",".join(str(v) for v in embedding)
+    cuerpo = '{"marca":"Haas","modelo":"VF-2","consulta":"aceite","embedding":[' + valores + ']}'
+    r = cliente.post("/v1/buscar", content=cuerpo, headers=cab() | {"Content-Type": "application/json"})
+
+    assert r.status_code == 422 and cliente.repo.visto is None
+    assert r.headers["content-type"].startswith("application/problem+json")
+
+
+def test_buscar_acepta_un_embedding_de_1024_valores(cliente):
+    r = cliente.post("/v1/buscar", json={"marca": "Haas", "modelo": "VF-2", "consulta": "aceite",
+                                         "embedding": [0.1] * DIMENSION}, headers=cab())
+    assert r.status_code == 200
+
+
+@pytest.mark.parametrize("cuerpo", [
+    {"consulta": "x" * 2001},
+    {"top_k": 0},
+    {"top_k": 11},
+    {"marca": "x" * 201},
+])
+def test_buscar_acota_la_consulta_y_top_k(cliente, cuerpo):
+    base = {"marca": "Haas", "modelo": "VF-2", "consulta": "aceite"} | cuerpo
+    r = cliente.post("/v1/buscar", json=base, headers=cab())
+    assert r.status_code == 422 and cliente.repo.visto is None
+
+
+def test_crear_manual_acota_el_markdown(cliente):
+    nuevo = {"pyme_id": 1, "marca": "Haas", "modelo": "VF-2", "fuente": "Manual", "url": "https://ejemplo.mx/m.pdf",
+             "hash_contenido": "h" * 64, "markdown": "x" * 2_000_001}
+    r = cliente.post("/v1/manuales", json=nuevo, headers=cab("conocimiento:editar"))
+    assert r.status_code == 422 and cliente.repo.visto is None
+
+
+def test_el_hash_del_contenido_lo_calcula_el_servidor(cliente):
+    """DT-94: el hash del cliente no es de fiar; deduplica y marca versiones."""
+    import hashlib
+    nuevo = {"pyme_id": 1, "marca": "Haas", "modelo": "VF-2", "fuente": "Manual", "url": "https://ejemplo.mx/m.pdf",
+             "hash_contenido": "mentira", "markdown": "# Mantenimiento\nCambiar aceite"}
+    r = cliente.post("/v1/manuales", json=nuevo, headers=cab("conocimiento:editar"))
+    assert r.status_code == 201
+    assert cliente.repo.visto["hash_contenido"] == hashlib.sha256(nuevo["markdown"].encode()).hexdigest()

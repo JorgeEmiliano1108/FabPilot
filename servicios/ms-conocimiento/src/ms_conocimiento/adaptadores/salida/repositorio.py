@@ -41,7 +41,7 @@ def _filas(sql, parametros):
 def buscar(*, pyme_id, marca, modelo, consulta, embedding=None, top_k=5):
     tope = max(1, min(int(top_k), 10))
     if embedding:
-        vector = "[" + ",".join(f"{float(x):.6f}" for x in embedding[:1024]) + "]"
+        vector = "[" + ",".join(f"{float(x):.6f}" for x in embedding) + "]"
         sql = (f"SELECT {COLUMNAS} {ORIGEN} WHERE f.pyme_id=%s AND f.marca=%s AND f.modelo=%s "
                "AND f.aprobado AND d.aprobado ORDER BY f.embedding <=> %s::vector LIMIT %s")
         parametros = [pyme_id, marca, modelo, vector, tope]
