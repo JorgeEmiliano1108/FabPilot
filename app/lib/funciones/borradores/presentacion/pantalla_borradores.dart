@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/sesion/rol.dart';
@@ -106,7 +105,7 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
     );
     if (!confirmado) return;
     try {
-      final pago = await ref.read(repositorioApiProvider).crearPagoDePrueba(b.id);
+      final pago = await ref.read(accionesDeBorradoresProvider).crearPagoDePrueba(b.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pagoPreparado)));
       try {
@@ -125,7 +124,7 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
 
   Future<void> _opinar(int borradorId, String valor) async {
     final t = Textos.of(context);
-    await ref.read(repositorioApiProvider).enviarFeedback(
+    await ref.read(accionesDeBorradoresProvider).enviarFeedback(
           tipo: 'repuesto', referenciaId: borradorId, valor: valor);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.feedbackGracias)));
@@ -148,7 +147,7 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
 
     setState(() => _decidiendo = (b.id, aprobar));
     try {
-      await ref.read(repositorioApiProvider).decidirBorrador(b.id, aprobar: aprobar);
+      await ref.read(accionesDeBorradoresProvider).decidir(b.id, aprobar: aprobar);
       if (!mounted) return;
       final ahora = DateTime.now();
       setState(() {
