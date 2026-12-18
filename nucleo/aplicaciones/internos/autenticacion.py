@@ -7,6 +7,8 @@ from rest_framework.permissions import BasePermission
 
 from nucleo_comun.registro import marcar
 
+from . import replay
+
 MENSAJE = "Credenciales de servicio no válidas."
 
 
@@ -61,6 +63,9 @@ class TokenDeServicio(BaseAuthentication):
             raise _rechazo(cuenta)
         alcance = datos.get("alcance", "")
         if alcance not in ("", "plataforma") or (alcance == "plataforma" and pyme != 0):
+            raise _rechazo(cuenta)
+        # DT-97: el `jti` se consume al final, cuando todo lo demás es válido; un token rechazado no gasta su `jti`.
+        if not replay.consumir(datos["jti"], datos["exp"]):
             raise _rechazo(cuenta)
         return CuentaDeServicio(cuenta, frozenset(str(datos.get("scope", "")).split()), pyme,
                                 plataforma=alcance == "plataforma"), None

@@ -23,7 +23,7 @@ FRAGMENTO = {
 }
 
 
-def test_sa02_busca_conocimiento_y_la_pyme_sale_del_token(monkeypatch):
+def test_sa02_busca_conocimiento_y_la_pyme_sale_del_token(db, monkeypatch):  # db: la autenticación consume el jti (DT-97)
     vistos = []
 
     def buscar(**kwargs):
@@ -41,7 +41,7 @@ def test_sa02_busca_conocimiento_y_la_pyme_sale_del_token(monkeypatch):
                        "embedding": None, "top_k": 5}]
 
 
-def test_un_embedding_gigante_es_400(monkeypatch):
+def test_un_embedding_gigante_es_400(db, monkeypatch):
     """DT-103: la lista de entrada tiene tope declarado; antes se aceptaba cualquiera."""
     from aplicaciones.conocimiento import repositorio
     monkeypatch.setattr(repositorio, "buscar", lambda **_: [])
@@ -67,7 +67,7 @@ def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
     assert (datos["sub"], datos["pyme"], datos["scope"].split()) == ("SA-02", 7, ["conocimiento:editar"])
 
 
-def test_sin_alcance_o_otra_cuenta_no_puede_buscar(monkeypatch):
+def test_sin_alcance_o_otra_cuenta_no_puede_buscar(db, monkeypatch):
     from aplicaciones.conocimiento import repositorio
     monkeypatch.setattr(repositorio, "buscar", lambda **_: [FRAGMENTO])
     cuerpo = {"marca": "Haas", "modelo": "VF-2", "consulta": "aceite"}

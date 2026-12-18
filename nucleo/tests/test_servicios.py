@@ -86,3 +86,34 @@ def test_un_token_de_usuario_no_sirve_en_la_api_interna(crear_usuario, cliente_d
     from nucleo_comun.roles import Rol
     r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).post(URL, {}, format="json")
     assert r.status_code == 401
+
+
+# DT-97 (decisión del 2026-12-18): el núcleo consume cada `jti` una vez, en PostgreSQL, para que la regla valga entre los workers de
+# gunicorn. Un token capturado no se puede reenviar dentro de sus 300 s de vida. Cada cliente emite un token por petición.
+def test_reenviar_el_mismo_token_de_servicio_es_401(db):
+    tk = token("SA-03", "alertas:crear")
+    assert llamar(tk).status_code != 401
+    assert llamar(tk).status_code == 401
+
+
+def test_dos_tokens_distintos_de_la_misma_cuenta_pasan(db):
+    assert llamar(token("SA-03", "alertas:crear")).status_code != 401
+    assert llamar(token("SA-03", "alertas:crear")).status_code != 401
+
+
+def test_un_jti_desmesurado_o_no_textual_es_401(db):
+    assert llamar(token("SA-03", "alertas:crear", jti="x" * 65)).status_code == 401
+    assert llamar(token("SA-03", "alertas:crear", jti=12345)).status_code == 401
+
+
+def test_depurar_jti_borra_solo_los_caducados(db):
+    from datetime import timedelta
+
+    from django.core.management import call_command
+    from django.utils import timezone
+
+    from aplicaciones.internos.models import JtiConsumido
+    JtiConsumido.objects.create(jti="viejo", caduca=timezone.now() - timedelta(seconds=1))
+    JtiConsumido.objects.create(jti="vivo", caduca=timezone.now() + timedelta(seconds=200))
+    call_command("depurar_jti", stdout=__import__("io").StringIO())
+    assert list(JtiConsumido.objects.values_list("jti", flat=True)) == ["vivo"]

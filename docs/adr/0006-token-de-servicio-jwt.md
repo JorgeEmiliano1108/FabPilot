@@ -59,3 +59,13 @@ Estado: aceptada (v2, decisión D-13 del responsable el 2026-11-07). La implemen
 - *RS256 o ES256:* funcionan, pero con claves más grandes o firmas más lentas y sin ventaja para este caso; Ed25519 tiene claves y firmas pequeñas y es lo que decidió el responsable.
 - *mTLS desde el inicio:* más trabajo operativo para el MVP; complementaría la firma, no la sustituye.
 - *Llaves de API estáticas:* no expiran ni llevan la PYME.
+
+## Enmienda (DT-97, 2026-12-18): cada `jti` se acepta una sola vez
+
+- **Decisión** (del responsable, 2026-12-18): caché de replay en PostgreSQL, sin mTLS. El núcleo (`aplicaciones/internos/replay.py`) guarda cada `jti` aceptado en `internos_jti_consumido` (clave primaria, con la caducidad del token). Un segundo INSERT del mismo `jti` falla y la petición es 401 `token_de_servicio_rechazado`. Vale entre los dos workers de gunicorn porque la comprueba la base de datos. El `jti` se consume al final, cuando todo lo demás es válido; un `jti` no textual o de más de 64 caracteres es 401.
+- **Privilegios:** `svc_django` solo inserta (PL-08/09: el rol de la aplicación no tiene DELETE). La purga de los caducados es `manage.py depurar_jti`, que corre en `infra/scripts/limpiar-tokens.sh` con el rol de migraciones, junto a `flushexpiredtokens` (temporizador diario).
+- **Servicios FastAPI:** la lib de seguridad ya consumía cada `jti` en una caché del proceso. Cada servicio corre con un solo proceso de uvicorn, así que esa caché basta; `pruebas/seguridad/servicios_un_proceso.sh` falla si alguien añade workers.
+- **Precondición comprobada:** C-04 (`_Base._cab`) y C-05 emiten un token por petición; ningún cliente reutiliza tokens. Las pruebas del núcleo que lo hacían usan ahora `ClienteDeServicio`, que firma un token nuevo en cada llamada.
+- **Verificado:** `tests/test_servicios.py` (reenvío 401, dos tokens distintos pasan, `jti` desmesurado o no textual 401, `depurar_jti` borra solo los caducados); `roles_y_migraciones.sh` con `svc_django` (consume, rechaza el reenvío y no puede borrar) y con el rol de migraciones (la purga corre).
+- **Riesgo que queda:** un token interceptado y usado **antes** que el legítimo entra, y el legítimo falla. Eso solo lo evita mTLS, que sigue como alternativa.
+
