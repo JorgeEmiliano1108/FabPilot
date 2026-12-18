@@ -91,7 +91,6 @@ List<String> violacionesDePaginas(Map<String, String> archivos) => [
 /// DT-106: las páginas no importan el repositorio de datos; pasan por providers. Las 13 de hoy están congeladas: la lista solo puede encogerse.
 const paginasConRepositorio = {
   'funciones/componentes/presentacion/pantalla_componentes.dart',
-  'funciones/panel/presentacion/pantalla_panel.dart',
 };
 
 List<String> violacionesDeRepositorioEnPaginas(Map<String, String> archivos) => [
