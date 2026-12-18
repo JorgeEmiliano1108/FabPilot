@@ -93,7 +93,6 @@ const paginasConRepositorio = {
   'funciones/alerta/presentacion/hoja_de_evidencia.dart',
   'funciones/alerta/presentacion/pantalla_alerta.dart',
   'funciones/asistente/presentacion/hoja_de_chat.dart',
-  'funciones/borradores/presentacion/pantalla_borradores.dart',
   'funciones/componentes/presentacion/pantalla_componentes.dart',
   'funciones/informe/presentacion/pantalla_informe.dart',
   'funciones/maquinas/presentacion/pantalla_maquinas.dart',
