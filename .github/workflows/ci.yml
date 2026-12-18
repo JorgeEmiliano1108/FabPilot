@@ -102,6 +102,8 @@ jobs:
           exit $rc
       - name: Imágenes finales sin pip (PL-18)
         run: pruebas/seguridad/sin_pip.sh
+      - name: Imágenes finales sin pruebas ni metadatos de construcción (DT-69)
+        run: pruebas/seguridad/sin_pruebas_en_imagen.sh
       - name: Tablas nuevas con el privilegio mínimo de svc_django (PL-08, PL-09)
         run: pruebas/seguridad/roles_y_migraciones.sh
       - name: Instalar uv (la misma versión que los Containerfile)
