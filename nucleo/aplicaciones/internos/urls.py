@@ -3,9 +3,11 @@ from django.urls import path
 from aplicaciones.conocimiento.vistas import BuscadorConocimientoVista
 from aplicaciones.observacion.vistas import RegistrarLogsVista
 
-from .vistas import (AlertaInternaVista, BuscadorFichasVista, CatalogoRepuestosVista, CrearBorradorVista,
-                     DiagnosticoInternoVista, HistorialParosVista, MaquinasInternasVista, PersonasDeLaPymeVista,
-                     ProgresoDelDiagnosticoVista, ReclamarDiagnosticoVista, LiberarDiagnosticoVista)
+from .borradores import CrearBorradorVista
+from .catalogo import (BuscadorFichasVista, CatalogoRepuestosVista, HistorialParosVista, MaquinasInternasVista,
+                       PersonasDeLaPymeVista)
+from .diagnosticos import (AlertaInternaVista, DiagnosticoInternoVista, LiberarDiagnosticoVista,
+                           ProgresoDelDiagnosticoVista, ReclamarDiagnosticoVista)
 
 urlpatterns = [
     path("alertas/", AlertaInternaVista.as_view()),

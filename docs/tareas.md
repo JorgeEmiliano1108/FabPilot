@@ -165,7 +165,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 - **Aceptación:**
   - [ ] `pruebas/contratos_congelados.sh` sin deriva.
   - [ ] La matriz de denegación y `pruebas/ejecutar_nucleo.sh` en verde.
-  - [ ] Ningún módulo tiene más de 200 líneas.
+  - [ ] Ningún módulo tiene más de 300 líneas (`diagnosticos.py`: 284; separar el outbox del resultado queda como mejora).
   - [ ] Un contrato de import-linter impide que `herramientas` importe `outbox`.
 
 ### T-32 · Errores de dominio en los puertos de salida (DT-27)

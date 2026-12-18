@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from . import repositorio
 from ..internos.autenticacion import PermisoDeServicio, TokenDeServicio
-from ..internos.vistas import SolicitudInvalida, pyme_de
+from ..internos.comun import SolicitudInvalida, pyme_de
 
 
 class BuscarConocimientoSerializador(serializers.Serializer):
