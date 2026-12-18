@@ -8,3 +8,19 @@ import '../../../nucleo/datos/repositorio_api.dart';
 final panelProvider = FutureProvider(
   (ref) => ref.watch(repositorioApiProvider).panel(),
 );
+
+/// Alta de una Máquina por R-01 (ADR 0038). La página no habla con el repositorio de datos (DT-106).
+final crearMaquinaProvider = Provider<
+    Future<void> Function({
+      required String nombre,
+      required String numeroSerie,
+      required String marca,
+      required String modelo,
+      required String fechaCompra,
+      double? umbral,
+    })>(
+  (ref) => ({required nombre, required numeroSerie, required marca, required modelo, required fechaCompra, umbral}) async {
+    await ref.read(repositorioApiProvider).crearMaquina(
+        nombre: nombre, numeroSerie: numeroSerie, marca: marca, modelo: modelo, fechaCompra: fechaCompra, umbral: umbral);
+  },
+);
