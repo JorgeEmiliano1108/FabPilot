@@ -87,6 +87,7 @@ if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flut
 if [ "$SEGURIDAD" = 1 ]; then
   etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
   etapa sinpip pruebas/seguridad/sin_pip.sh
+  etapa sinpruebas pruebas/seguridad/sin_pruebas_en_imagen.sh
   etapa roles pruebas/seguridad/roles_y_migraciones.sh
   etapa pipaudit pruebas/seguridad/auditoria_dependencias.sh
   etapa dartapp pruebas/seguridad/auditoria_dart.sh
