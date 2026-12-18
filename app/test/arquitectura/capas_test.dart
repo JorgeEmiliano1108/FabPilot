@@ -99,7 +99,6 @@ const paginasConRepositorio = {
   'funciones/historial/presentacion/pantalla_historial.dart',
   'funciones/informe/presentacion/pantalla_informe.dart',
   'funciones/maquinas/presentacion/pantalla_maquinas.dart',
-  'funciones/notificaciones/presentacion/pantalla_notificaciones.dart',
   'funciones/panel/presentacion/logs_del_sistema.dart',
   'funciones/panel/presentacion/pantalla_panel.dart',
   'funciones/tablero/presentacion/pantalla_tablero.dart',

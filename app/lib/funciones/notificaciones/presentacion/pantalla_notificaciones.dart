@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
-import '../../../nucleo/datos/repositorio_api.dart';
 import '../../asistente/presentacion/hoja_de_chat.dart';
+import '../datos/notificaciones_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../nucleo/navegacion/cascaron.dart';
@@ -13,8 +13,6 @@ import '../../../nucleo/red/cliente_api.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
-
-final notificacionesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).notificaciones());
 
 /// RF-12: bandeja de notificaciones de la PYME. Los cinco estados los pinta la plantilla;
 /// la pantalla solo decide qué caso mostrar y qué hacer al marcar como leída.
@@ -42,7 +40,7 @@ class _EstadoNotificaciones extends ConsumerState<PantallaNotificaciones> {
     final contexto = context;
     setState(() => _marcando = n.id);
     try {
-      await ref.read(repositorioApiProvider).marcarNotificacionLeida(n.id);
+      await ref.read(accionesDeNotificacionesProvider).marcarLeida(n.id);
       if (!mounted) return;
       ref.invalidate(notificacionesProvider);
       await ref.read(notificacionesSinLeerProvider.notifier).actualizar();
@@ -61,7 +59,7 @@ class _EstadoNotificaciones extends ConsumerState<PantallaNotificaciones> {
     final contexto = context;
     setState(() => _marcandoTodas = true);
     try {
-      await ref.read(repositorioApiProvider).marcarTodasNotificacionesLeidas();
+      await ref.read(accionesDeNotificacionesProvider).marcarTodasLeidas();
       if (!mounted) return;
       ref.invalidate(notificacionesProvider);
       await ref.read(notificacionesSinLeerProvider.notifier).actualizar();
