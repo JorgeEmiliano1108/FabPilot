@@ -23,6 +23,12 @@ package = false
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
+# DT-32: todo aviso falla, salvo estos de terceros, filtrados por su mensaje exacto (no hay parche propio posible).
+filterwarnings = [
+    "error",
+    # Starlette pide `httpx2` para su TestClient; migrarlo es una decisión de dependencias aparte (DT-32).
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
 
 # RNF-02 / P-U06 / Matriz §2.3. El dominio NO importa frameworks ni clientes; las capas solo apuntan hacia abajo.
 [tool.importlinter]
