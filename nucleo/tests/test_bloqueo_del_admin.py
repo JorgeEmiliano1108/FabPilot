@@ -1,7 +1,6 @@
 """DT-57 (A07:2025): el inicio de sesión del admin de Django comparte el bloqueo por intentos del acceso por API.
 
 Se prueba por la interfaz que usa Django, `authenticate(request, ...)`, sin montar `/api/admin/` (está apagado por defecto)."""
-import pytest
 from django.contrib.auth import authenticate
 from django.test import RequestFactory
 
