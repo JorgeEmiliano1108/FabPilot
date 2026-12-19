@@ -5,7 +5,7 @@ Requires=postgres-telemetria.service
 
 [Container]
 ContainerName=ms-telemetria
-Image=sha256:1bc67ea6e8ae980c7ef2ff6e42d734bd21a5050bebc24d1ffc4c3b06102a1dcd
+Image=sha256:111cc3d056ef5bfa1e782f8da1f2fcd1d4c0ad989b5947304c6a4d87a5b89c2d
 Network=app.network
 Network=datos-telemetria.network
 User=10001

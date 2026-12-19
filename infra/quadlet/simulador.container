@@ -4,7 +4,7 @@ After=proxy.service
 
 [Container]
 ContainerName=simulador
-Image=sha256:c730506a88af6a5da0126f68d317c4528a3209b65af796e13430ee14f6a6ee33
+Image=sha256:2fbe69b25d105e3547a8da6bb6d5ffea95a7c724e7f875cfb137dea2b37a1fa7
 Network=borde.network
 User=10001
 ReadOnly=true
