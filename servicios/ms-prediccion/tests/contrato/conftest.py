@@ -2,8 +2,8 @@
 
 Cada suite se ejecuta contra TODOS los adaptadores de la fixture `fabrica`: el de memoria y el real, que para
 los puertos HTTP es el cliente de producción contra un C-06 / C-03 falso (httpx.MockTransport). Los falsos
-reproducen la API publicada de cada servicio, pero no se validan contra su OpenAPI (la imagen de C-05 no
-incluye docs/): si C-06 cambia su API, hay que actualizar el falso a mano.
+reproducen la API publicada de cada servicio y, desde DT-30, cada llamada se verifica contra su OpenAPI de docs/contratos/
+(el harness lo monta en CONTRATOS_DIR): si C-06 o C-03 cambian su API, o el falso se desvía, la prueba falla.
 """
 from datetime import datetime, timedelta, timezone
 
@@ -17,6 +17,7 @@ from ms_prediccion.adaptadores.salida.clientes_http import ClienteAlertasNucleo,
 from ms_prediccion.dominio.modelos import LecturaResumen, PuntajeDeRiesgo
 
 from tests.claves import PARES
+from tests.contrato_openapi import DISCREPANCIAS, FalsoVerificado, contrato_de
 
 CLAVE = PARES["SA-03"]
 
@@ -79,16 +80,24 @@ class FabricaHttp:
     def lecturas(self, *sembradas: tuple[int, int, LecturaResumen]):
         falso = FalsoC06()
         falso.sembradas.extend(sembradas)
-        http = httpx.Client(base_url="http://c06", transport=httpx.MockTransport(falso), follow_redirects=False)
+        http = httpx.Client(base_url="http://c06", transport=httpx.MockTransport(FalsoVerificado(falso, contrato_de("ms-telemetria.openapi.json"))), follow_redirects=False)
         return ClienteTelemetria("http://c06", CLAVE, http)
 
     def alertas(self):
         self._c03 = FalsoC03()
-        http = httpx.Client(base_url="http://c03", transport=httpx.MockTransport(self._c03), follow_redirects=False)
+        http = httpx.Client(base_url="http://c03", transport=httpx.MockTransport(FalsoVerificado(self._c03, contrato_de("nucleo.openapi.yaml"))), follow_redirects=False)
         return ClienteAlertasNucleo("http://c03", CLAVE, http)
 
     def alertas_creadas(self) -> list[tuple[int, int, float, float]]:
         return list(self._c03.creadas)
+
+
+@pytest.fixture(autouse=True)
+def sin_deriva_de_contrato():
+    """DT-30: ninguna llamada de un falso se aparta del OpenAPI publicado."""
+    DISCREPANCIAS.clear()
+    yield
+    assert not DISCREPANCIAS, "el falso o el cliente se aparta del contrato:\n" + "\n".join(DISCREPANCIAS)
 
 
 @pytest.fixture(params=["memoria", "http"])

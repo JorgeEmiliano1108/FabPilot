@@ -4,7 +4,7 @@ from datetime import datetime
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -27,7 +27,11 @@ class HistorialParosVista(APIView):
     cuentas_permitidas = {"SA-02"}
     alcance = "paros:leer"
 
-    @extend_schema(responses={200: None, 404: None, 422: None}, summary="Historial de Paros (T-03)")
+    @extend_schema(
+        parameters=[OpenApiParameter("maquina_id", int, required=True, description="La Máquina de la Alerta; debe ser de la PYME del token."),
+                    OpenApiParameter("desde", str, description="Fecha ISO 8601: solo Paros que empiezan desde entonces."),
+                    OpenApiParameter("limite", int, description="Máximo de Paros (por defecto 100).")],
+        responses={200: None, 404: None, 422: None}, summary="Historial de Paros (T-03)")
     def get(self, request):
         pyme_id = pyme_de(request)
         try:
@@ -68,7 +72,9 @@ class CatalogoRepuestosVista(APIView):
     cuentas_permitidas = {"SA-02"}
     alcance = "catalogo:leer"
 
-    @extend_schema(responses={200: None}, summary="Buscar Repuestos del catálogo (T-04)")
+    @extend_schema(
+        parameters=[OpenApiParameter("texto", str, description="Causa probable en frase; se buscan sus palabras de 4 letras o más (máx. 80 caracteres).")],
+        responses={200: None}, summary="Buscar Repuestos del catálogo (T-04)")
     def get(self, request):
         # El grafo envía la causa probable como frase; T-04 debe encontrar palabras del nombre.
         palabras = [p for p in request.query_params.get("texto", "")[:80].split() if len(p) >= 4]

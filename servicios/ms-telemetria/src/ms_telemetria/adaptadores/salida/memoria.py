@@ -35,6 +35,10 @@ class RepositorioLecturasMemoria:
         self._lecturas.append(lectura)
         return lectura
 
+    def todas(self) -> list[Lectura]:
+        """Lo guardado, en orden de llegada, sin filtros: para que las pruebas afirmen qué se guardó."""
+        return list(self._lecturas)
+
     def listar(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime, limite: int) -> list[Lectura]:
         propias = [x for x in self._lecturas
                    if x.pyme_id == pyme_id and x.maquina_id == maquina_id and desde <= x.marca_de_tiempo < hasta]

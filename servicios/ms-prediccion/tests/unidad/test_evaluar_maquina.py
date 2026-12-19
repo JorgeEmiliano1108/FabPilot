@@ -1,23 +1,30 @@
-"""RF-06 (P-U04): puntaje y alerta sobre datos fijos. P-I02: las lecturas llegan solo por el puerto hacia C-06."""
-from datetime import datetime, timezone
+"""RF-06 (P-U04): puntaje y alerta sobre datos fijos. P-I02: las lecturas llegan solo por el puerto hacia C-06.
+
+DT-28: los puertos son los adaptadores de memoria, que cumplen las suites de contrato; el modelo sigue siendo un doble porque fija el puntaje."""
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from ms_prediccion.dominio.casos_de_uso import ConsultarRiesgo, EvaluarMaquina
 from ms_prediccion.dominio.modelos import LecturaResumen, MaquinaAEvaluar
+from ms_prediccion.adaptadores.salida.memoria import ProveedorDeLecturasMemoria, PublicadorDeAlertasMemoria
 from ms_prediccion.adaptadores.salida.modelo_estadistico import ModeloEstadistico
 from ms_prediccion.adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 
 
-class Lecturas:
+class Lecturas(ProveedorDeLecturasMemoria):
+    """El adaptador de memoria con una lectura dentro de la ventana, que además anota las ventanas pedidas."""
+
     def __init__(self):
+        super().__init__()
         self.pedidas = []
+        self.sembrar(1, 7, LecturaResumen(id="L-1", marca_de_tiempo=AHORA - timedelta(minutes=1), valores={"vibracion_mm_s": 7.8}))
 
     def recientes(self, pyme, maquina, desde, hasta):
         self.pedidas.append((pyme, maquina, desde, hasta))
-        return [LecturaResumen(id="L-1", marca_de_tiempo=AHORA, valores={"vibracion_mm_s": 7.8})]
+        return super().recientes(pyme, maquina, desde, hasta)
 
 
 class Modelo:
@@ -28,16 +35,8 @@ class Modelo:
         return self.valor
 
 
-class Alertas:
-    def __init__(self):
-        self.creadas = []
-
-    def crear(self, puntaje):
-        self.creadas.append(puntaje)
-
-
 def evaluar(valor, umbral=0.70):
-    lec, alertas, almacen = Lecturas(), Alertas(), AlmacenEnMemoria()
+    lec, alertas, almacen = Lecturas(), PublicadorDeAlertasMemoria(), AlmacenEnMemoria()
     caso = EvaluarMaquina(lec, Modelo(valor), alertas, almacen, ahora=lambda: AHORA)
     return caso(MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=umbral)), lec, alertas, almacen
 
@@ -73,13 +72,9 @@ def test_consultar_riesgo_no_cruza_pymes():
 
 
 def test_sin_lecturas_no_hay_puntaje_ni_alerta():
-    class SinLecturas:
-        def recientes(self, pyme, maquina, desde, hasta):
-            return []
-
-    alertas = Alertas()
+    alertas = PublicadorDeAlertasMemoria()
     almacen = AlmacenEnMemoria()
-    evaluador = EvaluarMaquina(SinLecturas(), Modelo(0.99), alertas, almacen, ahora=lambda: AHORA)
+    evaluador = EvaluarMaquina(ProveedorDeLecturasMemoria(), Modelo(0.99), alertas, almacen, ahora=lambda: AHORA)
     puntaje = evaluador(MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.70))
 
     assert puntaje is None  # Modo Básico: la ausencia se declara, no se puntúa como 0.0

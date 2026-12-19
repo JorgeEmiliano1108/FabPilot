@@ -10,7 +10,8 @@ from ms_telemetria.arranque.principal import montar
 from ms_telemetria.dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema, ResumirCalidad
 from ms_telemetria.dominio.modelos import CalidadDeMaquina, MotivoDeRechazo
 from tests.claves import PARES, publicas, token
-from tests.unidad.test_casos_de_uso import Dispositivos, Lecturas, Rechazos
+from ms_telemetria.adaptadores.salida.memoria import RepositorioLecturasMemoria
+from tests.unidad.test_casos_de_uso import Rechazos, dispositivos_conocidos
 
 CLAVES = publicas("SA-01", "SA-02", "SA-03")
 AHORA = datetime.now(timezone.utc)
@@ -18,7 +19,7 @@ AHORA = datetime.now(timezone.utc)
 
 @pytest.fixture
 def entorno():
-    d, l, r = Dispositivos(), Lecturas(), Rechazos()
+    d, l, r = dispositivos_conocidos(), RepositorioLecturasMemoria(), Rechazos()
     app = montar(RecibirLectura(d, l, r), ConsultarLecturas(l), ResumirCalidad(r), RegistrarRechazoDeEsquema(d, r), CLAVES)
     return TestClient(app), l, r
 
@@ -45,13 +46,13 @@ def test_el_contrato_no_declara_autenticacion_ni_cuerpo_en_salud(entorno):
 def test_lectura_valida_se_guarda(entorno):
     cliente, lecturas, _ = entorno
     r = cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-01"))
-    assert r.status_code == 201 and r.json() == {"id": "L-1"} and len(lecturas.guardadas) == 1
+    assert r.status_code == 201 and r.json() == {"id": "L-1"} and len(lecturas.todas()) == 1
 
 
 def test_fuera_de_esquema_es_422_con_registro_y_sin_eco(entorno):
     cliente, lecturas, rechazos = entorno
     r = cliente.post("/v1/ingesta/lecturas", json=cuerpo(valores={}), headers=con("token-sim-01"))
-    assert r.status_code == 422 and lecturas.guardadas == []
+    assert r.status_code == 422 and lecturas.todas() == []
     assert r.json()["campos"] == ["valores"] and "7.8" not in r.text
     assert rechazos.registro == [("sim-01", "fuera de esquema: valores")]
 
@@ -59,7 +60,7 @@ def test_fuera_de_esquema_es_422_con_registro_y_sin_eco(entorno):
 def test_token_de_otro_dispositivo_es_403(entorno):
     cliente, lecturas, _ = entorno
     r = cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-02"))
-    assert r.status_code == 403 and lecturas.guardadas == []
+    assert r.status_code == 403 and lecturas.todas() == []
 
 
 def test_sin_token_o_token_desconocido_es_401(entorno):
@@ -151,7 +152,7 @@ def test_un_error_inesperado_no_filtra_detalles():
     class Roto:
         def __call__(self, *a, **k):
             raise RuntimeError("secreto-interno: contraseña de la base")
-    d, l, r = Dispositivos(), Lecturas(), Rechazos()
+    d, l, r = dispositivos_conocidos(), RepositorioLecturasMemoria(), Rechazos()
     cliente = TestClient(montar(Roto(), ConsultarLecturas(l), ResumirCalidad(r), RegistrarRechazoDeEsquema(d, r), CLAVES), raise_server_exceptions=False)
     resp = cliente.post("/v1/ingesta/lecturas", json=cuerpo(), headers=con("token-sim-01"))
     assert resp.status_code == 500 and resp.json()["detail"] == "Ocurrió un error. Inténtalo de nuevo."

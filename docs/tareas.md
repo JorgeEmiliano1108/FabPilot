@@ -28,6 +28,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-34 (DT-106) | Hecha: 13 de 13 páginas migradas, lista congelada vacía |
 | T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro, 84 de 84 en verde; DT-109 era un falso positivo y se cerró con diagnóstico |
 | T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
+| T-26 (DT-30, DT-28) | Hecha: los falsos de C-06, C-05 y C-03 se verifican contra `docs/contratos/` y las pruebas de DT-28 usan los adaptadores de memoria |
 | El resto | Sin empezar |
 
 ---
@@ -170,8 +171,8 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 - **Tipo:** AFK · **Bloqueada por:** T-21
 - **Rojo:** una prueba compara rutas, parámetros y respuestas del falso de C-06 con el OpenAPI congelado. Hoy no existe.
 - **Aceptación:**
-  - [ ] Los falsos de C-06, C-05 y C-03 se verifican.
-  - [ ] Las pruebas de DT-28 pasan a usar los adaptadores de memoria que ya cumplen el contrato.
+  - [x] Los falsos de C-06, C-05 y C-03 se verifican.
+  - [x] Las pruebas de DT-28 pasan a usar los adaptadores de memoria que ya cumplen el contrato.
 
 ---
 

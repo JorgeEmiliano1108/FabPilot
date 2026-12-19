@@ -24,4 +24,5 @@ esac
 # DT-03: la corrida completa (sin rutas ni -k, solo opciones) mide la cobertura contra el umbral de pyproject; una corrida parcial no.
 cobertura=(--cov --cov-report=term); [ "$srv" = simulador ] && cobertura=()  # el simulador no mide cobertura
 for a in "$@"; do case "$a" in -q|-v|-x|-p|no:randomly) ;; *) cobertura=();; esac; done
-podman run --rm --network "$red" "${entorno[@]}" "localhost/fabpilot-$srv-pruebas:dev" pytest "${cobertura[@]}" "$@"
+# DT-30: los falsos de contrato se verifican contra los OpenAPI publicados; solo lectura y sin red.
+podman run --rm --network "$red" -v "$raiz/docs/contratos:/contratos:ro" -e CONTRATOS_DIR=/contratos --security-opt label=disable "${entorno[@]}" "localhost/fabpilot-$srv-pruebas:dev" pytest "${cobertura[@]}" "$@"
