@@ -71,3 +71,10 @@ def test_un_rechazo_de_c03_no_pasa_desapercibido():
     with pytest.raises(ServicioExternoRechazo):
         cliente(transport).guardar(
             pyme_id=1, maquina_id=7, alerta_id=42, diagnostico=diagnostico(), traza_id="t" * 32)
+
+
+def test_un_409_de_c03_al_crear_el_borrador_es_borrador_ya_creado():
+    """DT-116: «Esa Alerta ya originó un Borrador» no es un fallo de C-03: es el dominio diciendo que ya está hecho."""
+    from ms_agentes.dominio.errores import BorradorYaCreado
+    with pytest.raises(BorradorYaCreado):
+        cliente(httpx.MockTransport(lambda _: httpx.Response(409, json={"detail": "ya"}))).crear(1, 42, 5, 1)
