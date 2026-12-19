@@ -59,7 +59,7 @@ class HistorialParosVista(APIView):
             consulta = consulta.filter(inicio__gte=desde)
         paros = consulta.order_by("-inicio")[:limite]
         return Response({"paros": [{
-            "id": str(p.pk), "inicio": p.inicio.isoformat(), "fin": p.fin.isoformat() if p.fin else None,
+            "id": f"P-{p.pk}", "inicio": p.inicio.isoformat(), "fin": p.fin.isoformat() if p.fin else None,
             "tipo": p.tipo, "causa": p.causa,
         } for p in paros]})
 

@@ -39,7 +39,8 @@ def test_t03_devuelve_solo_los_paros_de_la_maquina_y_pyme_del_token(pyme_a, pyme
     r = cliente(pyme_a.pk, alcance="paros:leer").get("/api/interno/v1/paros/", {"maquina_id": maquina_a.pk})
 
     assert r.status_code == 200
-    assert [p["id"] for p in r.json()["paros"]] == [str(propia.pk)]
+    # DT-114: la referencia que cita el modelo es «P-<id>», la única que `referencias_verificables` acepta al guardar el Diagnóstico.
+    assert [p["id"] for p in r.json()["paros"]] == [f"P-{propia.pk}"]
 
 
 def test_t04_encuentra_repuesto_por_palabras_de_una_frase(crear_usuario, pyme_a):
@@ -122,3 +123,13 @@ def test_t05_deja_entrada_de_agente_en_la_bitacora(pyme_a, alerta_de):
     assert entrada.cuenta_servicio == "SA-02"
     assert entrada.traza_id == "z" * 32
     assert entrada.referencia.startswith("borrador:")
+
+
+def test_la_referencia_de_un_paro_entregada_a_c04_es_una_cita_que_c03_verifica(pyme_a, maquina_a, crear_usuario):
+    """DT-114: lo que T-03 entrega y lo que C-03 acepta como evidencia son la misma referencia (antes: «1» frente a «P-1»)."""
+    from aplicaciones.alertas.evidencia import referencias_verificables
+    tecnico = crear_usuario("R-04", pyme_a)
+    paro = crear_paro(pyme_a, maquina_a, "Ruido en husillo", timezone.now(), tecnico)
+    entregado = cliente(pyme_a.pk, alcance="paros:leer").get("/api/interno/v1/paros/", {"maquina_id": maquina_a.pk}).json()["paros"][0]["id"]
+    assert referencias_verificables(pyme_a.pk, maquina_a.pk, [{"referencia": entregado, "tipo": "paro"}])
+    assert entregado == f"P-{paro.pk}"
