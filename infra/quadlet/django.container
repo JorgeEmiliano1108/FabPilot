@@ -5,7 +5,7 @@ Requires=postgres-nucleo.service
 
 [Container]
 ContainerName=django
-Image=sha256:98586c331f53ba6753f38e58538a947dfead324921a5bb3d1d6b51fea86279ae
+Image=sha256:a6c247bf930eb9bdb674102d7a328bb960dc73e1d9d36f8ef07712c84ab535a8
 Network=app.network
 Network=datos-nucleo.network
 User=10001

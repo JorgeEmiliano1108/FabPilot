@@ -274,9 +274,13 @@ class DiagnosticoInternoVista(APIView):
                 diagnostico.duracion_ms = datos["duracion_ms"]
                 diagnostico.etapa = ""
                 diagnostico.save(update_fields=["estado", "causa_probable", "traza_id", "duracion_ms", "etapa"])
-                Evidencia.objects.de(pyme_id).filter(diagnostico=diagnostico).delete()
                 creado = True  # el resultado pasa a estar disponible: 201 para quien esperaba el placeholder
+            # DT-115: `svc_django` no tiene DELETE (DT-97). El placeholder no lleva evidencia, y si la llevara no se duplica.
+            ya_citadas = set(Evidencia.objects.de(pyme_id).filter(diagnostico=diagnostico).values_list("referencia", flat=True))
             for cita in datos["evidencia"]:
+                if cita["referencia"] in ya_citadas:
+                    continue
+                ya_citadas.add(cita["referencia"])
                 Evidencia.objects.de(pyme_id).create(
                     pyme_id=pyme_id, diagnostico=diagnostico, tipo=cita["tipo"],
                     referencia=cita["referencia"], resumen=cita.get("resumen", ""), fecha=cita.get("fecha", ""),

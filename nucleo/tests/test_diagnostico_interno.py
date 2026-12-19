@@ -133,3 +133,23 @@ def test_reintentar_la_misma_alerta_no_duplica(pyme_a, maquina_a):
     diagnostico = Diagnostico.objects.de(pyme_a).get(alerta=alerta)
     assert diagnostico.estado == "completo"  # el primer resultado gana
     assert Evidencia.objects.de(pyme_a).filter(diagnostico=diagnostico).count() == 1
+
+
+def test_convertir_el_placeholder_en_resultado_final_no_borra_nada(pyme_a, maquina_a, monkeypatch):
+    """DT-115: `svc_django` solo tiene SELECT, INSERT y UPDATE (DT-97); un DELETE aquí daba 500 en la base real."""
+    from django.db.models.query import QuerySet
+    alerta = crear_alerta(pyme_a, maquina_a)
+    Diagnostico.objects.create(pyme=pyme_a, alerta=alerta, estado="en_proceso", traza_id="t" * 32)
+
+    def sin_borrar(*_a, **_k):
+        raise AssertionError("svc_django no puede ejecutar DELETE")
+    monkeypatch.setattr(QuerySet, "delete", sin_borrar)
+
+    cuerpo = {"alerta_id": alerta.pk, "maquina_id": maquina_a.pk, "estado": "completo", "causa_probable": "Rodamiento desgastado",
+              "traza_id": "t" * 32, "evidencia": [{"referencia": "L-20481", "tipo": "lectura", "resumen": "Temperatura 82 °C"}]}
+    r = cliente_de(pyme_a.pk).post("/api/interno/v1/diagnosticos/", cuerpo, format="json")
+
+    assert r.status_code == 201
+    diagnostico = Diagnostico.objects.de(pyme_a).get(alerta=alerta)
+    assert diagnostico.estado == "completo"
+    assert [e.referencia for e in Evidencia.objects.de(pyme_a).filter(diagnostico=diagnostico)] == ["L-20481"]
