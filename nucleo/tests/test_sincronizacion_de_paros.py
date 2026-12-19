@@ -1,4 +1,4 @@
-"""RF-13 / Matriz §3.3 (WP-08): sincronización por lote con UUID idempotente, dos tiempos y reglas de conflicto."""
+"""P-U07 y P-I05 · RF-13 / Matriz §3.3 (WP-08): sincronización por lote con UUID idempotente, dos tiempos y reglas de conflicto."""
 from datetime import timedelta
 
 from django.utils import timezone

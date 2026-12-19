@@ -60,6 +60,7 @@ def test_fecha_compra_futura_se_rechaza(crear_usuario, cliente_de, pyme_a):
     assert not Maquina.objects.de(pyme_a).exists()
 
 
+# P-U02: validaciones de máquina y umbral (con test_fecha_compra_futura_se_rechaza y test_numero_serie_unico_por_pyme).
 @pytest.mark.parametrize("umbral", [-0.01, 1.01, "alto"])
 def test_umbral_fuera_de_0_a_1_se_rechaza(crear_usuario, cliente_de, pyme_a, umbral):
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))

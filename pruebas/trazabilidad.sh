@@ -31,4 +31,12 @@ for id in $ids; do
     fi
   done
 done
+# DT-14: cada P-* del catálogo tiene un archivo de prueba que la nombra o declara por qué no (recortada o sin ejecutar).
+for p in $catalogo_de_pruebas; do
+  fila=$(grep -E "^\| \**$p\b" <<< "$s42" | head -1)
+  case "$fila" in *recortada*|*'sin ejecutar'*) continue ;; esac
+  if ! grep -rqE "\b$p\b" "$raiz"/nucleo/tests "$raiz"/servicios/*/tests "$raiz"/libs/*/tests "$raiz"/app/test "$raiz"/app/integration_test "$raiz"/pruebas "$raiz"/simulador/tests 2>/dev/null; then
+    echo "FALLA  $p no tiene prueba que la nombre ni está declarada recortada o sin ejecutar"; fallos=$((fallos + 1))
+  fi
+done
 if [ "$fallos" -eq 0 ]; then echo "trazabilidad: todo en orden ($(echo "$ids" | wc -l) requisitos)"; else echo "trazabilidad: $fallos fallo(s)"; exit 1; fi

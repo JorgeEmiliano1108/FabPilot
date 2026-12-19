@@ -5,7 +5,7 @@ import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import '../ayudas.dart';
 import 'pantallas_mvp_test.dart' show RepoFalso, montarConRepo;
 
-/// RF-26 a RF-29: una sola pantalla de catálogo (P-27) permite consultar, crear, editar y desactivar.
+/// P-U15 · RF-26 a RF-29: una sola pantalla de catálogo (P-27) permite consultar, crear, editar y desactivar.
 class _RepoCatalogo extends RepoFalso {
   final List<String> llamadas = [];
 

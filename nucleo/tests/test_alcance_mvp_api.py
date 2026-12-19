@@ -11,6 +11,7 @@ from aplicaciones.componentes.models import Componente
 from nucleo_comun.roles import Rol
 
 
+# P-U14 y P-S19: crear, listar y desactivar solo con el rol permitido; R-04 no edita (RF-23, RF-28).
 def test_r01_hace_crud_de_componentes_y_r04_solo_puede_listar(crear_usuario, cliente_de, pyme_a):
     admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
     tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="tec@prueba.mx"))
@@ -95,6 +96,7 @@ def test_r04_cierra_un_paro_abierto_y_queda_en_bitacora(crear_usuario, cliente_d
     assert entrada.actor_tipo == "persona" and entrada.maquina == maquina_a
 
 
+# P-U03: un paro con fin anterior al inicio se rechaza (422); el CSV lo cubre test_validacion_del_csv.py.
 def test_cerrar_dos_veces_da_409_y_fin_anterior_da_422(crear_usuario, cliente_de, pyme_a, maquina_a):
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="cierre2@prueba.mx"))
     paro = _paro_abierto(cliente, maquina_a).json()["id"]
@@ -122,6 +124,7 @@ def test_solo_r01_corrige_un_paro_cerrado(crear_usuario, cliente_de, pyme_a, pym
     assert invalido["Content-Type"].startswith("application/problem+json"), invalido["Content-Type"]
 
 
+# P-U12: historial filtrado por máquina y por PYME (RF-21).
 def test_historial_por_maquina_esta_paginado_y_aislado(crear_usuario, cliente_de, pyme_a, pyme_b, maquina_a, maquina_b):
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     r = cliente.get("/api/v1/paros/", {"maquina_id": maquina_a.pk, "limite": 5, "offset": 0})

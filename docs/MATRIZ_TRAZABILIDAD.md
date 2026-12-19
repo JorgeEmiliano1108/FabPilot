@@ -288,11 +288,11 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-I01 | Integración | pytest + simulador | Lectura válida guardada; inválida rechazada con 422 |
 | P-I02 | Integración | pytest | ms-predicción obtiene lecturas solo por la API de ms-telemetría |
 | P-I03 | Integración | pytest | La notificación llega solo a la PYME y rol correctos |
-| P-I04 | Carga | Locust | p95 del BFF menor de 500 ms [meta propuesta] |
+| P-I04 | Carga | Locust | p95 del BFF menor de 500 ms [meta propuesta] **[recortada: RNF-08 queda fuera del MVP]** |
 | **P-I05** [propuesto] | Integración | pytest | Reenviar dos veces el mismo lote de paros no crea duplicados (UUID); se conservan captured_at y received_at; un usuario no puede sincronizar paros de otra PYME |
-| P-E01 | Extremo a extremo | Flutter integration_test | Un técnico registra y cierra un paro desde la app |
-| P-E02 | Extremo a extremo | Flutter integration_test | Alerta → diagnóstico → borrador → aprobación por R-01 |
-| **P-E03** [propuesto] | Extremo a extremo | Flutter integration_test (Android) | Un técnico registra un paro sin conexión, reconecta y el paro aparece sincronizado una sola vez |
+| P-E01 | Extremo a extremo | Flutter integration_test | Un técnico registra y cierra un paro desde la app **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
+| P-E02 | Extremo a extremo | Flutter integration_test | Alerta → diagnóstico → borrador → aprobación por R-01 **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
+| **P-E03** [propuesto] | Extremo a extremo | Flutter integration_test (Android) | Un técnico registra un paro sin conexión, reconecta y el paro aparece sincronizado una sola vez **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
 | P-S01 | Seguridad | pytest | Token vencido, alterado o de otra PYME es rechazado |
 | P-S02 | Seguridad | pytest | Acceso cruzado entre PYMES devuelve 404 (BOLA) |
 | P-S03 | Seguridad | pytest | Un rol sin permiso no puede editar campos protegidos |
@@ -320,11 +320,11 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-I06 | Integración | pytest | RF-18: límite de tamaño, columnas cerradas y codificación del CSV |
 | P-S18 | Seguridad | pytest | RF-18: fórmulas y SQL en `causa` se guardan como texto y no generan 500 |
 | P-U15 | Unitaria | flutter test | RF-26 a RF-29: la pestaña de administración consulta, crea, edita y desactiva el catálogo; R-04 no la ve |
-| P-E05 | Extremo a extremo | Flutter integration_test | RF-05/RF-21: cerrar un Paro y verlo cerrado en el Historial desde el teléfono |
+| P-E05 | Extremo a extremo | Flutter integration_test | RF-05/RF-21: cerrar un Paro y verlo cerrado en el Historial desde el teléfono **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
 | P-S19 | Seguridad | pytest | RF-28: R-04 no puede editar Componentes ni Repuestos (403) y la Bitácora no cambia |
 | P-U16 | Unitaria | flutter test + pytest | RF-30 a RF-33: solo R-05 ve el panel y ejecuta altas; R-01 y R-04 son denegados |
 | P-S20 | Seguridad | pytest | RF-30: panel, bitácora y altas devuelven 403 a los roles de PYME |
-| P-E06 | Extremo a extremo | Flutter integration_test | RF-34: abrir la interfaz técnica de ejemplo y volver al panel sin cambiar de rol |
+| P-E06 | Extremo a extremo | Flutter integration_test | RF-34: abrir la interfaz técnica de ejemplo y volver al panel sin cambiar de rol **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
 
 ### 4.3. Requisito → historia → requisito de calidad
 

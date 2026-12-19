@@ -1,4 +1,4 @@
-"""Mantenimiento por riesgo y fecha: el servicio sugiere fechas, el comando escribe Notificaciones.
+"""P-U09 (RF-19) · Mantenimiento por riesgo y fecha: el servicio sugiere fechas, el comando escribe Notificaciones.
 
 El «Nivel de riesgo» (CONTEXTO.md) deriva de la última Alerta; no es probabilidad de falla.
 """
