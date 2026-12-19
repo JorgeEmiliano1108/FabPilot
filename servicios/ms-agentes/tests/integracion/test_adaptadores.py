@@ -27,6 +27,7 @@ def test_t01_usa_token_de_sa02_con_alcance_de_lectura_y_pyme():
     assert {k: jwt.get_unverified_header(tk)[k] for k in ("alg", "kid")} == {"alg": "EdDSA", "kid": "SA-02"}  # B9
     d = jwt.decode(tk, CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
     assert r[0].id == "L-1" and (d["sub"], d["scope"], d["pyme"]) == ("SA-02", "lecturas:leer", 1)
+    assert vistas[0].url.params["limite"] == "5000"  # DT-27
 
 
 def test_t02_devuelve_none_si_no_hay_puntaje():

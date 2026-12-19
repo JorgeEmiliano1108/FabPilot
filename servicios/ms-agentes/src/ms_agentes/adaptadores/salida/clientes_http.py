@@ -69,10 +69,14 @@ class ClienteOutbox(_Base):
         _verificar(r)
 
 
+LIMITE_DE_LECTURAS = 5000  # DT-27: máximo que acepta C-06; sin él, C-06 corta en silencio en 1000
+
+
 class ClienteTelemetria(_Base):
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
         r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id,
-                                                  "desde": desde.isoformat(), "hasta": hasta.isoformat()},
+                                                  "desde": desde.isoformat(), "hasta": hasta.isoformat(),
+                                                  "limite": LIMITE_DE_LECTURAS},
                            headers=self._cab("lecturas:leer", pyme_id))
         _verificar(r)
         return [LecturaResumen(**x) for x in r.json()]
