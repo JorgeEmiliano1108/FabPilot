@@ -39,9 +39,9 @@ Ordenados por riesgo.
 
 | # | Hallazgo | Evidencia | Acción |
 |---|---|---|---|
-| H-1 | **Las pruebas no ven los permisos reales.** El núcleo se prueba como `postgres`, y `roles_y_migraciones.sh` solo ejercita la autenticación con `svc_django`. | DT-115 pasó 931 pruebas y falló en la pila viva con «permission denied». | **DT-118** (nueva, alta): ejercitar los endpoints internos que escriben como `svc_django`. |
+| H-1 | **Las pruebas no ven los permisos reales (cerrado: DT-118 hecha).** El núcleo se prueba como `postgres`, y `roles_y_migraciones.sh` solo ejercita la autenticación con `svc_django`. | DT-115 pasó 931 pruebas y falló en la pila viva con «permission denied». | **DT-118** (nueva, alta): ejercitar los endpoints internos que escriben como `svc_django`. |
 | H-2 | **Los falsos de contrato usan datos ideales.** El falso de T-03 decía `P-318` y C-03 entregaba `1`; los dos lados pasaban sus pruebas. | DT-114. | Hecho para los paros: una prueba une lo que C-03 entrega con lo que C-03 verifica. Regla general: todo id citable que emita una herramienta T-0x se prueba contra `referencias_verificables`. |
-| H-3 | **Camino redundante C-05 → C-04.** Usa SA-01, cuya clave privada C-05 no tiene, así que siempre falla cerrado. El outbox ya entrega el diagnóstico. | Logs `diagnostico_no_solicitado` / `sin_token`. | **DT-117**, decisión pendiente. Por la prueba del borrado sobra: quitarlo no pierde ninguna capacidad. |
+| H-3 | **Camino redundante C-05 → C-04.** Usa SA-01, cuya clave privada C-05 no tiene, así que siempre falla cerrado. El outbox ya entrega el diagnóstico. | Logs `diagnostico_no_solicitado` / `sin_token`. | **DT-117, hecha.** Se retiró del lote de producción. Se conserva en el sembrador de demo y Render, donde sí hay clave SA-01 y no hay worker de outbox: la prueba del borrado no aplicaba por completo. |
 | H-4 | **Nada detecta que la base viva diverja de las migraciones.** | DT-113: columnas heredadas daban 500 en `POST /alertas/`. | Guarda que compare las columnas de `information_schema` con los campos de los modelos; DT-113 sigue Parcial. |
 | H-5 | **Sin integrar.** 165 commits de la rama no están en `main`. | `git log main..HEAD`. | Integrar por áreas (núcleo, servicios, infra, docs) con `pruebas/integracion_de_ramas.sh`. Requiere push, a decisión del usuario. |
 | H-6 | **Ruff completo frente a `lint.sh`.** Con todas las reglas salen 228 I001 (orden de imports), 180 RUF012 (atributos de clase de Django y DRF) y 23 BLE001. | Revisé los 22 `except Exception` del código de producción: todos registran el fallo o son manejadores de log que no pueden fallar hacia fuera. | Sin deuda nueva. I001 se arregla solo; aplicarlo en un commit `style` aparte si se quiere. |
@@ -71,8 +71,7 @@ Cada punto lleva su prueba roja previa o su evidencia en §3.
 ## 5. Lo que falta, por quién lo desbloquea
 
 **Decisiones del usuario:**
-1. DT-117: borrar `ClienteDiagnosticosC04` (recomendado) o darle a C-05 una cuenta propia.
-2. Fase C del plan:
+1. Fase C del plan:
    - DT-68: lecturas de solo inserción.
    - DT-93: índice único parcial en C-10.
    - DT-57: restringir `/api/admin/` por IP.
@@ -81,8 +80,8 @@ Cada punto lleva su prueba roja previa o su evidencia en §3.
    - DT-72: `EdDSA` frente a `Ed25519`.
    - DT-61: búsqueda por id de catálogo.
    - DT-110: fecha del paro.
-3. DT-48 (puerto 443 u 8443) y las decisiones D-01 a D-08 (DT-12).
-4. Integrar la rama en `main` (H-5).
+2. DT-48 (puerto 443 u 8443) y las decisiones D-01 a D-08 (DT-12).
+3. Integrar la rama en `main` (H-5).
 
 **Acciones manuales:**
 - DT-83: rotar la clave de NIM.
@@ -91,11 +90,10 @@ Cada punto lleva su prueba roja previa o su evidencia en §3.
 - DT-01 y DT-40: primera corrida programada en GitHub.
 
 **Trabajo que puedo hacer yo, en este orden:**
-1. **DT-118:** endpoints internos que escriben, ejercitados como `svc_django`. Es el hallazgo de más riesgo.
-2. **DT-113:** guarda de esquema vivo frente a modelos; después, una corrida limpia del flujo en la próxima ventana de 6 h del lote.
-3. **DT-03:** `django-stubs` y `djangorestframework-stubs`, y mypy en el código Django.
-4. **DT-37:** atomicidad del lote con una falla inyectada.
-5. **DT-82:** formato único de log, que también desbloquea DT-07.
-6. **DT-39:** simulacro de restauración de `riesgo`, ahora que la base está viva.
-7. **App:** DT-43 (organismos de P2 a P8) y DT-108 (partir archivos al tocarlos).
-8. **DT-85:** esperar el parche de orjson; no hay nada que hacer en el código.
+1. **DT-113:** guarda de esquema vivo frente a modelos; después, una corrida limpia del flujo en la próxima ventana de 6 h del lote.
+2. **DT-03:** `django-stubs` y `djangorestframework-stubs`, y mypy en el código Django.
+3. **DT-37:** atomicidad del lote con una falla inyectada.
+4. **DT-82:** formato único de log, que también desbloquea DT-07.
+5. **DT-39:** simulacro de restauración de `riesgo`, ahora que la base está viva.
+6. **App:** DT-43 (organismos de P2 a P8) y DT-108 (partir archivos al tocarlos).
+7. **DT-85:** esperar el parche de orjson; no hay nada que hacer en el código.

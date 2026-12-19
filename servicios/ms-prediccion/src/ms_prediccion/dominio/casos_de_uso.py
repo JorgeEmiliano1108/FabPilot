@@ -133,15 +133,13 @@ class EvaluarLote:
                 puntaje=puntaje.valor, umbral=puntaje.umbral, nivel=_nivel(puntaje),
                 sin_evidencia=puntaje.sin_evidencia, alerta_creada_id=puntaje.alerta_creada_id,
             )
-            if resultado.alerta_creada_id is not None:
-                if self._diagnosticos is None:
-                    _registrar_fallo(resultado, "sin_cliente")
-                else:
-                    try:
-                        resultado.diagnostico_id = self._diagnosticos.solicitar(
-                            pyme_id=resultado.pyme_id, maquina_id=resultado.maquina_id, alerta_id=resultado.alerta_creada_id)
-                    except Exception:  # fallar cerrado: un fallo de C-04 no rompe el lote ni se propaga al temporizador
-                        _registrar_fallo(resultado, "error_de_red")
+            # DT-117: sin solicitador no hay petición directa; C-04 reclama el diagnóstico en el outbox de C-03 (ADR 0061).
+            if resultado.alerta_creada_id is not None and self._diagnosticos is not None:
+                try:
+                    resultado.diagnostico_id = self._diagnosticos.solicitar(
+                        pyme_id=resultado.pyme_id, maquina_id=resultado.maquina_id, alerta_id=resultado.alerta_creada_id)
+                except Exception:  # fallar cerrado: un fallo de C-04 no rompe el lote ni se propaga al temporizador
+                    _registrar_fallo(resultado, "error_de_red")
             if self._registro is not None:
                 self._registro.registrar(resultado)
             self._evaluadas[clave] = resultado
