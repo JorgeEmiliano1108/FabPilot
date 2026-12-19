@@ -4,7 +4,7 @@ Plan: `docs/plan.md`. Cada tarea es una rebanada vertical (skill `to-issues`). *
 Flujo de cada tarea AFK (skill `tdd`): escribir **una** prueba que falle a través de la interfaz pública → implementar lo mínimo → repetir → refactorizar en verde → actualizar la fila en `deuda-tecnica.md` y la evidencia en `calidad/iso25012-25040.md` §3 → commit convencional en español.
 Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si se toca una ruta o un esquema, `pruebas/contratos_congelados.sh`.
 
-## Estado (2026-12-18)
+## Estado (2026-12-19; auditoría en `docs/auditoria-2026-12-19.md`)
 
 | Tarea | Resultado |
 |---|---|
@@ -21,16 +21,17 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-14 (DT-97) | Hecha: caché de replay de `jti` en PostgreSQL para el núcleo y guarda de un proceso para los servicios (decisión del 2026-12-18, ADR 0006 enmendado) |
 | T-16 (DT-68) | Sin hacer: solo `lectura` puede ser de solo inserción (`rechazo_agregado` necesita `UPDATE`); se prueba con roles reales de PostgreSQL. Fila corregida |
 | T-17 (DT-69) | Hecha: imagen del núcleo sin `tests/` y contraseñas fuera de `argv`, con dos guardas |
-| T-20 (DT-77) | Parcial: 21 scripts usan `pruebas/lib/comun.sh`; falta `infra/versiones.env` |
-| T-21 (DT-76) | Parcial: una sola fuente generada; falta la doble prueba de P-U06 |
-| T-25 (DT-32) | Parcial: servicios con `filterwarnings = error`; núcleo sin medir |
+| T-20 (DT-77) | Hecha: `pruebas/lib/comun.sh` en los scripts y `infra/versiones.env` como fuente única, con `versiones_unicas.sh` |
+| T-21 (DT-76) | Hecha: una sola fuente generada y la prueba duplicada de P-U06 borrada |
+| T-25 (DT-32) | Hecha: `filterwarnings = error` en los servicios y en el núcleo (936 pruebas sin avisos) |
 | T-23, T-24 (DT-03) | Hechas: cobertura de ramas con trinquete (nucleo y 5 servicios) y mypy estricto en `dominio/` de los 5 servicios, con control negativo cada una; el hallazgo de mypy quedó como DT-110 |
 | T-34 (DT-106) | Hecha: 13 de 13 páginas migradas, lista congelada vacía |
 | T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro, 84 de 84 en verde; DT-109 era un falso positivo y se cerró con diagnóstico |
-| T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
+| T-36 (DT-79) | Hecha: nodos con nombre, `_construir` bajo complejidad 10 (ruff C901) y composición tipada en `arranque/composicion.py` |
 | T-26 (DT-30, DT-28) | Hecha: los falsos de C-06, C-05 y C-03 se verifican contra `docs/contratos/` y las pruebas de DT-28 usan los adaptadores de memoria |
 | T-30 (DT-78), T-33 (DT-80) | Hechas: la configuración del bloqueo se lee al usarla; una sola URL de base de datos |
 | T-24 (núcleo) | Parcial: mypy estricto en los 21 módulos del núcleo sin Django; falta el código con Django y DRF (necesita `django-stubs`) |
+| T-51 (DT-112) | Hecha: TLS interno estricto con SKI/AKI, `handshake_tls.sh` 6/6 y pila viva sana |
 | El resto | Sin empezar |
 
 ---
@@ -230,8 +231,8 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 ### T-36 · Grafo de ms-agentes legible (DT-79)
 - **Tipo:** AFK · **Bloqueada por:** T-32
 - **Aceptación:**
-  - [ ] `_construir` con complejidad ciclomática menor que 10 y nodos con nombre, probables uno a uno.
-  - [ ] Las pruebas de `test_grafo.py` sin cambio.
+  - [x] `_construir` con complejidad ciclomática menor que 10 y nodos con nombre, probables uno a uno.
+  - [x] Las pruebas de `test_grafo.py` sin cambio.
 
 ---
 
