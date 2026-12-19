@@ -21,3 +21,11 @@ class ParDeTokens(serializers.Serializer):
 
     access = serializers.CharField(read_only=True)
     refresh = serializers.CharField(read_only=True)
+
+
+class PerfilSerializador(serializers.Serializer):
+    """Solo lo que la app muestra de la sesión (DESIGN.md P1/P2): sin correo, sin identificadores, sin claves (API3:2023)."""
+
+    nombre = serializers.CharField(read_only=True)
+    rol = serializers.CharField(read_only=True)
+    pyme = serializers.CharField(read_only=True, allow_null=True)

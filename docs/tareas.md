@@ -29,6 +29,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-41 (DT-34) | Parcial: matriz de accesibilidad en 320/700/1280 dp y oscuro, 84 de 84 en verde; DT-109 era un falso positivo y se cerró con diagnóstico |
 | T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
 | T-26 (DT-30, DT-28) | Hecha: los falsos de C-06, C-05 y C-03 se verifican contra `docs/contratos/` y las pruebas de DT-28 usan los adaptadores de memoria |
+| T-30 (DT-78), T-33 (DT-80) | Hechas: la configuración del bloqueo se lee al usarla; una sola URL de base de datos |
 | El resto | Sin empezar |
 
 ---
@@ -183,8 +184,8 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 - **Rojo:** una prueba cambia `MAX_FALLIDOS` por configuración sin recargar el módulo.
 - **Verde:** leer `LOGIN_MAX_FALLIDOS` y `LOGIN_BLOQUEO_MINUTOS` al construir, no al importar.
 - **Aceptación:**
-  - [ ] Las pruebas de `test_autenticacion.py` siguen en verde.
-  - [ ] DT-78 cerrada si no queda nada más en su criterio.
+  - [x] Las pruebas de `test_autenticacion.py` siguen en verde.
+  - [x] DT-78 cerrada si no queda nada más en su criterio.
 
 ### T-31 · Separar `internos/vistas.py` por costura (DT-107)
 - **Tipo:** AFK · **Bloqueada por:** T-00
@@ -206,8 +207,8 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 ### T-33 · Cableado muerto restante (DT-80)
 - **Tipo:** AFK · **Bloqueada por:** T-01
 - **Aceptación:**
-  - [ ] Según lo medido en T-01: eliminar o conectar cada pieza, con prueba de arranque.
-  - [ ] La fila queda cerrada o reescrita.
+  - [x] Según lo medido en T-01: eliminar o conectar cada pieza, con prueba de arranque.
+  - [x] La fila queda cerrada o reescrita.
 
 ### T-34 · Migrar páginas a providers, una función por commit (DT-106)
 - **Tipo:** AFK · **Bloqueada por:** T-00

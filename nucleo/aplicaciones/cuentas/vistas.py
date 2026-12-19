@@ -5,7 +5,6 @@ import logging
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, extend_schema_serializer
-from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, Throttled
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -22,7 +21,7 @@ from nucleo_comun.correo import huella
 from nucleo_comun.registro import evento, ip_de, marcar
 
 from . import bloqueo
-from .serializadores import ParDeTokens
+from .serializadores import ParDeTokens, PerfilSerializador
 
 MENSAJE_DE_BLOQUEO = "Demasiados intentos fallidos. Inténtalo de nuevo más tarde."
 
@@ -114,14 +113,6 @@ class CierreDeSesion(TokenBlacklistView):
         respuesta = super().post(request, *args, **kwargs)
         evento("cierre_de_sesion", logging.INFO)
         return respuesta
-
-
-class PerfilSerializador(serializers.Serializer):
-    """Solo lo que la app muestra de la sesión (DESIGN.md P1/P2): sin correo, sin identificadores, sin claves (API3:2023)."""
-
-    nombre = serializers.CharField(read_only=True)
-    rol = serializers.CharField(read_only=True)
-    pyme = serializers.CharField(read_only=True, allow_null=True)
 
 
 class Perfil(APIView):

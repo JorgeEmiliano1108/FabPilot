@@ -12,19 +12,15 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from nucleo_comun.entorno import leer_int
+from django.conf import settings
 from nucleo_comun import registro
 from nucleo_comun.correo import clave as clave_de_correo, huella
 
 from .models import IntentoDeAcceso
 
-MAX_FALLIDOS = leer_int("LOGIN_MAX_FALLIDOS", 5)
-MAX_FALLIDOS_CUENTA = leer_int("LOGIN_MAX_FALLIDOS_CUENTA", 50)  # [Supuesto] el tope global, ver ADR 0008
-VENTANA = timedelta(minutes=leer_int("LOGIN_BLOQUEO_MINUTOS", 15))
-
-
-def _ahora():
-    return timezone.now()
+def _ventana() -> timedelta:
+    """La configuración (`settings.LOGIN_*`) se lee al usarla, no al importar el módulo (DT-78)."""
+    return timedelta(minutes=settings.LOGIN_BLOQUEO_MINUTOS)
 
 
 def _clave_par(correo, ip) -> str:
@@ -41,27 +37,27 @@ def segundos_de_bloqueo(correo, ip) -> int:
     hastas = [h for h in IntentoDeAcceso.objects.filter(clave__in=_claves(correo, ip)).values_list("bloqueado_hasta", flat=True) if h]
     if not hastas:
         return 0
-    return max(0, int((max(hastas) - _ahora()).total_seconds()) + 1)
+    return max(0, int((max(hastas) - timezone.now()).total_seconds()) + 1)
 
 
 def _sumar_fallo(clave: str, tope: int, nombre_del_evento: str, correo) -> None:
     """La fila se bloquea con `select_for_update`: dos peticiones simultáneas no pueden contar como una."""
     fila, _ = IntentoDeAcceso.objects.select_for_update().get_or_create(clave=clave)
-    ahora = _ahora()
-    if fila.ultimo_fallo and ahora - fila.ultimo_fallo > VENTANA:
+    ahora = timezone.now()
+    if fila.ultimo_fallo and ahora - fila.ultimo_fallo > _ventana():
         fila.fallidos, fila.bloqueado_hasta = 0, None
     fila.fallidos = min(fila.fallidos + 1, 32767)  # PositiveSmallIntegerField
     fila.ultimo_fallo = ahora
     if fila.fallidos >= tope and not (fila.bloqueado_hasta and fila.bloqueado_hasta > ahora):
-        fila.bloqueado_hasta = ahora + VENTANA
+        fila.bloqueado_hasta = ahora + _ventana()
         registro.evento(nombre_del_evento, huella=huella(correo))
     fila.save()
 
 
 def registrar_fallo(correo, ip) -> None:
     with transaction.atomic():
-        _sumar_fallo(_clave_par(correo, ip), MAX_FALLIDOS, "cuenta_bloqueada", correo)
-        _sumar_fallo(clave_de_correo(correo), MAX_FALLIDOS_CUENTA, "cuenta_bloqueada_global", correo)
+        _sumar_fallo(_clave_par(correo, ip), settings.LOGIN_MAX_FALLIDOS, "cuenta_bloqueada", correo)
+        _sumar_fallo(clave_de_correo(correo), settings.LOGIN_MAX_FALLIDOS_CUENTA, "cuenta_bloqueada_global", correo)
 
 
 def registrar_exito(correo, ip) -> None:
