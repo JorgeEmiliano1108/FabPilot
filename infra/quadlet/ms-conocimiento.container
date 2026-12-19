@@ -4,7 +4,7 @@ After=postgres-conocimiento.service
 
 [Container]
 ContainerName=ms-conocimiento
-Image=sha256:8d9fdac7b3a0485b60f429b9b10944367b9e68538a270e3277cf0581e8a5b54b
+Image=sha256:41490d1cd910426679abd14e80cdee202805fb3f9ff09e22347652728c6de9eb
 Network=app.network
 Network=datos-conocimiento.network
 User=10001

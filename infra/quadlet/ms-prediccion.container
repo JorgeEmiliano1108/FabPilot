@@ -4,7 +4,7 @@ After=ms-telemetria.service
 
 [Container]
 ContainerName=ms-prediccion
-Image=sha256:8ed0c99175fcf1da6fc5f04c7993bfc49cd770db9d0265783e6536103906ddae
+Image=sha256:087e4b149fc10d1a713c4a54c2e8d0ccfd251f251597f4b2d1db841ad57bd085
 Network=app.network
 Network=datos-riesgo.network
 User=10001
