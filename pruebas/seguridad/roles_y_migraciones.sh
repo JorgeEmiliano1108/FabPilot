@@ -90,6 +90,34 @@ c2.credentials(HTTP_AUTHORIZATION="Bearer " + post("/api/v1/auth/token/", {"emai
 comprobar("PL-13: el administrador aprueba un borrador por HTTP con svc_django (SELECT FOR UPDATE, UPDATE, INSERT)", c2.post(f"/api/v1/borradores/{pendiente.pk}/aprobar/", {}, format="json").status_code, 200)
 comprobar("PL-13: una segunda decisión sobre el mismo borrador da 409", c2.post(f"/api/v1/borradores/{pendiente.pk}/rechazar/", {}, format="json").status_code, 409)
 comprobar("PL-13: la decisión dejó su entrada de bitácora", Entrada.objects.de(pyme).filter(referencia=f"borrador:{pendiente.pk}").count(), 1)
+# DT-118: los endpoints internos que ESCRIBEN corren como svc_django (SELECT, INSERT y UPDATE). pytest los ejercita como superusuario y no ve un permiso que falte (DT-115).
+import jwt, uuid
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from django.conf import settings
+claves = {c: Ed25519PrivateKey.generate() for c in ("SA-02", "SA-03")}   # en memoria: ningún PEM se escribe
+settings.CLAVES_SERVICIO = {c: k.public_key() for c, k in claves.items()}
+def servicio(cuenta, alcance):
+    ahora = int(time.time())
+    t = jwt.encode({"sub": cuenta, "scope": alcance, "pyme": pyme.pk, "iat": ahora, "exp": ahora + 300, "aud": "nucleo", "iss": "fabpilot", "jti": uuid.uuid4().hex},
+                   claves[cuenta], algorithm="EdDSA", headers={"kid": cuenta})
+    cli = APIClient(); cli.credentials(HTTP_AUTHORIZATION=f"Bearer {t}"); return cli
+from aplicaciones.componentes.models import Repuesto
+maq2 = Maquina.objects.create(pyme=pyme, nombre="Prensa de prueba de roles", umbral=Decimal("0.70"))
+r = servicio("SA-03", "alertas:crear").post("/api/interno/v1/alertas/", {"maquina_id": maq2.pk, "puntaje": "0.90", "umbral": "0.70"}, format="json")
+comprobar("DT-118: C-05 crea la alerta con svc_django (INSERT en alertas, diagnóstico y notificación)", r.status_code, 201)
+alerta_id = r.json().get("alerta_id") or r.json().get("id")
+r = servicio("SA-02", "diagnosticos:crear").post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+comprobar("DT-118: C-04 reclama el diagnóstico pendiente (UPDATE)", r.status_code, 200)
+r = servicio("SA-02", "diagnosticos:crear").post("/api/interno/v1/diagnosticos/progreso/", {"alerta_id": alerta_id, "maquina_id": maq2.pk, "traza_id": "t" * 32, "etapa": "leyendo_datos"}, format="json")
+comprobar("DT-118: C-04 informa la etapa (UPDATE)", r.status_code, 200)
+cuerpo = {"alerta_id": alerta_id, "maquina_id": maq2.pk, "estado": "completo", "causa_probable": "Rodamiento desgastado", "traza_id": "t" * 32,
+          "evidencia": [{"referencia": "L-20481", "tipo": "lectura", "resumen": "Temperatura 82 °C"}]}
+r = servicio("SA-02", "diagnosticos:crear").post("/api/interno/v1/diagnosticos/", cuerpo, format="json")
+comprobar("DT-118/DT-115: el resultado final sustituye al placeholder sin DELETE (UPDATE e INSERT de evidencia)", r.status_code, 201)
+repuesto_id = Repuesto.objects.create(pyme=pyme, nombre="Rodamiento 6204", precio=Decimal("100.00"), activo=True).pk
+borrador = {"alerta_id": alerta_id, "repuesto_id": repuesto_id, "cantidad": 1, "traza_id": "t" * 32}
+comprobar("DT-118: C-04 crea el borrador con svc_django (INSERT en borrador y bitácora)", servicio("SA-02", "borradores:crear").post("/api/interno/v1/borradores/", borrador, format="json").status_code, 201)
+comprobar("DT-118/DT-116: un segundo borrador de la misma alerta da 409", servicio("SA-02", "borradores:crear").post("/api/interno/v1/borradores/", borrador, format="json").status_code, 409)
 print("roles y migraciones: todo en orden" if fallos == 0 else f"roles y migraciones: {fallos} fallo(s)")
 sys.exit(1 if fallos else 0)
 PY
