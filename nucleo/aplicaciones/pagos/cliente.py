@@ -1,4 +1,5 @@
 """Adaptador HTTP hacia Stripe (ADR 0053). Sin SDK, sin PAN y con Idempotency-Key."""
+from typing import Any
 import hashlib
 import hmac
 import json
@@ -18,7 +19,7 @@ def verificar_clave(clave: str, modo: str) -> None:
         raise RuntimeError("Stripe sandbox rechaza una clave live (modo de prueba).")
 
 
-def crear_sesion(borrador, clave: str, idempotency_key: str) -> dict:
+def crear_sesion(borrador: Any, clave: str, idempotency_key: str) -> dict[str, Any]:
     """El importe y la moneda salen del Borrador; el cliente no puede fijarlos."""
     verificar_clave(clave, leer("STRIPE_MODO", "test"))
     importe = int(borrador.monto * 100)

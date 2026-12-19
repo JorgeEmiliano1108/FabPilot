@@ -6,16 +6,18 @@ un dato del cliente no pueda falsificar otra línea de registro.
 """
 import contextvars
 import uuid
+from collections.abc import Callable
+from typing import Any
 
 LIMITE = 64
-_solicitud = contextvars.ContextVar("solicitud_fabpilot", default=None)
+_solicitud: contextvars.ContextVar[str | None] = contextvars.ContextVar("solicitud_fabpilot", default=None)
 
 
 class CorrelacionMiddleware:
-    def __init__(self, get_response):
+    def __init__(self, get_response: Callable[[Any], Any]) -> None:
         self.get_response = get_response
 
-    def __call__(self, request):
+    def __call__(self, request: Any) -> Any:
         valor = (request.headers.get("X-Request-ID") or uuid.uuid4().hex)[:LIMITE]
         token = _solicitud.set(valor)
         try:
@@ -26,11 +28,11 @@ class CorrelacionMiddleware:
         return respuesta
 
 
-def campo_de_correlacion() -> dict:
+def campo_de_correlacion() -> dict[str, str]:
     valor = _solicitud.get()
     return {"solicitud": valor} if valor else {}
 
 
-def cabecera_de_correlacion() -> dict:
+def cabecera_de_correlacion() -> dict[str, str]:
     valor = _solicitud.get()
     return {"X-Request-ID": valor} if valor else {}

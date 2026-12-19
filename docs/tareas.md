@@ -30,6 +30,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-36 (DT-79) | Parcial: nodos en una clase y validación de citas probada por separado |
 | T-26 (DT-30, DT-28) | Hecha: los falsos de C-06, C-05 y C-03 se verifican contra `docs/contratos/` y las pruebas de DT-28 usan los adaptadores de memoria |
 | T-30 (DT-78), T-33 (DT-80) | Hechas: la configuración del bloqueo se lee al usarla; una sola URL de base de datos |
+| T-24 (núcleo) | Parcial: mypy estricto en los 21 módulos del núcleo sin Django; falta el código con Django y DRF (necesita `django-stubs`) |
 | El resto | Sin empezar |
 
 ---

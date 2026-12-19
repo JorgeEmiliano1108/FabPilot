@@ -2,9 +2,10 @@
 
 Nunca se expone `referencia_id`: solo IDs y la página, verificados por el servidor.
 """
+from typing import Any
 
 
-def contexto_de(referencia_id: str) -> dict:
+def contexto_de(referencia_id: str) -> dict[str, Any]:
     partes = (referencia_id or "").split(":")
     try:
         if partes[0] == "alerta" and len(partes) > 1:

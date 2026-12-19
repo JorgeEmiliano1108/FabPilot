@@ -9,6 +9,7 @@ Si C-06 no responde, devuelve el valor vacío: el panel no se cae por un servici
 `modo_de` conserva su respaldo histórico (la Alerta). Un fallo de red no se confunde con
 «no hay lecturas» ni con «sin rechazos»: quien consume distingue el vacío del cero.
 """
+from typing import Any
 import json
 import logging
 import time
@@ -18,8 +19,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from cryptography.hazmat.primitives import serialization
 
+from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
@@ -31,7 +32,7 @@ TIEMPO_DE_ESPERA = 3.0  # segundos; el panel no espera más por C-06
 
 def _token(pyme_id: int) -> str:
     pem = leer("JWT_SA_01_PRIVADA", obligatorio=True)
-    clave = serialization.load_pem_private_key(pem.encode(), password=None)
+    clave = cargar_clave_ed25519(pem)
     ahora = int(time.time())
     return jwt.encode(
         {"sub": "SA-01", "scope": "lecturas:leer", "pyme": pyme_id, "iat": ahora,
@@ -40,7 +41,7 @@ def _token(pyme_id: int) -> str:
     )
 
 
-def _consultar(pyme_id: int, ruta: str, parametros: dict) -> list | None:
+def _consultar(pyme_id: int, ruta: str, parametros: dict[str, Any]) -> list[Any] | None:
     base = leer("URL_TELEMETRIA", "")
     if not base:
         return None
@@ -50,7 +51,8 @@ def _consultar(pyme_id: int, ruta: str, parametros: dict) -> list | None:
     )
     try:
         with urllib.request.urlopen(peticion, timeout=TIEMPO_DE_ESPERA, context=contexto_tls_interno()) as respuesta:
-            return json.loads(respuesta.read())
+            filas: list[Any] = json.loads(respuesta.read())
+            return filas
     except Exception:
         # Sin URL válida, sin red o con un 4xx/5xx: se registra y se sigue sin el dato.
         registro.warning("No se pudo consultar C-06; el panel sigue con lo que tiene.")
@@ -65,7 +67,7 @@ def ultimas(pyme_id: int) -> dict[int, datetime]:
     return {int(fila["maquina_id"]): datetime.fromisoformat(fila["marca_de_tiempo"]) for fila in datos}
 
 
-def calidad(pyme_id: int, desde: datetime | None = None, hasta: datetime | None = None) -> dict[int, dict]:
+def calidad(pyme_id: int, desde: datetime | None = None, hasta: datetime | None = None) -> dict[int, dict[str, Any]]:
     """Resumen de las últimas 24 h por `maquina_id`: aceptadas, rechazadas y motivos.
 
     Vacío si C-06 no responde: la app no debe pintar «sin rechazos» cuando no lo sabe.

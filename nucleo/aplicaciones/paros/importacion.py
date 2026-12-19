@@ -2,6 +2,7 @@
 los nombres de las máquinas de ESA PYME, y devuelve las filas válidas y los errores. El archivo es una entrada no confiable (A05:2025, LLM01):
 trae un esquema cerrado, nunca la PYME, y nada de lo que diga cambia lo que se valida. Escribir en la base (vista previa, confirmación,
 transacción y bitácora) es PL-32."""
+from typing import Any
 import csv
 import hashlib
 import io
@@ -90,7 +91,7 @@ def validar(contenido: bytes, maquinas: frozenset[str], *, ahora: datetime | Non
     try:
         cabecera = [c.strip() for c in next(lector)]
         resultado = Resultado()
-        indice = {}
+        indice: dict[Any, Any] = {}
         for c in cabecera:
             if c not in COLUMNAS or c in indice:
                 return Resultado(errores=[ErrorDeFila(1, c, "Columna no permitida o repetida: el archivo solo puede traer " + ", ".join(COLUMNAS) + ".")])
@@ -139,6 +140,7 @@ def validar(contenido: bytes, maquinas: frozenset[str], *, ahora: datetime | Non
             if errores:
                 resultado.errores.extend(errores)
                 continue
+            assert inicio is not None  # sin `errores`, el inicio ya se validó como obligatorio
             valida = FilaValida(numero, valores["maquina"], valores["tipo"], causa, inicio, fin)
             if valida.clave in vistas:
                 resultado.errores.append(ErrorDeFila(numero, None, f"Paro repetido: es el mismo de la fila {vistas[valida.clave]}."))

@@ -7,6 +7,6 @@ import os
 import ssl
 
 
-def contexto_tls_interno():
+def contexto_tls_interno() -> ssl.SSLContext | None:
     ruta = os.environ.get("CA_CERT_FILE", "/run/secrets/ca.crt")
     return ssl.create_default_context(cafile=ruta) if os.path.exists(ruta) else None

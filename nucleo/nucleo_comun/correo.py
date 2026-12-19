@@ -3,14 +3,14 @@
 import hashlib
 
 
-def normalizar(correo) -> str:
+def normalizar(correo: object) -> str:
     return str(correo or "").strip().lower()[:254]
 
 
-def clave(correo) -> str:
+def clave(correo: object) -> str:
     return hashlib.sha256(normalizar(correo).encode()).hexdigest()
 
 
-def huella(correo) -> str:
+def huella(correo: object) -> str:
     """Los 12 primeros caracteres de la clave: bastan para correlacionar eventos y no revelan el correo."""
     return clave(correo)[:12]

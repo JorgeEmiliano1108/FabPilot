@@ -20,6 +20,7 @@ dev = [
     "pytest-django==4.14.0",
     "import-linter==2.15",
     "pytest-cov==7.1.0",
+    "mypy==2.5.0",
 ]
 
 [tool.uv]
@@ -72,3 +73,35 @@ branch = true
 [tool.coverage.report]
 fail_under = 91
 skip_covered = true
+
+# DT-03 / T-24: mypy estricto solo en los módulos del núcleo que no importan Django ni DRF (reglas de dominio, utilidades y clientes de
+# salida). El resto es código de framework y necesitaría django-stubs: se amplía por PR, un módulo a la vez, y nunca se relaja.
+# `follow_imports = silent`: lo que importan esos módulos no se revisa (ni se reporta) aquí.
+[tool.mypy]
+files = [
+    "nucleo_comun/correlacion.py",
+    "nucleo_comun/correo.py",
+    "nucleo_comun/enmascarado.py",
+    "nucleo_comun/entorno.py",
+    "nucleo_comun/tls_interno.py",
+    "aplicaciones/activos/modo.py",
+    "aplicaciones/alertas/evidencia.py",
+    "aplicaciones/componentes/render.py",
+    "aplicaciones/conocimiento/fuentes.py",
+    "aplicaciones/mantenimiento/plan.py",
+    "aplicaciones/notificaciones/contexto.py",
+    "aplicaciones/observacion/manejador.py",
+    "aplicaciones/observacion/servicio.py",
+    "aplicaciones/ordenes/estados.py",
+    "aplicaciones/paros/importacion.py",
+    "aplicaciones/reportes/plantilla.py",
+    "aplicaciones/activos/cliente_telemetria.py",
+    "aplicaciones/conocimiento/cliente_ingesta.py",
+    "aplicaciones/conversaciones/cliente.py",
+    "aplicaciones/observacion/cliente_prediccion.py",
+    "aplicaciones/pagos/cliente.py",
+]
+strict = true
+ignore_missing_imports = true
+follow_imports = "silent"
+
