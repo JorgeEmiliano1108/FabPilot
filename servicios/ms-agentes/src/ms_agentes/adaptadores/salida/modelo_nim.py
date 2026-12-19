@@ -4,17 +4,23 @@ Se limpia a la interfaz `ModeloDeLenguaje`: el dominio no sabe que existe OpenAI
 httpx ni una red. Cadena invertida (modelo pequeño primero, mediano después) y
 salida SIEMPRE validada con Pydantic antes de volver al grafo (LLM05:2025).
 """
+import copy
 import json
 import logging
+import time
 
 from openai import OpenAI
 
+from ...dominio.errores import LimiteExcedido
 from ...dominio.modelos import PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto
 from .allowlist import url_permitida
 
 registro = logging.getLogger(__name__)
 
 BASE_URL = "https://integrate.api.nvidia.com/v1"
+TIEMPO_POR_LLAMADA_S = 15.0
+TOPE_DE_TOKENS_POR_LLAMADA = 300
+
 CADENA_DE_MODELOS = (
     "poolside/laguna-xs-2.1",            # principal, pequeño; JSON mode verificado 2026-11-23
     "minimaxai/minimax-m3.1-flash",      # fallback; JSON mode verificado 2026-11-23
@@ -49,19 +55,33 @@ class ModeloNim:
         if exigir_allowlist and not url_permitida(base_url):
             raise RuntimeError(f"Destino NIM no permitido por la allowlist: {base_url}")
         self._modelos = tuple(modelos)
-        self._cliente = cliente or OpenAI(api_key=api_key, base_url=base_url, timeout=15.0, max_retries=0)
+        self._cliente = cliente or OpenAI(api_key=api_key, base_url=base_url, timeout=TIEMPO_POR_LLAMADA_S, max_retries=0)
         self.modelo_activo = self._modelos[0]
         self.tokens_ultima_llamada = 0
+        self._tope_de_tokens = TOPE_DE_TOKENS_POR_LLAMADA
+        self._vence: float | None = None  # DT-60: instante (monotónico) en que se agota el presupuesto de la ejecución
+
+    def acotado(self, segundos: float, tokens: int) -> "ModeloNim":
+        """DT-60: una vista del modelo cuya(s) llamada(s) no superan lo que queda de la ejecución."""
+        vista = copy.copy(self)
+        vista._tope_de_tokens = min(TOPE_DE_TOKENS_POR_LLAMADA, tokens)
+        vista._vence = time.monotonic() + segundos
+        return vista
 
     def _pedir(self, sistema: str, datos: dict) -> dict | None:
         contenido = json.dumps(datos, ensure_ascii=False)
         ultimo_error: Exception | None = None
         for modelo in self._modelos:
+            tiempo = TIEMPO_POR_LLAMADA_S
+            if self._vence is not None:
+                tiempo = min(tiempo, self._vence - time.monotonic())
+                if tiempo <= 0 or self._tope_de_tokens <= 0:
+                    raise LimiteExcedido("se agotó el presupuesto de la ejecución antes de llamar al modelo")
             try:
                 respuesta = self._cliente.chat.completions.create(
                     model=modelo,
                     messages=[{"role": "system", "content": sistema}, {"role": "user", "content": contenido}],
-                    response_format={"type": "json_object"}, temperature=0, max_tokens=300,
+                    response_format={"type": "json_object"}, temperature=0, max_tokens=self._tope_de_tokens, timeout=tiempo,
                 )
                 texto = respuesta.choices[0].message.content or "{}"
                 self.modelo_activo = modelo

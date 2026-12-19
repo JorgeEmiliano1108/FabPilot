@@ -117,3 +117,45 @@ def test_repuesto_fuera_de_los_candidatos_no_se_devuelve():
     modelo = cliente_nim(transporte)
     with pytest.raises(ValueError, match="fuera del catálogo"):
         modelo.elegir_repuesto(CONTEXTO, [Repuesto(id=5, nombre="Rodamiento", precio=100.0)])
+
+
+def test_la_llamada_se_acota_al_presupuesto_restante():
+    """DT-60: `timeout` y `max_tokens` de cada llamada no superan lo que queda de la ejecución."""
+    vistos = []
+
+    def transporte(req):
+        vistos.append((json.loads(req.content)["max_tokens"], req.extensions["timeout"]["read"]))
+        return respuesta({"causa_probable": "Desgaste en husillo", "ids_citados": ["L-20481"]})
+
+    modelo = cliente_nim(transporte).acotado(segundos=4.0, tokens=120)
+    modelo.diagnosticar(CONTEXTO)
+    assert vistos == [(120, pytest.approx(4.0, abs=0.5))]
+    # Con holgura, mandan los topes propios del cliente (15 s y 300 tokens).
+    vistos.clear()
+    cliente_nim(transporte).acotado(segundos=50.0, tokens=5000).diagnosticar(CONTEXTO)
+    assert vistos == [(300, pytest.approx(15.0, abs=0.5))]
+
+
+def test_el_presupuesto_se_reparte_entre_los_modelos_de_la_cadena():
+    """Si el primer modelo consume el tiempo, el siguiente no recibe más que lo restante."""
+    import time as _t
+    tiempos = []
+
+    def transporte(req):
+        tiempos.append(req.extensions["timeout"]["read"])
+        if len(tiempos) == 1:
+            _t.sleep(0.6)
+            return httpx.Response(503, json={"error": "lento"})
+        return respuesta({"causa_probable": "Desgaste en husillo", "ids_citados": ["L-20481"]})
+
+    cliente_nim(transporte).acotado(segundos=2.0, tokens=300).diagnosticar(CONTEXTO)
+    assert tiempos[0] == pytest.approx(2.0, abs=0.3) and tiempos[1] < tiempos[0] - 0.4
+
+
+def test_sin_presupuesto_no_se_llama_al_modelo():
+    from ms_agentes.dominio.errores import LimiteExcedido
+    llamadas = []
+    modelo = cliente_nim(lambda r: llamadas.append(r) or respuesta({})).acotado(segundos=0.0, tokens=300)
+    with pytest.raises(LimiteExcedido):
+        modelo.diagnosticar(CONTEXTO)
+    assert llamadas == []

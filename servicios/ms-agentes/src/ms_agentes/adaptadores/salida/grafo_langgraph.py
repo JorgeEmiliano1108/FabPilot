@@ -137,14 +137,22 @@ class NodosDelGrafo:
         return {"ficha": self._herr.t06_consultar_ficha("AG-05"),
                 "fragmentos": self._herr.t07_buscar_conocimiento("AG-05")}
 
+    def _modelo_acotado(self):
+        """DT-60: si el modelo sabe acotarse, cada llamada recibe lo que queda de tiempo y de tokens."""
+        acotar = getattr(self._modelo, "acotado", None)
+        if acotar is None:
+            return self._modelo
+        return acotar(self._control.segundos_restantes(), self._control.tokens_restantes())
+
     def diagnostico(self, e: Estado) -> Estado:  # AG-03: T-02, T-03
         self._control.registrar_paso()
         riesgo, paros = self._herr.t02_consultar_riesgo("AG-03"), self._herr.t03_leer_historial_paros("AG-03")
         parcial: Estado = {"riesgo": riesgo, "paros": paros}
         if not e["lecturas"] and not paros:  # RF-07: sin datos no se inventa una causa
             return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
-        propuesta = self._modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, self._nombres))
-        self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
+        modelo = self._modelo_acotado()
+        propuesta = modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, self._nombres))
+        self._control.registrar_tokens(modelo.tokens_ultima_llamada)
         validos = ids_validos_para_citar(e, paros)
         if not set(propuesta.ids_citados) <= validos:
             raise CitaInventada(sorted(set(propuesta.ids_citados) - validos))
@@ -161,8 +169,9 @@ class NodosDelGrafo:
         candidatos = self._herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
         if not candidatos:
             return {"abastecimiento_hecho": True}
-        propuesta = self._modelo.elegir_repuesto(datos_para_el_modelo(e, self._nombres), candidatos)
-        self._control.registrar_tokens(self._modelo.tokens_ultima_llamada)
+        modelo = self._modelo_acotado()
+        propuesta = modelo.elegir_repuesto(datos_para_el_modelo(e, self._nombres), candidatos)
+        self._control.registrar_tokens(modelo.tokens_ultima_llamada)
         if propuesta is None:
             return {"abastecimiento_hecho": True}
         if propuesta.repuesto_id not in {c.id for c in candidatos}:  # LLM05: solo del catálogo de la PYME
