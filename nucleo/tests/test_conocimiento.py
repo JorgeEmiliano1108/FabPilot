@@ -57,7 +57,7 @@ def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
         format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption(),
     ).decode()
-    monkeypatch.setattr(repositorio, "leer", lambda nombre, *a, **k: pem)
+    monkeypatch.setenv("JWT_SA_02_PRIVADA", pem)
 
     token = repositorio._token(7, "conocimiento:editar")
     cabecera = jwt.get_unverified_header(token)

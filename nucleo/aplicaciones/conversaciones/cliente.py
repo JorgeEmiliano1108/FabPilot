@@ -1,26 +1,16 @@
 """Adaptador de salida hacia C-04 (ADR 0052). SA-02 firma `conversacion:escribir`."""
 from typing import Any
 import json
-import time
 import urllib.request
-import uuid
 
-import jwt
-from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
+from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
 
 def _token(pyme_id: int) -> str:
     """SA-02 con la PYME de la conversación: C-04 exige que el token y el cuerpo coincidan (DT-90)."""
-    pem = leer("JWT_SA_02_PRIVADA", obligatorio=True)
-    clave = cargar_clave_ed25519(pem)
-    ahora = int(time.time())
-    return jwt.encode(
-        {"sub": "SA-02", "scope": "conversacion:escribir", "pyme": pyme_id, "iat": ahora, "exp": ahora + 300,
-         "aud": "ms-agentes", "iss": "nucleo", "jti": uuid.uuid4().hex},
-        clave, algorithm="EdDSA", headers={"kid": "SA-02"},
-    )
+    return emitir_token_de_servicio("SA-02", "conversacion:escribir", pyme_id, "ms-agentes")
 
 
 def responder(contexto: dict[str, Any], traza_id: str) -> dict[str, Any]:
