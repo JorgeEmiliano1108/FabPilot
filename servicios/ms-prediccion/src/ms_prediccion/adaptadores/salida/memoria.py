@@ -34,4 +34,6 @@ class RegistroDePrediccionesMemoria:
         self.registrados: list[ResultadoDeRiesgo] = []
 
     def registrar(self, resultado: ResultadoDeRiesgo) -> None:
-        self.registrados.append(resultado)
+        # Mismo contrato que el adaptador SQL (DT-24): la clave es la ventana y la primera fila prevalece.
+        if all(r.id != resultado.id for r in self.registrados):
+            self.registrados.append(resultado)
