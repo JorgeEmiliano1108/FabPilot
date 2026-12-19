@@ -6,12 +6,9 @@ conexión por defecto sin contactar al contenedor de pgvector.
 """
 import json
 import re
-import time
 import urllib.request
-import uuid
-import jwt
 from django.db import connections, transaction
-from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
+from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
@@ -24,12 +21,7 @@ def _por_http() -> bool:
 
 
 def _token(pyme_id: int, alcance: str) -> str:
-    pem = leer("JWT_SA_02_PRIVADA", obligatorio=True)
-    clave = cargar_clave_ed25519(pem)
-    ahora = int(time.time())
-    return jwt.encode({"sub": "SA-02", "scope": alcance, "pyme": pyme_id, "iat": ahora, "exp": ahora + 300,
-                       "aud": "ms-conocimiento", "iss": "nucleo", "jti": uuid.uuid4().hex},
-                      clave, algorithm="EdDSA", headers={"kid": "SA-02"})
+    return emitir_token_de_servicio("SA-02", alcance, pyme_id, "ms-conocimiento")
 
 
 def _llamar(metodo: str, ruta: str, pyme_id: int, alcance: str, cuerpo: dict | None = None):

@@ -9,16 +9,13 @@ distinta, pero ninguno puede tratarse como «al día».
 """
 import json
 import logging
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 from datetime import datetime
 
-import jwt
 
-from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
+from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
@@ -29,14 +26,7 @@ TIEMPO_DE_ESPERA = 3.0
 
 
 def _token(pyme_id: int) -> str:
-    pem = leer("JWT_SA_02_PRIVADA", obligatorio=True)
-    clave = cargar_clave_ed25519(pem)
-    ahora = int(time.time())
-    return jwt.encode(
-        {"sub": "SA-02", "scope": "riesgo:leer", "pyme": pyme_id, "iat": ahora,
-         "exp": ahora + VIDA_DEL_TOKEN, "aud": "ms-prediccion", "iss": "nucleo", "jti": uuid.uuid4().hex},
-        clave, algorithm="EdDSA", headers={"kid": "SA-02"},
-    )
+    return emitir_token_de_servicio("SA-02", "riesgo:leer", pyme_id, "ms-prediccion")
 
 
 def ultimo_puntaje(pyme_id: int, maquina_id: int) -> datetime | None:

@@ -12,15 +12,12 @@ Si C-06 no responde, devuelve el valor vacío: el panel no se cae por un servici
 from typing import Any
 import json
 import logging
-import time
 import urllib.parse
 import urllib.request
-import uuid
 from datetime import datetime, timedelta, timezone
 
-import jwt
 
-from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
+from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
@@ -31,14 +28,7 @@ TIEMPO_DE_ESPERA = 3.0  # segundos; el panel no espera más por C-06
 
 
 def _token(pyme_id: int) -> str:
-    pem = leer("JWT_SA_01_PRIVADA", obligatorio=True)
-    clave = cargar_clave_ed25519(pem)
-    ahora = int(time.time())
-    return jwt.encode(
-        {"sub": "SA-01", "scope": "lecturas:leer", "pyme": pyme_id, "iat": ahora,
-         "exp": ahora + VIDA_DEL_TOKEN, "aud": "ms-telemetria", "iss": "nucleo", "jti": uuid.uuid4().hex},
-        clave, algorithm="EdDSA", headers={"kid": "SA-01"},
-    )
+    return emitir_token_de_servicio("SA-01", "lecturas:leer", pyme_id, "ms-telemetria")
 
 
 def _consultar(pyme_id: int, ruta: str, parametros: dict[str, Any]) -> list[Any] | None:

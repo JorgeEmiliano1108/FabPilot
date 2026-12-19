@@ -1,25 +1,15 @@
 """Adaptador de salida hacia C-11 (ADR 0050). SA-06 firma; la clave vive en un secreto Podman."""
 from typing import Any
 import json
-import time
 import urllib.request
-import uuid
 
-import jwt
-from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
+from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
 
 def _token() -> str:
-    pem = leer("JWT_SA_06_PRIVADA", obligatorio=True)
-    clave = cargar_clave_ed25519(pem)
-    ahora = int(time.time())
-    return jwt.encode(
-        {"sub": "SA-06", "scope": "ingesta:extraer", "pyme": 0, "iat": ahora, "exp": ahora + 300,
-         "aud": "ms-ingesta", "iss": "nucleo", "jti": uuid.uuid4().hex},
-        clave, algorithm="EdDSA", headers={"kid": "SA-06"},
-    )
+    return emitir_token_de_servicio("SA-06", "ingesta:extraer", 0, "ms-ingesta")
 
 
 def extraer(url: str, marca: str, modelo: str) -> dict[str, Any]:
