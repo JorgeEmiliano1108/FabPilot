@@ -22,6 +22,7 @@ from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog, Trazado
 from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 from tests.claves import PARES
+from tests.contrato_openapi import DISCREPANCIAS, FalsoVerificado, contrato_de
 
 CLAVE = PARES["SA-02"]
 XFAIL_DT17 = pytest.mark.xfail(strict=True, reason="DT-17: faltan los endpoints de C-03 (HU-06/HU-07); NucleoPendiente lanza NotImplementedError")
@@ -63,11 +64,12 @@ class FalsoC05:
         riesgo = self.puntajes.get((pyme, maquina))
         if riesgo is None:
             return httpx.Response(404, json={"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Esa máquina aún no tiene un puntaje calculado."})
-        return httpx.Response(200, json={"valor": riesgo.valor, "umbral": riesgo.umbral})
+        return httpx.Response(200, json={"valor": riesgo.valor, "umbral": riesgo.umbral, "calculado_en": datetime.now(timezone.utc).isoformat()})  # DT-30: el contrato lo exige
 
 
-def _http(falso) -> httpx.Client:
-    return httpx.Client(base_url="http://falso", transport=httpx.MockTransport(falso), follow_redirects=False)
+def _http(falso, contrato: str) -> httpx.Client:
+    """DT-30: cada llamada al falso se verifica contra el OpenAPI de `docs/contratos/<contrato>` (CONTRATOS_DIR, montado por el harness)."""
+    return httpx.Client(base_url="http://falso", transport=httpx.MockTransport(FalsoVerificado(falso, contrato_de(contrato))), follow_redirects=False)
 
 
 class FabricaMemoria:
@@ -146,12 +148,12 @@ class FabricaHttp:
     def lecturas(self, *sembradas: tuple[int, int, LecturaResumen]):
         falso = FalsoC06()
         falso.sembradas.extend(sembradas)
-        return ClienteTelemetria("http://falso", CLAVE, _http(falso))
+        return ClienteTelemetria("http://falso", CLAVE, _http(falso, "ms-telemetria.openapi.json"))
 
     def riesgo(self, *sembrados: tuple[int, int, Riesgo]):
         falso = FalsoC05()
         falso.puntajes.update({(p, m): r for p, m, r in sembrados})
-        return ClientePrediccion("http://falso", CLAVE, _http(falso))
+        return ClientePrediccion("http://falso", CLAVE, _http(falso, "ms-prediccion.openapi.json"))
 
 
 class FalsoC03:
@@ -204,7 +206,7 @@ class FabricaNucleoC03:
         self._falso = FalsoC03()
 
     def _cliente(self):
-        return ClienteNucleo("http://c03", CLAVE, _http(self._falso))
+        return ClienteNucleo("http://c03", CLAVE, _http(self._falso, "nucleo.openapi.yaml"))
 
     def paros(self, *sembrados: tuple[int, int, ParoResumen]):
         self._falso.paros.extend(sembrados)
@@ -272,6 +274,14 @@ class FabricaTrazadorLangSmith:
 
     def trazas_registradas(self) -> list[dict]:
         return [{**kw["inputs"], **kw["outputs"]} for kw in self._ejecuciones]
+
+
+@pytest.fixture(autouse=True)
+def sin_deriva_de_contrato():
+    """DT-30: ninguna llamada de un falso se aparta del OpenAPI publicado."""
+    DISCREPANCIAS.clear()
+    yield
+    assert not DISCREPANCIAS, "el falso o el cliente se aparta del contrato:\n" + "\n".join(DISCREPANCIAS)
 
 
 @pytest.fixture(params=["memoria", "http"])

@@ -44,7 +44,8 @@ def crear_router(consultar_riesgo, verificar_servicio, disparar_lote=None, clave
         resultados = disparar_lote()
         return {"evaluaciones": [r.model_dump(mode="json") for r in resultados]}
 
-    @router.get("/riesgo", response_model=RiesgoSalida, tags=["riesgo"])
+    @router.get("/riesgo", response_model=RiesgoSalida, tags=["riesgo"],
+                responses={404: {**RESPUESTAS_DE_ERROR[403], "description": "Not Found"}})  # DT-30: el 404 sin puntaje estaba sin declarar
     def riesgo(cuenta: Annotated[CuentaDeServicio, Depends(verificar_servicio)], pyme_id: int, maquina_id: int):
         if cuenta.cuenta not in CUENTAS_QUE_CONSULTAN or "riesgo:leer" not in cuenta.alcances or cuenta.pyme_id != pyme_id:
             raise HTTPException(403, "No tienes permiso para consultar este riesgo.")

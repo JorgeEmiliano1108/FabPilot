@@ -495,6 +495,23 @@ paths:
       description: 'T-03 para AG-03: solo el historial de la Máquina de la Alerta,
         de la PYME del token.'
       summary: Historial de Paros (T-03)
+      parameters:
+      - in: query
+        name: desde
+        schema:
+          type: string
+        description: 'Fecha ISO 8601: solo Paros que empiezan desde entonces.'
+      - in: query
+        name: limite
+        schema:
+          type: integer
+        description: Máximo de Paros (por defecto 100).
+      - in: query
+        name: maquina_id
+        schema:
+          type: integer
+        description: La Máquina de la Alerta; debe ser de la PYME del token.
+        required: true
       tags:
       - api
       responses:
@@ -567,6 +584,13 @@ paths:
       description: 'T-04 para AG-04: solo el catálogo de Repuestos de la PYME del
         token.'
       summary: Buscar Repuestos del catálogo (T-04)
+      parameters:
+      - in: query
+        name: texto
+        schema:
+          type: string
+        description: Causa probable en frase; se buscan sus palabras de 4 letras o
+          más (máx. 80 caracteres).
       tags:
       - api
       responses:
@@ -4546,6 +4570,7 @@ components:
             type: number
             format: double
           nullable: true
+          maxItems: 1024
         top_k:
           type: integer
           maximum: 10
