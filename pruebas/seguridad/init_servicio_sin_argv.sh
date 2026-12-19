@@ -4,6 +4,7 @@
 # roles y cada uno inicia sesión con la contraseña de su secreto. Uso: pruebas/seguridad/init_servicio_sin_argv.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
+source "$raiz/infra/versiones.env"  # DT-77: digest único
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 if grep -qE -- '-v +(svc_pw|mig_pw)' "$raiz/infra/postgres/init-servicio.sh"; then mal "init-servicio.sh pasa una contraseña con -v (visible en /proc)"
 else ok "init-servicio.sh no pasa contraseñas con -v"; fi
@@ -11,7 +12,7 @@ n=pg-prueba-init-servicio; d=$(mktemp -d)
 trap 'podman rm -f "$n" >/dev/null 2>&1; rm -rf "$d"' EXIT
 mkdir "$d/s"; printf 'clave-svc-de-prueba' > "$d/s/pg_svc"; printf 'clave-mig-de-prueba' > "$d/s/pg_mig"; chmod -R a+rX "$d"
 podman run -d --rm --name "$n" --tmpfs /var/lib/postgresql -e POSTGRES_PASSWORD=solo-pruebas -v "$d/s:/run/secrets:ro,z" \
-  -v "$raiz/infra/postgres:/ini:ro,z" docker.io/library/postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5 >/dev/null
+  -v "$raiz/infra/postgres:/ini:ro,z" "$POSTGRES_ALPINE" >/dev/null
 # 127.0.0.1 es `trust` en la imagen oficial: las sesiones se abren por la IP del contenedor, donde sí se exige la contraseña.
 for _ in $(seq 40); do podman exec "$n" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done; sleep 2
 ip=$(podman exec "$n" hostname -i | awk '{print $1}')

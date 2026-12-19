@@ -70,6 +70,7 @@ trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera
 etapa lint         pruebas/lint.sh
 etapa tipos        pruebas/tipos.sh
 etapa generado     infra/scripts/generar-seguridad.py --comprobar
+etapa versiones    pruebas/seguridad/versiones_unicas.sh
 etapa nucleo       pruebas/ejecutar_nucleo.sh
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
