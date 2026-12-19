@@ -90,6 +90,10 @@ c2.credentials(HTTP_AUTHORIZATION="Bearer " + post("/api/v1/auth/token/", {"emai
 comprobar("PL-13: el administrador aprueba un borrador por HTTP con svc_django (SELECT FOR UPDATE, UPDATE, INSERT)", c2.post(f"/api/v1/borradores/{pendiente.pk}/aprobar/", {}, format="json").status_code, 200)
 comprobar("PL-13: una segunda decisión sobre el mismo borrador da 409", c2.post(f"/api/v1/borradores/{pendiente.pk}/rechazar/", {}, format="json").status_code, 409)
 comprobar("PL-13: la decisión dejó su entrada de bitácora", Entrada.objects.de(pyme).filter(referencia=f"borrador:{pendiente.pk}").count(), 1)
+import io
+from django.core.management import call_command
+_sal = io.StringIO(); call_command("verificar_esquema", stdout=_sal)
+comprobar("DT-113: el esquema migrado coincide con los modelos, leído como svc_django", _sal.getvalue().strip(), "esquema: todo en orden")
 # DT-118: los endpoints internos que ESCRIBEN corren como svc_django (SELECT, INSERT y UPDATE). pytest los ejercita como superusuario y no ve un permiso que falte (DT-115).
 import jwt, uuid
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey

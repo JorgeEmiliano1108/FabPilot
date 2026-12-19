@@ -39,6 +39,9 @@ else
 fi
 
 # 4 · Salud directa de Django (TLS interno con la CA montada en el contenedor).
+# DT-113: el esquema real de la base del núcleo coincide con los modelos (solo lectura, con el rol de la aplicación).
+if podman exec django python manage.py verificar_esquema >"$salida" 2>&1; then ok "esquema del núcleo: coincide con los modelos"
+else mal "esquema del núcleo diverge de los modelos (DT-113)"; tail -6 "$salida"; fi
 if podman exec django python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)" 2>/dev/null; then
   ok "django responde /api/v1/salud por HTTPS"
 elif podman exec django python -c "import urllib.request,sys; r=urllib.request.Request('http://127.0.0.1:8000/api/v1/salud',headers={'X-Forwarded-Proto':'https'}); sys.exit(0 if urllib.request.urlopen(r,timeout=3).status==200 else 1)" 2>/dev/null; then
