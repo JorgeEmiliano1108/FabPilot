@@ -193,6 +193,10 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
 }
 
+# RF-01 [meta propuesta] / DT-04 / DT-56: bloqueo por intentos (ADR 0008). `aplicaciones/cuentas/bloqueo.py` lo lee al usarlo, no al importar.
+LOGIN_MAX_FALLIDOS = leer_int("LOGIN_MAX_FALLIDOS", 5)                 # por cuenta e IP
+LOGIN_MAX_FALLIDOS_CUENTA = leer_int("LOGIN_MAX_FALLIDOS_CUENTA", 50)  # [Supuesto] tope global por cuenta
+LOGIN_BLOQUEO_MINUTOS = leer_int("LOGIN_BLOQUEO_MINUTOS", 15)
 # RF-01 [meta propuesta]: acceso 15 min, refresco 8 h. Configurables (ADR 0008).
 SIMPLE_JWT = {
     "SIGNING_KEY": SIGNING_KEY,

@@ -28,8 +28,6 @@ def test_el_sexto_intento_fallido_es_429_con_retry_after(crear_usuario, pyme_a):
 @pytest.fixture
 def reloj(monkeypatch):
     """Reloj controlable del bloqueo: `reloj.avanzar(minutos)` mueve el «ahora» sin esperar."""
-    from aplicaciones.cuentas import bloqueo
-
     class Reloj:
         ahora = timezone.now()
 
@@ -37,7 +35,7 @@ def reloj(monkeypatch):
             self.ahora += timedelta(minutes=minutos)
 
     r = Reloj()
-    monkeypatch.setattr(bloqueo, "_ahora", lambda: r.ahora)
+    monkeypatch.setattr(timezone, "now", lambda: r.ahora)
     return r
 
 
@@ -132,3 +130,29 @@ def test_el_tope_global_bloquea_la_cuenta_ante_un_ataque_distribuido_y_avisa(cre
                 entrar(u.email, ip=f"203.0.113.{100 + n}")
     assert entrar(u.email, CLAVE, ip="198.51.100.31").status_code == 429    # ninguna IP nueva entra mientras dure
     assert "cuenta_bloqueada_global" in [r.getMessage() for r in caplog.records]
+
+
+# DT-78 / T-30: la configuración se lee al usarla, no al importar. Cambiar el ajuste cambia el comportamiento sin recargar el módulo.
+def test_el_umbral_del_bloqueo_se_lee_de_la_configuracion_al_usarlo(crear_usuario, pyme_a, settings):
+    settings.LOGIN_MAX_FALLIDOS = 2
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    assert [entrar(u.email).status_code for _ in range(2)] == [401] * 2
+    assert entrar(u.email).status_code == 429
+
+
+def test_la_duracion_del_bloqueo_se_lee_de_la_configuracion_al_usarla(crear_usuario, pyme_a, settings, reloj):
+    settings.LOGIN_BLOQUEO_MINUTOS = 1
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    for _ in range(5):
+        entrar(u.email)
+    assert entrar(u.email, CLAVE).status_code == 429
+    reloj.avanzar(2)
+    assert entrar(u.email, CLAVE).status_code == 200
+
+
+def test_el_tope_global_se_lee_de_la_configuracion_al_usarlo(crear_usuario, pyme_a, settings):
+    settings.LOGIN_MAX_FALLIDOS_CUENTA = 3
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    for n in range(3):
+        entrar(u.email, ip=f"203.0.113.{n + 1}")
+    assert entrar(u.email, CLAVE, ip="198.51.100.77").status_code == 429

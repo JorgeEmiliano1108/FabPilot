@@ -2,10 +2,10 @@
 from alembic import context
 from sqlalchemy import create_engine
 
-from ms_telemetria.arranque.config import leer
+from ms_telemetria.arranque.base_de_datos import url_base_de_datos
 
-url = (f"postgresql+psycopg://{leer('DB_USER', 'migraciones_telemetria')}:{leer('DB_PASSWORD', obligatorio=True)}"
-       f"@{leer('DB_HOST', 'postgres-telemetria')}:{leer('DB_PORT', '5432')}/{leer('DB_NAME', 'telemetria')}")
+# DT-80: la misma URL que la app, con el rol de migraciones como usuario por defecto (DB_USER manda si está).
+url = url_base_de_datos(usuario_por_defecto="migraciones_telemetria")
 
 motor = create_engine(url)
 try:

@@ -24,3 +24,18 @@ def test_url_base_de_datos_sin_contrasena_falla(monkeypatch):
     monkeypatch.delenv("DB_PASSWORD_FILE", raising=False)
     with pytest.raises(RuntimeError, match="DB_PASSWORD"):
         base_de_datos.url_base_de_datos()
+
+
+def test_las_migraciones_usan_el_mismo_dsn_con_su_propio_usuario_por_defecto(monkeypatch):
+    """DT-80: `migraciones/env.py` ya no arma la URL por su cuenta; el usuario de migraciones es solo otro valor por defecto."""
+    monkeypatch.setattr(base_de_datos, "HOST_POR_DEFECTO", "postgres-x")
+    monkeypatch.setattr(base_de_datos, "NOMBRE_POR_DEFECTO", "x")
+    monkeypatch.delenv("DB_USER", raising=False)
+    monkeypatch.setenv("DB_PASSWORD", "secreto")
+    assert base_de_datos.url_base_de_datos(usuario_por_defecto="migraciones_x") == "postgresql+psycopg://migraciones_x:secreto@postgres-x:5432/x"
+
+
+def test_db_user_del_entorno_manda_sobre_cualquier_usuario_por_defecto(monkeypatch):
+    monkeypatch.setenv("DB_USER", "desde_entorno")
+    monkeypatch.setenv("DB_PASSWORD", "secreto")
+    assert "//desde_entorno:" in base_de_datos.url_base_de_datos(usuario_por_defecto="migraciones_x")
