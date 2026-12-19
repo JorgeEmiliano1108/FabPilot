@@ -5,6 +5,7 @@
 set -euo pipefail
 srv="$1"; shift
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
+source "$raiz/infra/versiones.env"  # DT-77: digest único
 red="fabpilot-prueba-$srv"; bd="pg-prueba-$srv"
 limpiar(){ podman rm -f "$bd" >/dev/null 2>&1 || true; podman network rm "$red" >/dev/null 2>&1 || true; }
 trap limpiar EXIT; limpiar
@@ -16,7 +17,7 @@ case "$srv" in
   ms-telemetria|ms-prediccion)
     [ "$srv" = "ms-telemetria" ] && basedatos=telemetria || basedatos=riesgo
     podman run -d --rm --name "$bd" --network "$red" --tmpfs /var/lib/postgresql -e POSTGRES_PASSWORD=solo-pruebas -e POSTGRES_DB="$basedatos" \
-      docker.io/library/postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5 >/dev/null
+      "$POSTGRES_ALPINE" >/dev/null
     for _ in $(seq 40); do podman exec "$bd" pg_isready -U postgres -d "$basedatos" -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done; sleep 2
     entorno+=(-e DB_HOST="$bd" -e DB_NAME="$basedatos" -e DB_USER=postgres -e DB_PASSWORD=solo-pruebas)
     ;;

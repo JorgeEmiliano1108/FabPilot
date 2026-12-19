@@ -6,6 +6,7 @@
 # No toca tu pila: red, contenedores y contraseñas propios y desechables. Uso: pruebas/seguridad/roles_y_migraciones.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; red=fabpilot-prueba-roles; bd=pg-prueba-roles; img=localhost/fabpilot-nucleo:roles
+source "$raiz/infra/versiones.env"  # DT-77: digest único
 d=$(mktemp -d); chmod 755 "$d"; trap 'podman rm -f "$bd" >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1; rm -rf "$d"' EXIT
 podman rm -f "$bd" >/dev/null 2>&1; podman network rm "$red" >/dev/null 2>&1
 printf 'solo-pruebas-svc' > "$d/pg_svc"; printf 'solo-pruebas-mig' > "$d/pg_mig"; printf 'solo-pruebas-super' > "$d/pg_super"; chmod 644 "$d"/pg_*
@@ -15,7 +16,7 @@ podman run -d --rm --name "$bd" --network "$red" --tmpfs /var/lib/postgresql --s
   -v "$d/pg_svc:/run/secrets/pg_svc:ro" -v "$d/pg_mig:/run/secrets/pg_mig:ro" -v "$d/pg_super:/run/secrets/pg_super:ro" \
   -v "$raiz/infra/postgres/init-servicio.sh:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro" \
   -e POSTGRES_PASSWORD_FILE=/run/secrets/pg_super -e DB_NAME=nucleo -e SVC_ROLE=svc_django -e MIG_ROLE=migraciones_nucleo \
-  docker.io/library/postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5 >/dev/null || exit 1
+  "$POSTGRES_ALPINE" >/dev/null || exit 1
 for _ in $(seq 60); do podman exec "$bd" pg_isready -U postgres -h 127.0.0.1 -d nucleo >/dev/null 2>&1 && podman exec "$bd" psql -U postgres -d nucleo -tAc "select 1 from pg_roles where rolname='svc_django'" 2>/dev/null | grep -q 1 && break; sleep 1; done
 sleep 2
 django(){ local u=$1 p=$2; shift 2   # el resto son opciones de podman, la imagen y el comando

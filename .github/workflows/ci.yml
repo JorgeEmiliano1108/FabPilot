@@ -33,6 +33,8 @@ jobs:
         run: pruebas/tipos.sh
       - name: El código de seguridad generado coincide con su fuente (S2)
         run: infra/scripts/generar-seguridad.py --comprobar
+      - name: Versiones y digests únicos (DT-77)
+        run: pruebas/seguridad/versiones_unicas.sh
       - name: Pruebas del núcleo
         run: pruebas/ejecutar_nucleo.sh
       - name: Arquitectura de los microservicios (import-linter y P-U06)
