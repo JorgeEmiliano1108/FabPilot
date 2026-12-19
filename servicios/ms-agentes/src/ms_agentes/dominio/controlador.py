@@ -25,6 +25,13 @@ class ControlDeEjecucion:
         self.tokens += tokens
         self._vigilar()
 
+    def segundos_restantes(self) -> float:
+        """DT-60: lo que queda del tiempo; cada llamada al modelo se acota con esto."""
+        return max(0.0, self._max_segundos - (self._reloj() - self._inicio))
+
+    def tokens_restantes(self) -> int:
+        return max(0, self._max_tokens - self.tokens)
+
     def _vigilar(self) -> None:
         if self._reloj() - self._inicio > self._max_segundos:
             raise LimiteExcedido(f"se llegó al máximo de {self._max_segundos:g} s")

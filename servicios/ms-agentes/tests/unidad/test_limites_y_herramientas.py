@@ -153,3 +153,16 @@ def test_contar_tokens_no_cuenta_como_paso_pero_si_vigila_sus_topes():
     assert c.pasos == 1 and c.tokens == 60
     with pytest.raises(LimiteExcedido, match="tokens"):
         c.registrar_tokens(41)
+
+
+def test_el_control_informa_lo_que_queda_de_tiempo_y_de_tokens():
+    """DT-60: cada llamada al modelo se acota con el presupuesto restante, no con un tope fijo."""
+    from ms_agentes.dominio.controlador import ControlDeEjecucion
+    t = [100.0]
+    control = ControlDeEjecucion(max_segundos=60, max_tokens=1000, reloj=lambda: t[0])
+    assert (control.segundos_restantes(), control.tokens_restantes()) == (60, 1000)
+    t[0] = 145.0
+    control.registrar_tokens(400)
+    assert (control.segundos_restantes(), control.tokens_restantes()) == (15, 600)
+    t[0] = 400.0
+    assert control.segundos_restantes() == 0  # nunca negativo

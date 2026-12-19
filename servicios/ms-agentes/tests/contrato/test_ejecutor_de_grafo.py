@@ -56,3 +56,29 @@ def test_un_tope_de_rnf07_interrumpe_la_ejecucion(control, motivo):
     _, herramientas, ejecutor = mundo()
     with pytest.raises(LimiteExcedido, match=motivo):
         ejecutor.ejecutar(CTX, herramientas, control(), "t")
+
+
+def test_el_grafo_acota_cada_llamada_al_modelo_con_el_presupuesto_restante():
+    """DT-60: un modelo que sabe acotarse recibe el tiempo y los tokens que le quedan a la ejecución."""
+    recibido = []
+    _, herramientas, ejecutor = mundo()
+    base = ejecutor._modelo
+
+    class Acotable:
+        tokens_ultima_llamada = 7
+
+        def acotado(self, segundos, tokens):
+            recibido.append((segundos, tokens))
+            return self
+
+        def diagnosticar(self, contexto):
+            return base.diagnosticar(contexto)
+
+        def elegir_repuesto(self, contexto, candidatos):
+            return base.elegir_repuesto(contexto, candidatos)
+
+    ejecutor._modelo = Acotable()
+    control = ControlDeEjecucion(max_segundos=60, max_tokens=1000)
+    ejecutor.ejecutar(CTX, herramientas, control, "t")
+    assert len(recibido) == 2 and all(0 < s <= 60 for s, _ in recibido)
+    assert [t for _, t in recibido] == [1000, 993]  # la segunda llamada ya descuenta los 7 de la primera
