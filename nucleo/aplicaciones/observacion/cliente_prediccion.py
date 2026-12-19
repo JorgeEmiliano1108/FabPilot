@@ -17,8 +17,8 @@ import uuid
 from datetime import datetime
 
 import jwt
-from cryptography.hazmat.primitives import serialization
 
+from nucleo_comun.clave_de_servicio import cargar_clave_ed25519
 from nucleo_comun.entorno import leer
 from nucleo_comun.tls_interno import contexto_tls_interno
 
@@ -30,7 +30,7 @@ TIEMPO_DE_ESPERA = 3.0
 
 def _token(pyme_id: int) -> str:
     pem = leer("JWT_SA_02_PRIVADA", obligatorio=True)
-    clave = serialization.load_pem_private_key(pem.encode(), password=None)
+    clave = cargar_clave_ed25519(pem)
     ahora = int(time.time())
     return jwt.encode(
         {"sub": "SA-02", "scope": "riesgo:leer", "pyme": pyme_id, "iat": ahora,

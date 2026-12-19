@@ -3,6 +3,7 @@
 Sin secretos ni datos de negocio: solo nombre, estado y un detalle corto.
 Un componente que no responde se marca «caido»: fallar cerrado, nunca suponer que está bien.
 """
+from typing import Any
 import os
 import urllib.request
 
@@ -15,7 +16,7 @@ COMPONENTES = (
 )
 
 
-def estado_de_la_aplicacion(solicitud: str = "") -> list[dict]:
+def estado_de_la_aplicacion(solicitud: str = "") -> list[dict[str, Any]]:
     desde_entorno = {
         "Núcleo Django": os.environ.get("URL_NUCLEO", "http://127.0.0.1:8000"),
         "Telemetría": os.environ.get("URL_TELEMETRIA", "http://ms-telemetria:8000"),
@@ -39,7 +40,7 @@ def estado_de_la_aplicacion(solicitud: str = "") -> list[dict]:
     return resultados
 
 
-def comprobar_componente(nombre: str, solicitud: str = "") -> dict:
+def comprobar_componente(nombre: str, solicitud: str = "") -> dict[str, Any]:
     """Prueba de solo lectura para un componente; no cambia datos de negocio."""
     permitidos = {nombre_componente for nombre_componente, _ in COMPONENTES}
     if nombre not in permitidos:

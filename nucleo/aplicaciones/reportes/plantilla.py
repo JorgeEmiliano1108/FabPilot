@@ -4,6 +4,7 @@ El contenido sale solo de datos de la PYME y `numero_serie` se enmascara: el inf
 se descarga y se comparte fuera de la app, así que no puede exponer el identificador
 completo (RNF-06, M-6).
 """
+from typing import Any
 import re
 from datetime import datetime, timezone
 
@@ -39,7 +40,7 @@ def enmascarar_serie(numero_serie: str | None) -> str:
     return f"{'*' * (len(numero_serie) - 4)}{numero_serie[-4:]}"
 
 
-def generar(*, pyme, maquina, alertas, diagnosticos, paros, entradas) -> str:
+def generar(*, pyme: Any, maquina: Any, alertas: Any, diagnosticos: Any, paros: Any, entradas: Any) -> str:
     lineas = [
         f"# Informe técnico — {maquina.nombre}",
         "",

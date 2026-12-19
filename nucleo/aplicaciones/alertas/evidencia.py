@@ -4,6 +4,7 @@ Un ID citado no es prueba de nada si no se puede resolver dentro de la PYME y la
 Máquina de la Alerta. `L-` pertenece a C-06 y ya fue verificada por T-01 en la
 ejecución; las demás referencias se comprueban aquí antes de escribir.
 """
+from typing import Any
 import re
 
 from aplicaciones.activos.models import Maquina
@@ -12,7 +13,7 @@ from aplicaciones.paros.models import Paro
 
 from .models import Evidencia, TipoEvidencia
 
-def detalles_para(diagnostico) -> list[dict]:
+def detalles_para(diagnostico: Any) -> list[dict[str, Any]]:
     """Foto legible de la Evidencia ya aprobada, en una sola consulta y dentro de su PYME."""
     return list(
         Evidencia.objects.de(diagnostico.pyme_id)
@@ -32,7 +33,7 @@ REFERENCIA = re.compile(r"([LPFC])-(\d+)")
 REFERENCIA_MANUAL = re.compile(r"M-(\d+)#p(\d+)")
 
 
-def referencias_verificables(pyme_id: int, maquina_id: int, citas: list[dict]) -> bool:
+def referencias_verificables(pyme_id: int, maquina_id: int, citas: list[dict[str, Any]]) -> bool:
     """Única puerta: rechaza referencias ajenas, inventadas o de otra Máquina."""
     maquina = Maquina.objects.de(pyme_id).filter(pk=maquina_id).first()
     if maquina is None:

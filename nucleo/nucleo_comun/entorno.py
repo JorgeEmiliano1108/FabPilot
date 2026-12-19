@@ -2,8 +2,15 @@
 o, solo en desarrollo y pruebas, como valor directo (VAR). Nunca hay valores por defecto para secretos (RNF-09)."""
 import os
 from pathlib import Path
+from typing import Literal, overload
 
 
+@overload
+def leer(nombre: str, defecto: str, *, obligatorio: bool = False) -> str: ...
+@overload
+def leer(nombre: str, defecto: None = None, *, obligatorio: Literal[True]) -> str: ...
+@overload
+def leer(nombre: str, defecto: None = None, *, obligatorio: Literal[False] = False) -> str | None: ...
 def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) -> str | None:
     ruta = os.environ.get(f"{nombre}_FILE")
     if ruta:

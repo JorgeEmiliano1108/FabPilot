@@ -4,6 +4,7 @@ No es una probabilidad de falla: calcula fechas desde la fecha de compra o el
 último Paro planificado, aplica el intervalo aprobado y ajusta por Nivel de riesgo.
 """
 from __future__ import annotations
+from typing import Any
 
 from calendar import monthrange
 from dataclasses import dataclass
@@ -73,14 +74,14 @@ class Plan:
     estado_general: str
 
 
-def _numero(valor) -> int | None:
+def _numero(valor: Any) -> int | None:
     try:
         return int(valor) if valor else None
     except (TypeError, ValueError):
         return None
 
 
-def _intervalo_de(tarea: dict) -> tuple[str, int | None, str]:
+def _intervalo_de(tarea: dict[str, Any]) -> tuple[str, int | None, str]:
     meses = _numero(tarea.get("meses"))
     dias = _numero(tarea.get("dias"))
     horas = _numero(tarea.get("horas"))
@@ -103,7 +104,7 @@ def _intervalo_de(tarea: dict) -> tuple[str, int | None, str]:
 
 
 def calcular_plan(*, maquina_id: int, marca: str, modelo: str, fecha_compra: date | None,
-                  fecha_base: date | None, tareas: list[dict], nivel: str, hoy: date | None = None,
+                  fecha_base: date | None, tareas: list[dict[str, Any]], nivel: str, hoy: date | None = None,
                   intervalo_por_defecto: int | None = None) -> Plan:
     """`intervalo_por_defecto` solo se usa sin Ficha aprobada: el Modo Básico nunca queda vacío."""
     hoy = hoy or date.today()

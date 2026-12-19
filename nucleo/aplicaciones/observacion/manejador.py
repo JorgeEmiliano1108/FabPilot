@@ -19,7 +19,7 @@ IGNORADOS = ("django.db", "django.db.backends", "observacion", __name__)
 class ManejadorDeLogs(logging.Handler):
     """Handler de solo inserción para la tabla de logs del panel del Vigilante."""
 
-    def emit(self, record):
+    def emit(self, record: logging.LogRecord) -> None:
         if getattr(_local, "escribiendo", False) or record.name.startswith(IGNORADOS):
             return
         _local.escribiendo = True
