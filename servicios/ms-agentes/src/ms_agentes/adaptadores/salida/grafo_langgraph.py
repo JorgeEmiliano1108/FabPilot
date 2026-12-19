@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ...dominio.controlador import ControlDeEjecucion
-from ...dominio.errores import CitaInventada, MontoExcedeLimite, PropuestaInvalida
+from ...dominio.errores import BorradorYaCreado, CitaInventada, MontoExcedeLimite, PropuestaInvalida
 from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, EvidenciaCita, ResultadoDeEjecucion
@@ -185,6 +185,8 @@ class NodosDelGrafo:
                     "borrador_id": self._herr.t05_crear_borrador_orden("AG-04", propuesta.repuesto_id, propuesta.cantidad)}
         except MontoExcedeLimite:
             return {"abastecimiento_hecho": True, "omitido_por_limite": True}
+        except BorradorYaCreado:  # DT-116: el borrador ya existe (un reintento); el diagnóstico no depende de crearlo otra vez
+            return {"abastecimiento_hecho": True}
 
 
 

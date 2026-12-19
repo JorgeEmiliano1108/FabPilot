@@ -10,7 +10,7 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion
-from ...dominio.errores import ServicioExternoRechazo
+from ...dominio.errores import BorradorYaCreado, ServicioExternoRechazo
 from ...dominio.modelos import (ComponenteDeFicha, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen,
                                 ParoResumen, Repuesto, Riesgo)
 from .token_servicio import emitir
@@ -129,6 +129,8 @@ class ClienteNucleo(_Base):
                             json={"alerta_id": alerta_id, "repuesto_id": repuesto_id,
                                   "cantidad": cantidad, "traza_id": traza_id},
                             headers=self._cab("borradores:crear", pyme_id))
+        if r.status_code == 409:  # C-03: una alerta, un borrador. Un reintento tras un fallo posterior ya lo encuentra hecho.
+            raise BorradorYaCreado("C-03 ya tiene el borrador de esta alerta.")
         _verificar(r)
         return str(r.json()["id"])
 

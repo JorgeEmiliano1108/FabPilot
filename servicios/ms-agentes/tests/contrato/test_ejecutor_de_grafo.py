@@ -80,3 +80,16 @@ def test_el_grafo_acota_cada_llamada_al_modelo_con_el_presupuesto_restante():
     ejecutor.ejecutar(CTX, herramientas, control, "t")
     assert len(recibido) == 2 and all(0 < s <= 60 for s, _ in recibido)
     assert [t for _, t in recibido] == [1000, 993]  # la segunda llamada ya descuenta los 7 de la primera
+
+
+def test_un_reintento_con_el_borrador_ya_creado_completa_el_diagnostico():
+    """DT-116: si una ejecución anterior creó el borrador pero no llegó a guardar el diagnóstico, el reintento no puede fallar por eso."""
+    from ms_agentes.dominio.errores import BorradorYaCreado
+    f, herramientas, ejecutor = mundo()
+
+    def ya_existe(*_a, **_k):
+        raise BorradorYaCreado("C-03 ya tiene el borrador de esta alerta")
+    herramientas._borradores.crear = ya_existe
+    resultado = ejecutor.ejecutar(CTX, herramientas, ControlDeEjecucion(), "t")
+    assert resultado.diagnostico.estado is EstadoDiagnostico.COMPLETO
+    assert resultado.borrador_id is None and f.borradores_creados() == []
