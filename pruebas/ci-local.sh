@@ -83,6 +83,8 @@ etapa integracion  pruebas/integracion_de_ramas.sh
 etapa acciones     pruebas/seguridad/acciones_por_sha.sh
 etapa sininfra    pruebas/seguridad/sin_infra_en_ui.sh
 etapa unproceso   pruebas/seguridad/servicios_un_proceso.sh
+etapa tlsconfig   pruebas/seguridad/tls_interno.sh
+etapa handshake   pruebas/seguridad/handshake_tls.sh
 etapa emuladores  pruebas/seguridad/matriz_de_emuladores.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
