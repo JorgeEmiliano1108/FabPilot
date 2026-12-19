@@ -11,9 +11,13 @@ tpl="$raiz/infra/proxy/nginx.conf.tpl"
 grep -q 'log_format json escape=json' "$tpl" \
   && ok 'el formato JSON usa escape=json' \
   || mal 'no hay log_format json escape=json'
-grep -q '"request_id":"$request_id"' "$tpl" \
-  && ok 'la línea lleva el request_id de nginx' \
+# El ID de la línea sale de `$id_de_peticion`: el de la app si trae exactamente 32 hex, y si no el que genera nginx (`$request_id`).
+grep -q '"request_id":"$id_de_peticion"' "$tpl" \
+  && ok 'la línea lleva el request_id (el de la app si es válido, si no el de nginx)' \
   || mal 'la línea no lleva request_id'
+grep -Pzoq 'map \$http_x_request_id \$id_de_peticion \{\s*default \$request_id;\s*"~\^\[0-9A-Fa-f\]\{32\}\$" \$http_x_request_id;' "$tpl" \
+  && ok 'solo se acepta un ID de la app de exactamente 32 hex; lo demás cae al de nginx' \
+  || mal 'el mapa del ID no acota la forma del ID de la app'
 grep -q '"ruta":"$uri"' "$tpl" \
   && ok 'se registra la ruta normalizada' \
   || mal 'no se registra $uri'
