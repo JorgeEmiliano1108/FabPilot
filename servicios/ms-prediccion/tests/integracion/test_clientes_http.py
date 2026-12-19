@@ -33,6 +33,7 @@ def test_telemetria_pide_con_token_de_sa03_y_alcance_de_lectura():
     datos = verificado(vistas[0])
     assert [x.id for x in r] == ["L-1"] and (datos["sub"], datos["scope"], datos["pyme"]) == ("SA-03", "lecturas:leer", 1)
     assert vistas[0].url.path == "/v1/lecturas"
+    assert vistas[0].url.params["limite"] == "5000"  # DT-27: el límite viaja en la petición, no depende del valor por omisión de C-06
 
 
 def test_alerta_se_crea_en_el_endpoint_interno_con_alcance_de_alertas():

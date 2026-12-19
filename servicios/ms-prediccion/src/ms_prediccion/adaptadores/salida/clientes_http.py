@@ -39,13 +39,17 @@ def _verificar_tls():
     return ruta if os.path.exists(ruta) else True
 
 
+LIMITE_DE_LECTURAS = 5000  # DT-27: máximo que acepta C-06; sin él, C-06 corta en silencio en 1000
+
+
 class ClienteTelemetria:
     def __init__(self, url_base: str, privada_sa03: Ed25519PrivateKey, http: httpx.Client | None = None):
         self._http = http or httpx.Client(base_url=url_base, timeout=5.0, follow_redirects=False, verify=_verificar_tls())
         self._clave = privada_sa03
 
     def recientes(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime) -> list[LecturaResumen]:
-        r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id, "desde": desde.isoformat(), "hasta": hasta.isoformat()},
+        r = self._http.get("/v1/lecturas", params={"pyme_id": pyme_id, "maquina_id": maquina_id, "desde": desde.isoformat(), "hasta": hasta.isoformat(),
+                                                  "limite": LIMITE_DE_LECTURAS},
                            headers={"Authorization": f"Bearer {emitir('SA-03', self._clave, 'lecturas:leer', pyme_id, audiencia='ms-telemetria')}", **cabecera_de_correlacion()})
         _verificar(r)
         return [LecturaResumen(id=x["id"], marca_de_tiempo=x["marca_de_tiempo"], valores=x["valores"]) for x in r.json()]
