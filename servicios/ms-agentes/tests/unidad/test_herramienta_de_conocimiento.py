@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import pytest
 
 from ms_agentes.dominio.errores import HerramientaNoPermitida
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from tests.puertos import puertos_de
 from ms_agentes.dominio.modelos import ContextoDeAlerta, FragmentoDeConocimiento, MetadatosDeMaquina, Riesgo
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
@@ -29,8 +29,7 @@ class Falso:
 @pytest.fixture
 def herramientas():
     conocimiento = Falso()
-    h = HerramientasDeAlerta(CTX, Falso(), Falso(), Falso(), Falso(), Falso(),
-                             ahora=lambda: AHORA, conocimiento=conocimiento)
+    h = puertos_de(Falso(), ahora=lambda: AHORA, conocimiento=conocimiento).para(CTX)
     return h, conocimiento
 
 
@@ -50,6 +49,6 @@ def test_ag03_no_puede_buscar_conocimiento(herramientas):
 def test_sin_marca_o_modelo_no_se_busca():
     ctx = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42)
     conocimiento = Falso()
-    h = HerramientasDeAlerta(ctx, Falso(), Falso(), Falso(), Falso(), Falso(), conocimiento=conocimiento)
+    h = puertos_de(Falso(), conocimiento=conocimiento).para(ctx)
     assert h.t07_buscar_conocimiento("AG-05") == []
     assert conocimiento.visto is None

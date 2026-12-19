@@ -59,3 +59,7 @@ class RegistroDeDiagnosticos(Protocol):  # salida hacia C-03, con token SA-02
 
 class Trazador(Protocol):              # E-02
     def registrar(self, traza: dict[str, Any]) -> None: ...
+
+
+class ModeloDeAgentes(ModeloDeLenguaje, ModeloDeConversacion, Protocol):
+    """E-01 completo: el mismo proveedor sirve al grafo y a la Conversación (lo que ocupa `Adaptadores.modelo`)."""

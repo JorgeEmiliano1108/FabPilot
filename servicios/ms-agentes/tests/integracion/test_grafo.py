@@ -8,7 +8,7 @@ from ms_agentes.adaptadores.salida.memoria import (BuscadorDeRepuestosMemoria, C
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.controlador import ControlDeEjecucion
 from ms_agentes.dominio.errores import MontoExcedeLimite
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from tests.puertos import puertos_de
 from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, LecturaResumen, ParoResumen, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
@@ -79,7 +79,7 @@ def armar(mundo, modelo=None, control=ControlDeEjecucion, nombres=frozenset()):
 
     tr = Trazador()
     proveedor = lambda _: nombres
-    caso = EjecutarDiagnostico(EjecutorLangGraph(modelo or Modelo(), proveedor), tr, lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA),
+    caso = EjecutarDiagnostico(EjecutorLangGraph(modelo or Modelo(), proveedor), tr, lambda ctx: puertos_de(mundo, ahora=lambda: AHORA).para(ctx),
                                registro=memoria.RegistroDeDiagnosticosMemoria(),
                                fabrica_de_control=control, nombres_a_enmascarar=proveedor)
     return caso, tr

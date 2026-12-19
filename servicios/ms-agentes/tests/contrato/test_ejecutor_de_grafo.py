@@ -9,7 +9,7 @@ import pytest
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ms_agentes.dominio.controlador import ControlDeEjecucion
 from ms_agentes.dominio.errores import LimiteExcedido
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from ms_agentes.dominio.herramientas import PuertosDeHerramientas
 from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, Repuesto, Riesgo
 from tests.contrato.conftest import FabricaMemoria, lectura, paro
 
@@ -19,14 +19,12 @@ CTX = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42)
 
 def mundo(con_datos: bool = True):
     f = FabricaMemoria()
-    herramientas = HerramientasDeAlerta(
-        CTX,
-        f.lecturas(*([(1, 7, lectura(20481, AHORA - timedelta(hours=1)))] if con_datos else [])),
+    herramientas = PuertosDeHerramientas(f.lecturas(*([(1, 7, lectura(20481, AHORA - timedelta(hours=1)))] if con_datos else [])),
         f.riesgo((1, 7, Riesgo(valor=0.82, umbral=0.70))),
         f.paros(*([(1, 7, paro(318, AHORA - timedelta(days=10)))] if con_datos else [])),
         f.repuestos((1, Repuesto(id=5, nombre="Rodamiento 6205-2RS", precio=1250.0))),
         f.borradores(), ahora=lambda: AHORA,
-    )
+    ).para(CTX)
     return f, herramientas, EjecutorLangGraph(f.modelo())
 
 

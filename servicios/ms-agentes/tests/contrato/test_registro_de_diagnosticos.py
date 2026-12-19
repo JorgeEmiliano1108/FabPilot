@@ -40,10 +40,9 @@ def test_entrega_con_sa02_y_su_alcance():
         vistos.append(json.loads(req.content))
         return httpx.Response(201, json={"id": 9})
 
-    estado = cliente(httpx.MockTransport(manejador)).guardar_diagnostico(
+    cliente(httpx.MockTransport(manejador)).guardar(
         pyme_id=1, maquina_id=7, alerta_id=42, diagnostico=diagnostico(), traza_id="t" * 32)
 
-    assert estado == 201
     cuerpo = vistos[0]
     assert (cuerpo["alerta_id"], cuerpo["maquina_id"], cuerpo["estado"], cuerpo["traza_id"]) == (42, 7, "completo", "t" * 32)
     assert cuerpo["duracion_ms"] == 0
@@ -70,5 +69,5 @@ def test_las_etapas_se_informan_con_sa02_y_sin_pyme_en_el_cuerpo():
 def test_un_rechazo_de_c03_no_pasa_desapercibido():
     transport = httpx.MockTransport(lambda _: httpx.Response(403))
     with pytest.raises(ServicioExternoRechazo):
-        cliente(transport).guardar_diagnostico(
+        cliente(transport).guardar(
             pyme_id=1, maquina_id=7, alerta_id=42, diagnostico=diagnostico(), traza_id="t" * 32)

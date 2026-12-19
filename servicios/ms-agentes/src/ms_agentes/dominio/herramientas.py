@@ -3,8 +3,9 @@
 El modelo NUNCA elige la PYME, la máquina ni la alerta: `HerramientasDeAlerta` las trae del contexto, por eso ningún método los
 recibe. Cada agente solo puede usar sus herramientas (Matriz §2.2). Ninguna herramienta aprueba, edita, borra ni envía (LLM06).
 """
-from datetime import datetime, timedelta, timezone
 from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from .errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida
@@ -24,12 +25,36 @@ HERRAMIENTAS_POR_AGENTE: dict[str, frozenset[str]] = {
 }
 
 
+def _ahora_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+@dataclass(frozen=True)
+class PuertosDeHerramientas:
+    """DT-79: los puertos de salida de T-01 a T-07 y el reloj, fijados una vez al arrancar.
+
+    `para(contexto)` da las herramientas de UNA alerta: el contexto (PYME, máquina, alerta) y el tope de
+    un borrador viven en `HerramientasDeAlerta`, nunca aquí, así que los mismos puertos sirven a todas.
+    """
+    lecturas: "LectorDeLecturas"
+    riesgo: "ConsultorDeRiesgo"
+    paros: "LectorDeHistorialParos"
+    repuestos: "BuscadorDeRepuestos"
+    borradores: "CreadorDeBorradores"
+    fichas: "BuscadorDeFichas | None" = None
+    conocimiento: "BuscadorDeConocimiento | None" = None
+    ahora: Callable[[], datetime] = field(default=_ahora_utc)
+
+    def para(self, contexto: ContextoDeAlerta) -> "HerramientasDeAlerta":
+        return HerramientasDeAlerta(contexto, self)
+
+
 class HerramientasDeAlerta:
-    def __init__(self, contexto: ContextoDeAlerta, lecturas: "LectorDeLecturas", riesgo: "ConsultorDeRiesgo", paros: "LectorDeHistorialParos",
-                 repuestos: "BuscadorDeRepuestos", borradores: "CreadorDeBorradores", ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-                 fichas: "BuscadorDeFichas | None" = None, conocimiento: "BuscadorDeConocimiento | None" = None):
-        self._ctx, self._lecturas, self._riesgo, self._paros, self._repuestos, self._borradores, self._ahora = contexto, lecturas, riesgo, paros, repuestos, borradores, ahora
-        self._fichas, self._conocimiento = fichas, conocimiento
+    def __init__(self, contexto: ContextoDeAlerta, puertos: PuertosDeHerramientas):
+        self._ctx = contexto
+        self._lecturas, self._riesgo, self._paros = puertos.lecturas, puertos.riesgo, puertos.paros
+        self._repuestos, self._borradores, self._ahora = puertos.repuestos, puertos.borradores, puertos.ahora
+        self._fichas, self._conocimiento = puertos.fichas, puertos.conocimiento
         self._borrador_creado = False
         self.llamadas: list[tuple[str, str]] = []  # (agente, herramienta): insumo de la bitácora (RF-11)
 

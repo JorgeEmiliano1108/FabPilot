@@ -9,11 +9,16 @@ válido con lecturas y paros.
 y el formato esperado de una fuente externa verificada, pero no hay integración en vivo
 (sin API pública estable o con contrato corporativo).
 """
+from typing import TYPE_CHECKING
+
 from ...dominio.modelos import FichaTecnica
+
+if TYPE_CHECKING:
+    from .clientes_http import ClienteNucleo
 
 
 class BuscadorCatalogoSemilla:
-    def __init__(self, cliente):
+    def __init__(self, cliente: "ClienteNucleo") -> None:
         self._cliente = cliente
 
     def buscar(self, marca: str, modelo: str, pyme_id: int) -> FichaTecnica | None:

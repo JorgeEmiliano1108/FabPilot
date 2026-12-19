@@ -132,8 +132,7 @@ class ClienteNucleo(_Base):
         _verificar(r)
         return str(r.json()["id"])
 
-    def guardar_diagnostico(self, *, pyme_id: int, maquina_id: int, alerta_id: int,
-                            diagnostico: Diagnostico, traza_id: str) -> int:
+    def guardar(self, *, pyme_id: int, maquina_id: int, alerta_id: int, diagnostico: Diagnostico, traza_id: str) -> None:
         """Entrega el resultado a C-03 con SA-02; nunca aprueba ni envía nada (LLM06:2025)."""
         r = self._http.post(
             "/api/interno/v1/diagnosticos/",
@@ -148,7 +147,6 @@ class ClienteNucleo(_Base):
             headers=self._cab("diagnosticos:crear", pyme_id),
         )
         _verificar(r)
-        return r.status_code
 
     def informar_etapa(self, *, pyme_id: int, maquina_id: int, alerta_id: int, traza_id: str, etapa: str) -> None:
         """F1: etapa real del caso de uso; C-03 decide si el Diagnóstico sigue En proceso."""

@@ -3,7 +3,7 @@ from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.controlador import ControlDeEjecucion
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from tests.puertos import puertos_de
 
 from tests.integracion.test_grafo import AHORA, CTX, Modelo, Mundo, Trazador
 
@@ -26,7 +26,7 @@ def armar(mundo, modelo, registro, trazador=None):
     proveedor = lambda _: frozenset()
     return EjecutarDiagnostico(
         EjecutorLangGraph(modelo, proveedor), trazador or Trazador(),
-        lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA),
+        lambda ctx: puertos_de(mundo, ahora=lambda: AHORA).para(ctx),
         registro=registro, fabrica_de_control=ControlDeEjecucion, nombres_a_enmascarar=proveedor,
     )
 
