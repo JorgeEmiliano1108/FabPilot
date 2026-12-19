@@ -9,7 +9,7 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.almacen_sql import AlmacenPostgres, RegistroPrediccionesSQL
-from ..adaptadores.salida.clientes_http import (ClienteAlertasNucleo, ClienteDiagnosticosC04,
+from ..adaptadores.salida.clientes_http import (ClienteAlertasNucleo,
                                                 ClienteMaquinasNucleo, ClienteTelemetria)
 from ..adaptadores.salida.modelo_red import ModeloRedNeuronal
 from ..adaptadores.salida.modelo_y_almacen import AlmacenEnMemoria
@@ -54,13 +54,13 @@ def construir_casos_de_uso():
 def construir_evaluador_de_lote(evaluar: EvaluarMaquina | None = None, registro=None) -> EvaluarLote:
     """ADR 0014: el lote lo dispara el temporizador externo; aquí queda construido y listo, nunca descartado.
 
-    El cliente de C-04 carga su privada SA-01 de forma perezosa: si no está, falla cerrado al solicitar.
+    El diagnóstico lo pide C-03 por el outbox (ADR 0061); solo el sembrador de demo llama a C-04 de forma directa.
     ADR 0055: cada evaluación se registra en `pg-riesgo` a través de un puerto de salida.
     """
     registro = registro if registro is not None else RegistroPrediccionesSQL(
         lambda: create_engine(url_base_de_datos(), pool_pre_ping=True))
-    return EvaluarLote(evaluar or construir_casos_de_uso()[0],
-                       ClienteDiagnosticosC04(leer("URL_AGENTES", "http://ms-agentes:8000")), registro=registro)
+    # DT-117: sin petición directa a C-04. C-05 no tiene la privada de SA-01 y el outbox de C-03 ya entrega el diagnóstico.
+    return EvaluarLote(evaluar or construir_casos_de_uso()[0], None, registro=registro)
 
 
 def construir_disparador(evaluar_lote: EvaluarLote | None = None) -> DispararLote:

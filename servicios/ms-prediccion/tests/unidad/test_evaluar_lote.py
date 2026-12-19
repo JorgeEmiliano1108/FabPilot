@@ -196,3 +196,18 @@ def test_el_lote_respeta_su_presupuesto(caplog):
     assert len(resultados) == 2
     eventos = [json.loads(r.getMessage()) for r in caplog.records if r.name == "seguridad"]
     assert eventos == [{"evento": "lote_interrumpido", "evaluadas": 2, "pendientes": 1}]
+
+
+def test_el_lote_de_produccion_no_lleva_el_cliente_directo_de_c04(monkeypatch):
+    """DT-117: C-05 no tiene la privada de SA-01; el diagnóstico llega por el outbox de C-03 (ADR 0061), no por esta petición."""
+    from ms_prediccion.arranque.principal import construir_evaluador_de_lote
+    lote = construir_evaluador_de_lote(evaluar=object(), registro=object())
+    assert lote._diagnosticos is None
+
+
+def test_sin_solicitador_el_lote_crea_la_alerta_y_no_registra_un_fallo_falso(caplog):
+    caplog.set_level(logging.WARNING, logger="seguridad")
+    lote, _, alertas, _ = construir([1.0], diagnosticos=None)
+    resultados = lote.evaluar([MaquinaAEvaluar(pyme_id=1, maquina_id=7, umbral=0.7)])
+    assert len(alertas.creadas) == 1 and resultados[0].diagnostico_id is None
+    assert [r for r in caplog.records if r.name == "seguridad"] == []
