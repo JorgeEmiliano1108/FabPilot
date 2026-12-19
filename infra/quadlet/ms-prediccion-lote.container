@@ -4,7 +4,7 @@ After=ms-prediccion.service
 
 [Container]
 ContainerName=ms-prediccion-lote
-Image=sha256:087e4b149fc10d1a713c4a54c2e8d0ccfd251f251597f4b2d1db841ad57bd085
+Image=sha256:ab5c903051e6bddccc5cdb6c95c3dc40d473332edf7516823b2300ed0466bfee
 Network=app.network
 User=10001
 ReadOnly=true
