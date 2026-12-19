@@ -1,4 +1,4 @@
-"""R-05 Vigilante de la aplicación: panel operativo, altas y bitácora sin datos de negocio (A01, A09)."""
+"""P-U16 · R-05 Vigilante de la aplicación: panel operativo, altas y bitácora sin datos de negocio (A01, A09)."""
 import pytest
 
 from nucleo_comun.roles import Rol

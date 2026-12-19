@@ -1,4 +1,4 @@
-"""RF-22 / LLM05: el informe se descarga y se comparte; el texto libre llega como texto plano."""
+"""P-U13 · RF-22 / LLM05: el informe se descarga y se comparte; el texto libre llega como texto plano."""
 from datetime import datetime, timezone
 from types import SimpleNamespace
 

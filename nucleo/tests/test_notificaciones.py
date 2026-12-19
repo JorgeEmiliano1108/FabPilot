@@ -1,4 +1,4 @@
-"""Notificaciones de la PYME (RF-02, Matriz §6.1): solo R-01 y R-04, sin borrado físico.
+"""P-I03 · Notificaciones de la PYME (RF-02, Matriz §6.1): solo R-01 y R-04, sin borrado físico.
 
 Cada prueba entra por la API pública con un token real de usuario; el modelo se importa
 en el cuerpo para que la primera prueba falle en rojo antes de crear la aplicación.
