@@ -25,8 +25,6 @@ from tests.claves import PARES
 from tests.contrato_openapi import DISCREPANCIAS, FalsoVerificado, contrato_de
 
 CLAVE = PARES["SA-02"]
-XFAIL_DT17 = pytest.mark.xfail(strict=True, reason="DT-17: faltan los endpoints de C-03 (HU-06/HU-07); NucleoPendiente lanza NotImplementedError")
-XFAIL_D05 = pytest.mark.xfail(strict=True, reason="D-05: sin proveedor LLM; ModeloNoConfigurado falla a propósito")
 
 
 def _credenciales(req: httpx.Request) -> dict:

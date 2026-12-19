@@ -8,9 +8,9 @@ from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePr
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ms_agentes.adaptadores.salida.modelo_nim import ModeloNim
 from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog
-from ms_agentes.arranque.principal import crear_adaptadores
+from ms_agentes.arranque.composicion import adaptadores_configurados, crear_adaptadores
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from ms_agentes.dominio.herramientas import PuertosDeHerramientas
 from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, LecturaResumen, ParoResumen, Repuesto, Riesgo
 
 from tests.claves import PARES
@@ -65,7 +65,7 @@ def test_el_mismo_dominio_diagnostica_con_todos_los_adaptadores_de_memoria(en_de
     a.paros.sembrar(1, 7, ParoResumen(id="P-318", inicio=AHORA - timedelta(days=10), fin=None, tipo="no_planificado", causa="Ruido en husillo"))
     a.repuestos.sembrar(1, Repuesto(id=5, nombre="Rodamiento 6205-2RS", precio=1250.0))
     ejecutar = EjecutarDiagnostico(EjecutorLangGraph(a.modelo), a.trazador,
-                                   lambda ctx: HerramientasDeAlerta(ctx, a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, ahora=lambda: AHORA),
+                                   lambda ctx: PuertosDeHerramientas(a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, ahora=lambda: AHORA).para(ctx),
                                    registro=a.registro)
 
     resultado = ejecutar(ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42))
@@ -131,7 +131,7 @@ def test_arrancar_con_memoria_en_la_configuracion_y_sin_la_bandera_falla(monkeyp
     monkeypatch.delenv("MODO", raising=False)
     monkeypatch.setenv("ADAPTADORES", "memoria")
     with pytest.raises(RuntimeError, match=r"MODO=desarrollo"):
-        __import__("ms_agentes.arranque.principal", fromlist=["x"]).construir_ejecutor()
+        adaptadores_configurados()
 
 
 def test_las_claves_de_produccion_no_exigen_la_bandera(monkeypatch):
@@ -140,3 +140,4 @@ def test_las_claves_de_produccion_no_exigen_la_bandera(monkeypatch):
     monkeypatch.setenv("NIM_API_KEY", "clave-de-prueba")
     monkeypatch.setenv("JWT_SA_02_PRIVADA", _pem_privada(PARES["SA-02"]))
     crear_adaptadores("http")
+

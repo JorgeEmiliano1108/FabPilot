@@ -3,7 +3,7 @@ from ms_agentes.adaptadores.salida import memoria
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.controlador import ControlDeEjecucion
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from tests.puertos import puertos_de
 from ms_agentes.dominio.modelos import (ContextoDeAlerta, EstadoDiagnostico, FragmentoDeConocimiento,
                                         MetadatosDeMaquina)
 
@@ -25,8 +25,8 @@ def armar(modelo):
     mundo, tr = Mundo(), Trazador()
     caso = EjecutarDiagnostico(
         EjecutorLangGraph(modelo, lambda _: frozenset()), tr,
-        lambda ctx: HerramientasDeAlerta(ctx, mundo, mundo, mundo, mundo, mundo, ahora=lambda: AHORA,
-                                         conocimiento=Conocimiento()),
+        lambda ctx: puertos_de(mundo, ahora=lambda: AHORA,
+                                         conocimiento=Conocimiento()).para(ctx),
         registro=memoria.RegistroDeDiagnosticosMemoria(), fabrica_de_control=ControlDeEjecucion,
         nombres_a_enmascarar=lambda _: frozenset(),
     )

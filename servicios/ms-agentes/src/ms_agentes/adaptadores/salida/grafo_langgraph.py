@@ -3,7 +3,8 @@
 Las reglas (topes, permisos por agente, límites de herramientas, enmascarado) viven en el dominio; aquí solo se cablean los nodos.
 Supuesto: el enrutamiento del supervisor es determinista en el esqueleto; el texto de lecturas o paros nunca decide qué herramienta se usa.
 """
-from typing import Any, TypedDict
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
@@ -14,6 +15,9 @@ from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, EvidenciaCita, ResultadoDeEjecucion
 from ...dominio.privacidad import enmascarar, enmascarar_texto
 from ...dominio.texto_publico import sanear_para_mostrar
+
+if TYPE_CHECKING:
+    from ...puertos.salida import ModeloDeLenguaje
 
 MAX_CAUSA = 200  # el texto libre de un paro se recorta antes de llegar al modelo
 
@@ -185,10 +189,10 @@ class NodosDelGrafo:
 
 
 class EjecutorLangGraph:
-    def __init__(self, modelo, nombres_a_enmascarar=None):
+    def __init__(self, modelo: "ModeloDeLenguaje", nombres_a_enmascarar: Callable[[int], frozenset[str]] | None = None) -> None:
         self._modelo = modelo
         # Proveedor por PYME: los nombres se leen de C-03 en cada ejecución, nunca se fijan al arrancar.
-        self._proveedor = nombres_a_enmascarar or (lambda pyme_id: frozenset())
+        self._proveedor: Callable[[int], frozenset[str]] = nombres_a_enmascarar or (lambda pyme_id: frozenset())
 
     def ejecutar(self, contexto: ContextoDeAlerta, herramientas: HerramientasDeAlerta, control: ControlDeEjecucion, traza_id: str) -> ResultadoDeEjecucion:
         grafo = self._construir(herramientas, control, self._proveedor(contexto.pyme_id))

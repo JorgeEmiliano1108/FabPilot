@@ -4,12 +4,13 @@ Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los 
 """
 import re
 from datetime import datetime
+from typing import Any
 
-from ...dominio.modelos import LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
+from ...dominio.modelos import Diagnostico, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
 
 
 class LectorDeLecturasMemoria:  # T-01
-    def __init__(self):
+    def __init__(self) -> None:
         self._lecturas: list[tuple[int, int, LecturaResumen]] = []
 
     def sembrar(self, pyme_id: int, maquina_id: int, lectura: LecturaResumen) -> None:
@@ -22,7 +23,7 @@ class LectorDeLecturasMemoria:  # T-01
 
 
 class ConsultorDeRiesgoMemoria:  # T-02
-    def __init__(self):
+    def __init__(self) -> None:
         self._riesgos: dict[tuple[int, int], Riesgo] = {}
 
     def sembrar(self, pyme_id: int, maquina_id: int, riesgo: Riesgo) -> None:
@@ -33,7 +34,7 @@ class ConsultorDeRiesgoMemoria:  # T-02
 
 
 class LectorDeHistorialParosMemoria:  # T-03
-    def __init__(self):
+    def __init__(self) -> None:
         self._paros: list[tuple[int, int, ParoResumen]] = []
 
     def sembrar(self, pyme_id: int, maquina_id: int, paro: ParoResumen) -> None:
@@ -44,7 +45,7 @@ class LectorDeHistorialParosMemoria:  # T-03
 
 
 class BuscadorDeRepuestosMemoria:  # T-04
-    def __init__(self):
+    def __init__(self) -> None:
         self._catalogo: list[tuple[int, Repuesto]] = []
 
     def sembrar(self, pyme_id: int, repuesto: Repuesto) -> None:
@@ -59,7 +60,7 @@ class BuscadorDeRepuestosMemoria:  # T-04
 class CreadorDeBorradoresMemoria:  # T-05
     ESTADO = "borrador"  # LLM06: el puerto no puede crear otra cosa
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.creados: list[tuple[str, int, int, int, int, str]] = []
 
     def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int) -> str:
@@ -71,16 +72,16 @@ class CreadorDeBorradoresMemoria:  # T-05
 class ModeloDeLenguajeMemoria:  # E-01
     """Determinista y sin proveedor: cita todos los IDs del contexto y elige el primer candidato. No sustituye a un LLM real."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.tokens_ultima_llamada = 0
 
-    def diagnosticar(self, contexto: dict) -> PropuestaDeDiagnostico:
+    def diagnosticar(self, contexto: dict[str, Any]) -> PropuestaDeDiagnostico:
         ids = [x["id"] for x in contexto.get("lecturas", [])] + [x["id"] for x in contexto.get("paros", [])]
         self.tokens_ultima_llamada = 10 + len(ids)
         # causa fija de ejemplo: un LLM real la deduce de los datos
         return PropuestaDeDiagnostico(causa_probable="Desgaste del rodamiento del husillo", ids_citados=ids)
 
-    def responder_conversacion(self, contexto: dict) -> PropuestaDeConversacion:
+    def responder_conversacion(self, contexto: dict[str, Any]) -> PropuestaDeConversacion:
         permitidas = [str(c) for c in contexto.get("citas_permitidas", [])]
         self.tokens_ultima_llamada = 10 + len(permitidas)
         return PropuestaDeConversacion(
@@ -88,35 +89,35 @@ class ModeloDeLenguajeMemoria:  # E-01
             citas=permitidas[:2],
         )
 
-    def elegir_repuesto(self, contexto: dict, candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None:
+    def elegir_repuesto(self, contexto: dict[str, Any], candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None:
         self.tokens_ultima_llamada = 10 + len(candidatos)
         return PropuestaDeRepuesto(repuesto_id=candidatos[0].id, cantidad=1) if candidatos else None
 
 
 class BuscadorDeConocimientoMemoria:  # T-07: sin Manuales sembrados en desarrollo
-    def buscar(self, *, pyme_id, marca, modelo, consulta):
+    def buscar(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]:
         return []
 
 
 class RegistroDeDiagnosticosMemoria:  # salida hacia C-03
-    def __init__(self):
-        self.guardados: list[dict] = []
-        self.etapas: list[dict] = []
+    def __init__(self) -> None:
+        self.guardados: list[dict[str, Any]] = []
+        self.etapas: list[dict[str, Any]] = []
 
-    def guardar(self, *, pyme_id, maquina_id, alerta_id, diagnostico, traza_id):
+    def guardar(self, *, pyme_id: int, maquina_id: int, alerta_id: int, diagnostico: Diagnostico, traza_id: str) -> None:
         self.guardados.append(dict(pyme_id=pyme_id, maquina_id=maquina_id, alerta_id=alerta_id,
                                    diagnostico=diagnostico, traza_id=traza_id))
 
-    def informar_etapa(self, *, pyme_id, maquina_id, alerta_id, traza_id, etapa):
+    def informar_etapa(self, *, pyme_id: int, maquina_id: int, alerta_id: int, traza_id: str, etapa: str) -> None:
         self.etapas.append(dict(pyme_id=pyme_id, maquina_id=maquina_id, alerta_id=alerta_id,
                                 traza_id=traza_id, etapa=etapa))
 
 
 class TrazadorMemoria:  # E-02
-    def __init__(self):
-        self.trazas: list[dict] = []
+    def __init__(self) -> None:
+        self.trazas: list[dict[str, Any]] = []
 
-    def registrar(self, traza: dict) -> None:
+    def registrar(self, traza: dict[str, Any]) -> None:
         self.trazas.append(dict(traza))
 
 
@@ -127,7 +128,7 @@ class ProveedorDeNombresMemoria:
     pruebas de privacidad pasaran por no tener nada que ocultar (DT-59).
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._nombres: dict[int, set[str]] = {}
 
     def sembrar(self, pyme_id: int, nombre: str) -> None:

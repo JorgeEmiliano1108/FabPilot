@@ -5,6 +5,7 @@ import logging
 import os
 import re
 from pathlib import Path
+from typing import Literal, overload
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -13,7 +14,14 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 PERFIL = {"cuentas_entrantes": ("SA-06",)}
 
 
+@overload
+def leer(nombre: str, defecto: str, *, obligatorio: bool = False) -> str: ...
+@overload
+def leer(nombre: str, defecto: None = None, *, obligatorio: Literal[True]) -> str: ...
+@overload
+def leer(nombre: str, defecto: None = None, *, obligatorio: bool = False) -> str | None: ...
 def leer(nombre: str, defecto: str | None = None, *, obligatorio: bool = False) -> str | None:
+    """Con `defecto` o `obligatorio=True` el resultado es `str`: las sobrecargas se lo dicen a mypy (DT-79)."""
     ruta = os.environ.get(f"{nombre}_FILE")
     valor = Path(ruta).read_text().strip() if ruta else os.environ.get(nombre, defecto)
     if obligatorio and valor is None:

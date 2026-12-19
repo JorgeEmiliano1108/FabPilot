@@ -10,7 +10,7 @@ import pytest
 from ms_agentes.adaptadores.salida.grafo_langgraph import EjecutorLangGraph, datos_para_el_modelo
 from ms_agentes.dominio.controlador import ControlDeEjecucion
 from ms_agentes.dominio.errores import CitaInventada
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from ms_agentes.dominio.herramientas import PuertosDeHerramientas
 from ms_agentes.dominio.modelos import (ComponenteDeFicha, ContextoDeAlerta, EstadoDiagnostico, FichaTecnica,
                                        LecturaResumen, MetadatosDeMaquina, ParoResumen, PropuestaDeDiagnostico, Riesgo)
 from tests.contrato.conftest import FabricaMemoria
@@ -60,14 +60,12 @@ def test_ficha_aparece_como_dato_y_nunca_filtra_numero_de_serie():
 
 
 def _herramientas(fabrica):
-    return HerramientasDeAlerta(
-        CTX,
-        fabrica.lecturas((1, 7, LecturaResumen(id="L-20481", marca_de_tiempo=AHORA - timedelta(hours=1), valores={"v": 1.0}))),
+    return PuertosDeHerramientas(fabrica.lecturas((1, 7, LecturaResumen(id="L-20481", marca_de_tiempo=AHORA - timedelta(hours=1), valores={"v": 1.0}))),
         fabrica.riesgo((1, 7, Riesgo(valor=0.8, umbral=0.7))),
         fabrica.paros((1, 7, ParoResumen(id="P-318", inicio=AHORA, fin=None, tipo="no_planificado", causa="Ruido"))),
         fabrica.repuestos(),
         fabrica.borradores(), ahora=lambda: AHORA, fichas=fabrica.fichas(),
-    )
+    ).para(CTX)
 
 
 def test_citar_la_ficha_aprobada_es_valido():

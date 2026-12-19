@@ -87,6 +87,7 @@ skip_covered = true
 # DT-03: mypy estricto solo en el dominio (`mypy` sin argumentos lo revisa). Se amplía por PR, un paquete a la vez, nunca se relaja.
 # `ignore_missing_imports`: pydantic y las dependencias externas no se tipan aquí; lo que se revisa es el código propio.
 [tool.mypy]
-files = ["src/ms_agentes/dominio"]
+files = ["src/ms_agentes/dominio", "src/ms_agentes/puertos", "src/ms_agentes/arranque/composicion.py", "src/ms_agentes/adaptadores/salida/memoria.py", "src/ms_agentes/adaptadores/salida/modelo_y_trazas.py", "src/ms_agentes/adaptadores/salida/catalogo_semilla.py"]
 strict = true
 ignore_missing_imports = true
+follow_imports = "silent"  # DT-79: los módulos importados aportan sus tipos; solo se reportan los listados

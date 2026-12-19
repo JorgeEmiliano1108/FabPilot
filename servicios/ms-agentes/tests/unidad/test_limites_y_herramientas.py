@@ -11,6 +11,7 @@ from ms_agentes.dominio.controlador import ControlDeEjecucion
 from ms_agentes.dominio.errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida, LimiteExcedido
 from ms_agentes.dominio.herramientas import HERRAMIENTAS_POR_AGENTE, HerramientasDeAlerta
 from ms_agentes.dominio.modelos import ContextoDeAlerta, Repuesto, Riesgo
+from tests.puertos import puertos_de
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 CTX = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42)
@@ -40,7 +41,7 @@ def f():
 
 @pytest.fixture
 def h(f):
-    return HerramientasDeAlerta(CTX, f, f, f, f, f, ahora=lambda: AHORA)
+    return puertos_de(f, ahora=lambda: AHORA).para(CTX)
 
 
 # ---- topes de ejecución
@@ -166,3 +167,17 @@ def test_el_control_informa_lo_que_queda_de_tiempo_y_de_tokens():
     assert (control.segundos_restantes(), control.tokens_restantes()) == (15, 600)
     t[0] = 400.0
     assert control.segundos_restantes() == 0  # nunca negativo
+
+
+def test_los_mismos_puertos_dan_herramientas_independientes_por_alerta(f):
+    """DT-79: un solo `PuertosDeHerramientas` sirve a todas las alertas; el tope de un borrador es por alerta, no por proceso."""
+    import dataclasses
+    puertos = puertos_de(f, ahora=lambda: AHORA)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        puertos.borradores = f  # type: ignore[misc]
+    primera = puertos.para(CTX)
+    otra = puertos.para(ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=43))
+    assert primera.t05_crear_borrador_orden("AG-04", 5, 1) == "B-1"
+    assert otra.t05_crear_borrador_orden("AG-04", 5, 1) == "B-1"  # la otra alerta conserva su propio tope
+    with pytest.raises(BorradorYaCreado):
+        primera.t05_crear_borrador_orden("AG-04", 5, 1)

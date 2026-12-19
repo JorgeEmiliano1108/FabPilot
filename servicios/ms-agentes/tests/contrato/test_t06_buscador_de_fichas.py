@@ -7,7 +7,7 @@ import pytest
 
 from ms_agentes.adaptadores.salida.catalogo_semilla import BuscadorFuenteVerificada
 from ms_agentes.dominio.errores import HerramientaNoPermitida
-from ms_agentes.dominio.herramientas import HerramientasDeAlerta
+from ms_agentes.dominio.herramientas import PuertosDeHerramientas
 from ms_agentes.dominio.modelos import ContextoDeAlerta, MetadatosDeMaquina
 
 
@@ -24,8 +24,8 @@ def contexto():
 
 
 def test_t06_devuelve_la_ficha_aprobada_del_catalogo(fabrica, contexto):
-    herramientas = HerramientasDeAlerta(contexto, fabrica.lecturas(), fabrica.riesgo(), fabrica.paros(),
-                                       fabrica.repuestos(), fabrica.borradores(), fichas=fabrica.fichas())
+    herramientas = PuertosDeHerramientas(fabrica.lecturas(), fabrica.riesgo(), fabrica.paros(),
+                                       fabrica.repuestos(), fabrica.borradores(), fichas=fabrica.fichas()).para(contexto)
     ficha = herramientas.t06_consultar_ficha("AG-05")
     assert ficha.marca == "Haas" and ficha.modelo == "VF-2"
     assert [c.nombre for c in ficha.componentes] == ["Husillo"]
@@ -33,16 +33,16 @@ def test_t06_devuelve_la_ficha_aprobada_del_catalogo(fabrica, contexto):
 
 
 def test_solo_ag05_puede_usar_t06(fabrica, contexto):
-    herramientas = HerramientasDeAlerta(contexto, fabrica.lecturas(), fabrica.riesgo(), fabrica.paros(),
-                                       fabrica.repuestos(), fabrica.borradores(), fichas=fabrica.fichas())
+    herramientas = PuertosDeHerramientas(fabrica.lecturas(), fabrica.riesgo(), fabrica.paros(),
+                                       fabrica.repuestos(), fabrica.borradores(), fichas=fabrica.fichas()).para(contexto)
     with pytest.raises(HerramientaNoPermitida):
         herramientas.t06_consultar_ficha("AG-03")
 
 
 def test_sin_metadatos_o_sin_ficha_no_se_inventa_nada(fabrica):
     contexto = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42)
-    herramientas = HerramientasDeAlerta(contexto, fabrica.lecturas(), fabrica.riesgo(), fabrica.paros(),
-                                       fabrica.repuestos(), fabrica.borradores(), fichas=fabrica.fichas())
+    herramientas = PuertosDeHerramientas(fabrica.lecturas(), fabrica.riesgo(), fabrica.paros(),
+                                       fabrica.repuestos(), fabrica.borradores(), fichas=fabrica.fichas()).para(contexto)
     assert herramientas.t06_consultar_ficha("AG-05") is None
 
 
