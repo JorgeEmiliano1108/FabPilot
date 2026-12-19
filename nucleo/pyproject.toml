@@ -30,6 +30,8 @@ package = false
 DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
 addopts = "-ra"
+# DT-32: cualquier aviso nuevo rompe la corrida; los filtros de terceros van aquí con su motivo.
+filterwarnings = ["error"]
 
 # RNF-02 / P-U06 / Matriz §2.3: el núcleo compartido no depende de las aplicaciones, las aplicaciones no leen la configuración del
 # proyecto y los modelos y casos de uso no dependen de las vistas. Lo ejecuta pruebas/ejecutar_arquitectura.sh.
