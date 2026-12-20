@@ -72,4 +72,10 @@ else
   mal "falta la limpieza de tokens programada o usa un rol con DELETE"
 fi
 
+# Un `name:` con «: » sin comillas deja el workflow inválido: GitHub lo marca «failure» sin jobs ni logs (visto el 2026-12-20).
+for f in "$raiz"/.github/workflows/*.yml; do
+  if python3 -c "import sys,yaml; yaml.safe_load(open(sys.argv[1]))" "$f" 2>/dev/null; then ok "$(basename "$f") es YAML válido"
+  else mal "$(basename "$f") no es YAML válido (GitHub no arrancaría el workflow)"; fi
+done
+
 if [ "$fallos" -eq 0 ]; then echo "paridad del CI: todo en orden"; else echo "paridad del CI: $fallos fallo(s)"; exit 1; fi

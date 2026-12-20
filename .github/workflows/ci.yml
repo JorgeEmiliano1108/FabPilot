@@ -33,7 +33,7 @@ jobs:
         run: pruebas/tipos.sh
       - name: El código de seguridad generado coincide con su fuente (S2)
         run: infra/scripts/generar-seguridad.py --comprobar
-      - name: TLS interno: configuración y apretón de manos estricto (DT-08)
+      - name: "TLS interno, configuración y apretón de manos estricto (DT-08)"
         run: |
           pruebas/seguridad/tls_interno.sh
           pruebas/seguridad/handshake_tls.sh
