@@ -224,3 +224,11 @@ def test_cag_usa_la_ficha_precargada_sin_llamar_a_t06():
                                                    "fuente": "Manual VF-2"})
     r = caso(ctx, "traza-cag")
     assert r.estado is EstadoDeConversacion.COMPLETO and r.citas[0].referencia == "F-12"
+
+
+def test_la_cita_de_un_paro_lleva_su_fecha():
+    """DT-110: «hace cuánto fue el paro» es parte de la evidencia; la fecha viaja en la cita (ISO 8601, UTC)."""
+    modelo = ModeloFalso(PropuestaDeConversacion(respuesta="Hubo un paro por ruido.", citas=["P-3"]))
+    caso, _ = responder(modelo)
+    r = caso(CTX, "traza-p")
+    assert [(c.referencia, c.fecha) for c in r.citas] == [("P-3", AHORA.isoformat())]

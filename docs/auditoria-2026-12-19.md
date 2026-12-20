@@ -70,7 +70,7 @@ Cada punto lleva su prueba roja previa o su evidencia en §3.
 
 ## 5. Lo que falta, por quién lo desbloquea
 
-**Decisiones del usuario:**
+**Decisiones del usuario (Fase C resuelta el 2026-12-19 con DT-57, DT-93, DT-68 parcial, DT-26, DT-110 y el ADR 0063; quedan las de abajo):**
 1. Fase C del plan:
    - DT-68: lecturas de solo inserción.
    - DT-93: índice único parcial en C-10.

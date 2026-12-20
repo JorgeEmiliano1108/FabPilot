@@ -103,7 +103,7 @@ class ResponderConversacion:
             citas.append(CitaDeConversacion(referencia=lectura.id, tipo="lectura", resumen=str(lectura.valores)))
         for paro in self._seguro("T-03", self._paros, contexto.pyme_id, contexto.maquina_id, defecto=[]):
             evidencia.append({"referencia": paro.id, "tipo": "paro", "texto": f"{paro.tipo}: {paro.causa}"})
-            citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa))  # DT-110: la fecha del paro no viaja (el modelo no tiene el campo)
+            citas.append(CitaDeConversacion(referencia=paro.id, tipo="paro", resumen=paro.causa, fecha=paro.inicio.isoformat()))
         if contexto.contexto_estable:
             estable = contexto.contexto_estable
             referencia = str(estable.get("referencia") or "F-0")
