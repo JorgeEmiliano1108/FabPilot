@@ -38,6 +38,20 @@ def test_si_falla_la_bitacora_no_queda_el_componente(crear_usuario, cliente_de, 
     assert not Componente.objects.de(pyme_a).exists()
 
 
+def test_si_falla_la_bitacora_el_componente_sigue_activo(crear_usuario, cliente_de, pyme_a, monkeypatch):
+    """DT-37: desactivar y su entrada de bitácora son una sola unidad."""
+    componente = Componente.objects.create(pyme=pyme_a, nombre="Husillo", tipo="mecanico")
+    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin.raise_request_exception = False
+    monkeypatch.setattr(Entrada.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("fallo")))
+
+    r = admin.post(f"/api/v1/componentes/{componente.pk}/desactivar/")
+
+    assert r.status_code == 500
+    componente.refresh_from_db()
+    assert componente.activo is True
+
+
 def test_componente_ajeno_es_404(crear_usuario, cliente_de, pyme_a, pyme_b):
     ajeno = Componente.objects.create(pyme=pyme_b, nombre="Ajeno", tipo="mecanico")
     cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))

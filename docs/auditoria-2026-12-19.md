@@ -92,7 +92,7 @@ Cada punto lleva su prueba roja previa o su evidencia en §3.
 **Trabajo que puedo hacer yo, en este orden:**
 1. **DT-113:** guarda de esquema vivo frente a modelos; después, una corrida limpia del flujo en la próxima ventana de 6 h del lote.
 2. **DT-03:** `django-stubs` y `djangorestframework-stubs`, y mypy en el código Django.
-3. **DT-37:** atomicidad del lote con una falla inyectada.
+3. ~~**DT-37:** atomicidad del lote con una falla inyectada.~~ Hecha el 2026-12-20.
 4. **DT-82:** formato único de log, que también desbloquea DT-07.
 5. **DT-39:** simulacro de restauración de `riesgo`, ahora que la base está viva.
 6. **App:** DT-43 (organismos de P2 a P8) y DT-108 (partir archivos al tocarlos).

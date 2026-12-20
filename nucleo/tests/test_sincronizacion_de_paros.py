@@ -1,5 +1,6 @@
 """P-U07 y P-I05 · RF-13 / Matriz §3.3 (WP-08): sincronización por lote con UUID idempotente, dos tiempos y reglas de conflicto."""
 from datetime import timedelta
+from uuid import UUID
 
 from django.utils import timezone
 
@@ -123,3 +124,39 @@ def test_el_administrador_no_puede_sincronizar(crear_usuario, cliente_de, pyme_a
 
     assert r.status_code == 403
     assert Paro.objects.de(pyme_a).count() == 0
+
+
+def test_una_falla_a_mitad_del_lote_no_deja_un_paro_a_medias_y_el_reintento_converge(
+        crear_usuario, cliente_de, pyme_a, maquina_a, monkeypatch):
+    """DT-37: cada paro es atómico y el lote es idempotente por UUID, no «todo o nada».
+
+    La falla se inyecta DESPUÉS del INSERT del segundo paro: si no hubiera transacción, la fila
+    quedaría escrita. Los paros ya confirmados se conservan y el reintento del mismo lote los
+    reconoce como duplicados y solo crea el que faltaba.
+    """
+    cliente = cliente_tecnico(crear_usuario, cliente_de, pyme_a)
+    cliente.raise_request_exception = False
+    uuids = [f"99999999-9999-4999-8999-{i:012d}" for i in range(3)]
+    lote = {"paros": [paro(u, maquina_a.pk) for u in uuids]}
+
+    guardar = Paro.save
+    llamadas = []
+
+    def guardar_con_falla(self, *args, **kwargs):
+        guardar(self, *args, **kwargs)
+        llamadas.append(self.uuid_cliente)
+        if len(llamadas) == 2:
+            raise RuntimeError("falla inyectada tras el INSERT")
+
+    monkeypatch.setattr(Paro, "save", guardar_con_falla)
+    assert cliente.post(URL, lote, format="json").status_code == 500
+    monkeypatch.undo()
+
+    assert set(Paro.objects.de(pyme_a).values_list("uuid_cliente", flat=True)) == {
+        UUID(uuids[0])}, "solo el primero quedó confirmado; el segundo se revirtió entero"
+
+    r = cliente.post(URL, lote, format="json")
+
+    assert r.status_code == 200, r.content
+    assert [x["estado"] for x in r.json()["resultados"]] == ["duplicado", "creado", "creado"]
+    assert Paro.objects.de(pyme_a).count() == 3

@@ -75,6 +75,22 @@ def test_las_tareas_llegan_sin_confirmar_y_r01_puede_editarlas(cliente_de, crear
     assert IngestaDeManual.objects.de(pyme_a).get(pk=ingesta.pk).tareas[0]["como"] == "Drenar y cargar 3 L"
 
 
+def test_si_falla_la_bitacora_las_tareas_no_cambian(cliente_de, crear_usuario, pyme_a, monkeypatch):
+    """DT-37: editar las tareas y su entrada de bitácora son una sola unidad."""
+    from aplicaciones.bitacora.models import Entrada
+    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente.raise_request_exception = False
+    ingesta, _ = ingesta_lista(cliente, pyme_a)
+    antes = cliente.get(f"{URL}{ingesta.pk}/tareas/").json()
+    editadas = [{**t, "como": "Cambio que no debe quedar"} for t in antes]
+    monkeypatch.setattr(Entrada.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("fallo")))
+
+    r = cliente.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": editadas}, format="json")
+
+    assert r.status_code == 500
+    assert IngestaDeManual.objects.de(pyme_a).get(pk=ingesta.pk).tareas == antes
+
+
 def test_una_lista_gigante_de_tareas_es_400(cliente_de, crear_usuario, pyme_a):
     """DT-103: la lista de tareas tiene tope; un cuerpo enorme no llega al modelo."""
     cliente = cliente_de(crear_usuario("R-01", pyme_a))

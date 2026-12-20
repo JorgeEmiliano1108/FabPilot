@@ -41,9 +41,10 @@ class _CatalogoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
     @action(detail=True, methods=["post"], url_path="desactivar")
     def desactivar(self, request, pk=None):
         objeto = self.get_object()
-        objeto.activo = False
-        objeto.save(update_fields=["activo"])
-        self._bitacora("desactivar", objeto)
+        with transaction.atomic():  # el estado y su bitácora, juntos o nada (DT-37)
+            objeto.activo = False
+            objeto.save(update_fields=["activo"])
+            self._bitacora("desactivar", objeto)
         return Response(self.get_serializer(objeto).data)
 
 

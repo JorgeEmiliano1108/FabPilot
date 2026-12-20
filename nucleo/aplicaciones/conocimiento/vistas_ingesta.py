@@ -1,5 +1,6 @@
 """S1/S3 · Bandeja de ingestas de R-01. C-03 encola, organiza y muestra; C-11 extrae."""
 from django.conf import settings
+from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
@@ -103,13 +104,14 @@ class IngestaVista(VistaDePyme):
             raise Conflicto("Solo se pueden editar tareas pendientes de revisión.")
         esquema = SolicitudTareas(data=request.data)
         esquema.is_valid(raise_exception=True)
-        ingesta.tareas = esquema.validated_data["tareas"]
-        ingesta.save(update_fields=["tareas", "actualizado_en"])
         from aplicaciones.bitacora.models import Entrada
-        Entrada.objects.create(
-            pyme=request.user.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
-            accion="editar tareas de ingesta", referencia=f"ingesta:{ingesta.pk}",
-        )
+        with transaction.atomic():  # las tareas y su bitácora, juntas o nada (DT-37)
+            ingesta.tareas = esquema.validated_data["tareas"]
+            ingesta.save(update_fields=["tareas", "actualizado_en"])
+            Entrada.objects.create(
+                pyme=request.user.pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
+                accion="editar tareas de ingesta", referencia=f"ingesta:{ingesta.pk}",
+            )
         return Response(ingesta.tareas)
 
     @action(detail=True, methods=["post"], url_path="consultar")

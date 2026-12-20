@@ -272,7 +272,7 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 | T-51 | DT-09, DT-45, DT-07 | Reconstruir las imágenes con TLS interno, fijar los digests nuevos y correr `smoke_test.sh` en la pila viva |
 | T-52 | DT-83 | Rotar la clave NIM en una ventana acordada |
 | T-53 | DT-85 | Vigilar un parche upstream de orjson y decidir si se retira el adaptador local |
-| T-54 | DT-12, DT-37 | Decidir D-01…D-08 y la atomicidad del lote (ADR nuevo) |
+| T-54 | DT-12, ~~DT-37~~ | Decidir D-01…D-08 (la atomicidad del lote ya está decidida y probada, DT-37) |
 | T-55 | DT-48 | Decidir D-19 (443 u 8443) |
 | T-56 | DT-87, DT-21 | Dar una fuente o aceptar como supuesto el intervalo de 180 días y los topes numéricos |
 | T-57 | DT-39, DT-10 | Simulacro de restauración y medición de consumo en el equipo de destino |
