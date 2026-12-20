@@ -64,4 +64,11 @@ resultado=$(sql "SELECT documento_id FROM conocimiento.fragmento_de_conocimiento
   AND to_tsvector('spanish', f.texto) @@ plainto_tsquery('spanish', 'aceite') LIMIT 1;")
 [ "$textual" = "11" ] || { echo "FALLA  búsqueda textual: $textual"; exit 1; }
 
-echo "base vectorial: todo en orden (extensión, HNSW, 1024 dimensiones, textual y aislamiento por PYME)"
+# DT-93: a lo sumo un documento aprobado por (PYME, marca, modelo). El 11 ya está aprobado; un segundo aprobado de la misma máquina debe chocar,
+# y aprobar otro modelo, otra PYME o un documento sin aprobar no.
+if sql "INSERT INTO conocimiento.documento_de_conocimiento (pyme_id, marca, modelo, hash_contenido, aprobado) VALUES (1, 'Haas', 'VF-2', 'dup', true)" >/dev/null 2>&1; then
+  echo "FALLA  dos documentos aprobados de la misma máquina (DT-93)"; exit 1; fi
+sql "INSERT INTO conocimiento.documento_de_conocimiento (pyme_id, marca, modelo, hash_contenido, aprobado) VALUES (1, 'Haas', 'VF-3', 'otro-modelo', true), (1, 'Haas', 'VF-2', 'borrador', false)" >/dev/null \
+  || { echo "FALLA  el índice único bloquea casos legítimos (otro modelo o sin aprobar)"; exit 1; }
+
+echo "base vectorial: todo en orden (extensión, HNSW, 1024 dimensiones, textual, aislamiento por PYME y una versión aprobada por máquina)"

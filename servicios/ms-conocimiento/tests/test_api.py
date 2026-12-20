@@ -178,3 +178,13 @@ def test_el_hash_del_contenido_lo_calcula_el_servidor(cliente):
     r = cliente.post("/v1/manuales", json=nuevo, headers=cab("conocimiento:editar"))
     assert r.status_code == 201
     assert cliente.repo.visto["hash_contenido"] == hashlib.sha256(nuevo["markdown"].encode()).hexdigest()
+
+
+def test_una_aprobacion_en_conflicto_responde_409(cliente):
+    from ms_conocimiento.dominio.errores import ConflictoDeAprobacion
+
+    def choca(**_):
+        raise ConflictoDeAprobacion()
+    cliente.repo.aprobar = choca
+    r = cliente.post("/v1/manuales/11/aprobar", json={"pyme_id": 1}, headers=cab(scope="conocimiento:editar"))
+    assert r.status_code == 409

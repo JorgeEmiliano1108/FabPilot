@@ -91,6 +91,23 @@ http {
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Request-ID $id_de_peticion;
     }
+    # DT-57: el admin de Django solo se alcanza desde el propio host (túnel o `podman exec`); cualquier otra IP recibe 403.
+    # Para abrir una IP concreta se añade un `allow` aquí y se deja constancia en el ADR 0008.
+    location ^~ /api/admin/ {
+      allow 127.0.0.1;
+      allow ::1;
+      deny all;
+      limit_req zone=api burst=10 nodelay;
+      set $django https://django:8000;
+      proxy_pass $django;
+      proxy_ssl_verify on;
+      proxy_ssl_trusted_certificate /run/secrets/ca.crt;
+      proxy_ssl_name django;
+      proxy_set_header Host django;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Request-ID $id_de_peticion;
+    }
     location /api/ {
       limit_req zone=api burst=40 nodelay;
       set $django https://django:8000;

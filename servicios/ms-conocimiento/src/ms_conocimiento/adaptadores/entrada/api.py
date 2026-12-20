@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..salida import repositorio
+from ...dominio.errores import ConflictoDeAprobacion
 from ...correlacion import middleware_de_correlacion
 from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, registrar_denegacion, verificador_de_servicio
 
@@ -98,7 +99,11 @@ def crear_router(verificar, repo=repositorio) -> APIRouter:
     @router.post("/manuales/{documento_id}/aprobar")
     def aprobar(documento_id: int, cuerpo: Decision, cuenta: Annotated[CuentaDeServicio, Depends(verificar)]):
         exigir(cuenta, "conocimiento:editar", cuerpo.pyme_id)
-        if not repo.aprobar(pyme_id=cuerpo.pyme_id, documento_id=documento_id):
+        try:
+            aprobado = repo.aprobar(pyme_id=cuerpo.pyme_id, documento_id=documento_id)
+        except ConflictoDeAprobacion:
+            raise HTTPException(409, "Otra aprobación de esta máquina se aplicó a la vez; vuelve a intentarlo.") from None
+        if not aprobado:
             raise HTTPException(404, "Ese Manual no existe en tu PYME.")
         return {"id": documento_id, "aprobado": True}
 

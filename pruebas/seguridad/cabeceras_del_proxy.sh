@@ -77,6 +77,14 @@ for par in "x-frame-options:deny" "referrer-policy:no-referrer" "x-content-type-
   if [ "$n" = 1 ] && [ "$val" = "$v" ]; then ok "con un destino que dice otra cosa, $h aparece una vez y vale $v"; else mal "$h aparece $n vez/veces con valor '$val' (se esperaba una vez con $v)"; fi
 done
 
+# 3b. DT-57: /api/admin/ solo desde loopback (cerrado por defecto). Otro contenedor de la red da 403; el propio proxy sí llega a Django.
+desde_otro=$(podman run --rm --network "$red" --security-opt label=disable --entrypoint curl "$img" -sk -o /dev/null -w '%{http_code}' "https://$c:8443/api/admin/login/")
+if [ "$desde_otro" = 403 ]; then ok "/api/admin/ desde otra IP de la red -> 403"; else mal "/api/admin/ desde otra IP -> $desde_otro (se esperaba 403)"; fi
+desde_loopback=$(curl_ -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/api/admin/login/)
+if [ "$desde_loopback" = 200 ]; then ok "/api/admin/ desde loopback llega a Django (200)"; else mal "/api/admin/ desde loopback -> $desde_loopback (se esperaba 200)"; fi
+otra_api=$(podman run --rm --network "$red" --security-opt label=disable --entrypoint curl "$img" -sk -o /dev/null -w '%{http_code}' "https://$c:8443/api/v1/prueba")
+if [ "$otra_api" = 200 ]; then ok "el resto de /api/ sigue abierto desde la red (200)"; else mal "/api/v1/prueba desde la red -> $otra_api (se esperaba 200)"; fi
+
 # 4. Tamaño del cuerpo. El destino falso solo contesta GET: una petición que LLEGA a él recibe 501; una que nginx corta por tamaño recibe 413.
 podman exec "$c" sh -c 'head -c 1500000 /dev/zero > /tmp/b15; head -c 3000000 /dev/zero > /tmp/b30'
 codigo_post(){ podman exec "$c" curl -sk -X POST --data-binary "@$2" -o /dev/null -w '%{http_code}' "https://127.0.0.1:8443$1"; }
