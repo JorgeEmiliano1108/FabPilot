@@ -117,6 +117,7 @@ class CitaDeConversacion(BaseModel):
     resumen: str = ""
     fuente: str = ""
     pagina: int | None = None
+    fecha: str = ""  # DT-110: solo las citas de un paro la llevan (inicio, ISO 8601 en UTC)
 
 
 class EstadoDeConversacion(StrEnum):

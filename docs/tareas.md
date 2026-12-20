@@ -10,16 +10,16 @@ Verificación común antes de cada commit: `pruebas/estado_del_backlog.sh` y, si
 |---|---|
 | T-00 | Hecha: guarda de cerradas reubicada con autoprueba; trabajo pendiente en commits |
 | T-10 (DT-94) | Hecha: C-10 con cotas, embedding de 1024 valores finitos y hash del servidor; 27 pruebas |
-| T-11 (DT-93) | Parcial: transacción única y `FOR UPDATE`; falta el índice único parcial y una prueba contra PostgreSQL real |
+| T-11 (DT-93) | Hecha: transacción única, `FOR UPDATE`, índice único parcial probado contra PostgreSQL real y 409 en la carrera |
 | T-15 (DT-42) | Parcial: `SECURITY.md` y guía escritos; falta simulacro y confirmar el canal |
 | T-22 (DT-03) | Hecha para `simulador`; DT-03 sigue parcial (mypy y cobertura) |
 | T-31 (DT-107) | Hecha: 916 pruebas del núcleo, contrato sin deriva |
 | T-40 (DT-105) | Hecha con prueba de widget; sin medición en dispositivo |
 | T-01 | Hecha: DT-80 y DT-60 ya estaban al día; DT-77 corregida a 14 scripts |
-| T-12 (DT-57) | Parcial: bloqueo en el login del admin; falta restringir `/api/admin/` por IP en el proxy |
+| T-12 (DT-57) | Hecha: bloqueo en el login del admin y `/api/admin/` solo desde loopback en el proxy |
 | T-13 (DT-56) | Hecha: bloqueo por cuenta + IP y tope global por cuenta con evento (decisión del 2026-12-18, ADR 0008 enmendado) |
 | T-14 (DT-97) | Hecha: caché de replay de `jti` en PostgreSQL para el núcleo y guarda de un proceso para los servicios (decisión del 2026-12-18, ADR 0006 enmendado) |
-| T-16 (DT-68) | Sin hacer: solo `lectura` puede ser de solo inserción (`rechazo_agregado` necesita `UPDATE`); se prueba con roles reales de PostgreSQL. Fila corregida |
+| T-16 (DT-68) | Parcial (2026-12-19: `lectura` sin UPDATE ni DELETE para `svc_telemetria`, probado en base nueva; faltan edad máxima y unicidad). Antes: sin hacer: solo `lectura` puede ser de solo inserción (`rechazo_agregado` necesita `UPDATE`); se prueba con roles reales de PostgreSQL. Fila corregida |
 | T-17 (DT-69) | Hecha: imagen del núcleo sin `tests/` y contraseñas fuera de `argv`, con dos guardas |
 | T-20 (DT-77) | Hecha: `pruebas/lib/comun.sh` en los scripts y `infra/versiones.env` como fuente única, con `versiones_unicas.sh` |
 | T-21 (DT-76) | Hecha: una sola fuente generada y la prueba duplicada de P-U06 borrada |
