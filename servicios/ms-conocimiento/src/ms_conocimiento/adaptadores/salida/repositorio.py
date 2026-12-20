@@ -5,6 +5,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from ...arranque.config import leer
+from ...dominio.errores import ConflictoDeAprobacion
 from ...dominio.reranking import rerankear
 
 COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
@@ -129,23 +130,26 @@ def registrar_manual(*, pyme_id, marca, modelo, fuente, url, hash_contenido, mar
 
 def _cambiar_estado(*, pyme_id, documento_id, aprobado):
     """Una sola transacción: el documento se bloquea y la aprobación deja a lo sumo una versión aprobada por máquina."""
-    with _conectar() as conexion, conexion.cursor() as cursor:
-        cursor.execute("SELECT id, marca, modelo FROM conocimiento.documento_de_conocimiento "
-                       "WHERE pyme_id=%s AND id=%s FOR UPDATE", [pyme_id, documento_id])
-        documento = cursor.fetchone()
-        if documento is None:
-            return False
-        if aprobado:
-            cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=false "
-                           "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND id<>%s AND aprobado",
-                           [pyme_id, documento["marca"], documento["modelo"], documento_id])
-            cursor.execute("UPDATE conocimiento.fragmento_de_conocimiento SET aprobado=false "
-                           "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND documento_id<>%s AND aprobado",
-                           [pyme_id, documento["marca"], documento["modelo"], documento_id])
-        cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=%s WHERE pyme_id=%s AND id=%s",
-                       [aprobado, pyme_id, documento_id])
-        cursor.execute("UPDATE conocimiento.fragmento_de_conocimiento SET aprobado=%s WHERE pyme_id=%s AND documento_id=%s",
-                       [aprobado, pyme_id, documento_id])
+    try:
+        with _conectar() as conexion, conexion.cursor() as cursor:
+            cursor.execute("SELECT id, marca, modelo FROM conocimiento.documento_de_conocimiento "
+                           "WHERE pyme_id=%s AND id=%s FOR UPDATE", [pyme_id, documento_id])
+            documento = cursor.fetchone()
+            if documento is None:
+                return False
+            if aprobado:
+                cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=false "
+                               "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND id<>%s AND aprobado",
+                               [pyme_id, documento["marca"], documento["modelo"], documento_id])
+                cursor.execute("UPDATE conocimiento.fragmento_de_conocimiento SET aprobado=false "
+                               "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND documento_id<>%s AND aprobado",
+                               [pyme_id, documento["marca"], documento["modelo"], documento_id])
+            cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=%s WHERE pyme_id=%s AND id=%s",
+                           [aprobado, pyme_id, documento_id])
+            cursor.execute("UPDATE conocimiento.fragmento_de_conocimiento SET aprobado=%s WHERE pyme_id=%s AND documento_id=%s",
+                           [aprobado, pyme_id, documento_id])
+    except psycopg.errors.UniqueViolation:
+        raise ConflictoDeAprobacion() from None
     return True
 
 

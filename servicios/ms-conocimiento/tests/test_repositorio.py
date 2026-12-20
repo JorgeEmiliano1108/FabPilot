@@ -1,7 +1,9 @@
 """C-10 · El fragmentador respeta los marcadores de página producidos por C-11."""
+import psycopg
 import pytest
 
 from ms_conocimiento.adaptadores.salida import repositorio
+from ms_conocimiento.dominio.errores import ConflictoDeAprobacion
 
 
 def test_marcadores_de_pagina_guian_los_fragmentos():
@@ -90,3 +92,17 @@ def test_aprobar_bloquea_el_documento_y_actua_en_una_sola_transaccion(monkeypatc
     assert repositorio.aprobar(pyme_id=1, documento_id=3) is True
     assert ConexionFalsa.abiertas == 1
     assert any("FOR UPDATE" in s for s in conexion.sentencias)
+
+
+def test_dos_aprobaciones_de_documentos_distintos_dejan_un_conflicto_y_no_un_error_de_base(monkeypatch):
+    """DT-93: el índice único parcial frena la segunda; el repositorio lo expresa como `ConflictoDeAprobacion` y la transacción se revierte."""
+    class Choque(ConexionFalsa):
+        def execute(self, sql, parametros=None):
+            super().execute(sql, parametros)
+            if sql.lstrip().startswith("UPDATE conocimiento.documento_de_conocimiento SET aprobado=%s"):
+                raise psycopg.errors.UniqueViolation("documento_una_aprobada_idx")
+    conexion = Choque(previo={"id": 3, "marca": "Haas", "modelo": "VF-2"})
+    monkeypatch.setattr(repositorio, "_conectar", conexion)
+    with pytest.raises(ConflictoDeAprobacion):
+        repositorio.aprobar(pyme_id=1, documento_id=3)
+    assert conexion.revertida

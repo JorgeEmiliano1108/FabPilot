@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS :"esq".fragmento_de_conocimiento (
 );
 CREATE INDEX IF NOT EXISTS fragmento_vector_idx ON :"esq".fragmento_de_conocimiento
   USING hnsw (embedding vector_cosine_ops) WHERE aprobado;
+-- DT-93: una sola versión aprobada por máquina, también entre dos aprobaciones concurrentes de documentos distintos.
+CREATE UNIQUE INDEX IF NOT EXISTS documento_una_aprobada_idx ON :"esq".documento_de_conocimiento (pyme_id, marca, modelo) WHERE aprobado;
 CREATE INDEX IF NOT EXISTS fragmento_pyme_idx ON :"esq".fragmento_de_conocimiento (pyme_id, marca, modelo, aprobado);
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA :"esq" TO :"svc";
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA :"esq" TO :"svc";

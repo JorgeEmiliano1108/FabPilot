@@ -95,6 +95,7 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa sinpip pruebas/seguridad/sin_pip.sh
   etapa sinpruebas pruebas/seguridad/sin_pruebas_en_imagen.sh
   etapa roles pruebas/seguridad/roles_y_migraciones.sh
+  etapa lecturas pruebas/seguridad/lecturas_solo_insercion.sh
   etapa pipaudit pruebas/seguridad/auditoria_dependencias.sh
   etapa dartapp pruebas/seguridad/auditoria_dart.sh
   etapa base pruebas/seguridad/base_de_imagenes.sh
@@ -107,7 +108,7 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa interruptor pruebas/seguridad/interruptor.sh
   etapa nim pruebas/seguridad/p_s13_secretos_nim.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"; omitir interruptor "usa --seguridad"; omitir nim "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir lecturas "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"; omitir interruptor "usa --seguridad"; omitir nim "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"
