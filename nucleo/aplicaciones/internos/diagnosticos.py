@@ -30,6 +30,16 @@ from .autenticacion import CuentaDeServicio, PermisoDeServicio, TokenDeServicio
 from .comun import SolicitudInvalida, pyme_de
 
 
+INTENTOS_MAXIMOS = 3  # outbox (ADR 0048): agotados, el Diagnóstico queda Incompleto
+
+
+def cerrar_como_incompleto(diagnostico: Diagnostico) -> None:
+    diagnostico.estado = EstadoDiagnostico.INCOMPLETO
+    diagnostico.bloqueado_hasta = None
+    diagnostico.lease = ""
+    diagnostico.save(update_fields=["estado", "bloqueado_hasta", "lease"])
+
+
 def base_de_diagnosticos(request: Request) -> QuerySet[Diagnostico]:
     """Outbox: el alcance explícito de plataforma ve todas las PYMES; sin él, solo la del token (DT-104).
 
@@ -151,11 +161,14 @@ class ReclamarDiagnosticoVista(APIView):
         # escritura del resultado sigue llevando la PYME real (ADR 0048 enmendada).
         base = base_de_diagnosticos(request)
         with transaction.atomic():
-            diagnostico = (base
-                           .select_for_update(skip_locked=True)
-                           .filter(estado=EstadoDiagnostico.EN_PROCESO, disponible_en__lte=ahora)
-                           .filter(Q(bloqueado_hasta__isnull=True) | Q(bloqueado_hasta__lt=ahora))
-                           .order_by("creado_en").first())
+            libres = (base
+                      .select_for_update(skip_locked=True)
+                      .filter(estado=EstadoDiagnostico.EN_PROCESO, disponible_en__lte=ahora)
+                      .filter(Q(bloqueado_hasta__isnull=True) | Q(bloqueado_hasta__lt=ahora))
+                      .order_by("creado_en"))
+            # DT-123: un worker que murió o no pudo liberar deja filas agotadas; se cierran aquí, no se reentregan.
+            while (diagnostico := libres.first()) is not None and diagnostico.intentos >= INTENTOS_MAXIMOS:
+                cerrar_como_incompleto(diagnostico)
             if diagnostico is None:
                 return Response({"pendiente": False})
             lease = uuid.uuid4().hex
@@ -184,7 +197,6 @@ class LiberarDiagnosticoVista(APIView):
     permission_classes = [PermisoDeServicio]
     cuentas_permitidas = {"SA-02"}
     alcance = "diagnosticos:crear"
-    INTENTOS_MAXIMOS = 3
 
     @extend_schema(responses={200: None, 404: None, 409: None, 422: None},
                    summary="Liberar un Diagnóstico reclamado (outbox)")
@@ -203,11 +215,8 @@ class LiberarDiagnosticoVista(APIView):
             if not lease or diagnostico.lease != lease or diagnostico.estado != EstadoDiagnostico.EN_PROCESO \
                     or diagnostico.bloqueado_hasta is None or diagnostico.bloqueado_hasta <= ahora:
                 raise ConflictoDeDiagnostico()
-            if diagnostico.intentos >= self.INTENTOS_MAXIMOS:
-                diagnostico.estado = EstadoDiagnostico.INCOMPLETO
-                diagnostico.bloqueado_hasta = None
-                diagnostico.lease = ""
-                diagnostico.save(update_fields=["estado", "bloqueado_hasta", "lease"])
+            if diagnostico.intentos >= INTENTOS_MAXIMOS:
+                cerrar_como_incompleto(diagnostico)
                 return Response({"estado": diagnostico.estado, "reintentar": False})
             diagnostico.bloqueado_hasta = None
             diagnostico.lease = ""

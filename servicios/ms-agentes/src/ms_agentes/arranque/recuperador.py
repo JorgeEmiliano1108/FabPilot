@@ -25,10 +25,12 @@ class Recuperador:
         try:
             contexto = ContextoDeAlerta(
                 pyme_id=fila["pyme_id"], maquina_id=fila["maquina_id"], alerta_id=fila["alerta_id"])
-            self._ejecutar(contexto, fila.get("traza_id") or None)
+            persistido = getattr(self._ejecutar(contexto, fila.get("traza_id") or None), "persistido", True)
         except Exception:
-            # No se pierde la fila: se devuelve al outbox con espera exponencial en C-03.
             registro.exception("outbox_recuperacion_fallida", extra={"diagnostico_id": fila["diagnostico_id"]})
+            persistido = False
+        if not persistido:
+            # No se pierde la fila: vuelve al outbox con espera en C-03, que aplica el tope de intentos (DT-123).
             self._outbox.liberar(fila["diagnostico_id"], fila["lease"])
         return True
 

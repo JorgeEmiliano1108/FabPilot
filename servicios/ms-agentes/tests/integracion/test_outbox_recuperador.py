@@ -3,6 +3,8 @@ import pytest
 
 from ms_agentes.arranque.principal import agentes_habilitados
 from ms_agentes.arranque.recuperador import Recuperador
+from tests.integracion.test_grafo import Modelo, Mundo
+from tests.unidad.test_persistencia_del_diagnostico import armar
 
 FILA = {
     "pendiente": True, "diagnostico_id": 7, "alerta_id": 11, "maquina_id": 3,
@@ -81,3 +83,18 @@ def test_interruptor_encendido_solo_con_un_si_explicito(tmp_path, monkeypatch):
     monkeypatch.setenv("AGENTES_HABILITADOS_FILE", str(ruta))
 
     assert agentes_habilitados() is True
+
+
+def test_si_el_resultado_no_se_guarda_la_fila_vuelve_al_outbox():
+    """DT-123: sin esto la fila se reclama otra vez al vencer el lease, sin pasar por el tope de intentos."""
+    class RegistroQueFalla:
+        def guardar(self, **_):
+            raise OSError("C-03 no responde")
+
+        def informar_etapa(self, **_):
+            pass
+
+    outbox = OutboxFalso({**FILA, "pyme_id": 1, "maquina_id": 7, "alerta_id": 42})
+    Recuperador(outbox, armar(Mundo(), Modelo(), RegistroQueFalla())).correr_una()
+
+    assert outbox.liberados == [(7, "l1")]

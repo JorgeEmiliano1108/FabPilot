@@ -182,3 +182,4 @@ class ResultadoDeEjecucion(BaseModel):
     traza_id: str
     motivo_de_corte: str | None = None
     borrador_omitido_por_limite: bool = False  # RF-08: monto sobre el límite → sin borrador y se avisa
+    persistido: bool = True  # DT-123: False si C-03 no recibió el resultado; el outbox libera la fila

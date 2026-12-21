@@ -56,6 +56,7 @@ class EjecutarDiagnostico:
             )
         except Exception:
             registro.exception("diagnostico_no_persistido: no se pudo entregar el diagnóstico a C-03")
+            resultado = resultado.model_copy(update={"persistido": False})
         self._trazar(contexto, resultado, herramientas.llamadas, etapas)
         return resultado
 

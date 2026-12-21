@@ -144,3 +144,16 @@ def test_un_cuerpo_que_no_es_un_objeto_es_422_y_no_un_500(pyme_a, maquina_a):
     r = cliente.post("/api/interno/v1/diagnosticos/liberar/", [], format="json")
 
     assert r.status_code == 422, r.content
+
+
+def test_reclamar_no_entrega_una_fila_que_ya_agoto_sus_intentos(pyme_a, maquina_a):
+    """DT-123: el worker que muere o no puede liberar no convierte el tope en una ficción."""
+    diagnostico = crear_diagnostico(pyme_a, maquina_a)
+    Diagnostico.objects.sin_filtro_de_pyme().filter(pk=diagnostico.pk).update(
+        intentos=3, lease="viejo", bloqueado_hasta=timezone.now() - timedelta(seconds=1))
+
+    r = cliente_de(pyme_a.pk).post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json")
+
+    assert r.json() == {"pendiente": False}
+    diagnostico.refresh_from_db()
+    assert diagnostico.estado == EstadoDiagnostico.INCOMPLETO and diagnostico.intentos == 3
