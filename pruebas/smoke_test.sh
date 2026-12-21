@@ -64,6 +64,34 @@ else
   aviso "sin proxy no se puede comprobar X-Request-ID"
 fi
 
+# 6 · Correlación de extremo a extremo (DT-82): el ID que entra por el proxy sale en la línea de seguridad con `ts` y `nivel`, en el núcleo
+# y en un servicio. Usa un 401 (GET sin token): no escribe nada.
+linea_con_id() { # contenedor id → la línea JSON del registro que lleva ese ID
+  podman logs --since 2m "$1" 2>&1 | grep -F "\"solicitud\": \"$2\"" | head -1
+}
+formato_unico() { grep -q '"ts":' <<<"$1" && grep -q '"nivel":' <<<"$1" && grep -q '"logger":' <<<"$1"; }
+if podman container exists proxy 2>/dev/null && podman container exists django 2>/dev/null; then
+  id=$(head -c16 /dev/urandom | xxd -p)
+  curl -sk -o /dev/null --max-time 5 -H "X-Request-ID: $id" https://127.0.0.1:8443/api/v1/maquinas/ 2>/dev/null || true
+  sleep 1
+  linea=$(linea_con_id django "$id")
+  if [ -n "$linea" ] && formato_unico "$linea"; then ok "el núcleo registra el ID del proxy con ts, nivel y logger"
+  else mal "el núcleo no registra el ID del proxy con el formato único (podman logs django)"; fi
+fi
+if podman container exists ms-agentes 2>/dev/null && podman container exists ms-telemetria 2>/dev/null; then
+  id=$(head -c16 /dev/urandom | xxd -p)
+  podman exec -i ms-agentes python - "$id" >/dev/null 2>&1 <<'PY' || true
+import ssl, sys, urllib.request
+c = ssl.create_default_context(); c.check_hostname = False; c.verify_mode = ssl.CERT_NONE
+try: urllib.request.urlopen(urllib.request.Request("https://ms-telemetria:8000/v1/lecturas", headers={"X-Request-ID": sys.argv[1]}), context=c)
+except Exception: pass
+PY
+  sleep 1
+  linea=$(linea_con_id ms-telemetria "$id")
+  if [ -n "$linea" ] && formato_unico "$linea"; then ok "ms-telemetria registra el ID recibido con el mismo formato"
+  else mal "ms-telemetria no registra el ID recibido con el formato único (podman logs ms-telemetria)"; fi
+fi
+
 echo
 [ "$fallos" -eq 0 ] && { echo "pila viva: todo en orden"; exit 0; }
 echo "pila viva: $fallos fallo(s)"; exit 1

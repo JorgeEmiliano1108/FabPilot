@@ -130,6 +130,22 @@ def test_el_formato_json_es_una_sola_linea_valida_aunque_el_dato_traiga_saltos_d
     assert d["evento"] == "prueba" and d["nivel"] == "WARNING" and d["logger"] == "seguridad" and d["kid"] == "linea1\nlinea2 á" and "ts" in d
 
 
+def test_toda_linea_del_registro_lleva_el_id_de_la_solicitud_en_curso():
+    """DT-82: no solo los eventos de seguridad; también las líneas del framework (`django.request`) se unen por `solicitud`."""
+    from nucleo_comun import correlacion
+    from nucleo_comun.registro import FormatoJson
+    r = logging.LogRecord("django.request", logging.WARNING, __file__, 1, "Unauthorized: /x", None, None)
+    token = correlacion._solicitud.set("a" * 32)
+    try:
+        con_id = json.loads(FormatoJson().format(r))
+    finally:
+        correlacion._solicitud.reset(token)
+    sin_id = json.loads(FormatoJson().format(r))
+
+    assert con_id["solicitud"] == "a" * 32 and con_id["mensaje"] == "Unauthorized: /x"
+    assert "solicitud" not in sin_id, "fuera de una petición no se inventa un ID"
+
+
 def test_el_registro_esta_configurado_en_json_hacia_la_salida_estandar():
     from django.conf import settings
     assert settings.LOGGING["formatters"]["json"]["()"] == "nucleo_comun.registro.FormatoJson"

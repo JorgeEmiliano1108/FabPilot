@@ -22,6 +22,7 @@ class FormatoJson(logging.Formatter):
 
     def format(self, registro: logging.LogRecord) -> str:
         datos: dict[str, Any] = {"ts": datetime.fromtimestamp(registro.created, timezone.utc).isoformat(), "nivel": registro.levelname, "logger": registro.name}
+        datos.update(campo_de_correlacion())  # toda línea, también la del framework, lleva el ID de la solicitud (DT-82)
         datos.update(getattr(registro, "campos", None) or {"mensaje": registro.getMessage()})
         if registro.exc_info:
             datos["excepcion"] = self.formatException(registro.exc_info)
