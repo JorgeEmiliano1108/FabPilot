@@ -28,4 +28,11 @@ for f in "$raiz/nucleo/nucleo_comun/correlacion.py" $(find "$raiz/servicios" -na
   if grep -q 'X-Request-ID' "$f"; then ok "$(basename "$(dirname "$f")") acepta o genera X-Request-ID"; else mal "$(basename "$(dirname "$f")") no conoce X-Request-ID"; fi
 done
 
+# DT-82: la línea de acceso de uvicorn no es JSON ni lleva el ID; la sustituye la del middleware (`acceso`).
+for f in "$raiz"/servicios/*/Containerfile; do
+  s=$(basename "$(dirname "$f")")
+  if grep -q '^CMD \["uvicorn".*"--no-access-log"' "$f"; then ok "$s apaga el access log de uvicorn (lo escribe el middleware con el ID)"
+  else mal "$s deja el access log de uvicorn, que no lleva el ID de la solicitud"; fi
+done
+
 if [ "$fallos" -eq 0 ]; then echo "correlación: todo en orden"; else echo "correlación: $fallos fallo(s)"; exit 1; fi
