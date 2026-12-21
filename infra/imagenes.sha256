@@ -3,7 +3,7 @@
 # `pruebas/seguridad/imagenes_por_digest.sh` falla si una unidad usa `:dev` o si el
 # digest no está construido localmente.
 proxy sha256:765fcf3e9907ec33488d81ff78b2452acf2d3c49486efd706822a0b7816999fd
-nucleo sha256:da68c1cebf682dfac53605a5f39957ff1d3bfbc63fe74551cbd0768e36b4d63b
+nucleo sha256:dd538e63b0fa4708725e69677c1270db60103368c720dcad36dc945eec20d980
 ms-telemetria sha256:97671ca7af7edaa4dad1d3524ad96dbcaa7953ff70bcc31d0f468cc1107e1c0a
 ms-prediccion sha256:d5b918c8d665a58a94a7ac965a9762efdac4153e16d819652d0560312240c5dd
 ms-agentes sha256:81006ec8bd2582a513f29916baf90047e33543a04eae5782b5181885457182b3
