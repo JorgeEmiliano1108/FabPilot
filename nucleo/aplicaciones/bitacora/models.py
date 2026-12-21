@@ -1,3 +1,5 @@
+from typing import Any, NoReturn
+
 from django.db import models
 
 from nucleo_comun.pyme import PymeManager
@@ -39,10 +41,10 @@ class Entrada(models.Model):
     class Meta:
         db_table = "bitacora_entrada"
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if self.pk is not None:
             raise InmutableError("La bitácora no admite modificar entradas.")
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise InmutableError("La bitácora no admite borrar entradas.")

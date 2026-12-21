@@ -9,5 +9,5 @@ class Pyme(models.Model):
     class Meta:
         db_table = "pymes_pyme"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.nombre

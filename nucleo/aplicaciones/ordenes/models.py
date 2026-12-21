@@ -30,7 +30,7 @@ class Borrador(MetadatosDeOperacion):
             models.UniqueConstraint(fields=["alerta"], name="borrador_unico_por_alerta"),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Borrador {self.pk}: {self.descripcion} ({self.estado})"
 
 

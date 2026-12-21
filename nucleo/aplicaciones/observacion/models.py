@@ -1,4 +1,6 @@
 """Bitácora del Vigilante de la aplicación (R-05). No pertenece a ninguna PYME."""
+from typing import Any, NoReturn
+
 from django.conf import settings
 from django.db import models
 
@@ -47,12 +49,12 @@ class RegistroDeSistema(models.Model):
             models.Index(fields=["solicitud"], name="obs_log_solicitud_idx"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if self.pk is not None:
             raise InmutableError("El registro de logs no admite cambios.")
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise InmutableError("El registro de logs no se borra desde el servicio.")
 
 
@@ -66,10 +68,10 @@ class EntradaDePlataforma(models.Model):
         db_table = "observacion_entrada_plataforma"
         ordering = ["-creado"]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if self.pk is not None:
             raise InmutableError("La bitácora de plataforma no admite cambios.")
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise InmutableError("La bitácora de plataforma no admite borrados.")

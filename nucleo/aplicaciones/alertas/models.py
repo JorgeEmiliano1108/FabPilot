@@ -43,7 +43,7 @@ class Alerta(models.Model):
             models.CheckConstraint(condition=models.Q(umbral__gte=0, umbral__lte=1), name="alerta_umbral_0_1"),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Alerta {self.pk}: {self.maquina} ({self.puntaje})"
 
 
@@ -69,7 +69,7 @@ class Diagnostico(models.Model):
     class Meta:
         db_table = "alertas_diagnostico"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Diagnóstico de {self.alerta_id}: {self.estado}"
 
 
@@ -93,5 +93,5 @@ class Evidencia(models.Model):
             models.UniqueConstraint(fields=["diagnostico", "tipo", "referencia"], name="evidencia_unica_por_diagnostico"),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.tipo}:{self.referencia}"

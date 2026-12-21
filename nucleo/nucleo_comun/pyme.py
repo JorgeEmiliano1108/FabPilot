@@ -6,7 +6,7 @@ Todo modelo con datos de una PYME usa `PymeManager`. Cualquier consulta que se e
 """
 from __future__ import annotations
 
-from typing import Any, Self, TypeVar
+from typing import Any, Self, TypeVar, cast
 
 from django.db import models
 
@@ -67,5 +67,20 @@ class PymeQuerySet(models.QuerySet[_M]):
         return super().delete()
 
 
-class PymeManager(models.Manager.from_queryset(PymeQuerySet)):  # type: ignore[misc]
-    """`objects` de los modelos por PYME."""
+class PymeManager(models.Manager[_M]):
+    """`objects` de los modelos por PYME. Genérico sobre el modelo: `Maquina.objects.de(pyme)` conserva su tipo.
+
+    Los métodos de consulta (`filter`, `count`, …) los reenvía `Manager` al queryset, por eso basta con apuntar `_queryset_class` y declarar
+    aquí los dos métodos públicos propios del queryset (el `from_queryset` dinámico que había antes no se puede tipar).
+    """
+
+    _queryset_class = PymeQuerySet
+
+    def get_queryset(self) -> PymeQuerySet[_M]:
+        return cast(PymeQuerySet[_M], super().get_queryset())  # `_queryset_class` hace que sea un PymeQuerySet
+
+    def de(self, pyme: Any) -> PymeQuerySet[_M]:
+        return self.get_queryset().de(pyme)
+
+    def sin_filtro_de_pyme(self) -> PymeQuerySet[_M]:
+        return self.get_queryset().sin_filtro_de_pyme()

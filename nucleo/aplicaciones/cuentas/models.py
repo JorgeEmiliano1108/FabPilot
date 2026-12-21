@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
@@ -5,16 +7,16 @@ from django.db import models
 from nucleo_comun.roles import Rol
 
 
-class GestorUsuarios(BaseUserManager):
+class GestorUsuarios(BaseUserManager["Usuario"]):
     use_in_migrations = True
 
-    def create_user(self, email, password, **extra):
+    def create_user(self, email: str, password: str | None, **extra: Any) -> "Usuario":
         usuario = self.model(email=self.normalize_email(email), **extra)
         usuario.set_password(password)
         usuario.save(using=self._db)
         return usuario
 
-    def create_superuser(self, email, password, **extra):
+    def create_superuser(self, email: str, password: str | None, **extra: Any) -> "Usuario":
         extra.setdefault("is_staff", True)
         extra.setdefault("is_superuser", True)
         extra.setdefault("rol", Rol.OPERADOR_PLATAFORMA)
@@ -43,7 +45,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
             )
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.nombre} ({self.rol})"
 
 

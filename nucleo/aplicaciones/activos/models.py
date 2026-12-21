@@ -37,9 +37,9 @@ class Maquina(models.Model):
             ),
         ]
 
-    def clean(self):
+    def clean(self) -> None:
         if self.fecha_compra and self.fecha_compra > timezone.localdate():
             raise ValidationError({"fecha_compra": "La fecha de compra no puede ser futura."})
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.nombre

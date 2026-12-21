@@ -4,6 +4,8 @@ Un Componente nace del catálogo semilla y solo entra al diagnóstico cuando el
 Administrador (R-01) lo aprueba. El borrado es lógico (`activo=false`) para no romper
 la trazabilidad: las decisiones y la bitácora siguen apuntando al mismo objeto.
 """
+from typing import Any
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -26,7 +28,7 @@ class DatosDeFicha(models.Model):
     class Meta:
         abstract = True
 
-    def clean(self):
+    def clean(self) -> None:
         if self.aprobado and not (self.fuente and self.url_oficial and self.fecha_verificacion):
             raise ValidationError("Una ficha aprobada debe tener fuente, URL oficial y fecha de verificación.")
         if self.fecha_verificacion and self.fecha_verificacion > timezone.localdate():
@@ -45,7 +47,7 @@ class Componente(DatosDeFicha):
         db_table = "componentes_componente"
         constraints = [models.UniqueConstraint(fields=["pyme", "nombre"], name="componente_nombre_unico_por_pyme")]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.nombre
 
 
@@ -61,7 +63,7 @@ class Repuesto(DatosDeFicha):
         db_table = "componentes_repuesto"
         constraints = [models.UniqueConstraint(fields=["pyme", "nombre"], name="repuesto_nombre_unico_por_pyme")]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.nombre
 
 
@@ -89,9 +91,9 @@ class FichaDeModelo(DatosDeFicha):
         db_table = "componentes_fichademodelo"
         constraints = [models.UniqueConstraint(fields=["pyme", "marca", "modelo"], name="ficha_modelo_unica_por_pyme")]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.nombre or f"{self.marca} {self.modelo}".strip()
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.markdown = render_ficha_de_modelo(self)
         super().save(*args, **kwargs)

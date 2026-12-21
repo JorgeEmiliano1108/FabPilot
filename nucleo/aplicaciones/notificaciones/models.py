@@ -28,5 +28,5 @@ class Notificacion(models.Model):
     class Meta:
         db_table = "notificaciones_notificacion"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.titulo

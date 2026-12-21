@@ -37,8 +37,8 @@ def base_de_diagnosticos(request: Request) -> QuerySet[Diagnostico]:
     if pyme_de(request) == 0:
         if not cast(CuentaDeServicio, request.user).plataforma:
             raise PermissionDenied("pyme=0 requiere el alcance explícito de plataforma.")
-        return Diagnostico.objects.sin_filtro_de_pyme()  # type: ignore[no-any-return]  # `objects` (from_queryset) llega como Any desde el modelo
-    return Diagnostico.objects.de(pyme_de(request))  # type: ignore[no-any-return]
+        return Diagnostico.objects.sin_filtro_de_pyme()
+    return Diagnostico.objects.de(pyme_de(request))
 
 
 class AlertaInternaVista(APIView):

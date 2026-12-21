@@ -15,12 +15,11 @@ from .models import Evidencia, TipoEvidencia
 
 def detalles_para(diagnostico: Any) -> list[dict[str, Any]]:
     """Foto legible de la Evidencia ya aprobada, en una sola consulta y dentro de su PYME."""
-    return list(
-        Evidencia.objects.de(diagnostico.pyme_id)
-        .filter(diagnostico=diagnostico)
-        .order_by("pk")
-        .values("referencia", "tipo", "resumen", "fecha", "fuente", "pagina")
-    )
+    filas = (Evidencia.objects.de(diagnostico.pyme_id)
+             .filter(diagnostico=diagnostico)
+             .order_by("pk")
+             .values("referencia", "tipo", "resumen", "fecha", "fuente", "pagina"))
+    return [dict(fila) for fila in filas]
 
 
 PREFIJOS = {
