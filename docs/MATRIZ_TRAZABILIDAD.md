@@ -215,7 +215,7 @@ Solo en Android. Sin conexión se escribe únicamente el registro de paros; la l
 | Fuente de verdad | El servidor prevalece: la corrección de un paro hecha por el Administrador (R-01) sustituye la versión del dispositivo | P-U07 |
 | Dos tiempos | Se guardan captured_at y received_at; el downtime se calcula con captured_at | P-I05 |
 | Cierre doble | Si un mismo paro se cierra dos veces, se acepta el primer cierre válido y la discrepancia se registra en la bitácora | P-U07 |
-| Reloj desfasado | Si en la última sincronización el reloj del dispositivo difiere del servidor más de 5 minutos [meta propuesta], el registro se marca y el Administrador (R-01) lo revisa antes de que entre al análisis | P-U07 |
+| Reloj desfasado | Si en la última sincronización el reloj del dispositivo difiere del servidor más de 5 minutos [meta propuesta], el registro se marca y el Administrador (R-01) lo revisa antes de que entre al análisis. El desfase se mide con `enviado_en` (hora de envío), no con `captured_at`; el paro marcado (`requiere_revision`) se guarda, no cuenta en indicadores, mantenimiento, informe ni asistente, y R-01 lo confirma (`PATCH /api/v1/paros/{id}/revisar/`) o lo corrige | P-U07 |
 
 Fuera de alcance sin conexión: aprobar órdenes, editar borradores, consultar alertas y editar paros ya sincronizados, porque aprobar exige un usuario autenticado y bitácora (RF-09, RF-11).
 

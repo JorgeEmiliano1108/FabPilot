@@ -6,14 +6,17 @@ import '../dominio/puertos.dart';
 /// El UUID viaja en cada paro: reenviar el lote no duplica, y el servidor prevalece. Si una respuesta
 /// no trae un resultado por UUID, falla cerrado para que el paro siga pendiente en vez de perderse.
 class EnviadorApi implements EnviadorDeParos {
-  EnviadorApi(this._api);
+  EnviadorApi(this._api, {this.ahora = DateTime.now});
   final ClienteApi _api;
+  final DateTime Function() ahora;
 
   @override
   Future<Map<String, ResultadoDelServidor>> enviar(List<ParoLocal> lote) async {
     if (lote.isEmpty) return {};
     final respuesta = await _api.post('/api/v1/paros/sincronizar/', {
       'paros': [for (final p in lote) p.aJson()],
+      // DT-121: con la hora de envío el servidor mide el desfase del reloj; la espera en la cola no cuenta.
+      'enviado_en': ahora().toUtc().toIso8601String(),
     });
     final resultados = respuesta is Map ? respuesta['resultados'] : null;
     if (resultados is! List) {

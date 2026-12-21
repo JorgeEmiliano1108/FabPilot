@@ -41,7 +41,7 @@ def calcular_tablero(*, pyme, maquina=None, mes=None, ahora=None):
     def en_mes(consulta):
         return consulta.filter(inicio__gte=inicio, inicio__lt=fin)
 
-    paros = Paro.objects.de(pyme)
+    paros = Paro.analizables(pyme)
     if maquina is not None:
         paros = paros.filter(maquina=maquina)
     total = list(en_mes(paros))
@@ -75,7 +75,7 @@ def calcular_tablero(*, pyme, maquina=None, mes=None, ahora=None):
     anterior = _mes((inicio.date() - timedelta(days=1)).strftime("%Y-%m"))
     horas_anterior = 0.0
     if anterior:
-        previos = Paro.objects.de(pyme).filter(inicio__gte=anterior[0], inicio__lt=anterior[1],
+        previos = Paro.analizables(pyme).filter(inicio__gte=anterior[0], inicio__lt=anterior[1],
                                                tipo=Paro.Tipo.NO_PLANIFICADO)
         if maquina is not None:
             previos = previos.filter(maquina=maquina)
@@ -85,7 +85,7 @@ def calcular_tablero(*, pyme, maquina=None, mes=None, ahora=None):
     cursor = inicio
     for _ in range(6):
         rango = _mes(cursor.strftime("%Y-%m"))
-        consulta = Paro.objects.de(pyme).filter(inicio__gte=rango[0], inicio__lt=rango[1],
+        consulta = Paro.analizables(pyme).filter(inicio__gte=rango[0], inicio__lt=rango[1],
                                                 tipo=Paro.Tipo.NO_PLANIFICADO)
         if maquina is not None:
             consulta = consulta.filter(maquina=maquina)

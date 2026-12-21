@@ -1380,6 +1380,18 @@ abstract class Textos {
   /// **'Cerrar paro'**
   String get cerrarParo;
 
+  /// No description provided for @confirmarParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar paro'**
+  String get confirmarParo;
+
+  /// No description provided for @estadoPorRevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Por revisar'**
+  String get estadoPorRevisar;
+
   /// No description provided for @crearComponente.
   ///
   /// In es, this message translates to:

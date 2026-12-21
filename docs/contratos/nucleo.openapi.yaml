@@ -3870,6 +3870,58 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemaSerializador'
           description: Internal Server Error
+  /api/v1/paros/{id}/revisar/:
+    patch:
+      operationId: paros_revisar_partial_update
+      description: 'Matriz §3.3: el Administrador confirma un paro marcado y este
+        pasa a contar en el análisis.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - paros
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParoSerializador'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: El paro no está pendiente de revisión.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/paros/importar/:
     post:
       operationId: paros_importar_create
@@ -3937,8 +3989,8 @@ paths:
         RF-13 / Matriz §3.3: un lote por PYME con UUID idempotente, dos tiempos y reglas de conflicto.
 
         El servidor prevalece: un UUID conocido nunca se sobrescribe. Una discrepancia en el cierre
-        deja entrada de Bitácora y se conserva el primer cierre válido. Un reloj desfasado más de
-        5 minutos va a revisión antes de entrar al análisis.
+        deja entrada de Bitácora y se conserva el primer cierre válido. Si `enviado_en` difiere del
+        servidor más de 5 minutos, el paro se guarda marcado y no entra al análisis hasta revisarlo.
       tags:
       - paros
       requestBody:
@@ -3957,7 +4009,7 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: 'Un resultado por UUID: creado, duplicado, revision o error.'
+          description: 'Un resultado por UUID: creado, duplicado o error.'
         '403':
           content:
             application/problem+json:
@@ -5127,6 +5179,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ParoDelLoteSerializador'
+        enviado_en:
+          type: string
+          format: date-time
+          description: Hora del dispositivo al enviar el lote; con ella se mide el
+            desfase de su reloj.
       required:
       - paros
     MaquinaAltaSerializador:
@@ -5596,11 +5653,15 @@ components:
         causa:
           type: string
           maxLength: 200
+        requiere_revision:
+          type: boolean
+          readOnly: true
       required:
       - causa
       - id
       - inicio
       - maquina
+      - requiere_revision
       - tipo
     PatchedCerrarParoSerializador:
       type: object

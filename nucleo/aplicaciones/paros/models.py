@@ -2,7 +2,7 @@ import uuid
 
 from django.db import models
 
-from nucleo_comun.pyme import PymeManager
+from nucleo_comun.pyme import PymeManager, PymeQuerySet
 
 
 class Paro(models.Model):
@@ -20,9 +20,16 @@ class Paro(models.Model):
     uuid_cliente = models.UUIDField(default=uuid.uuid4, unique=True)
     captured_at = models.DateTimeField()
     received_at = models.DateTimeField(auto_now_add=True)
+    # Matriz §3.3 (DT-121): llegó con el reloj del dispositivo desfasado; fuera del análisis hasta que R-01 lo confirme.
+    requiere_revision = models.BooleanField(default=False)
     registrado_por = models.ForeignKey("cuentas.Usuario", on_delete=models.PROTECT, related_name="+")
 
     objects = PymeManager()
+
+    @classmethod
+    def analizables(cls, pyme: object) -> "PymeQuerySet[Paro]":
+        """Los paros que cuentan para indicadores, mantenimiento, informe y asistente."""
+        return cls.objects.de(pyme).filter(requiere_revision=False)
 
     class Meta:
         db_table = "paros_paro"

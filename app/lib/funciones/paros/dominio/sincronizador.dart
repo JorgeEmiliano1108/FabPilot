@@ -39,11 +39,11 @@ class Sincronizador {
               await _repo.actualizar(p.copyWith(estado: EstadoDeEnvio.errorDeEnvio, ultimoError: 'El servidor no respondió por este paro.'));
               conError++;
             } else if (r == ResultadoDelServidor.aRevision) {
-              // «Revisión» NO significa «llegó»: el servidor no guardó el paro (reloj desfasado o máquina ajena).
+              // El servidor no guardó el paro (p. ej. la máquina ya no es de la empresa).
               // Marcarlo sincronizado perdería el registro; se deja pendiente con un mensaje accionable.
               await _repo.actualizar(p.copyWith(
                 estado: EstadoDeEnvio.errorDeEnvio,
-                ultimoError: 'El servidor pidió revisión. Revisa la hora del teléfono y reintenta.',
+                ultimoError: 'El servidor pidió revisión y no guardó este paro. Revisa la máquina y reintenta.',
               ));
               conError++;
             } else {

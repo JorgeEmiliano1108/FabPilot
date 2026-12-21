@@ -64,15 +64,31 @@ def test_maquina_ajena_no_se_escribe_y_se_devuelve_error(crear_usuario, cliente_
     assert Paro.objects.de(pyme_a).count() == 0
 
 
-def test_reloj_desfasado_mas_de_cinco_minutos_va_a_revision(crear_usuario, cliente_de, pyme_a, maquina_a):
+def sincronizar(cliente, cuerpo, *, reloj=timedelta(0)):
+    """`reloj` es cuánto se desvía el reloj del dispositivo en el momento de ENVIAR."""
+    return cliente.post(URL, {"paros": [cuerpo], "enviado_en": (timezone.now() + reloj).isoformat()}, format="json")
+
+
+def test_un_paro_que_espero_horas_en_la_cola_se_guarda_sin_marca(crear_usuario, cliente_de, pyme_a, maquina_a):
+    """DT-121: la espera sin conexión no es un desfase de reloj."""
     cliente = cliente_tecnico(crear_usuario, cliente_de, pyme_a)
-    desfasado = timezone.now() - timedelta(minutes=20)
-    cuerpo = paro("44444444-4444-4444-8444-444444444444", maquina_a.pk, captured=desfasado)
+    cuerpo = paro("44444444-4444-4444-8444-444444444444", maquina_a.pk, captured=timezone.now() - timedelta(hours=8))
 
-    r = cliente.post(URL, {"paros": [cuerpo]}, format="json")
+    [resultado] = sincronizar(cliente, cuerpo).json()["resultados"]
 
-    assert r.json()["resultados"][0]["estado"] == "revision"
-    assert Paro.objects.de(pyme_a).count() == 0
+    assert resultado["estado"] == "creado"
+    assert Paro.objects.de(pyme_a).get().requiere_revision is False
+
+
+def test_un_reloj_desfasado_guarda_el_paro_marcado_para_revision(crear_usuario, cliente_de, pyme_a, maquina_a):
+    """Matriz §3.3: el registro se marca y el Administrador lo revisa antes de que entre al análisis."""
+    cliente = cliente_tecnico(crear_usuario, cliente_de, pyme_a)
+    cuerpo = paro("45454545-4545-4454-8454-454545454545", maquina_a.pk)
+
+    [resultado] = sincronizar(cliente, cuerpo, reloj=-timedelta(minutes=20)).json()["resultados"]
+
+    assert resultado["estado"] == "creado"
+    assert Paro.objects.de(pyme_a).get().requiere_revision is True
 
 
 def test_cierre_doble_registra_la_discrepancia_en_bitacora_y_prevalece_el_servidor(

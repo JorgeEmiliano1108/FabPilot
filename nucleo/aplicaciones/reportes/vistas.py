@@ -32,7 +32,7 @@ class InformeTecnicoVista(APIView):
             pyme=request.user.pyme, maquina=maquina,
             alertas=list(Alerta.objects.de(request.user.pyme).filter(maquina=maquina)),
             diagnosticos=list(Diagnostico.objects.de(request.user.pyme)),
-            paros=list(Paro.objects.de(request.user.pyme).filter(maquina=maquina)),
+            paros=list(Paro.analizables(request.user.pyme).filter(maquina=maquina)),
             entradas=list(Entrada.objects.de(request.user.pyme).filter(maquina=maquina)),
         )
         respuesta = HttpResponse(contenido, content_type="text/markdown; charset=utf-8")

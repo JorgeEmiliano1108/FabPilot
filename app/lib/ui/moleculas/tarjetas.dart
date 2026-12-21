@@ -223,12 +223,14 @@ class TarjetaDeBorrador extends StatelessWidget {
 }
 
 class TarjetaDeParo extends StatelessWidget {
-  const TarjetaDeParo({super.key, required this.paro, this.nombreDeMaquina = '', this.alCerrar});
+  const TarjetaDeParo({super.key, required this.paro, this.nombreDeMaquina = '', this.alCerrar, this.alRevisar});
   final ParoItem paro;
   /// Nombre de la Máquina ya resuelto por la pantalla; vacío si no se conoce.
   final String nombreDeMaquina;
   /// RF-05: acción para cerrar un paro abierto; ausente cuando el paro ya tiene fin.
   final VoidCallback? alCerrar;
+  /// Matriz §3.3: solo el Administrador recibe esta acción en un paro por revisar.
+  final VoidCallback? alRevisar;
 
   @override
   Widget build(BuildContext context) {
@@ -264,6 +266,14 @@ class TarjetaDeParo extends StatelessWidget {
                 overflow: TextOverflow.ellipsis),
           ),
         Text('$fecha · $tipo', style: Theme.of(context).textTheme.bodyMedium),
+        if (paro.requiereRevision) ...[
+          const SizedBox(height: Tokens.e2),
+          const ChipDeEstado(estado: EstadoDeDominio.porRevisar),
+          if (alRevisar != null) ...[
+            const SizedBox(height: Tokens.e3),
+            BotonSecundario(texto: t.confirmarParo, alPulsar: alRevisar!),
+          ],
+        ],
         if (paro.fin == null && alCerrar != null) ...[
           const SizedBox(height: Tokens.e3),
           BotonSecundario(texto: Textos.of(context).cerrarParo, alPulsar: alCerrar!),

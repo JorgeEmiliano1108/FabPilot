@@ -106,6 +106,11 @@ class RepositorioApi {
         }) as Map),
       );
 
+  /// Matriz §3.3: el Administrador confirma un paro marcado por reloj desfasado.
+  Future<ParoItem> revisarParo(int id) async => ParoItem.fromJson(
+        Map<String, dynamic>.from(await _api.patch('/api/v1/paros/$id/revisar/', {}) as Map),
+      );
+
   Future<List<BorradorItem>> borradores() async => _lista(await _api.get('/api/v1/borradores/'), BorradorItem.fromJson);
 
   /// S8/S9: Checkout Session hospedada, sin campos de tarjeta.

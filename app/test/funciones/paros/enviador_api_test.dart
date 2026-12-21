@@ -36,8 +36,10 @@ void main() {
       ]}), 200, headers: {'content-type': 'application/json'});
     }));
 
-    final resultado = await EnviadorApi(api).enviar([paro('u-1'), paro('u-2')]);
+    final resultado = await EnviadorApi(api, ahora: () => DateTime.utc(2026, 11, 25, 18)).enviar([paro('u-1'), paro('u-2')]);
 
+    // DT-121: la hora de ENVÍO, no la de captura, es la que mide el desfase del reloj.
+    expect(cuerpo!['enviado_en'], '2026-11-25T18:00:00.000Z');
     expect(rutas, ['/api/v1/paros/sincronizar/']);
     final enviados = (cuerpo!['paros'] as List).cast<Map<String, dynamic>>();
     expect(enviados.map((p) => p['uuid_cliente']), ['u-1', 'u-2']);

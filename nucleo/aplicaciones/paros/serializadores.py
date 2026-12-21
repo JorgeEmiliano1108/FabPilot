@@ -29,6 +29,8 @@ class LoteParosSerializador(serializers.Serializer[Any]):
     """Un lote acotado y sin UUID repetidos: un cuerpo grande no puede agotar el servidor (API4:2023)."""
 
     paros = ParoDelLoteSerializador(many=True)
+    enviado_en = serializers.DateTimeField(
+        required=False, help_text="Hora del dispositivo al enviar el lote; con ella se mide el desfase de su reloj.")
 
     def validate_paros(self, paros: Any) -> Any:
         if not paros:
@@ -58,7 +60,8 @@ class ParoSerializador(serializers.ModelSerializer[Paro]):
 
     class Meta:
         model = Paro
-        fields = ["id", "uuid_cliente", "maquina", "inicio", "fin", "tipo", "causa"]
+        fields = ["id", "uuid_cliente", "maquina", "inicio", "fin", "tipo", "causa", "requiere_revision"]
+        read_only_fields = ["requiere_revision"]
 
     def validate(self, datos: dict[str, Any]) -> dict[str, Any]:
         inicio, fin = datos.get("inicio"), datos.get("fin")

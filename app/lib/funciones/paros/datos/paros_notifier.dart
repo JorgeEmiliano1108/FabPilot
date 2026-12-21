@@ -59,6 +59,11 @@ class ParosNotifier extends AsyncNotifier<ListaDeParos> {
     _invalidar();
   }
 
+  Future<void> revisar(int id) async {
+    await ref.read(repositorioApiProvider).revisarParo(id);
+    _invalidar();
+  }
+
   /// Pide la página siguiente y la acumula sin duplicados (un paro creado entre páginas
   /// corre el offset del servidor y puede repetir una fila).
   Future<void> cargarMas() async {

@@ -358,19 +358,22 @@ class AlertaItem {
 }
 
 class ParoItem {
-  const ParoItem({required this.id, required this.maquinaId, required this.inicio, this.fin, required this.tipo, required this.causa});
+  const ParoItem({required this.id, required this.maquinaId, required this.inicio, this.fin, required this.tipo, required this.causa, this.requiereRevision = false});
   final int id;
   final int maquinaId;
   final DateTime inicio;
   final DateTime? fin;
   final String tipo;
   final String causa;
+  /// Matriz §3.3: llegó con el reloj desfasado y no cuenta hasta que el Administrador lo confirme.
+  final bool requiereRevision;
 
   factory ParoItem.fromJson(Map<String, dynamic> j) => ParoItem(
         id: j['id'] as int, maquinaId: j['maquina_id'] as int,
         inicio: DateTime.parse(j['inicio'] as String),
         fin: j['fin'] == null ? null : DateTime.parse(j['fin'] as String),
         tipo: j['tipo'] as String, causa: j['causa'] as String,
+        requiereRevision: j['requiere_revision'] == true,
       );
 }
 

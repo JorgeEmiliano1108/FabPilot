@@ -100,6 +100,9 @@ RUTAS: dict[str, dict] = {
                                               "cuerpo": {"fin": "2026-11-30T12:00:00Z"}, "roles": roles_que("Registrar un paro")},
     "api/v1/^paros/(?P<pk>[^/.]+)/corregir/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/corregir/",
                                                 "cuerpo": {"causa": "Corrección"}, "roles": roles_que("Corregir un paro ya cerrado")},
+    # Matriz §3.3: confirmar un paro con reloj desfasado es la misma autoridad que corregirlo (R-01).
+    "api/v1/^paros/(?P<pk>[^/.]+)/revisar/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/revisar/",
+                                               "cuerpo": {}, "roles": roles_que("Corregir un paro ya cerrado")},
     "api/v1/^alertas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/", "roles": roles_que("Ver alertas y diagnósticos")},
     "api/v1/^diagnosticos/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/diagnosticos/", "roles": roles_que("Ver alertas y diagnósticos")},
     # Bandeja de notificaciones: acciones explícitas en Matriz §6.1 (RF-12/RF-19).
@@ -202,7 +205,8 @@ ACCIONES_CON_RUTA = {
     "Registrar catálogo (componentes y repuestos)": ["api/v1/^componentes/$", "api/v1/^repuestos/$", "api/v1/^fichas-modelo/$"],
     "Registrar un paro": ["api/v1/^paros/$"],
     "Registrar un paro sin conexión (solo Android) [propuesto]": ["api/v1/^paros/sincronizar/$"],
-    "Corregir un paro ya cerrado": ["api/v1/^paros/(?P<pk>[^/.]+)/corregir/$"],
+    "Corregir un paro ya cerrado": ["api/v1/^paros/(?P<pk>[^/.]+)/corregir/$",
+                                    "api/v1/^paros/(?P<pk>[^/.]+)/revisar/$"],
     "Importar el historial de paros desde un archivo CSV [propuesto]": ["api/v1/^paros/importar/$"],
     "Ver alertas y diagnósticos": ["api/v1/^alertas/$", "api/v1/^diagnosticos/$"],
     "Ver notificaciones y mantenimiento sugerido (RF-12/RF-19)": ["api/v1/^notificaciones/$", "api/v1/^notificaciones/sin-leer/$"],

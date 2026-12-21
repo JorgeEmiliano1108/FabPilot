@@ -12,8 +12,9 @@ import '../../ayudas.dart';
 import '../../ui/banco.dart';
 
 class RepoParos extends RepositorioVacio {
-  RepoParos({this.abierto = true});
+  RepoParos({this.abierto = true, this.porRevisar = false});
   final bool abierto;
+  final bool porRevisar;
   final creados = <String>[];
   Object? errorAlCrear;
 
@@ -39,6 +40,7 @@ class RepoParos extends RepositorioVacio {
       fin: abierto ? null : DateTime.now(),
       tipo: 'no_planificado',
       causa: 'Atasco en husillo',
+      requiereRevision: porRevisar,
     ),
   ]);
 
@@ -54,6 +56,14 @@ class RepoParos extends RepositorioVacio {
     final error = errorAlCrear;
     if (error != null) throw error;
     creados.add(causa);
+  }
+
+  final revisados = <int>[];
+
+  @override
+  Future<ParoItem> revisarParo(int id) async {
+    revisados.add(id);
+    return ParoItem(id: id, maquinaId: 7, inicio: DateTime.now(), tipo: 'no_planificado', causa: 'Atasco en husillo');
   }
 
   @override
@@ -173,5 +183,23 @@ void main() {
 
     expect(find.text('La causa es demasiado corta.'), findsOneWidget);
     expect(find.text('Ruido'), findsOneWidget);
+  });
+
+  testWidgets('el Administrador confirma un paro que llegó con el reloj desfasado', (t) async {
+    final repo = RepoParos(abierto: false, porRevisar: true);
+    await montar(t, Rol.r01, repositorio: repo);
+    await t.tap(find.text('Paros').last);
+    await t.pumpAndSettle();
+    expect(find.text('Por revisar'), findsOneWidget);
+
+    await t.tap(find.text('Confirmar paro'));
+    await t.pumpAndSettle();
+    expect(repo.revisados, [1]);
+  });
+
+  testWidgets('el Técnico ve la marca pero no puede confirmarla', (t) async {
+    await montar(t, Rol.r04, repositorio: RepoParos(abierto: false, porRevisar: true));
+    expect(find.text('Por revisar'), findsOneWidget);
+    expect(find.text('Confirmar paro'), findsNothing);
   });
 }

@@ -356,6 +356,8 @@
   "descargarInforme": "Descargar informe",
   "registrarParo": "Registrar paro de línea",
   "cerrarParo": "Cerrar paro",
+  "confirmarParo": "Confirmar paro",
+  "estadoPorRevisar": "Por revisar",
   "crearComponente": "Nuevo componente",
   "desactivarComponente": "Desactivar",
   "desactivarComponenteTitulo": "¿Desactivar {nombre}?",

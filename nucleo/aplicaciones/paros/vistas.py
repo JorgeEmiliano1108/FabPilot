@@ -81,10 +81,11 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         "list": {Rol.ADMIN, Rol.TECNICO},   # RF-21: historial por máquina
         "cerrar": {Rol.ADMIN, Rol.TECNICO}, # RF-05: cerrar un paro abierto (UC-02)
         "corregir": {Rol.ADMIN},            # RF-05: solo el Administrador corrige un paro cerrado
+        "revisar": {Rol.ADMIN},             # Matriz §3.3: confirma un paro que llegó con el reloj desfasado
     }
 
     def get_serializer_class(self) -> type[serializers.BaseSerializer[Any]]:
-        if self.action in ("create", "list", "retrieve", "cerrar", "corregir"):
+        if self.action in ("create", "list", "retrieve", "cerrar", "corregir", "revisar"):
             return ParoSerializador
         return LoteParosSerializador
 
@@ -137,7 +138,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
             "total": total, "offset": offset, "limite": limite,
             "paros": [{
                 "id": p.pk, "maquina_id": p.maquina_id, "inicio": p.inicio, "fin": p.fin,
-                "tipo": p.tipo, "causa": p.causa,
+                "tipo": p.tipo, "causa": p.causa, "requiere_revision": p.requiere_revision,
             } for p in filas],
         })
 
@@ -199,14 +200,33 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                 raise SolicitudInvalida("El fin debe ser posterior al inicio.")
             for campo, valor in datos.items():
                 setattr(paro, campo, valor)
-            paro.save(update_fields=list(datos))
+            paro.requiere_revision = False  # corregirlo es revisarlo
+            paro.save(update_fields=[*datos, "requiere_revision"])
             self._bitacora(paro, f"Corrigió el paro {paro.pk} de {paro.maquina.nombre}",
                            tipo=Entrada.Tipo.CORRECCION_PARO)
         return Response(self.get_serializer(paro).data)
 
     @extend_schema(
+        request=None,
+        responses={200: ParoSerializador, 409: OpenApiResponse(description="El paro no está pendiente de revisión.")},
+    )
+    @action(detail=True, methods=["patch"], url_path="revisar")
+    def revisar(self, request: Request, pk: str | None = None) -> Response:
+        """Matriz §3.3: el Administrador confirma un paro marcado y este pasa a contar en el análisis."""
+        paro = self.get_object()
+        with transaction.atomic():
+            paro = Paro.objects.de(pyme_del_usuario(self.request)).select_for_update().get(pk=paro.pk)
+            if not paro.requiere_revision:
+                raise Conflicto("El paro no está pendiente de revisión.")
+            paro.requiere_revision = False
+            paro.save(update_fields=["requiere_revision"])
+            self._bitacora(paro, f"Confirmó el paro {paro.pk} de {paro.maquina.nombre}",
+                           tipo=Entrada.Tipo.CORRECCION_PARO)
+        return Response(self.get_serializer(paro).data)
+
+    @extend_schema(
         request=LoteParosSerializador,
-        responses={200: OpenApiResponse(description="Un resultado por UUID: creado, duplicado, revision o error."),
+        responses={200: OpenApiResponse(description="Un resultado por UUID: creado, duplicado o error."),
                    403: OpenApiResponse(description="El rol no puede sincronizar."),
                    422: OpenApiResponse(description="Lote vacío,UUID repetido, más de 100 paros o dato inválido.")},
     )
@@ -215,15 +235,17 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         """RF-13 / Matriz §3.3: un lote por PYME con UUID idempotente, dos tiempos y reglas de conflicto.
 
         El servidor prevalece: un UUID conocido nunca se sobrescribe. Una discrepancia en el cierre
-        deja entrada de Bitácora y se conserva el primer cierre válido. Un reloj desfasado más de
-        5 minutos va a revisión antes de entrar al análisis.
+        deja entrada de Bitácora y se conserva el primer cierre válido. Si `enviado_en` difiere del
+        servidor más de 5 minutos, el paro se guarda marcado y no entra al análisis hasta revisarlo.
         """
         serializador = LoteParosSerializador(data=request.data)
         if not serializador.is_valid():
             raise SolicitudInvalida(campos=serializador.errors)
         pyme = pyme_del_usuario(request)
         usuario = usuario_de(request)
-        ahora = timezone.now()
+        # El desfase se mide con la hora de envío, no con la de captura: esperar en la cola no es un reloj mal puesto.
+        enviado_en = serializador.validated_data.get("enviado_en")
+        reloj_desfasado = enviado_en is not None and abs((timezone.now() - enviado_en).total_seconds()) > 300
         resultados: list[dict[str, Any]] = []
 
         for dato in serializador.validated_data["paros"]:
@@ -247,16 +269,12 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                 resultados.append({**base, "estado": "duplicado", "id": existente.pk})
                 continue
 
-            if abs((ahora - dato["captured_at"]).total_seconds()) > 300:
-                resultados.append({**base, "estado": "revision", "detalle": "Reloj del dispositivo desfasado más de 5 minutos."})
-                continue
-
             try:
                 with transaction.atomic():
                     paro = Paro.objects.create(
                         pyme=pyme, maquina=maquina, inicio=dato["inicio"], fin=dato.get("fin"),
                         tipo=dato["tipo"], causa=dato["causa"], uuid_cliente=uuid,
-                        captured_at=dato["captured_at"], registrado_por=usuario,
+                        captured_at=dato["captured_at"], registrado_por=usuario, requiere_revision=reloj_desfasado,
                     )
             except IntegrityError:
                 # Otro dispositivo ganó la carrera por el UUID: el servidor prevalece sin duplicar.

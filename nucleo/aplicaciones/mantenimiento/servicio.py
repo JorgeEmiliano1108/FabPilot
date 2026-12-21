@@ -61,7 +61,7 @@ class ServicioDeMantenimiento:
 
     @staticmethod
     def _fecha_base(maquina) -> date | None:
-        ultimo_paro = (Paro.objects.de(maquina.pyme)
+        ultimo_paro = (Paro.analizables(maquina.pyme)
                        .filter(maquina=maquina, tipo=Paro.Tipo.PLANIFICADO, fin__isnull=False)
                        .order_by("-fin").first())
         fin = timezone.localdate(ultimo_paro.fin) if ultimo_paro else None

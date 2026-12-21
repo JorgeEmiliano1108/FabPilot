@@ -55,7 +55,7 @@ class HistorialParosVista(APIView):
         if not 1 <= limite <= 100:
             raise SolicitudInvalida("`limite` debe estar entre 1 y 100.")
 
-        consulta = Paro.objects.de(pyme_id).filter(maquina_id=maquina_id)
+        consulta = Paro.analizables(pyme_id).filter(maquina_id=maquina_id)
         if desde:
             consulta = consulta.filter(inicio__gte=desde)
         paros = consulta.order_by("-inicio")[:limite]

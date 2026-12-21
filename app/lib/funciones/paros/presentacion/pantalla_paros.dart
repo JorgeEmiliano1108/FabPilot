@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../l10n/textos.dart';
+import '../../../nucleo/sesion/sesion.dart';
+import '../../../nucleo/sesion/rol.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
@@ -219,6 +221,14 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
   }
 
   /// RF-05: cierra un paro abierto del servidor. La hora de fin va precargada con «ahora» y siempre se confirma.
+  Future<void> _revisar(ParoItem paro) async {
+    try {
+      await ref.read(parosProvider.notifier).revisar(paro.id);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeHumano(e))));
+    }
+  }
+
   Future<void> _cerrar(ParoItem paro) async {
     final t = Textos.of(context);
     final fin = DateTime.now();
@@ -444,6 +454,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
             paro: p,
             nombreDeMaquina: _nombreDe(nombres, t, p.maquinaId),
             alCerrar: p.fin == null && _cerrando == null ? () => _cerrar(p) : null,
+            alRevisar: p.requiereRevision && ref.watch(sesionProvider).rol == Rol.r01 ? () => _revisar(p) : null,
           ),
         );
       },

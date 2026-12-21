@@ -736,6 +736,12 @@ class TextosEs extends Textos {
   String get cerrarParo => 'Cerrar paro';
 
   @override
+  String get confirmarParo => 'Confirmar paro';
+
+  @override
+  String get estadoPorRevisar => 'Por revisar';
+
+  @override
   String get crearComponente => 'Nuevo componente';
 
   @override

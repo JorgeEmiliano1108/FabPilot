@@ -50,7 +50,7 @@ def referencias_verificables(pyme_id: int, maquina_id: int, citas: list[dict[str
         if coincidencia[1] == "L":
             continue  # C-06 es el dueño de las lecturas; T-01 las obtuvo en esta ejecución
         if coincidencia[1] == "P":
-            if not Paro.objects.de(pyme_id).filter(pk=identificador, maquina=maquina).exists():
+            if not Paro.analizables(pyme_id).filter(pk=identificador, maquina=maquina).exists():
                 return False
         elif coincidencia[1] == "F":
             if not (FichaDeModelo.objects.de(pyme_id).filter(
