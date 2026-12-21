@@ -29,3 +29,8 @@ fc134f3a343803426b3b1ab047d58dff2f4b77d1:nucleo/tests/test_signing_key.py:generi
 dfd3196f8f3d6cb485fd3a6b07737f2d6b0e09ae:infra/render/render.yaml:generic-api-key:45
 dfd3196f8f3d6cb485fd3a6b07737f2d6b0e09ae:infra/render/render.yaml:generic-api-key:47
 dfd3196f8f3d6cb485fd3a6b07737f2d6b0e09ae:infra/render/render.yaml:generic-api-key:49
+
+# 2026-12-21 (DT-03). pruebas/tipos.sh llevaba una clave de juguete literal para que el plugin de django-stubs pudiera importar los ajustes
+# del núcleo: no era un secreto, pero la regla generic-api-key la tomó por uno. Ya no está en el código (se genera en cada corrida con
+# /dev/urandom); la línea sigue en el historial de 97dcdc6.
+97dcdc6541a56fe0e3be5298727fea8851e91fd7:pruebas/tipos.sh:generic-api-key:13
