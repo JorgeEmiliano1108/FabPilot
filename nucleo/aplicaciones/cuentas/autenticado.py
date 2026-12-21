@@ -21,3 +21,11 @@ def pyme_del_usuario(request: Request) -> Pyme:
     if pyme is None:
         raise PermissionDenied()
     return pyme
+
+
+def pyme_id_del_usuario(request: Request) -> int:
+    """Igual que `pyme_del_usuario`, pero devuelve solo el id: sin la consulta que carga la PYME."""
+    pyme_id = usuario_de(request).pyme_id
+    if pyme_id is None:
+        raise PermissionDenied()
+    return pyme_id

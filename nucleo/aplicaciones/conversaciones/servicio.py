@@ -1,8 +1,10 @@
 """Caso de uso de la Conversación en C-03 (ADR 0052/0054). Solo lee contexto y guarda mensajes."""
 import hashlib
 import json
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from typing import Any
 
 from django.apps import apps
 from django.conf import settings
@@ -11,6 +13,7 @@ from django.utils import timezone
 
 from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia
 from aplicaciones.bitacora.models import Entrada
+from aplicaciones.pymes.models import Pyme
 
 from . import cliente
 from .models import Conversacion, MensajeDeConversacion
@@ -20,9 +23,9 @@ _LANZADOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="conversacion")
 MARGEN_EN_PROCESO = timedelta(minutes=10)
 
 
-def _en_hilo(func):
+def _en_hilo(func: Callable[[], object]) -> Callable[[], object]:
     """Envuelve el trabajo del hilo: conexión propia y siempre cerrada al terminar (DT-101)."""
-    def tarea():
+    def tarea() -> None:
         close_old_connections()
         try:
             func()
@@ -31,15 +34,15 @@ def _en_hilo(func):
     return tarea
 
 
-def lanzar(func) -> None:
+def lanzar(func: Callable[[], object]) -> None:
     _LANZADOR.submit(_en_hilo(func))
 
 
-def _responder_por_http(contexto: dict, traza_id: str) -> dict:
+def _responder_por_http(contexto: dict[str, Any], traza_id: str) -> dict[str, Any]:
     return cliente.responder(contexto, traza_id)
 
 
-def contexto_estable(pyme, maquina_id: int) -> dict | None:
+def contexto_estable(pyme: Pyme, maquina_id: int) -> dict[str, Any] | None:
     """ADR 0054: CAG selectivo de la Ficha aprobada, con hash para invalidar."""
     if not settings.CAG_HABILITADA:
         return None
@@ -58,7 +61,7 @@ def contexto_estable(pyme, maquina_id: int) -> dict | None:
     }
 
 
-def contexto_existe(pyme, tipo: str, contexto_id: int) -> bool:
+def contexto_existe(pyme: Pyme, tipo: str, contexto_id: int) -> bool:
     """El contexto es un recurso de la PYME del token: si no es suyo, no existe (RF-02)."""
     if tipo == "alerta":
         return Alerta.objects.de(pyme).filter(pk=contexto_id).exists()
@@ -66,7 +69,7 @@ def contexto_existe(pyme, tipo: str, contexto_id: int) -> bool:
     return Maquina.objects.de(pyme).filter(pk=contexto_id).exists()
 
 
-def _diagnostico_para_contexto(conversacion: Conversacion, alerta_id: int | None) -> dict | None:
+def _diagnostico_para_contexto(conversacion: Conversacion, alerta_id: int | None) -> dict[str, Any] | None:
     """Foto de solo lectura del Diagnóstico que la persona está cuestionando (ADR 0052)."""
     if alerta_id is None:
         return None
@@ -86,7 +89,7 @@ def _diagnostico_para_contexto(conversacion: Conversacion, alerta_id: int | None
     }
 
 
-def contexto_para(conversacion: Conversacion) -> dict:
+def contexto_para(conversacion: Conversacion) -> dict[str, Any]:
     if conversacion.contexto_tipo == "alerta":
         alerta = Alerta.objects.de(conversacion.pyme).get(pk=conversacion.contexto_id)
         maquina = alerta.maquina
@@ -120,7 +123,8 @@ def enviar_mensaje(conversacion: Conversacion, pregunta: str) -> MensajeDeConver
     )
 
 
-def procesar_mensaje(mensaje: MensajeDeConversacion, pregunta: str, responder=None) -> MensajeDeConversacion:
+def procesar_mensaje(mensaje: MensajeDeConversacion, pregunta: str,
+                     responder: Callable[[dict[str, Any], str], dict[str, Any]] | None = None) -> MensajeDeConversacion:
     conversacion = mensaje.conversacion
     # Historial de ambos roles: la pregunta de la persona también es contexto del Asistente.
     historial = [
