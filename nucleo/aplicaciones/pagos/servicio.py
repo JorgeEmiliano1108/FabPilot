@@ -1,4 +1,8 @@
 """S8/S9 · Caso de uso del Pago de prueba. Importe del servidor y webhook idempotente."""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from django.apps import apps
 from django.db import IntegrityError, transaction
 
@@ -6,8 +10,15 @@ from nucleo_comun.entorno import leer
 
 from . import cliente
 
+if TYPE_CHECKING:
+    from aplicaciones.cuentas.models import Usuario
+    from aplicaciones.ordenes.models import Borrador
 
-def modelo(nombre):
+    from .models import PagoDePrueba
+
+
+def modelo(nombre: str) -> Any:
+    """Resuelve «app.Modelo» al usarlo (sin importar la otra app al cargar este módulo). Devuelve la clase, sin tipo."""
     app, nombre = nombre.split(".")
     return apps.get_model(app, nombre)
 
@@ -23,14 +34,14 @@ class EventoNoAplicable(RuntimeError):
 TIPOS_QUE_APLICAN = {"checkout.session.completed", "checkout.session.expired", "checkout.session.async_payment_failed"}
 
 
-def _entero(valor) -> int:
+def _entero(valor: Any) -> int:
     try:
         return int(valor)
     except (TypeError, ValueError):
         raise EventoInvalido("importe no convertible a entero") from None
 
 
-def _efecto(Pago, tipo: str, objeto: dict, pago):
+def _efecto(Pago: type[PagoDePrueba], tipo: str, objeto: dict[str, Any], pago: PagoDePrueba) -> PagoDePrueba.Estado | None:
     """Estado que deja el evento en el Pago, o None si no cambia nada."""
     if tipo == "checkout.session.completed":
         if objeto.get("payment_status") != "paid":
@@ -54,7 +65,7 @@ def _version(clave: str) -> int:
         return 0
 
 
-def crear_pago(borrador, usuario) -> tuple[object, bool]:
+def crear_pago(borrador: Borrador, usuario: Usuario) -> tuple[PagoDePrueba, bool]:
     if borrador.estado != "aprobado":
         raise ValueError("El Borrador debe estar aprobado antes de preparar un pago.")
     Pago = modelo("pagos.PagoDePrueba")
@@ -98,7 +109,7 @@ def crear_pago(borrador, usuario) -> tuple[object, bool]:
     return pago, True
 
 
-def procesar_evento(evento: dict) -> str:
+def procesar_evento(evento: dict[str, Any]) -> str:
     """Devuelve `nuevo`, `duplicado`, `ignorado` o `fallo`.
 
     El evento y su efecto (pago y bitácora) se guardan en la MISMA transacción: si algo falla,

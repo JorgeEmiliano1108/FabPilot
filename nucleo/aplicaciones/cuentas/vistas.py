@@ -1,12 +1,14 @@
 """Acceso y refresco de tokens con bloqueo por intentos (RF-01, DT-04) y límite de ritmo por IP (API4:2023).
 Los rechazos se registran en `nucleo_comun.errores`; aquí solo se les pone nombre (`marcar`) y los éxitos se registran con `evento`."""
 import logging
+from typing import Any, cast
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, extend_schema_serializer
 from rest_framework.exceptions import AuthenticationFailed, Throttled
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import ScopedRateThrottle
@@ -21,6 +23,7 @@ from nucleo_comun.correo import huella
 from nucleo_comun.registro import evento, ip_de, marcar
 
 from . import bloqueo
+from .autenticado import usuario_de
 from .serializadores import ParDeTokens, PerfilSerializador
 
 MENSAJE_DE_BLOQUEO = "Demasiados intentos fallidos. Inténtalo de nuevo más tarde."
@@ -33,7 +36,7 @@ class AccesoConBloqueo(TokenObtainPairView):
     throttle_scope = "acceso"
 
     @extend_schema(responses=ParDeTokens)
-    def post(self, request, *args, **kwargs):
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         correo = request.data.get("email") if hasattr(request.data, "get") else None
         espera = bloqueo.segundos_de_bloqueo(correo, ip_de(request))
         if espera:
@@ -55,20 +58,21 @@ class AccesoConBloqueo(TokenObtainPairView):
 class RefrescoRotatorio(TokenRefreshSerializer):
     """Entrega un acceso nuevo y un refresh nuevo; el refresh enviado deja de servir."""
 
-    def _anotar_motivo(self, motivo):
+    def _anotar_motivo(self, motivo: str) -> None:
         """Deja el motivo del rechazo en la petición para que la vista lo registre (el serializador solo ve una TokenError)."""
         self.context["request"].motivo_refresh = motivo
 
     @staticmethod
-    def _ya_fue_usado(texto):
+    def _ya_fue_usado(texto: str) -> bool:
         """¿La firma es válida y su jti está en la lista negra? Se lee sin verificar el vencimiento ni la lista negra de nuevo."""
         try:
-            jti = RefreshToken(texto, verify=False).payload.get(api_settings.JTI_CLAIM)
+            # Los stubs de simplejwt piden `Token | None`; el constructor acepta el texto del refresh.
+            jti = RefreshToken(texto, verify=False).payload.get(api_settings.JTI_CLAIM)  # type: ignore[arg-type]
         except TokenError:
             return False
         return BlacklistedToken.objects.filter(token__jti=jti).exists()
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         with transaction.atomic():
             try:
                 refresh = self.token_class(attrs["refresh"])   # TokenError (401) si está vencido, mal firmado o ya en la lista negra
@@ -78,7 +82,8 @@ class RefrescoRotatorio(TokenRefreshSerializer):
             usuario = get_user_model().objects.filter(**{api_settings.USER_ID_FIELD: refresh.payload.get(api_settings.USER_ID_CLAIM)}).first()
             if usuario is None or not api_settings.USER_AUTHENTICATION_RULE(usuario):
                 raise AuthenticationFailed(self.error_messages["no_active_account"], "no_active_account")
-            _, es_el_primer_uso = refresh.blacklist()      # get_or_create: solo una petición lo crea
+            # get_or_create: solo una petición lo crea. Los stubs de simplejwt declaran un BlacklistedToken; devuelve (objeto, creado).
+            _, es_el_primer_uso = cast(tuple[Any, bool], refresh.blacklist())
             if not es_el_primer_uso:
                 self._anotar_motivo("reutilizado")
                 raise TokenError("Token is blacklisted")
@@ -96,7 +101,7 @@ class RefrescoConLimite(TokenRefreshView):
     throttle_scope = "refresco"
     serializer_class = RefrescoRotatorio
 
-    def post(self, request, *args, **kwargs):
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         try:
             return super().post(request, *args, **kwargs)
         except AuthenticationFailed as rechazo:
@@ -109,7 +114,7 @@ class CierreDeSesion(TokenBlacklistView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "refresco"
 
-    def post(self, request, *args, **kwargs):
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         respuesta = super().post(request, *args, **kwargs)
         evento("cierre_de_sesion", logging.INFO)
         return respuesta
@@ -122,6 +127,7 @@ class Perfil(APIView):
     permission_classes = [IsAuthenticated]
     serializer_class = PerfilSerializador
 
-    def get(self, request):
-        u = request.user
-        return Response(PerfilSerializador({"nombre": u.nombre, "rol": u.rol, "pyme": u.pyme.nombre if u.pyme_id else None}).data)
+    def get(self, request: Request) -> Response:
+        u = usuario_de(request)
+        pyme = u.pyme
+        return Response(PerfilSerializador({"nombre": u.nombre, "rol": u.rol, "pyme": pyme.nombre if pyme else None}).data)

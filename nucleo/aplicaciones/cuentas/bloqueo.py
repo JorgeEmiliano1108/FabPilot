@@ -23,16 +23,16 @@ def _ventana() -> timedelta:
     return timedelta(minutes=settings.LOGIN_BLOQUEO_MINUTOS)
 
 
-def _clave_par(correo: str, ip: str) -> str:
+def _clave_par(correo: object, ip: str) -> str:
     """Huella de cuenta + IP: 64 caracteres, como la de la cuenta; ni el correo ni la IP quedan en claro."""
     return hashlib.sha256(f"{clave_de_correo(correo)}|{ip}".encode()).hexdigest()
 
 
-def _claves(correo: str, ip: str) -> list[str]:
+def _claves(correo: object, ip: str) -> list[str]:
     return [clave_de_correo(correo), _clave_par(correo, ip)]
 
 
-def segundos_de_bloqueo(correo: str, ip: str) -> int:
+def segundos_de_bloqueo(correo: object, ip: str) -> int:
     """Segundos que faltan para que se levante el bloqueo (de la cuenta o de esta IP para la cuenta); 0 si no hay."""
     hastas = [h for h in IntentoDeAcceso.objects.filter(clave__in=_claves(correo, ip)).values_list("bloqueado_hasta", flat=True) if h]
     if not hastas:
@@ -40,7 +40,7 @@ def segundos_de_bloqueo(correo: str, ip: str) -> int:
     return max(0, int((max(hastas) - timezone.now()).total_seconds()) + 1)
 
 
-def _sumar_fallo(clave: str, tope: int, nombre_del_evento: str, correo: str) -> None:
+def _sumar_fallo(clave: str, tope: int, nombre_del_evento: str, correo: object) -> None:
     """La fila se bloquea con `select_for_update`: dos peticiones simultáneas no pueden contar como una."""
     fila, _ = IntentoDeAcceso.objects.select_for_update().get_or_create(clave=clave)
     ahora = timezone.now()
@@ -54,11 +54,11 @@ def _sumar_fallo(clave: str, tope: int, nombre_del_evento: str, correo: str) -> 
     fila.save()
 
 
-def registrar_fallo(correo: str, ip: str) -> None:
+def registrar_fallo(correo: object, ip: str) -> None:
     with transaction.atomic():
         _sumar_fallo(_clave_par(correo, ip), settings.LOGIN_MAX_FALLIDOS, "cuenta_bloqueada", correo)
         _sumar_fallo(clave_de_correo(correo), settings.LOGIN_MAX_FALLIDOS_CUENTA, "cuenta_bloqueada_global", correo)
 
 
-def registrar_exito(correo: str, ip: str) -> None:
+def registrar_exito(correo: object, ip: str) -> None:
     IntentoDeAcceso.objects.filter(clave__in=_claves(correo, ip)).update(fallidos=0, bloqueado_hasta=None)
