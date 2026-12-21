@@ -24,6 +24,9 @@ RUN /usr/local/bin/python -m pip uninstall -y pip \
  && rm -rf "$(/usr/local/bin/python -c 'import ensurepip, os; print(os.path.dirname(ensurepip.__file__))')"
 COPY --from=construccion /app/.venv /app/.venv
 COPY src ./src
+# DT-120: estado del interruptor de emergencia. El volumen vacío se siembra con este archivo al montarse por primera vez;
+# después lo escribe el operador y sobrevive a reinicios.
+RUN mkdir /app/estado && printf 'true\n' > /app/estado/agentes_habilitados && chown -R 10001 /app/estado
 USER 10001
 EXPOSE 8000
 CMD ["uvicorn", "ms_agentes.arranque.principal:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--no-access-log", "--ssl-certfile", "/run/secrets/tls.crt", "--ssl-keyfile", "/run/secrets/tls.key"]

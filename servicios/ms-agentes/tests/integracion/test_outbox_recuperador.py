@@ -1,4 +1,7 @@
 """Ola 5: el worker recupera la fila durable y la libera si el grafo falla."""
+import pytest
+
+from ms_agentes.arranque.principal import agentes_habilitados
 from ms_agentes.arranque.recuperador import Recuperador
 
 FILA = {
@@ -44,3 +47,37 @@ def test_sin_filas_no_ejecuta():
     ejecutado = []
     Recuperador(OutboxFalso(None), lambda c, t: ejecutado.append(c)).correr_una()
     assert ejecutado == []
+
+
+def test_con_el_interruptor_apagado_no_reclama_ni_ejecuta():
+    """DT-120: el outbox es el camino de producción; apagar no puede gastar intentos ni llamar al modelo."""
+    ejecutado = []
+    outbox = OutboxFalso(FILA)
+    habilitado = [False]
+    worker = Recuperador(outbox, lambda c, t: ejecutado.append(c), habilitado=lambda: habilitado[0])
+
+    assert worker.correr_una() is False
+    assert outbox.llamadas == 0 and ejecutado == []
+
+    habilitado[0] = True  # se lee en cada vuelta: sin reiniciar
+    assert worker.correr_una() is True
+    assert len(ejecutado) == 1
+
+
+@pytest.mark.parametrize("contenido", [None, "", "quizá"])
+def test_interruptor_con_archivo_ausente_vacio_o_ilegible_queda_apagado(tmp_path, monkeypatch, contenido):
+    """DT-120: ante la duda, apagado. Solo un sí explícito enciende los agentes."""
+    ruta = tmp_path / "agentes_habilitados"
+    if contenido is not None:
+        ruta.write_text(contenido)
+    monkeypatch.setenv("AGENTES_HABILITADOS_FILE", str(ruta))
+
+    assert agentes_habilitados() is False
+
+
+def test_interruptor_encendido_solo_con_un_si_explicito(tmp_path, monkeypatch):
+    ruta = tmp_path / "agentes_habilitados"
+    ruta.write_text("true\n")
+    monkeypatch.setenv("AGENTES_HABILITADOS_FILE", str(ruta))
+
+    assert agentes_habilitados() is True

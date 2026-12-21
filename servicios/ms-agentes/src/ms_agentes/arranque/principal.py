@@ -22,21 +22,18 @@ from .recuperador import Recuperador
 
 
 def agentes_habilitados() -> bool:
-    """WP-06 / DT-44: interruptor leído en cada petición, no capturado al arrancar.
+    """WP-06 / DT-44 / DT-120: interruptor leído en cada petición y en cada vuelta del outbox.
 
-    Con `AGENTES_HABILITADOS_FILE` el operador cambia el valor escribiendo el archivo montado:
-    no hace falta reconstruir ni redesplegar la imagen. Sin archivo, la variable de entorno
-    manda y el valor por defecto es `true` para no tumbar el diagnóstico existente.
+    Con `AGENTES_HABILITADOS_FILE` manda el archivo y solo un sí explícito enciende: ausente, vacío o ilegible
+    significa apagado. Sin archivo (desarrollo, Render) manda `AGENTES_HABILITADOS`, encendido por defecto.
     """
     ruta = os.environ.get("AGENTES_HABILITADOS_FILE")
     if ruta:
         try:
-            valor = Path(ruta).read_text().strip()
-        except OSError:
-            return True
-    else:
-        valor = leer("AGENTES_HABILITADOS", "true") or "true"
-    return valor.lower() not in ("false", "0", "no", "off")
+            return Path(ruta).read_text().strip().lower() in ("true", "1", "yes", "on")
+        except (OSError, UnicodeDecodeError):
+            return False
+    return (leer("AGENTES_HABILITADOS", "true") or "true").lower() not in ("false", "0", "no", "off")
 
 
 def configurar_logs_remotos() -> None:
@@ -67,7 +64,7 @@ def crear_app() -> FastAPI:
     # Ola 5: el outbox durable se activa explícitamente en producción; las pruebas lo dejan apagado.
     if (leer("OUTBOX_DURABLE", "false") or "false").lower() in {"1", "true", "si", "sí"}:
         outbox = ClienteOutbox(leer("URL_NUCLEO", "http://django:8000"), clave_privada("SA-02"))
-        threading.Thread(target=Recuperador(outbox, ejecutor).bucle, daemon=True,
+        threading.Thread(target=Recuperador(outbox, ejecutor, habilitado=agentes_habilitados).bucle, daemon=True,
                          name="outbox-diagnosticos").start()
     return montar(ejecutor, claves_publicas(), responder=construir_responder(adaptadores),
                   esta_habilitado=agentes_habilitados)

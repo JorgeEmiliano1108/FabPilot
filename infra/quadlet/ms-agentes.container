@@ -26,9 +26,10 @@ Secret=tls_ms-agentes_key,type=mount,uid=10001,mode=0400,target=/run/secrets/tls
 Secret=fabpilot_ca,type=mount,uid=10001,mode=0400,target=/run/secrets/ca.crt
 Environment=CA_CERT_FILE=/run/secrets/ca.crt
 Environment=NIM_API_KEY_FILE=/run/secrets/nim_api_key
-# WP-06 / DT-44: interruptor leído en cada petición. `/run/secrets` es tmpfs: escribir `false`
-# en este archivo apaga el grafo sin reconstruir ni redesplegar la imagen.
-Environment=AGENTES_HABILITADOS_FILE=/run/secrets/agentes_habilitados
+# WP-06 / DT-44 / DT-120: interruptor leído en cada petición y en cada vuelta del outbox. Escribir `false` apaga el
+# grafo sin redesplegar. Vive en un volumen (sobrevive a reinicios); ausente o ilegible significa apagado.
+Volume=ms-agentes-estado.volume:/app/estado
+Environment=AGENTES_HABILITADOS_FILE=/app/estado/agentes_habilitados
 # Ola 5 / ADR 0048 enmendada: recupera diagnósticos En proceso tras un reinicio de C-04.
 Environment=OUTBOX_DURABLE=true
 Environment=URL_NUCLEO=https://django:8000

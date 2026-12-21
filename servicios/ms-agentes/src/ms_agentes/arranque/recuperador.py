@@ -12,10 +12,13 @@ registro = logging.getLogger("seguridad")
 
 
 class Recuperador:
-    def __init__(self, outbox, ejecutar, *, intervalo_s: float = 10.0):
+    def __init__(self, outbox, ejecutar, *, habilitado=lambda: True, intervalo_s: float = 10.0):
         self._outbox, self._ejecutar, self._intervalo = outbox, ejecutar, intervalo_s
+        self._habilitado = habilitado
 
     def correr_una(self) -> bool:
+        if not self._habilitado():  # DT-120: antes de reclamar, para no gastar intentos ni llamar al modelo
+            return False
         fila = self._outbox.reclamar()
         if not fila:
             return False

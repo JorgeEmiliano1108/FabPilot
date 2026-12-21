@@ -29,8 +29,13 @@ grep -q 'agentes_habilitados' "$raiz/servicios/ms-agentes/tests/integracion/test
   || mal 'falta la prueba por estado'
 
 unidad="$raiz/infra/quadlet/ms-agentes.container"
-grep -q 'Environment=AGENTES_HABILITADOS_FILE=/run/secrets/agentes_habilitados' "$unidad" \
+grep -q 'Environment=AGENTES_HABILITADOS_FILE=/app/estado/agentes_habilitados' "$unidad" \
+  && grep -q '^Volume=ms-agentes-estado.volume:/app/estado' "$unidad" \
   && ok 'el Quadlet expone el archivo del interruptor' \
   || mal 'el Quadlet no expone el interruptor'
+
+grep -q 'habilitado=agentes_habilitados' "$principal" \
+  && ok 'el worker del outbox respeta el interruptor (DT-120)' \
+  || mal 'el worker del outbox no consulta el interruptor'
 
 if [ "$fallos" -eq 0 ]; then echo 'interruptor: todo en orden'; else echo "interruptor: $fallos fallo(s)"; exit 1; fi
