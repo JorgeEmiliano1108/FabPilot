@@ -1,4 +1,6 @@
 """Entradas del panel del Vigilante. Validación en servidor, nunca solo en la app."""
+from typing import Any
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
@@ -9,26 +11,26 @@ from aplicaciones.pymes.models import Pyme
 from aplicaciones.activos.models import Maquina
 
 
-class PymeSerializador(serializers.Serializer):
+class PymeSerializador(serializers.Serializer[Any]):
     nombre = serializers.CharField(max_length=200)
     limite_monto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0)
 
-    def create(self, datos):
+    def create(self, datos: dict[str, Any]) -> Pyme:
         return Pyme.objects.create(**datos)
 
 
-class UsuarioSerializador(serializers.Serializer):
+class UsuarioSerializador(serializers.Serializer[Any]):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     nombre = serializers.CharField(max_length=150)
     rol = serializers.ChoiceField(choices=[Rol.ADMIN, Rol.TECNICO, Rol.OPERADOR_PLATAFORMA])
     pyme = serializers.PrimaryKeyRelatedField(queryset=Pyme.objects.all(), allow_null=True, required=False)
 
-    def validate_password(self, valor):
+    def validate_password(self, valor: Any) -> Any:
         validate_password(valor)
         return valor
 
-    def validate(self, datos):
+    def validate(self, datos: dict[str, Any]) -> dict[str, Any]:
         """La misma regla del CheckConstraint, pero como 400: el operador de plataforma no tiene PYME
         y cualquier otro rol no existe sin ella (DT-100)."""
         if datos["rol"] == Rol.OPERADOR_PLATAFORMA and datos.get("pyme") is not None:
@@ -37,15 +39,15 @@ class UsuarioSerializador(serializers.Serializer):
             raise serializers.ValidationError({"pyme": "Este rol necesita una PYME."})
         return datos
 
-    def create(self, datos):
+    def create(self, datos: dict[str, Any]) -> Any:  # el modelo de usuario es intercambiable (`get_user_model`)
         return get_user_model().objects.create_user(**datos)
 
 
-class MaquinaSerializador(serializers.Serializer):
+class MaquinaSerializador(serializers.Serializer[Any]):
     pyme = serializers.PrimaryKeyRelatedField(queryset=Pyme.objects.all())
     nombre = serializers.CharField(max_length=150)
     umbral = serializers.DecimalField(max_digits=3, decimal_places=2, min_value=0, max_value=1)
     numero_serie = serializers.CharField(max_length=80, allow_blank=True, required=False, default="")
 
-    def create(self, datos):
+    def create(self, datos: dict[str, Any]) -> Maquina:
         return Maquina.objects.create(**datos)

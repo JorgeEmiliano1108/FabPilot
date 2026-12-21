@@ -1,14 +1,16 @@
 """Campos explícitos por rol (API3:2023). `numero_serie` nunca se expone aquí."""
+from typing import Any
+
 from rest_framework import serializers
 
 from .models import Componente, FichaDeModelo, Repuesto
 
 
-class _FichaSerializador(serializers.ModelSerializer):
-    aprobado_por = serializers.PrimaryKeyRelatedField(read_only=True)
+class _FichaSerializador(serializers.ModelSerializer[Any]):
+    aprobado_por: serializers.PrimaryKeyRelatedField[Any] = serializers.PrimaryKeyRelatedField(read_only=True)
     aprobado_en = serializers.DateTimeField(read_only=True)
 
-    def validate(self, datos):
+    def validate(self, datos: dict[str, Any]) -> dict[str, Any]:
         instance = self.instance
         fuente = datos.get("fuente", getattr(instance, "fuente", ""))
         url = datos.get("url_oficial", getattr(instance, "url_oficial", ""))
@@ -45,10 +47,10 @@ class FichaDeModeloSerializador(_FichaSerializador):
                   "vigencia_hasta", "activo", "fuente", "url_oficial", "fecha_verificacion",
                   "aprobado", "aprobado_por", "aprobado_en"]
 
-    def validate_uso_previsto(self, valor):
+    def validate_uso_previsto(self, valor: Any) -> Any:
         return str(valor)[:2000]
 
-    def validate_mantenimiento(self, valor):
+    def validate_mantenimiento(self, valor: Any) -> Any:
         for fila in valor:
             for clave in ("tarea", "como", "cada_cuanto", "fuente"):
                 if clave in fila:

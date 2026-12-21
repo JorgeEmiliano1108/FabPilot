@@ -24,6 +24,8 @@ from aplicaciones.alertas.evidencia import referencias_verificables
 from aplicaciones.alertas.serializadores import AlertaInternaSerializador
 from aplicaciones.notificaciones.models import Notificacion
 
+from nucleo_comun.errores import cuerpo_de
+
 from .autenticacion import CuentaDeServicio, PermisoDeServicio, TokenDeServicio
 from .comun import SolicitudInvalida, pyme_de
 
@@ -187,9 +189,7 @@ class LiberarDiagnosticoVista(APIView):
     @extend_schema(responses={200: None, 404: None, 409: None, 422: None},
                    summary="Liberar un Diagnóstico reclamado (outbox)")
     def post(self, request: Request) -> Response:
-        datos = request.data
-        if not isinstance(datos, dict):  # una lista JSON no tiene `.get`: 422, no un 500
-            raise SolicitudInvalida()
+        datos = cuerpo_de(request)
         try:
             diagnostico_id = int(datos.get("diagnostico_id", 0))
         except (TypeError, ValueError):

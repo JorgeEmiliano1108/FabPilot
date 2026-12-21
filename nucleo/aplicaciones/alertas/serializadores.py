@@ -1,3 +1,5 @@
+from typing import Any
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -7,7 +9,7 @@ from .evidencia import detalles_para
 from .models import Alerta, Diagnostico, Evidencia
 
 
-class AlertaInternaSerializador(serializers.Serializer):
+class AlertaInternaSerializador(serializers.Serializer[Any]):
     """API interna: C-05 propone el puntaje; PYME y umbral los fija el núcleo."""
 
     maquina_id = serializers.IntegerField(min_value=1)
@@ -15,7 +17,7 @@ class AlertaInternaSerializador(serializers.Serializer):
     umbral = serializers.FloatField(required=False)  # se acepta pero nunca se usa
 
 
-class EvidenciaResumenSerializador(serializers.Serializer):
+class EvidenciaResumenSerializador(serializers.Serializer[Any]):
     referencia = serializers.CharField()
     tipo = serializers.CharField()
     resumen = serializers.CharField()
@@ -24,7 +26,7 @@ class EvidenciaResumenSerializador(serializers.Serializer):
     pagina = serializers.IntegerField(allow_null=True)
 
 
-class DiagnosticoSerializador(serializers.ModelSerializer):
+class DiagnosticoSerializador(serializers.ModelSerializer[Diagnostico]):
     # RF-07: la Evidencia se cita por ID y viaja con el Diagnóstico (no como sub-recurso).
     evidencia = serializers.SerializerMethodField()
     # S11: campo aditivo; `evidencia` no cambia para no romper contrato ni trazabilidad.
@@ -36,15 +38,15 @@ class DiagnosticoSerializador(serializers.ModelSerializer):
         read_only_fields = fields
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
-    def get_evidencia(self, objeto):
+    def get_evidencia(self, objeto: Any) -> Any:
         return list(Evidencia.objects.de(objeto.pyme).filter(diagnostico=objeto).values_list("referencia", flat=True))
 
     @extend_schema_field(EvidenciaResumenSerializador(many=True))
-    def get_evidencia_detalle(self, objeto):
+    def get_evidencia_detalle(self, objeto: Any) -> Any:
         return detalles_para(objeto)
 
 
-class FichaDeModeloResumenSerializador(serializers.Serializer):
+class FichaDeModeloResumenSerializador(serializers.Serializer[Any]):
     """Ficha aprobada que la app muestra como conocimiento de la Máquina."""
 
     id = serializers.IntegerField()
@@ -56,7 +58,7 @@ class FichaDeModeloResumenSerializador(serializers.Serializer):
     markdown = serializers.CharField()
 
 
-class AlertaSerializador(serializers.ModelSerializer):
+class AlertaSerializador(serializers.ModelSerializer[Alerta]):
     diagnostico = DiagnosticoSerializador(read_only=True)
     # UX-02: la app muestra el nombre de la Máquina, no su identificador. Viene de la FK, nunca del cliente.
     maquina_nombre = serializers.CharField(source="maquina.nombre", read_only=True)
@@ -67,7 +69,7 @@ class AlertaSerializador(serializers.ModelSerializer):
         fields = ["id", "maquina", "maquina_nombre", "puntaje", "umbral", "creada_en", "diagnostico", "ficha"]
         read_only_fields = fields
 
-    def get_ficha(self, objeto):
+    def get_ficha(self, objeto: Any) -> Any:
         maquina = objeto.maquina
         ficha = (FichaDeModelo.objects.de(objeto.pyme)
                  .filter(marca__iexact=maquina.marca, modelo__iexact=maquina.modelo,

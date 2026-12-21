@@ -1,12 +1,14 @@
 """S7 · Enmascarado y métricas tipo Lanham (ADR 0047). Solo datos guardados en C-03."""
 import re
+from typing import Any
+
 from django.apps import apps
 
 CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 TELEFONO = re.compile(r"(?<!\d)(?:\+?52[\s-]?)?\d{2,3}[\s-]?\d{3,4}[\s-]?\d{4}(?!\d)")
 
 
-def enmascarar(texto: str, pyme) -> str:
+def enmascarar(texto: str, pyme: Any) -> str:
     """Igual criterio que C-04: correos, teléfonos y nombres de la PYME antes de guardar o exportar."""
     limpio = CORREO.sub("[correo]", texto or "")
     limpio = TELEFONO.sub("[teléfono]", limpio)
@@ -27,7 +29,7 @@ def _p95(valores: list[int]) -> int | None:
     return ordenados[indice]
 
 
-def metricas(pyme) -> dict:
+def metricas(pyme: Any) -> dict[str, Any]:
     diagnostico = apps.get_model("alertas", "Diagnostico")
     evidencia = apps.get_model("alertas", "Evidencia")
     feedback = apps.get_model("feedback", "Feedback")
@@ -42,7 +44,7 @@ def metricas(pyme) -> dict:
                .values("diagnostico_id").distinct().count())
     citas_validas = round(100.0 * citados / completos, 1) if completos else 0.0
 
-    def conteo(tipo, valor):
+    def conteo(tipo: str, valor: str) -> int:
         return feedback.objects.de(pyme).filter(tipo=tipo, valor=valor).count()
 
     util, no_util = conteo("utilidad", "util"), conteo("utilidad", "no_util")

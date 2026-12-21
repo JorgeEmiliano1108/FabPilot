@@ -2,8 +2,10 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
+from rest_framework.request import Request
 from rest_framework.response import Response
 
+from aplicaciones.cuentas.autenticado import usuario_de
 from nucleo_comun.errores import Conflicto
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
@@ -34,20 +36,21 @@ class BorradorVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, VistaDePym
     @extend_schema(request=None, responses=RESPUESTAS, summary="Aprobar un borrador",
                    description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")
     @action(detail=True, methods=["post"])
-    def aprobar(self, request, pk=None):
+    def aprobar(self, request: Request, pk: str | None = None) -> Response:
         return self._decidir(request, pk, Decision.APROBAR)
 
     @extend_schema(request=None, responses=RESPUESTAS, summary="Rechazar un borrador",
                    description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")
     @action(detail=True, methods=["post"])
-    def rechazar(self, request, pk=None):
+    def rechazar(self, request: Request, pk: str | None = None) -> Response:
         return self._decidir(request, pk, Decision.RECHAZAR)
 
-    def _decidir(self, request, pk, decision):
-        if not str(pk).isdigit():
+    def _decidir(self, request: Request, pk: str | None, decision: Decision) -> Response:
+        if pk is None or not pk.isdigit():
             raise NotFound()
+        usuario = usuario_de(request)
         try:
-            borrador = decidir_borrador(pyme=request.user.pyme, borrador_id=int(pk), decision=decision, usuario=request.user)
+            borrador = decidir_borrador(pyme=usuario.pyme, borrador_id=int(pk), decision=decision, usuario=usuario)
         except BorradorNoEncontrado:
             raise NotFound() from None
         except TransicionInvalida as ya_decidido:

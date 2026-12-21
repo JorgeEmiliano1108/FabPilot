@@ -4,6 +4,7 @@ Nunca códigos internos ni trazas: `detail` guía al cliente para corregir. `cam
 son miembros de extensión del problema, no un objeto de error distinto.
 """
 import logging
+from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 
@@ -48,6 +49,14 @@ class ServicioNoDisponible(APIException):
     status_code = 503
     default_detail = "El servicio no está disponible ahora. Inténtalo de nuevo más tarde."
     default_code = "servicio_no_disponible"
+
+
+def cuerpo_de(request: Request) -> Mapping[str, Any]:
+    """El cuerpo de la petición como objeto. Una lista, un número o una cadena JSON no tienen `.get`: son una solicitud inválida (422), no un 500."""
+    datos = request.data
+    if not isinstance(datos, Mapping):
+        raise SolicitudInvalida("El cuerpo debe ser un objeto.")
+    return datos
 
 
 NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}

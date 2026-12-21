@@ -1,5 +1,6 @@
 import re
 from dataclasses import asdict
+from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -10,14 +11,16 @@ from rest_framework import mixins, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ParseError
 from rest_framework.parsers import MultiPartParser
+from rest_framework.request import Request
 from rest_framework.response import Response
 
-from nucleo_comun.errores import Conflicto, SolicitudInvalida
+from nucleo_comun.errores import Conflicto, SolicitudInvalida, cuerpo_de
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
 from aplicaciones.activos.models import Maquina
 from aplicaciones.bitacora.models import Entrada
+from aplicaciones.cuentas.autenticado import pyme_del_usuario, usuario_de
 
 from . import importar, importacion
 from .models import Paro
@@ -36,6 +39,7 @@ class ArchivoNoProcesable(APIException):
     status_code = 422
     default_detail = "El archivo no se puede procesar."
     default_code = "archivo_no_procesable"
+    errores: list[dict[str, Any]] | None = None  # filas rechazadas; el manejador de errores las lee como extensión del problema
 
 
 @extend_schema_field(OpenApiTypes.BINARY)
@@ -43,14 +47,14 @@ class CampoArchivo(serializers.FileField):
     pass
 
 
-class ImportacionSerializador(serializers.Serializer):
+class ImportacionSerializador(serializers.Serializer[Any]):
     """Solo describe la petición en el contrato: el cuerpo se lee a mano para limitar el tamaño antes de procesarlo."""
 
     archivo = CampoArchivo(help_text="CSV en UTF-8 con las columnas maquina, tipo, causa, inicio y fin.")
     huella = serializers.CharField(required=False, help_text="SHA-256 de la vista previa: con ella la petición CONFIRMA; sin ella solo previsualiza.")
 
 
-class ResumenSerializador(serializers.Serializer):
+class ResumenSerializador(serializers.Serializer[Any]):
     huella = serializers.CharField()
     confirmada = serializers.BooleanField()
     nuevas = serializers.IntegerField()
@@ -79,32 +83,32 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         "corregir": {Rol.ADMIN},            # RF-05: solo el Administrador corrige un paro cerrado
     }
 
-    def get_serializer_class(self):
+    def get_serializer_class(self) -> type[serializers.BaseSerializer[Any]]:
         if self.action in ("create", "list", "retrieve", "cerrar", "corregir"):
             return ParoSerializador
         return LoteParosSerializador
 
-    def get_serializer_context(self):
-        contexto = super().get_serializer_context()
-        contexto["pyme"] = self.request.user.pyme
+    def get_serializer_context(self) -> dict[str, Any]:
+        contexto = dict(super().get_serializer_context())
+        contexto["pyme"] = pyme_del_usuario(self.request)
         return contexto
 
-    def create(self, request, *args, **kwargs):
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """Idempotencia por `uuid_cliente`: un reenvío devuelve el Paro existente (RF-13 parcial)."""
-        uuid_cliente = request.data.get("uuid_cliente")
+        uuid_cliente = cuerpo_de(request).get("uuid_cliente")
         if uuid_cliente is not None:
             serializador = self.get_serializer(data=request.data)
             if not serializador.is_valid():
                 raise SolicitudInvalida(campos=serializador.errors)
             uuid_cliente = serializador.validated_data.get("uuid_cliente")
             if uuid_cliente is not None:
-                existente = Paro.objects.de(request.user.pyme).filter(uuid_cliente=uuid_cliente).first()
+                existente = Paro.objects.de(pyme_del_usuario(request)).filter(uuid_cliente=uuid_cliente).first()
                 if existente is not None:
                     return Response({"id": existente.pk, "duplicado": True}, status=status.HTTP_200_OK)
         return super().create(request, *args, **kwargs)
 
-    def perform_create(self, serializador):
-        serializador.save(pyme=self.request.user.pyme, registrado_por=self.request.user,
+    def perform_create(self, serializador: serializers.BaseSerializer[Any]) -> None:
+        serializador.save(pyme=pyme_del_usuario(self.request), registrado_por=usuario_de(self.request),
                           captured_at=serializador.validated_data["inicio"])
 
     @extend_schema(
@@ -116,7 +120,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         ],
         responses={200: PaginaDeParosSerializador(many=False)},
     )
-    def list(self, request):
+    def list(self, request: Request) -> Response:
         """RF-21: historial paginado, siempre de la PYME del token."""
         consulta = self.get_queryset()
         maquina_id = request.query_params.get("maquina_id", "")
@@ -137,12 +141,12 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
             } for p in filas],
         })
 
-    def _bitacora(self, paro, accion, tipo=Entrada.Tipo.CIERRE_PARO):
+    def _bitacora(self, paro: Paro, accion: str, tipo: str = Entrada.Tipo.CIERRE_PARO) -> None:
         """RF-11: cada cierre o corrección deja una entrada de solo inserción con referencia al paro."""
         Entrada.objects.create(
-            pyme=self.request.user.pyme,
+            pyme=pyme_del_usuario(self.request),
             actor_tipo=Entrada.ActorTipo.PERSONA,
-            usuario=self.request.user,
+            usuario=usuario_de(self.request),
             cuenta_servicio="",
             maquina=paro.maquina,
             tipo=tipo,
@@ -156,7 +160,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                    422: OpenApiResponse(description="El fin no es posterior al inicio.")},
     )
     @action(detail=True, methods=["patch"], url_path="cerrar")
-    def cerrar(self, request, pk=None):
+    def cerrar(self, request: Request, pk: str | None = None) -> Response:
         """RF-05: el Técnico o el Administrador cierran un paro abierto con una hora de fin válida."""
         paro = self.get_object()
         serializador = CerrarParoSerializador(data=request.data)
@@ -164,7 +168,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         fin = serializador.validated_data["fin"]
         with transaction.atomic():
             # Bloqueo de fila: dos cierres simultáneos no pueden duplicar la entrada de Bitácora.
-            paro = Paro.objects.de(self.request.user.pyme).select_for_update().get(pk=paro.pk)
+            paro = Paro.objects.de(pyme_del_usuario(self.request)).select_for_update().get(pk=paro.pk)
             if paro.fin is not None:
                 raise Conflicto("El paro ya está cerrado; solo el Administrador puede corregirlo.")
             if fin <= paro.inicio:
@@ -180,14 +184,14 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                    422: OpenApiResponse(description="Datos de corrección inválidos.")},
     )
     @action(detail=True, methods=["patch"], url_path="corregir")
-    def corregir(self, request, pk=None):
+    def corregir(self, request: Request, pk: str | None = None) -> Response:
         """RF-05: solo el Administrador corrige fin, tipo o causa de un paro ya cerrado."""
         paro = self.get_object()
         serializador = CorregirParoSerializador(data=request.data)
         serializador.is_valid(raise_exception=True)
         datos = dict(serializador.validated_data)
         with transaction.atomic():
-            paro = Paro.objects.de(self.request.user.pyme).select_for_update().get(pk=paro.pk)
+            paro = Paro.objects.de(pyme_del_usuario(self.request)).select_for_update().get(pk=paro.pk)
             if paro.fin is None:
                 raise Conflicto("El paro está abierto; ciérralo antes de corregirlo.")
             fin = datos.get("fin", paro.fin)
@@ -207,7 +211,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                    422: OpenApiResponse(description="Lote vacío,UUID repetido, más de 100 paros o dato inválido.")},
     )
     @action(detail=False, methods=["post"], url_path="sincronizar")
-    def sincronizar(self, request):
+    def sincronizar(self, request: Request) -> Response:
         """RF-13 / Matriz §3.3: un lote por PYME con UUID idempotente, dos tiempos y reglas de conflicto.
 
         El servidor prevalece: un UUID conocido nunca se sobrescribe. Una discrepancia en el cierre
@@ -217,9 +221,10 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
         serializador = LoteParosSerializador(data=request.data)
         if not serializador.is_valid():
             raise SolicitudInvalida(campos=serializador.errors)
-        pyme = request.user.pyme
+        pyme = pyme_del_usuario(request)
+        usuario = usuario_de(request)
         ahora = timezone.now()
-        resultados = []
+        resultados: list[dict[str, Any]] = []
 
         for dato in serializador.validated_data["paros"]:
             uuid = dato["uuid_cliente"]
@@ -234,7 +239,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                 if (dato.get("fin") is not None and existente.fin is not None
                         and dato["fin"] != existente.fin):
                     Entrada.objects.create(
-                        pyme=pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=request.user,
+                        pyme=pyme, actor_tipo=Entrada.ActorTipo.PERSONA, usuario=usuario,
                         cuenta_servicio="", maquina=maquina, tipo=Entrada.Tipo.CIERRE_PARO,
                         accion=f"sincronizacion:{str(uuid)[:16]} cierre doble",
                         referencia=f"paro:{existente.pk}",
@@ -251,7 +256,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                     paro = Paro.objects.create(
                         pyme=pyme, maquina=maquina, inicio=dato["inicio"], fin=dato.get("fin"),
                         tipo=dato["tipo"], causa=dato["causa"], uuid_cliente=uuid,
-                        captured_at=dato["captured_at"], registrado_por=request.user,
+                        captured_at=dato["captured_at"], registrado_por=usuario,
                     )
             except IntegrityError:
                 # Otro dispositivo ganó la carrera por el UUID: el servidor prevalece sin duplicar.
@@ -269,24 +274,24 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
                    422: OpenApiResponse(description="El archivo se rechaza entero.")},
     )
     @action(detail=False, methods=["post"], url_path="importar", parser_classes=[MultiPartParser])
-    def importar(self, request):
+    def importar(self, request: Request) -> Response:
         """Importar el historial de paros desde un CSV (RF-18, ADR 0020). Sin `huella`: vista previa, no escribe nada. Con la `huella` de la vista previa: confirma."""
         archivo = request.FILES.get("archivo")
         if archivo is None:
             raise ParseError("Falta el archivo.")
-        if archivo.size > importacion.LIMITE_BYTES:                    # sin leerlo: el tamaño lo informa el analizador de la petición
+        if (archivo.size or 0) > importacion.LIMITE_BYTES:                    # sin leerlo: el tamaño lo informa el analizador de la petición
             respuesta = ArchivoNoProcesable("El archivo supera el tamaño máximo permitido.")
             respuesta.errores = [{"fila": 0, "columna": None, "motivo": "El archivo supera el tamaño máximo permitido."}]
             raise respuesta
         contenido = archivo.read()
-        huella = request.data.get("huella")
+        huella = cuerpo_de(request).get("huella")
         try:
             if huella is None:
-                resumen = importar.previsualizar(pyme=request.user.pyme, contenido=contenido)
+                resumen = importar.previsualizar(pyme=pyme_del_usuario(request), contenido=contenido)
             else:
                 if not HUELLA.match(str(huella)):
                     raise ParseError("La huella no es válida.")
-                resumen = importar.confirmar(pyme=request.user.pyme, usuario=request.user, contenido=contenido, huella=str(huella))
+                resumen = importar.confirmar(pyme=pyme_del_usuario(request), usuario=usuario_de(request), contenido=contenido, huella=str(huella))
         except importar.ArchivoInvalido as e:
             respuesta = ArchivoNoProcesable(str(e))
             respuesta.errores = [{"fila": x.numero, "columna": x.columna, "motivo": x.motivo} for x in e.errores]

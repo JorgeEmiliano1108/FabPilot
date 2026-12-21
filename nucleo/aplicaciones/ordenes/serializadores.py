@@ -3,7 +3,7 @@ from rest_framework import serializers
 from .models import Aprobacion, Borrador
 
 
-class AprobacionSerializador(serializers.ModelSerializer):
+class AprobacionSerializador(serializers.ModelSerializer[Aprobacion]):
     """ADR 0016: la decisión también es un registro de operación con metadatos y clave entera."""
 
     class Meta:
@@ -12,7 +12,7 @@ class AprobacionSerializador(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class BorradorSerializador(serializers.ModelSerializer):
+class BorradorSerializador(serializers.ModelSerializer[Borrador]):
     """Solo campos explícitos (API3:2023), con los metadatos mínimos del ADR 0016.
 
     `pyme` sale del filtro por token, nunca del cuerpo; se publica como entero para que el

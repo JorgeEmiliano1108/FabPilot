@@ -160,3 +160,13 @@ def test_una_falla_a_mitad_del_lote_no_deja_un_paro_a_medias_y_el_reintento_conv
     assert r.status_code == 200, r.content
     assert [x["estado"] for x in r.json()["resultados"]] == ["duplicado", "creado", "creado"]
     assert Paro.objects.de(pyme_a).count() == 3
+
+
+def test_un_cuerpo_que_no_es_un_objeto_es_422_en_el_alta_de_un_paro(crear_usuario, cliente_de, pyme_a):
+    """El alta de un paro espera un objeto JSON; una lista no puede romper la lectura de `uuid_cliente` con un 500."""
+    cliente = cliente_tecnico(crear_usuario, cliente_de, pyme_a)
+    cliente.raise_request_exception = False
+
+    r = cliente.post("/api/v1/paros/", [], format="json")
+
+    assert r.status_code in (400, 422), r.content

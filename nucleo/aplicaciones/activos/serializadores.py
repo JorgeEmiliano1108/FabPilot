@@ -1,10 +1,12 @@
+from typing import Any
+
 from django.utils import timezone
 from rest_framework import serializers
 
 from .models import UMBRAL_POR_DEFECTO, Maquina
 
 
-class MaquinaSerializador(serializers.ModelSerializer):
+class MaquinaSerializador(serializers.ModelSerializer[Maquina]):
     """Lista explícita de campos, solo lectura (API3:2023, RF-03: el umbral es solo lectura en la app)."""
 
     class Meta:
@@ -13,7 +15,7 @@ class MaquinaSerializador(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class MaquinaAltaSerializador(serializers.ModelSerializer):
+class MaquinaAltaSerializador(serializers.ModelSerializer[Maquina]):
     """Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token del servidor.
 
     `umbral` es opcional (ADR 0062): en Modo Básico la app no lo pide y el servidor aplica
@@ -31,18 +33,18 @@ class MaquinaAltaSerializador(serializers.ModelSerializer):
             "umbral": {"required": False},
         }
 
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> Maquina:
         validated_data.setdefault("umbral", UMBRAL_POR_DEFECTO)
         return super().create(validated_data)
 
-    def validate_numero_serie(self, valor):
+    def validate_numero_serie(self, valor: Any) -> Any:
         if valor:
             pyme = self.context["request"].user.pyme
             if Maquina.objects.de(pyme).filter(numero_serie=valor).exists():
                 raise serializers.ValidationError("Ese número de serie ya está registrado en tu PYME.")
         return valor
 
-    def validate_fecha_compra(self, valor):
+    def validate_fecha_compra(self, valor: Any) -> Any:
         if valor and valor > timezone.localdate():
             raise serializers.ValidationError("La fecha de compra no puede ser futura.")
         return valor
