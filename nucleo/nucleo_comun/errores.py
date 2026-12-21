@@ -5,11 +5,14 @@ son miembros de extensión del problema, no un objeto de error distinto.
 """
 import logging
 from http import HTTPStatus
+from typing import Any
 
-from drf_spectacular.openapi import AutoSchema, OpenApiResponse
+from drf_spectacular.openapi import AutoSchema
+from drf_spectacular.utils import OpenApiResponse
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -34,7 +37,7 @@ class SolicitudInvalida(APIException):
     default_detail = "La solicitud no cumple el esquema de la API."
     default_code = "solicitud_invalida"
 
-    def __init__(self, detail=None, campos=None):
+    def __init__(self, detail: Any = None, campos: Any = None) -> None:
         super().__init__(detail)
         self.campos = campos
 
@@ -50,13 +53,13 @@ class ServicioNoDisponible(APIException):
 NOMBRE_POR_ESTADO = {401: "solicitud_denegada", 403: "solicitud_denegada", 429: "limite_de_ritmo"}
 
 
-def problema(estado: int, detail: str, **extensiones) -> dict:
+def problema(estado: int, detail: str, **extensiones: Any) -> dict[str, Any]:
     """Cuerpo del problema RFC 9457. `type` vacío se asume `about:blank`; no se define `instance`."""
     return {"type": "about:blank", "title": HTTPStatus(estado).phrase, "status": estado, "detail": detail,
             **{k: v for k, v in extensiones.items() if v}}
 
 
-def _registrar_denegacion(estado, exc, peticion):
+def _registrar_denegacion(estado: int, exc: Exception, peticion: Request | None) -> None:
     """Una línea por cada 401, 403 o 429 (A09:2025). `exc.evento_de_seguridad`, si existe, trae el nombre y los campos específicos."""
     if estado not in NOMBRE_POR_ESTADO or peticion is None:
         return
@@ -67,7 +70,7 @@ def _registrar_denegacion(estado, exc, peticion):
     seguridad.evento(nombre, **{k: v for k, v in comunes.items() if v is not None}, **campos)
 
 
-def _rutas(datos, prefijo=""):
+def _rutas(datos: Any, prefijo: str = "") -> list[str]:
     """Rutas de campo de lo que devolvió DRF, aplanadas y sin mensajes del validador (H-08).
 
     Un dict anida por campo; una lista de dicts (serializador many) no aporta índice; una
@@ -92,12 +95,12 @@ def _rutas(datos, prefijo=""):
     return [prefijo.rstrip(".")] if prefijo else []
 
 
-def _campos(datos):
+def _campos(datos: Any) -> dict[str, list[Any]] | None:
     """`campos` es siempre un objeto `{ruta: []}`: una sola forma, sin mensajes (ADR 0016, H-08)."""
     return {ruta: [] for ruta in _rutas(datos)} if datos else None
 
 
-def _del_error(exc, datos):
+def _del_error(exc: Exception, datos: Any) -> tuple[str, dict[str, list[Any]] | None]:
     """(detail, campos) desde lo que devolvió DRF. Un error de campo no se convierte en texto crudo."""
     if isinstance(datos, dict) and "detail" in datos:
         resto = {k: v for k, v in datos.items() if k != "detail"}
@@ -107,7 +110,7 @@ def _del_error(exc, datos):
     return str(datos), _campos(getattr(exc, "campos", None))
 
 
-def manejador(exc, contexto):
+def manejador(exc: Exception, contexto: dict[str, Any]) -> Response:
     respuesta = exception_handler(exc, contexto)
     if respuesta is not None:
         _registrar_denegacion(respuesta.status_code, exc, contexto.get("request"))
@@ -121,7 +124,7 @@ def manejador(exc, contexto):
                     content_type=TIPO_DE_MEDIO)
 
 
-class ProblemaSerializador(serializers.Serializer):
+class ProblemaSerializador(serializers.Serializer[Any]):
     """Solo para el contrato: lo que declara el RFC 9457 (ADR 0016)."""
 
     type = serializers.CharField()
@@ -139,7 +142,7 @@ class EsquemaConProblemas(AutoSchema):
     entrada. Los estados que la vista ya declara conservan su descripción pero ganan el cuerpo.
     """
 
-    def get_operation(self, *args, **kwargs):
+    def get_operation(self, *args: Any, **kwargs: Any) -> dict[str, Any] | None:
         operacion = super().get_operation(*args, **kwargs)
         if not operacion:
             return operacion
@@ -161,7 +164,8 @@ class EsquemaConProblemas(AutoSchema):
             if "content" in actual:
                 continue
             descripcion = actual.get("description") or HTTPStatus(int(estado)).phrase
-            respuestas[estado] = self._get_response_for_code(
+            # `_get_response_for_code` es API privada de drf-spectacular sin anotaciones: no hay forma pública de dar el tipo de medio.
+            respuestas[estado] = self._get_response_for_code(  # type: ignore[no-untyped-call]
                 OpenApiResponse(response=ProblemaSerializador, description=descripcion),
                 estado, media_types=[TIPO_DE_MEDIO])
         return operacion

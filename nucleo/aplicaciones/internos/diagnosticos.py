@@ -3,16 +3,18 @@
 La PYME sale siempre del token firmado (D-07).
 """
 import uuid
+from typing import Any, cast
 from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.exceptions import APIException, PermissionDenied
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -22,21 +24,21 @@ from aplicaciones.alertas.evidencia import referencias_verificables
 from aplicaciones.alertas.serializadores import AlertaInternaSerializador
 from aplicaciones.notificaciones.models import Notificacion
 
-from .autenticacion import PermisoDeServicio, TokenDeServicio
+from .autenticacion import CuentaDeServicio, PermisoDeServicio, TokenDeServicio
 from .comun import SolicitudInvalida, pyme_de
 
 
-def base_de_diagnosticos(request):
+def base_de_diagnosticos(request: Request) -> QuerySet[Diagnostico]:
     """Outbox: el alcance explícito de plataforma ve todas las PYMES; sin él, solo la del token (DT-104).
 
     `pyme=0` por sí solo no levanta el filtro: un token sin el claim de alcance es un error de
     configuración y se rechaza con 403 en vez de devolver silenciosamente «sin pendientes».
     """
     if pyme_de(request) == 0:
-        if not request.user.plataforma:
+        if not cast(CuentaDeServicio, request.user).plataforma:
             raise PermissionDenied("pyme=0 requiere el alcance explícito de plataforma.")
-        return Diagnostico.objects.sin_filtro_de_pyme()
-    return Diagnostico.objects.de(pyme_de(request))
+        return Diagnostico.objects.sin_filtro_de_pyme()  # type: ignore[no-any-return]  # `objects` (from_queryset) llega como Any desde el modelo
+    return Diagnostico.objects.de(pyme_de(request))  # type: ignore[no-any-return]
 
 
 class AlertaInternaVista(APIView):
@@ -49,7 +51,7 @@ class AlertaInternaVista(APIView):
 
     @extend_schema(request=AlertaInternaSerializador, responses={201: None, 422: None, 404: None},
                    summary="Crear una Alerta (solo SA-03)")
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         esquema = AlertaInternaSerializador(data=request.data)
         if not esquema.is_valid():
             raise SolicitudInvalida()
@@ -89,7 +91,7 @@ class ConflictoDeDiagnostico(APIException):
     default_code = "diagnostico_finalizado"
 
 
-class ProgresoDelDiagnosticoSerializador(serializers.Serializer):
+class ProgresoDelDiagnosticoSerializador(serializers.Serializer[Any]):
     alerta_id = serializers.IntegerField(min_value=1)
     maquina_id = serializers.IntegerField(min_value=1)
     traza_id = serializers.CharField(max_length=64)
@@ -107,7 +109,7 @@ class ProgresoDelDiagnosticoVista(APIView):
     @extend_schema(request=ProgresoDelDiagnosticoSerializador,
                    responses={200: None, 404: None, 409: None, 422: None},
                    summary="Informar de la etapa del Diagnóstico En proceso")
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         esquema = ProgresoDelDiagnosticoSerializador(data=request.data)
         if not esquema.is_valid():
             raise SolicitudInvalida()
@@ -141,7 +143,7 @@ class ReclamarDiagnosticoVista(APIView):
     LEASE = timedelta(seconds=90)
 
     @extend_schema(responses={200: None}, summary="Reclamar un Diagnóstico pendiente (outbox)")
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         ahora = timezone.now()
         # SA-02 con `pyme=0` es el worker del outbox: reclama de cualquier PYME. El token de
         # escritura del resultado sigue llevando la PYME real (ADR 0048 enmendada).
@@ -184,12 +186,15 @@ class LiberarDiagnosticoVista(APIView):
 
     @extend_schema(responses={200: None, 404: None, 409: None, 422: None},
                    summary="Liberar un Diagnóstico reclamado (outbox)")
-    def post(self, request):
+    def post(self, request: Request) -> Response:
+        datos = request.data
+        if not isinstance(datos, dict):  # una lista JSON no tiene `.get`: 422, no un 500
+            raise SolicitudInvalida()
         try:
-            diagnostico_id = int(request.data.get("diagnostico_id", 0))
+            diagnostico_id = int(datos.get("diagnostico_id", 0))
         except (TypeError, ValueError):
             raise SolicitudInvalida() from None
-        lease = str(request.data.get("lease") or "")
+        lease = str(datos.get("lease") or "")
         base = base_de_diagnosticos(request)
         with transaction.atomic():
             diagnostico = get_object_or_404(base.select_for_update(), pk=diagnostico_id)
@@ -211,7 +216,7 @@ class LiberarDiagnosticoVista(APIView):
         return Response({"estado": diagnostico.estado, "reintentar": True})
 
 
-class EvidenciaInternaSerializador(serializers.Serializer):
+class EvidenciaInternaSerializador(serializers.Serializer[Any]):
     referencia = serializers.CharField(max_length=64)
     tipo = serializers.ChoiceField(choices=TipoEvidencia.choices)
     resumen = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
@@ -220,7 +225,7 @@ class EvidenciaInternaSerializador(serializers.Serializer):
     pagina = serializers.IntegerField(min_value=0, required=False, allow_null=True, default=None)
 
 
-class DiagnosticoInternoSerializador(serializers.Serializer):
+class DiagnosticoInternoSerializador(serializers.Serializer[Any]):
     alerta_id = serializers.IntegerField(min_value=1)
     maquina_id = serializers.IntegerField(min_value=1)
     estado = serializers.ChoiceField(choices=EstadoDiagnostico.choices)
@@ -240,7 +245,7 @@ class DiagnosticoInternoVista(APIView):
 
     @extend_schema(request=DiagnosticoInternoSerializador, responses={201: None, 200: None, 404: None, 422: None},
                    summary="Persistir el Diagnóstico del Asistente de IA")
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         esquema = DiagnosticoInternoSerializador(data=request.data)
         if not esquema.is_valid():
             raise SolicitudInvalida()

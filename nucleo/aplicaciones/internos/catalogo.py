@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import NotFound
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -32,7 +33,7 @@ class HistorialParosVista(APIView):
                     OpenApiParameter("desde", str, description="Fecha ISO 8601: solo Paros que empiezan desde entonces."),
                     OpenApiParameter("limite", int, description="Máximo de Paros (por defecto 100).")],
         responses={200: None, 404: None, 422: None}, summary="Historial de Paros (T-03)")
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         pyme_id = pyme_de(request)
         try:
             maquina_id = int(request.query_params.get("maquina_id", ""))
@@ -75,7 +76,7 @@ class CatalogoRepuestosVista(APIView):
     @extend_schema(
         parameters=[OpenApiParameter("texto", str, description="Causa probable en frase; se buscan sus palabras de 4 letras o más (máx. 80 caracteres).")],
         responses={200: None}, summary="Buscar Repuestos del catálogo (T-04)")
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         # El grafo envía la causa probable como frase; T-04 debe encontrar palabras del nombre.
         palabras = [p for p in request.query_params.get("texto", "")[:80].split() if len(p) >= 4]
         consulta = Repuesto.objects.de(pyme_de(request)).filter(activo=True)
@@ -104,7 +105,7 @@ class BuscadorFichasVista(APIView):
     alcance = "fichas:leer"
 
     @extend_schema(responses={200: None, 404: None}, summary="Buscar ficha técnica por marca y modelo (T-06)")
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         marca = request.query_params.get("marca", "")[:80]
         modelo = request.query_params.get("modelo", "")[:80]
         maquina = Maquina.objects.de(pyme_de(request)).filter(marca__icontains=marca, modelo__icontains=modelo).first()
@@ -146,7 +147,7 @@ class PersonasDeLaPymeVista(APIView):
     alcance = "personas:leer"
 
     @extend_schema(responses={200: None}, summary="Nombres de la PYME para enmascarar (RNF-06)")
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         nombres = (Usuario.objects
                    .filter(pyme_id=pyme_de(request), is_active=True)
                    .exclude(nombre="")
@@ -169,7 +170,7 @@ class MaquinasInternasVista(APIView):
     alcance = "maquinas:leer:todas"
 
     @extend_schema(responses={200: None}, summary="Máquinas y umbrales para el lote (solo SA-03)")
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         maquinas = (Maquina.objects.sin_filtro_de_pyme()
                     .order_by("pyme_id", "pk")
                     .values("pyme_id", "id", "umbral")[:1000])

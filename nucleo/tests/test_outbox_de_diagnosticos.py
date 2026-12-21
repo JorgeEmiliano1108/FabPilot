@@ -133,3 +133,14 @@ def test_un_token_de_plataforma_no_actua_como_una_pyme(pyme_a, maquina_a):
     c = APIClient()
     c.credentials(HTTP_AUTHORIZATION=f"Bearer {firmar('SA-02', scope='diagnosticos:crear', pyme=pyme_a.pk, alcance='plataforma')}")
     assert c.post("/api/interno/v1/diagnosticos/reclamar/", {}, format="json").status_code == 401
+
+
+def test_un_cuerpo_que_no_es_un_objeto_es_422_y_no_un_500(pyme_a, maquina_a):
+    """El cuerpo de `liberar` es un objeto; una lista JSON es una solicitud inválida, no un fallo del servidor."""
+    crear_diagnostico(pyme_a, maquina_a)
+    cliente = cliente_de(pyme_a.pk)
+    cliente.raise_request_exception = False
+
+    r = cliente.post("/api/interno/v1/diagnosticos/liberar/", [], format="json")
+
+    assert r.status_code == 422, r.content

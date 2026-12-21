@@ -29,7 +29,7 @@ class FormatoJson(logging.Formatter):
         return json.dumps(datos, ensure_ascii=False, default=str)
 
 
-def evento(nombre: str, nivel: int = logging.WARNING, **campos: Any) -> None:
+def evento(nombre: str, nivel: int = logging.WARNING, /, **campos: Any) -> None:
     seguridad.log(nivel, nombre, extra={"campos": {"evento": nombre, **campo_de_correlacion(), **campos}})
 
 
