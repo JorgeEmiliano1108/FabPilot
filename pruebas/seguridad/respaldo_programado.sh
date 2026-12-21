@@ -40,6 +40,13 @@ for base in nucleo telemetria riesgo conocimiento; do
   grep -q "$base" "$restaurar" || f "restaurar.sh no conoce la base $base"
 done
 
+# DT-39: la contraseña se lee DENTRO del contenedor; en `podman exec -e` quedaba a la vista en la lista de procesos.
+if grep -qE 'PGPASSWORD="?\$pw' "$respaldar" "$restaurar"; then
+  f "respaldar.sh o restaurar.sh pasan la contraseña de PostgreSQL por argv"
+else
+  ok "la contraseña de PostgreSQL no pasa por argv"
+fi
+
 # Sin secretos ni respaldos en claro dentro del repositorio.
 if grep -R -n -E 'PGDMP|BEGIN PGP MESSAGE' "$raiz" --exclude-dir=.git --exclude-dir=.venv --exclude-dir=__pycache__ 2>/dev/null | grep -v '/pruebas/' | head -1; then
   f "hay material de respaldo versionado"

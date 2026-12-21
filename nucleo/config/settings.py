@@ -139,6 +139,10 @@ SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = False  # solo después de confirmar que no hay subdominios HTTP
 SECURE_CONTENT_TYPE_NOSNIFF = True
+# DT-05: los dos avisos de `check --deploy` que se aceptan. W008: la redirección a HTTPS la hace quien termina TLS (Nginx o
+# Render); las sondas internas van por HTTP dentro de la red privada. W021: ver SECURE_HSTS_PRELOAD.
+# CSRF_TRUSTED_ORIGINS no hace falta: solo el admin usa cookies y es del mismo origen que su página.
+SILENCED_SYSTEM_CHECKS = ["security.W008", "security.W021"]
 X_FRAME_OPTIONS = "DENY"
 
 # DT-04: política completa. Longitud mínima 12 [Supuesto: no se verificó contra NIST SP 800-63B]; no se exigen mezclas de clases de caracteres.

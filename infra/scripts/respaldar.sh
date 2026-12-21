@@ -26,14 +26,16 @@ if [ ! -f "$clave" ]; then
 fi
 chmod 600 "$clave"
 
+# Ejecuta una orden de PostgreSQL leyendo la contraseña DENTRO del contenedor: nunca pasa por la lista de procesos del host.
+con_clave(){ local c="$1"; shift; podman exec -i "$c" sh -c 'PGPASSWORD=$(cat /run/secrets/pg_super) exec "$@"' sh "$@"; }
+
 sello="$(date -u +%Y%m%dT%H%M%SZ)"
 for b in "${bases[@]}"; do
   ct="postgres-$b"
   podman container exists "$ct" || { echo "FALLA  no existe el contenedor $ct"; exit 1; }
-  pw="$(podman exec "$ct" cat /run/secrets/pg_super)"
   salida="$destino/$b-$sello.dump.gpg"
-  psql_en(){ podman exec -i -e PGPASSWORD="$pw" "$ct" psql -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d "$b" "$@"; }
-  podman exec -e PGPASSWORD="$pw" "$ct" pg_dump -h 127.0.0.1 -U postgres -d "$b" -Fc \
+  psql_en(){ con_clave "$ct" psql -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d "$b" "$@"; }
+  con_clave "$ct" pg_dump -h 127.0.0.1 -U postgres -d "$b" -Fc \
     | gpg --batch --yes --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-file "$clave" -o "$salida.parcial"
   mv "$salida.parcial" "$salida"
   # Filas por tabla, justo después del volcado (sin datos). En un sistema con tráfico puede diferir en lo escrito entre ambos pasos.

@@ -35,19 +35,20 @@ podman run -d --rm --name "$ct" --network none --tmpfs /var/lib/postgresql \
   -v "$raiz/infra/postgres/$init:/docker-entrypoint-initdb.d/10-init-servicio.sh:ro,z" \
   $(for e in "${extras[@]}"; do printf -- '-v %s:/docker-entrypoint-initdb.d/%s:ro,z ' "$raiz/infra/postgres/$e" "$e"; done) \
   -e POSTGRES_PASSWORD_FILE=/run/secrets/pg_super -e DB_NAME="$base" -e SVC_ROLE="$svc" -e MIG_ROLE="$mig" "$imagen" >/dev/null
-pw="$(podman exec "$ct" cat /run/secrets/pg_super)"
+# Ejecuta una orden de PostgreSQL leyendo la contraseña DENTRO del contenedor: nunca pasa por la lista de procesos del host.
+con_clave(){ local c="$1"; shift; podman exec -i "$c" sh -c 'PGPASSWORD=$(cat /run/secrets/pg_super) exec "$@"' sh "$@"; }
 listo=0
 for _ in $(seq 60); do
   # El arranque de la imagen reinicia el servidor tras el init: se espera a que acepte conexiones a la base final.
-  if podman exec -e PGPASSWORD="$pw" "$ct" psql -h 127.0.0.1 -U postgres -d "$base" -Atc "select 1" >/dev/null 2>&1; then listo=$((listo + 1)); [ "$listo" -ge 3 ] && break; else listo=0; fi
+  if con_clave "$ct" psql -h 127.0.0.1 -U postgres -d "$base" -Atc "select 1" >/dev/null 2>&1; then listo=$((listo + 1)); [ "$listo" -ge 3 ] && break; else listo=0; fi
   sleep 1
 done
 [ "$listo" -ge 3 ] || { echo "FALLA  el PostgreSQL desechable no arrancó"; exit 1; }
-psql_en(){ podman exec -i -e PGPASSWORD="$pw" "$ct" psql -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d "$base" "$@"; }
+psql_en(){ con_clave "$ct" psql -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d "$base" "$@"; }
 
 # 3. Descifrar (falla si la clave es otra o el archivo se alteró: GPG comprueba la integridad) y restaurar.
 gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$clave" --decrypt "$archivo" \
-  | podman exec -i -e PGPASSWORD="$pw" "$ct" pg_restore -h 127.0.0.1 -U postgres -d "$base" --exit-on-error --clean --if-exists \
+  | con_clave "$ct" pg_restore -h 127.0.0.1 -U postgres -d "$base" --exit-on-error --clean --if-exists \
   || { echo "FALLA  no se pudo descifrar o restaurar el respaldo"; exit 1; }
 
 # 4. Mismas filas por tabla que al respaldar.
