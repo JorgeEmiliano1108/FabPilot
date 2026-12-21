@@ -66,17 +66,19 @@ fi
 
 # 6 · Correlación de extremo a extremo (DT-82): el ID que entra por el proxy sale en la línea de seguridad con `ts` y `nivel`, en el núcleo
 # y en un servicio. Usa un 401 (GET sin token): no escribe nada.
-linea_con_id() { # contenedor id → la línea JSON del registro que lleva ese ID
-  podman logs --since 2m "$1" 2>&1 | grep -F "\"solicitud\": \"$2\"" | head -1
+linea_con_id() { # contenedor id [evento] → la línea JSON del registro que lleva ese ID (y ese evento, si se pide)
+  podman logs --since 2m "$1" 2>&1 | grep -F "\"solicitud\": \"$2\"" | grep -F "${3:-}" | head -1
 }
 formato_unico() { grep -q '"ts":' <<<"$1" && grep -q '"nivel":' <<<"$1" && grep -q '"logger":' <<<"$1"; }
 if podman container exists proxy 2>/dev/null && podman container exists django 2>/dev/null; then
   id=$(head -c16 /dev/urandom | xxd -p)
   curl -sk -o /dev/null --max-time 5 -H "X-Request-ID: $id" https://127.0.0.1:8443/api/v1/maquinas/ 2>/dev/null || true
   sleep 1
-  linea=$(linea_con_id django "$id")
-  if [ -n "$linea" ] && formato_unico "$linea"; then ok "el núcleo registra el ID del proxy con ts, nivel y logger"
-  else mal "el núcleo no registra el ID del proxy con el formato único (podman logs django)"; fi
+  for evento in solicitud_denegada '"evento": "acceso"'; do
+    linea=$(linea_con_id django "$id" "$evento")
+    if [ -n "$linea" ] && formato_unico "$linea"; then ok "el núcleo registra el ID del proxy con ts, nivel y logger ($evento)"
+    else mal "el núcleo no registra el ID del proxy con el formato único ($evento; podman logs django)"; fi
+  done
 fi
 if podman container exists ms-agentes 2>/dev/null && podman container exists ms-telemetria 2>/dev/null; then
   id=$(head -c16 /dev/urandom | xxd -p)
@@ -87,9 +89,11 @@ try: urllib.request.urlopen(urllib.request.Request("https://ms-telemetria:8000/v
 except Exception: pass
 PY
   sleep 1
-  linea=$(linea_con_id ms-telemetria "$id")
-  if [ -n "$linea" ] && formato_unico "$linea"; then ok "ms-telemetria registra el ID recibido con el mismo formato"
-  else mal "ms-telemetria no registra el ID recibido con el formato único (podman logs ms-telemetria)"; fi
+  for evento in solicitud_denegada '"evento": "acceso"'; do
+    linea=$(linea_con_id ms-telemetria "$id" "$evento")
+    if [ -n "$linea" ] && formato_unico "$linea"; then ok "ms-telemetria registra el ID recibido con el mismo formato ($evento)"
+    else mal "ms-telemetria no registra el ID recibido con el formato único ($evento; podman logs ms-telemetria)"; fi
+  done
 fi
 
 echo
