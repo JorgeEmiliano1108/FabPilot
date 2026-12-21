@@ -1,17 +1,19 @@
 #!/bin/bash
 # Imágenes de ejecución sin gestor de paquetes (PL-18; CQ-08, RNF-04, principio de mínimo privilegio). Construye la etapa final de las
-# cinco imágenes Python con etiqueta propia (:sinpip, no toca :dev) y comprueba que: `python -m pip` falla, `ensurepip` no existe, no
+# siete imágenes Python con etiqueta propia (:sinpip, no toca :dev) y comprueba que: `python -m pip` falla, `ensurepip` no existe, no
 # queda ningún archivo de pip (binarios, paquete, dist-info ni sus copias de msgpack y urllib3 con CVE) y la aplicación sigue importando.
-# Uso: pruebas/seguridad/sin_pip.sh [componente...]   (por defecto, los cinco)
+# Uso: pruebas/seguridad/sin_pip.sh [componente...]   (por defecto, los siete)
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; etq=sinpip
-declare -A CTX=( [nucleo]=nucleo [ms-telemetria]=servicios/ms-telemetria [ms-prediccion]=servicios/ms-prediccion [ms-agentes]=servicios/ms-agentes [simulador]=simulador )
-declare -A PY=( [nucleo]=/app/.venv/bin/python [ms-telemetria]=/app/.venv/bin/python [ms-prediccion]=/app/.venv/bin/python [ms-agentes]=/app/.venv/bin/python [simulador]=/usr/local/bin/python )
+declare -A CTX=( [nucleo]=nucleo [ms-telemetria]=servicios/ms-telemetria [ms-prediccion]=servicios/ms-prediccion [ms-agentes]=servicios/ms-agentes [ms-conocimiento]=servicios/ms-conocimiento [ms-ingesta]=servicios/ms-ingesta [simulador]=simulador )
+declare -A PY=( [nucleo]=/app/.venv/bin/python [ms-telemetria]=/app/.venv/bin/python [ms-prediccion]=/app/.venv/bin/python [ms-agentes]=/app/.venv/bin/python [ms-conocimiento]=/app/.venv/bin/python [ms-ingesta]=/app/.venv/bin/python [simulador]=/usr/local/bin/python )
 declare -A IMPORTAR=(
   [nucleo]="django, rest_framework, rest_framework_simplejwt, jwt, gunicorn"
   [ms-telemetria]="fastapi, uvicorn, jwt, sqlalchemy, alembic, ms_telemetria.arranque.principal"
   [ms-prediccion]="fastapi, uvicorn, jwt, ms_prediccion.arranque.principal"
   [ms-agentes]="fastapi, uvicorn, jwt, langgraph, ms_agentes.arranque.principal"
+  [ms-conocimiento]="fastapi, uvicorn, jwt, psycopg, ms_conocimiento.arranque.principal"
+  [ms-ingesta]="fastapi, uvicorn, jwt, ms_ingesta.arranque.principal"
   [simulador]="simulador" )
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/comun.sh"
 restos='
@@ -22,7 +24,7 @@ for raiz in ("/usr/local", "/app/.venv"):
             if n in ("pip", "pip3", "ensurepip") or n.startswith("pip3.") or (n.startswith("pip-") and n.endswith(".dist-info")):
                 print(os.path.join(d, n))
 '
-componentes=("$@"); [ ${#componentes[@]} -gt 0 ] || componentes=(nucleo ms-telemetria ms-prediccion ms-agentes simulador)
+componentes=("$@"); [ ${#componentes[@]} -gt 0 ] || componentes=(nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador)
 for c in "${componentes[@]}"; do
   [ -n "${CTX[$c]:-}" ] || { mal "componente desconocido: $c"; continue; }
   img="localhost/fabpilot-$c:$etq"

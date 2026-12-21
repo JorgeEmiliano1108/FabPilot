@@ -56,7 +56,7 @@ done
 podman run -d --rm --name fake-upstream --network "$red" --network-alias django --read-only --cap-drop all --security-opt no-new-privileges --security-opt label=disable --user 10001 \
   --tmpfs /run/secrets \
   -v "$d/django.crt:/run/secrets/tls.crt:ro" -v "$d/django.key:/run/secrets/tls.key:ro" \
-  docker.io/library/python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 python -c "
+  docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 python -c "
 import ssl
 from http.server import BaseHTTPRequestHandler, HTTPServer
 class H(BaseHTTPRequestHandler):

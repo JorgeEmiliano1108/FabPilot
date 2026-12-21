@@ -1,6 +1,6 @@
 # Render Free: una sola imagen con los tres procesos necesarios para la demo.
 # C-06/C-08/C-09 quedan fuera; el sembrador genera las señales (ADR 0040).
-FROM docker.io/library/python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS base
+FROM docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 

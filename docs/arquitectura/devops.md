@@ -6,7 +6,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 
 | Tarea | Comando | Qué hace |
 |---|---|---|
-| Construir imágenes | `infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes simulador` | `podman build` → `localhost/fabpilot-<componente>:dev` |
+| Construir imágenes | `infra/scripts/construir.sh` (las 8; `--sin-cache` repite las capas de parches) | `podman build` → `localhost/fabpilot-<componente>:dev` |
 | Crear secretos | `infra/scripts/secretos.sh` | Podman secrets aleatorios (BD, Django, claves SA-01…SA-03, `nim_api_key` de E-01) y certificado TLS autofirmado de desarrollo; idempotente |
 | Instalar Quadlet | `infra/scripts/instalar.sh` | Enlaza `infra/quadlet/*` a `~/.config/containers/systemd/` y recarga systemd de usuario |
 | Migrar C-07 / C-08 | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh` | Contenedor de un solo uso con usuario de migraciones (no corre en producción) |
@@ -91,7 +91,7 @@ El flujo está definido en `.github/workflows/ci.yml` (GitHub Actions) con estas
 | App | `flutter analyze`, `flutter test` | 196 pruebas de la app; RF-13 fuera de alcance (Matriz §9.3) | falla o hay avisos |
 | Análisis estático | Semgrep | P-S11, RNF-04 | hallazgo crítico o alto |
 | Dependencias | `pip-audit`, auditoría de Dart | P-S11, A03:2025 | vulnerabilidad crítica o alta |
-| Imágenes | Trivy sobre cada imagen | P-S11, A08:2025 | hallazgo crítico o alto |
+| Imágenes | `pruebas/seguridad/trivy_imagenes.sh` (Trivy sobre las 8 imágenes propias, las mismas en `ci.yml`, el escaneo programado y `ci-local.sh`) | P-S11, A08:2025 | hallazgo crítico o alto con corrección, secreto, o imagen en la que no se analizó ningún paquete |
 | Secretos | gitleaks | P-S13, RNF-09 | cualquier secreto |
 | Contenedores y red | `p_s12_contenedores.sh`, `p_s09_puertos.sh` | P-S12, P-S09 | desviación |
 | Dinámico | OWASP ZAP contra el proxy | P-S11 | hallazgo crítico o alto |

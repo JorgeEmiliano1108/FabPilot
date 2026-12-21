@@ -3,11 +3,11 @@
 # en el CI, o un cambio podría pasar aquí y romperse allí sin que nadie lo vea. La prueba lee los dos archivos (no ejecuta nada):
 #  1. Todo script del repositorio (.sh o .py de pruebas o de infra) que ci-local.sh ejecuta como etapa aparece en ci.yml.
 #  2. Todo `actions/checkout` lleva `persist-credentials: false` (contenedores de terceros montan el espacio de trabajo).
-#  3. El bucle de Trivy acumula el código de salida y falla al final: abortar en la primera imagen ocultaría los hallazgos de las demás.
+#  3. Un solo escáner de imágenes, sobre todas ellas; gitleaks con el historial completo (DT-119).
 #  4. Ningún resto de las claves HMAC antiguas (CLAVE_SA_0X) en ci.yml ni en los ejecutores de pruebas.
 #  5. Todo script del repositorio que ci.yml o ci-local.sh citan como comando existe: un paso que llama a un archivo borrado se ve
 #     verde en esta paridad y rojo solo al ejecutarse (pasó en S2 con `copias_identicas.sh`).
-# CI_YML y CI_LOCAL existen solo para probar que esta prueba detecta errores. Uso: pruebas/seguridad/paridad_ci.sh
+# CI_YML, PROG_YML y CI_LOCAL existen solo para probar que esta prueba detecta errores. Uso: pruebas/seguridad/paridad_ci.sh
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 ci="${CI_YML:-$raiz/.github/workflows/ci.yml}"; local_sh="${CI_LOCAL:-$raiz/pruebas/ci-local.sh}"
@@ -26,11 +26,34 @@ checkouts=$(grep -c 'uses: actions/checkout' "$ci"); sin_cred=$(grep -c 'persist
 if [ "$checkouts" -gt 0 ] && [ "$checkouts" -eq "$sin_cred" ]; then ok "los $checkouts checkout llevan persist-credentials: false"
 else mal "hay $checkouts checkout y $sin_cred con persist-credentials: false"; fi
 
-# 3. Bucle de Trivy: acumula y falla al final.
-paso=$(awk '/- name: Trivy/{f=1;print;next} f&&/^      - /{exit} f{print}' "$ci")
-if [ -z "$paso" ]; then mal "no se encontró el paso de Trivy en ci.yml"
-elif echo "$paso" | grep -qE '\|\| *rc=1' && echo "$paso" | grep -qE 'exit "?\$rc"?|return "?\$rc"?'; then ok "el bucle de Trivy acumula el código de salida y falla al final"
-else mal "el bucle de Trivy no acumula el código de salida (se detendría en la primera imagen con hallazgos)"; fi
+# 3. Imágenes y secretos (DT-119). Un solo escáner de imágenes, sin copias en los workflows; el trabajo que escanea construye todas; y el
+#    que ejecuta gitleaks clona el historial completo (las excepciones de .gitleaksignore van por commit).
+programado="${PROG_YML:-$raiz/.github/workflows/seguridad-programada.yml}"
+salida=$(python3 - "$ci" "$programado" "$local_sh" <<'PY'
+import re, sys, yaml
+*flujos, local = sys.argv[1:4]
+for ruta in flujos:
+    nombre = ruta.rsplit("/", 1)[-1]
+    escanea = False
+    for trabajo, cuerpo in yaml.safe_load(open(ruta))["jobs"].items():
+        pasos = cuerpo.get("steps", [])
+        ordenes = "\n".join(str(p.get("run", "")) for p in pasos)
+        if "gitleaks" in ordenes:
+            completo = any(str(p.get("uses", "")).startswith("actions/checkout") and p.get("with", {}).get("fetch-depth") == 0 for p in pasos)
+            print(("OK" if completo else "FALLA") + f"|{nombre}: el trabajo «{trabajo}» ejecuta gitleaks con el historial completo (fetch-depth: 0)")
+        if "pruebas/seguridad/trivy_imagenes.sh" in ordenes:
+            escanea = True
+            todas = re.search(r"^\s*infra/scripts/construir\.sh\s*$", ordenes, re.M)
+            print(("OK" if todas else "FALLA") + f"|{nombre}: el trabajo «{trabajo}» construye todas las imágenes antes de escanearlas")
+    print(("OK" if escanea else "FALLA") + f"|{nombre}: escanea las imágenes con pruebas/seguridad/trivy_imagenes.sh")
+for ruta in [*flujos, local]:
+    copia = re.search(r"trivy:[\w.$]+\s+(image|filesystem|rootfs)\b", open(ruta).read())
+    print(("FALLA" if copia else "OK") + f"|{ruta.rsplit('/', 1)[-1]}: no lleva su propia copia del escaneo de imágenes")
+PY
+) || mal "no se pudieron leer los workflows"
+while IFS='|' read -r estado texto; do
+  case "$estado" in OK) ok "$texto" ;; FALLA) mal "$texto" ;; esac
+done <<<"$salida"
 
 # 4. Restos de HS256.
 restos=$(grep -ln 'CLAVE_SA_0' "$ci" "$raiz"/pruebas/ejecutar_*.sh 2>/dev/null | sed "s|$raiz/||" | tr '\n' ' ')
@@ -51,7 +74,6 @@ if [ -z "$citados" ]; then mal "no se encontraron scripts citados en ci.yml ni e
 fi
 
 # 6. DT-67: Semgrep con reglas fijadas y métricas desactivadas en los tres lugares que lo ejecutan.
-programado="$raiz/.github/workflows/seguridad-programada.yml"
 for f in "$ci" "$local_sh" "$programado"; do
   [ -f "$f" ] || { mal "falta $f"; continue; }
   if grep -q 'semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off' "$f"; then

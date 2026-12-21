@@ -1,8 +1,8 @@
 #!/bin/bash
-# La base de las imágenes Python está al día y es la misma en las cinco (PL-19b; DT-71, DT-09; CQ-08, RNF-04; A03:2025).
-#  1. Los cinco Containerfile fijan la MISMA base python:3.14-slim por digest (una sola fuente de verdad; evita que una imagen se quede atrás).
+# La base de las imágenes Python está al día y es la misma en las siete (PL-19b; DT-71, DT-09; CQ-08, RNF-04; A03:2025).
+#  1. Los siete Containerfile fijan la MISMA base python:3.14-slim por digest (una sola fuente de verdad; evita que una imagen se quede atrás).
 #  2. En las imágenes finales construidas, apt y libapt-pkg7.0 tienen al menos la versión que corrige CVE-2026-109518 y zlib1g la que corrige
-#     CVE-2026-76844 y CVE-2026-85091 (docs/seguridad/escaneo-2026-11-07.md). Construye las cinco con etiqueta propia (:base, no toca :dev).
+#     CVE-2026-76844 y CVE-2026-85091 (docs/seguridad/escaneo-2026-11-07.md). Construye las siete con etiqueta propia (:base, no toca :dev).
 # Las versiones mínimas son las de Debian-Security consultadas el 2026-11-08. Uso: pruebas/seguridad/base_de_imagenes.sh [componente...]
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"; etq=base
@@ -15,7 +15,7 @@ distintos=$(echo "$digests" | wc -l)
 if [ "$distintos" -eq 1 ] && [ -n "$digests" ]; then ok "los Containerfile fijan la misma base: $(echo "$digests" | awk '{print $2}' | cut -c1-19)… ($(echo "$digests" | awk '{print $1}') usos)"
 else mal "los Containerfile no fijan una única base:"; echo "$digests" | sed 's/^/         /'; fi
 
-componentes=("$@"); [ ${#componentes[@]} -gt 0 ] || componentes=(nucleo ms-telemetria ms-prediccion ms-agentes simulador)
+componentes=("$@"); [ ${#componentes[@]} -gt 0 ] || componentes=(nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador)
 for c in "${componentes[@]}"; do
   [ -n "${CTX[$c]:-}" ] || { mal "componente desconocido: $c"; continue; }
   img="localhost/fabpilot-$c:$etq"

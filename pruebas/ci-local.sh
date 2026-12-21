@@ -54,18 +54,6 @@ app() { (cd app && flutter pub get && flutter analyze && flutter test); }
 semgrep()  { podman run --rm --security-opt label=disable -v "$raiz:/src" docker.io/semgrep/semgrep:1.183.0 semgrep scan --config p/python --config p/django --config p/dockerfile --metrics=off --severity ERROR --error /src; }
 # P-S13: sin secretos en el repositorio (el escaneo de imágenes lo hace Trivy).
 gitleaks() { podman run --rm --security-opt label=disable -v "$raiz:/repo" docker.io/zricethezav/gitleaks:v8.30.1 detect --source /repo --redact; }
-trivy() {  # escanea TODAS las imágenes y falla al final: abortar en la primera ocultaría las demás
-  infra/scripts/construir.sh proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador || return 1
-  local c rc=0
-  for c in proxy nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do
-    podman create --name "trivy-$c" "localhost/fabpilot-$c:dev" >/dev/null 2>&1 || return 1
-    podman export "trivy-$c" -o "$tmp/$c.tar" || return 1
-    podman rm "trivy-$c" >/dev/null 2>&1 || true
-    echo "--- trivy: $c"
-    podman run --rm --security-opt label=disable -v "$tmp:/w" docker.io/aquasec/trivy:0.76.1 filesystem "/w/$c.tar" --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed || rc=1
-  done
-  return $rc
-}
 
 etapa lint         pruebas/lint.sh
 etapa tipos        pruebas/tipos.sh
@@ -91,7 +79,10 @@ etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
 etapa trazabilidad pruebas/trazabilidad.sh
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
 if [ "$SEGURIDAD" = 1 ]; then
-  etapa semgrep semgrep; etapa gitleaks gitleaks; etapa trivy trivy
+  etapa semgrep semgrep; etapa gitleaks gitleaks
+  etapa imagenes infra/scripts/construir.sh
+  etapa trivydetecta pruebas/seguridad/trivy_detecta.sh
+  etapa trivy pruebas/seguridad/trivy_imagenes.sh
   etapa sinpip pruebas/seguridad/sin_pip.sh
   etapa sinpruebas pruebas/seguridad/sin_pruebas_en_imagen.sh
   etapa roles pruebas/seguridad/roles_y_migraciones.sh
@@ -108,7 +99,7 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa interruptor pruebas/seguridad/interruptor.sh
   etapa nim pruebas/seguridad/p_s13_secretos_nim.sh
 else
-  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir lecturas "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"; omitir interruptor "usa --seguridad"; omitir nim "usa --seguridad"
+  omitir semgrep "usa --seguridad"; omitir gitleaks "usa --seguridad"; omitir imagenes "usa --seguridad"; omitir trivydetecta "usa --seguridad"; omitir trivy "usa --seguridad"; omitir sinpip "usa --seguridad"; omitir roles "usa --seguridad"; omitir lecturas "usa --seguridad"; omitir pipaudit "usa --seguridad"; omitir dartapp "usa --seguridad"; omitir base "usa --seguridad"; omitir proxy "usa --seguridad"; omitir digests "usa --seguridad"; omitir sbom "usa --seguridad"; omitir secretosproceso "usa --seguridad"; omitir limites "usa --seguridad"; omitir tls "usa --seguridad"; omitir interruptor "usa --seguridad"; omitir nim "usa --seguridad"
 fi
 
 echo; echo "=== Resumen"; printf '%s\n' "${resultados[@]}"
