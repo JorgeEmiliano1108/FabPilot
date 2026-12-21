@@ -2,7 +2,7 @@
 
 MVP *software-first* que convierte lecturas de condición de máquinas en alertas, diagnósticos explicables y **borradores** de orden de refacción que una persona aprueba. No requiere hardware propio: los datos llegan de un simulador, de archivos CSV o de dispositivos con token.
 
-> **Para el agente de terminal.** Este archivo es la fuente de contexto del proyecto. Tu primera tarea es leerlo completo y producir un **plan de slices verticales** para el MVP siguiendo la sección [Cómo planificar](#cómo-planificar-los-slices). No escribas código de producción antes de que el plan esté aprobado por la persona que te lo pidió.
+> **Nota.** Este README nació como encargo de planificación; el plan vigente está en `docs/tareas.md` y la deuda en `docs/deuda-tecnica.md`.
 
 ---
 
@@ -27,7 +27,7 @@ Una PYME manufacturera (20–200 empleados, 5–50 máquinas) tiene poca redunda
 | Diagnóstico y borrador de orden por agentes | Aprobar, enviar o pagar órdenes desde un agente |
 | Registro de paros, aprobación humana, bitácora técnica e historial por máquina (RF-20, RF-21) | iOS, escritorio, integración con ERP de terceros |
 | Informe técnico Markdown (RF-22), CRUD de componentes y repuestos (RF-23) y panel de componentes por PYME | Tablero O-01…O-04 (RF-25, recortado en Matriz §9.2) |
-| Bitácora de auditoría y trazas de agentes | Sincronización de paros sin conexión (RF-13, fuera en Matriz §9.3; el servidor responde 501); persistencia local en web; edición offline de órdenes o aprobaciones |
+| Bitácora de auditoría y trazas de agentes | Persistencia local en web; edición offline de órdenes o aprobaciones |
 | | Contratos inteligentes, escrow, pagos |
 
 ## 3. Actores y roles
@@ -271,7 +271,7 @@ Reglas de sincronización:
 
 Un **slice** es un recorrido vertical mínimo que atraviesa las capas necesarias, se puede demostrar de punta a punta y deja pruebas verdes. Evita planificar por capas ("primero todo el backend").
 
-**Qué debes entregar (en un archivo `docs/plan-slices.md`, no código):**
+**Qué debes entregar (encargo histórico, ya atendido por `docs/tareas.md`):**
 
 1. Un inventario breve de lo que **ya existe** en el repositorio (verificado con comandos, no supuesto).
 2. La lista ordenada de slices con, para cada uno:

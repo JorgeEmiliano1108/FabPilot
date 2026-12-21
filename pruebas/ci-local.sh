@@ -77,6 +77,7 @@ etapa emuladores  pruebas/seguridad/matriz_de_emuladores.sh
 etapa paridad      pruebas/seguridad/paridad_ci.sh
 etapa permisos     pruebas/permisos/generar_matriz_de_acceso.py --comprobar
 etapa trazabilidad pruebas/trazabilidad.sh
+etapa documentos   pruebas/documentos_vigentes.sh
 if command -v flutter >/dev/null 2>&1; then etapa app app; else omitir app "Flutter no está instalado"; fi
 if [ "$SEGURIDAD" = 1 ]; then
   etapa semgrep semgrep; etapa gitleaks gitleaks

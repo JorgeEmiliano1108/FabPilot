@@ -146,12 +146,14 @@ Registro de la deuda verificada en el código y en la documentación al **2026-1
 
 ## Efecto en la liberación
 
+Recalculado el 2026-12-21 desde las filas vivas; `pruebas/documentos_vigentes.sh` falla si aquí aparece una ya cerrada.
+
 | Criterio | Qué lo bloquea hoy |
 |---|---|
-| CQ-08 (0 hallazgos críticos o altos, 0 secretos) | DT-71 (4 CVE altos de Debian), DT-41 (`pip-audit` sin ejecutar), DT-14 (P-S11, P-S13), DT-04 (validadores de contraseña), DT-05, DT-06, DT-09, DT-11, DT-40, DT-54, DT-55. Semgrep, gitleaks y Trivy se ejecutaron en local el 2026-11-07 (`seguridad/escaneo-2026-11-07.md`); DT-29 está hecha |
-| CQ-06 (peticiones entre PYMES rechazadas) | DT-16, DT-18, DT-36 (alertas, órdenes y tablero sin aislamiento probado) |
-| CQ-07 (intentos no autorizados rechazados) | DT-18, DT-36, DT-14 (P-S06), DT-33 (rebanada 11, UC-06). DT-49 (bitácora sin escritor) quedó **hecha** el 2026-11-30 |
-| CQ-01 = 1.00 (todas las historias Must aceptadas) | HU-05 a HU-08 entregadas en el corte del 30-nov (RF-06, RF-07, RF-08 y RF-11); HU-10 (tablero RF-25) recortado conforme a la Matriz §9.2. **No es deuda: es alcance declarado.** Decisión D-12 (2026-11-07) y alcance final del 23-nov |
+| CQ-08 (0 hallazgos críticos o altos, 0 secretos) | DT-05 (`check --deploy` sin avisos), DT-40 y DT-55 (falta la primera corrida programada en GitHub), DT-83 (rotar la clave NIM), DT-85 (orjson sin parche, con adaptador local) |
+| CQ-06 (peticiones entre PYMES rechazadas) | Ninguna fila abierta |
+| CQ-07 (intentos no autorizados rechazados) | DT-122 (el bloqueo por IP no distingue clientes en la pila viva), DT-33 (rebanada 11, UC-06) |
+| CQ-01 = 1.00 (todas las historias Must aceptadas) | No es deuda: es alcance declarado (Matriz §9.2 y §9.5, D-12) |
 | Capacidad de interacción (usabilidad y accesibilidad) | DT-20, DT-34, DT-35 |
 
 ## Cobertura por característica de calidad (ISO/IEC 25010)

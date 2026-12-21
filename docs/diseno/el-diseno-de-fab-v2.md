@@ -42,7 +42,7 @@ Los identificadores oficiales son **P-01 a P-27** (ADR-0041). P1…P7 y las ruta
 
 ## 4. Flujos
 
-**Técnico (R-04).** P-01 → P-06 → P-04 → P-05. P-25 y P-26 permiten consultar historial e informe de la máquina; P-19 registra la nota técnica que aparece en el informe. Sin conexión: hoy no hay cola local (RF-13 fuera del MVP, servidor 501); la interfaz no debe prometer “Offline listo”.
+**Técnico (R-04).** P-01 → P-06 → P-04 → P-05. P-25 y P-26 permiten consultar historial e informe de la máquina; P-19 registra la nota técnica que aparece en el informe. Sin conexión (solo Android): los paros se guardan en el teléfono y se envían al reconectar (RF-13).
 
 **Administrador (R-01).** P-01 → P-23 → P-10 → P-11 → P-12 → P-22. P-27 mantiene componentes y repuestos del catálogo de su PYME; P-19 consulta la bitácora inalterable; P-20 muestra notificaciones in-app con insignia de no leídas.
 
@@ -54,7 +54,7 @@ Los identificadores oficiales son **P-01 a P-27** (ADR-0041). P1…P7 y las ruta
 |---|---|---|
 | Acceso, aislamiento y roles | Sí | Sí |
 | Registrar y cerrar paro | Sí (cierre P0) | Sí |
-| Cola offline y sincronización idempotente | No (RF-13, 501) | Sí |
+| Cola offline y sincronización idempotente | Sí (RF-13) | Sí |
 | Panel de máquinas y riesgo | Sí (P-23) | Sí + KPIs |
 | Lista de alertas con filtros | No | Sí (P-09) |
 | Detalle de alerta con evidencia | Sí (P-10) | Sí |
@@ -75,4 +75,4 @@ El guion de 5 a 7 minutos sigue siendo válido con dos actos: el técnico en pla
 
 ## 7. Trazabilidad y excepciones
 
-Todo RF del MVP tiene al menos una pantalla o una excepción registrada. Excepciones: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-13 (fuera del MVP), RF-18 (CSV sin interfaz), RF-15 (catálogo semilla sin pantalla propia), RF-19 (se manifiesta como notificación en P-20). Los identificadores RNF-10, RNF-11 y RNF-12 de la v1 no existen en la Matriz y se retiran: sus significados se cubren con RF-08, INT-01 e INT-03/RF-13 respectivamente (ADR-0041).
+Todo RF del MVP tiene al menos una pantalla o una excepción registrada. Excepciones: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-18 (CSV sin interfaz), RF-15 (catálogo semilla sin pantalla propia), RF-19 (se manifiesta como notificación en P-20). Los identificadores RNF-10, RNF-11 y RNF-12 de la v1 no existen en la Matriz y se retiran: sus significados se cubren con RF-08, INT-01 e INT-03/RF-13 respectivamente (ADR-0041).

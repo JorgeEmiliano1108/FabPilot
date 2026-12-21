@@ -58,6 +58,8 @@ jobs:
         run: pruebas/permisos/generar_matriz_de_acceso.py --comprobar
       - name: Trazabilidad requisito → prueba (ERS)
         run: pruebas/trazabilidad.sh
+      - name: Los documentos vigentes no contradicen al árbol
+        run: pruebas/documentos_vigentes.sh
 
   app:
     runs-on: ubuntu-latest

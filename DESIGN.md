@@ -7,7 +7,7 @@
 | Autor | Emiliano |
 | Alcance | App Flutter (C-01), Android como plataforma principal; web como adaptación (HU-15, prioridad «Could») |
 | Fuentes | `MATRIZ_TRAZABILIDAD.md` §9.5 (autoridad para alcance y estado), Plan de desarrollo (requisitos), este documento y `tokens.dart` (UI), ADR-0041 (jerarquía), guía UI/UX de J. P. Henderson (2024) |
-| Marcas | **[Supuesto]** = decisión de diseño que la Matriz no define; **[fuera de alcance 30-nov]** = RF-13, recortado en Matriz §9.3 (diseño objetivo; servidor 501) |
+| Marcas | **[Supuesto]** = decisión de diseño que la Matriz no define |
 
 Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sistema vive en la Matriz y no se repite aquí: cada pantalla cita sus requisitos por ID.
 
@@ -28,7 +28,7 @@ Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sis
 | 3 | Estado siempre visible | «Actualizado hace 4 min», «Pendiente de envío», progreso del diagnóstico | Heurística 1 (guía, p. 80) |
 | 4 | El humano decide | Ningún diseño presenta un borrador como compra hecha; aprobar y rechazar pesan igual | RF-09; patrones oscuros (guía, p. 111) |
 | 5 | Pensado para planta | Objetivos grandes, una mano, poco texto, mínimo de formularios | CQ-04 |
-| 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13 (fuera del alcance 30-nov, Matriz §9.3); guía p. 130 |
+| 6 | Degradar con elegancia | Sin conexión, la función central de R-04 sigue; lo demás pasa a solo lectura explicada | RF-13; guía p. 130 |
 | 7 | Accesible por defecto | WCAG 2.2 AA, TalkBack, texto escalable al 200 % | ISO 25010: capacidad de interacción |
 | 8 | La Decisión surge de las otras cinco mentes | una acción principal, vocabulario del glosario, estado visible y tono neutral | Whalen, *Design for How People Think* (ADR 0047) |
 
@@ -97,7 +97,7 @@ Reglas:
 | Zona | Contenido |
 |---|---|
 | Cabecera | Nombre de la PYME (ej. «Metalmecánica del Bajío S.A. de C.V.»), nombre del usuario y chip con su rol |
-| Elementos | Destinos secundarios del rol (§3.2) · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app). «Pendientes de envío» se retiró el 29-nov: RF-13 está fuera del MVP y la entrada invitaba a una función no soportada. |
+| Elementos | Destinos secundarios del rol (§3.2) · **Ayuda** · **Apariencia** (claro, oscuro, sistema) [Supuesto] · **Acerca de** (versión de la app). Los paros sin enviar se ven en la pantalla de Paros, no en el cajón. |
 | Pie | **Cerrar sesión**, separado por un divisor; pide confirmar |
 
 No lleva configuración de máquinas, umbrales ni catálogo: se hace fuera de la app.
@@ -232,7 +232,7 @@ Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de l
 | Objeto | Estados |
 |---|---|
 | Riesgo | Bajo · Medio · Alto (apartado 4.2) |
-| Paro | **Abierto** → **Cerrado**. En el teléfono (RF-13, fuera del alcance 30-nov; Matriz §9.3): **Pendiente de envío** → **Sincronizado**, o **Error de envío** (con «Reintentar») |
+| Paro | **Abierto** → **Cerrado**. En el teléfono (RF-13): **Pendiente de envío** → **Sincronizado**, o **Error de envío** (con «Reintentar») |
 | Diagnóstico | **En proceso** → **Completo** · **Incompleto** (con «Reintentar diagnóstico», RNF-07) · **Sin evidencia suficiente** (resultado válido, tono neutral, no es error) |
 | Borrador | **Borrador** (pendiente) → **Aprobado** · **Rechazado**; los estados finales no vuelven atrás y bloquean nuevas acciones |
 | Sesión | **Activa** → **Vencida** (reautenticar sin perder el trabajo en curso, RF-01) |
@@ -268,7 +268,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-04 | Registrar paro | RF-05 | `pantalla_paros` · P3 | Impl. | Se queda |
 | P-05 | Cerrar paro | RF-05 | — | Impl. | Cierre con confirmación y bitácora |
 | P-06 | Lista de paros | RF-05, RF-21 | `/paros` · P3 | Impl. | Se queda |
-| P-07 | Cola offline | RF-13 | — | No impl. | Fuera del MVP; servidor 501 |
+| P-07 | Cola offline | RF-13 | — | Implementada en P3 (sección «Pendientes de envío») | — |
 | P-08 | Inicio del Administrador | RF-06, RF-08, RF-12 | `/hoy` · P2 | Impl. | Se funde en P-28 |
 | P-09 | Lista de alertas | RF-06, RF-07, RF-12 | — | No impl. | Post-MVP |
 | P-10 | Detalle de alerta | RF-07, RF-08 | `/alerta/:id` · P4/P5-Alerta | Impl. | Se queda; corregir estados |
@@ -292,7 +292,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-28 | Hoy: cola de trabajo | RF-06, RF-08, RF-09 | `/hoy` · Hoy | Impl. | ID nuevo; inicio de R-01 |
 | P-29 | Hub de Máquina | RF-03, RF-06, RF-07, RF-21, RF-22 | `/maquinas/:id` y sus secciones | Impl. | ID nuevo; maestro-detalle desde 840 dp |
 
-Las fichas P1…P7 que siguen usan el alias antiguo; su equivalencia está en la tabla. Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-13 (fuera del MVP), RF-18 (CSV sin UI). RF-15 se cumple por catálogo semilla y RF-19 se manifiesta como notificación en P-20.
+Las fichas P1…P7 que siguen usan el alias antiguo; su equivalencia está en la tabla. Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-18 (CSV sin UI). RF-15 se cumple por catálogo semilla y RF-19 se manifiesta como notificación en P-20.
 
 Cada ficha indica el rol, los requisitos de la Matriz y los elementos de arriba abajo. Los datos de ejemplo son ficticios: PYME «Metalmecánica del Bajío S.A. de C.V.»; máquinas «Torno CNC 03», «Prensa hidráulica 02», «Fresadora 05»; usuarios «Marco Díaz» (técnico), «Laura Ríos» (jefa de mantenimiento), «Iván Soto» (compras); repuesto «Rodamiento 6205-2RS», $1,250.00 MXN; causa «Desgaste del rodamiento del husillo».
 
@@ -324,7 +324,7 @@ Acciones: tarjeta con alerta abre P5/Alerta; sin alerta, detalle simple (puntaje
 Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrador que las agregue.»
 
 ### P3 · Paros (registrar y cerrar)
-Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13 (fuera del alcance 30-nov, Matriz §9.3), CQ-04 · Pantalla inicial de R-04.
+Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13, CQ-04 · Pantalla inicial de R-04.
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
@@ -346,7 +346,7 @@ Botones: **Guardar paro** (principal) y **Cancelar**. Validación junto al campo
 |---|---|
 | Vacío | «Sin paros registrados» |
 | Guardado | Snackbar con «Deshacer» durante 5 s |
-| Sin conexión [fuera de alcance 30-nov, RF-13] | Banner «Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar»; chip «Pendiente de envío» en cada paro sin enviar |
+| Sin conexión (RF-13) | Banner «Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar»; chip «Pendiente de envío» en cada paro sin enviar |
 | Al reconectar | Progreso «Enviando 2 de 3»; luego «Sincronizado» |
 | Error de envío | Chip «Error de envío» con «Reintentar» |
 
@@ -504,8 +504,8 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | RF-20, RF-21 | Bitácora e historial implementados: R-04 escribe, R-01 lee; historial filtra por máquina (Matriz §9.5) |
 | RF-22 | Informe Markdown visible en app con nota técnica de la bitácora (ADR 0039) |
 | RF-23 | P-27: crear, listar y desactivar implementados (R-01); editar sigue fuera en la app aunque el backend lo permite (ADR 0034) |
-| RNF-10 / RNF-11 / RNF-12 (`.docx`, nunca definidos) | Se retiran: RNF-10 → RF-08 (límite de monto); RNF-11 → INT-01 (objetivos táctiles); RNF-12 → INT-03/RF-13 (offline, fuera del MVP). ADR-0041 |
-| RF-13 (fuera del alcance 30-nov; Matriz §9.3; servidor 501) | P3 (estados sin conexión), cajón «Pendientes de envío»; diseño objetivo, no implementado |
+| RNF-10 / RNF-11 / RNF-12 (`.docx`, nunca definidos) | Se retiran: RNF-10 → RF-08 (límite de monto); RNF-11 → INT-01 (objetivos táctiles); RNF-12 → INT-03/RF-13 (offline). ADR-0041 |
+| RF-13 | P3 (estados sin conexión y «Pendientes de envío»); un paro con reloj desfasado se muestra «Por revisar» y el Administrador lo confirma |
 | RNF-03 | Navegación por rol (3.2): Administrador (R-01) y Técnico (R-04), D-33 |
 | RNF-08 | Esqueletos de carga (apartados 5 y 7); no verificable en 30-nov (Matriz §9.3) |
 | MASVS | Sin contraseñas ni tokens visibles; sin datos sensibles en notificaciones (apartado 9) |
@@ -525,4 +525,4 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | S-6 | (retirado por D-33) R-01 inicia en P2 | 3.2 |
 | S-7 | Transiciones de 200 a 300 ms | 9 |
 
-Los pendientes de la Matriz (RF-13 fuera del alcance 30-nov, P7 = HU-12 de prioridad «Should») también aplican a este diseño.
+Los pendientes de la Matriz (P7 = HU-12 de prioridad «Should») también aplican a este diseño.

@@ -35,7 +35,7 @@ Origen: `flujo-de-datos.md` §4. Aquí se añaden severidad, responsable propues
 | R-5 | Sin escaneo automático de dependencias, imágenes ni secretos | Alta | CI de `.github/workflows/ci.yml` ejecutándose en verde | P-S11, P-S13 |
 | R-6 | Certificado autofirmado y `--inseguro-dev` | Media | CA real; bandera ausente fuera de desarrollo | Revisión de unidades Quadlet |
 | R-7 | Sin `X-Request-ID` de correlación | Baja | Cabecera en proxy y logs de servicios | Prueba de integración |
-| R-8 | `POST /api/v1/paros/sincronizar/` responde 501: RF-13 fuera del alcance del 30-nov | Media | Implementar la sincronización en el siguiente sprint | P-I05, P-E03 |
+| R-8 | Sincronización de paros implementada (RF-13): lote idempotente, filtro por PYME y revisión de relojes desfasados | Cerrado | — | P-I05 |
 | R-9 | Datos de la PYME enviados a un proveedor externo (NIM) | Media | Enmascarado previo, allowlist, salida validada y `TrazadorEnLog` (RNF-06, ADR 0028/0032) | `test_datos_enmascarados_antes_de_nim` |
 
 La deuda que no es de seguridad (calidad, funcionalidad, pruebas) está en `../deuda-tecnica.md`; allí se referencian R-1…R-9 sin repetirlos.
