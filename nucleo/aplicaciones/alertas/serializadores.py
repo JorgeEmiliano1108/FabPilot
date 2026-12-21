@@ -69,6 +69,7 @@ class AlertaSerializador(serializers.ModelSerializer[Alerta]):
         fields = ["id", "maquina", "maquina_nombre", "puntaje", "umbral", "creada_en", "diagnostico", "ficha"]
         read_only_fields = fields
 
+    @extend_schema_field({"type": "object", "nullable": True, "additionalProperties": True})
     def get_ficha(self, objeto: Any) -> Any:
         maquina = objeto.maquina
         ficha = (FichaDeModelo.objects.de(objeto.pyme)

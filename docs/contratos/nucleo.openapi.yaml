@@ -4437,7 +4437,9 @@ components:
           - $ref: '#/components/schemas/DiagnosticoSerializador'
           readOnly: true
         ficha:
-          type: string
+          type: object
+          nullable: true
+          additionalProperties: true
           readOnly: true
       required:
       - creada_en
@@ -4799,6 +4801,7 @@ components:
           type: integer
         maquina_nombre:
           type: string
+          nullable: true
           readOnly: true
         tipo:
           allOf:
@@ -4813,6 +4816,7 @@ components:
           readOnly: true
         actor_nombre:
           type: string
+          description: Nombre visible del actor; nunca el correo (RNF-06).
           readOnly: true
         referencia:
           type: string
@@ -5202,7 +5206,8 @@ components:
           format: date-time
           readOnly: true
         contexto:
-          type: string
+          type: object
+          additionalProperties: true
           readOnly: true
       required:
       - contexto
