@@ -4,7 +4,7 @@ After=ms-telemetria.service ms-prediccion.service
 
 [Container]
 ContainerName=ms-agentes
-Image=sha256:81006ec8bd2582a513f29916baf90047e33543a04eae5782b5181885457182b3
+Image=sha256:49d5d931db616d4abfe9e2a8f1c27fe9b626967194cd0cdc66e60af9fe4a564c
 # Único contenedor con red de salida (Matriz §6.4, ADR 0009).
 Network=app.network
 Network=salida.network

@@ -3,7 +3,7 @@ Description=Proxy inverso C-02 (Nginx)
 
 [Container]
 ContainerName=proxy
-Image=sha256:765fcf3e9907ec33488d81ff78b2452acf2d3c49486efd706822a0b7816999fd
+Image=sha256:a57abbdb909e3c9f3aed8477808313f9a394af94ba4f93696e6d090192280340
 Network=borde.network
 Network=app.network
 PublishPort=8443:8443
