@@ -9,7 +9,8 @@ source "$raiz/pruebas/lib/comun.sh"
 servicios=("$@"); [ ${#servicios[@]} -gt 0 ] || servicios=(nucleo ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta)
 for s in "${servicios[@]}"; do
   dir="$raiz/servicios/$s"; [ "$s" = nucleo ] && dir="$raiz/nucleo"; [ -d "$dir" ] || dir="$s"
-  if salida=$(cd "$dir" && uv run -q --frozen mypy 2>&1); then ok "$s: $(tail -1 <<<"$salida")"
+  # El plugin de django-stubs importa `config.settings`, que exige estas variables: valores de juguete, nunca secretos reales.
+  if salida=$(cd "$dir" && DJANGO_SECRET_KEY=clave-de-tipos-de-al-menos-32-bytes DB_PASSWORD=solo-tipos uv run -q --frozen mypy 2>&1); then ok "$s: $(tail -1 <<<"$salida")"
   else mal "$s: $(tail -3 <<<"$salida" | tr '\n' ' ')"; fi
 done
 if [ "$fallos" -eq 0 ]; then echo "tipos: todo en orden"; else echo "tipos: $fallos fallo(s)"; exit 1; fi

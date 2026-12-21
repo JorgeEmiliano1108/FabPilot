@@ -4,6 +4,8 @@ from django.conf import settings
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
+from rest_framework.request import Request
+from rest_framework.views import APIView
 
 from nucleo_comun.registro import marcar
 
@@ -12,7 +14,7 @@ from . import replay
 MENSAJE = "Credenciales de servicio no válidas."
 
 
-def _rechazo(kid):
+def _rechazo(kid: object) -> AuthenticationFailed:
     """401 con el evento `token_de_servicio_rechazado`. El `kid` lo manda el cliente: se recorta a 40 caracteres."""
     return marcar(AuthenticationFailed(MENSAJE), "token_de_servicio_rechazado", kid=None if kid is None else str(kid)[:40])
 
@@ -35,14 +37,14 @@ EMISORES_ESPERADOS = frozenset({"fabpilot"})
 
 
 class TokenDeServicio(BaseAuthentication):
-    def authenticate_header(self, request):
+    def authenticate_header(self, request: Request) -> str:
         return 'Bearer realm="servicio"'
 
-    def authenticate(self, request):
+    def authenticate(self, request: Request) -> tuple[CuentaDeServicio, None] | None:
         partes = get_authorization_header(request).split()
         if len(partes) != 2 or partes[0].lower() != b"bearer":
             return None
-        cuenta = None
+        cuenta: object = None
         try:
             cuenta = jwt.get_unverified_header(partes[1]).get("kid")
             if not isinstance(cuenta, str):  # un kid no textual no es una clave: 401, no un 500 (DT-97)
@@ -74,7 +76,7 @@ class TokenDeServicio(BaseAuthentication):
 class PermisoDeServicio(BasePermission):
     """La vista declara `cuentas_permitidas` y `alcance`. Lo demás se deniega."""
 
-    def has_permission(self, request, view):
+    def has_permission(self, request: Request, view: APIView) -> bool:
         u = request.user
         return (
             isinstance(u, CuentaDeServicio)
