@@ -76,6 +76,8 @@ jobs:
           flutter-version: 3.47.4
           cache: true
       - run: cd app && flutter pub get && flutter analyze && flutter test
+      - name: Ningún Quadlet repite una variable de entorno
+        run: pruebas/seguridad/quadlet_sin_repetidos.sh
       - name: El hotspot de la demo no lleva ni imprime una clave
         run: pruebas/seguridad/hotspot_sin_clave.sh
       - name: La presentación no toca la infraestructura del servidor

@@ -55,13 +55,10 @@ Environment=STRIPE_SECRETO_WEBHOOK_FILE=/run/secrets/stripe_secreto_webhook
 Environment=STRIPE_SANDBOX_HABILITADO=false
 Environment=URL_INGESTA=https://ms-ingesta:8000
 Environment=INGESTA_HABILITADA=false
-Environment=STRIPE_SANDBOX_HABILITADO=false
 Environment=CONVERSACION_HABILITADA=false
 Environment=CAG_HABILITADA=false
 Environment=REGISTRAR_LOGS_EN_BD=true
 Environment=STRIPE_MODO=test
-Environment=STRIPE_CLAVE_SECRETA_FILE=/run/secrets/stripe_clave_secreta
-Environment=STRIPE_SECRETO_WEBHOOK_FILE=/run/secrets/stripe_secreto_webhook
 Environment=MANUALES_HOSTS_PERMITIDOS=
 HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/api/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s

@@ -69,6 +69,7 @@ etapa modo         pruebas/seguridad/modo_de_produccion.sh
 etapa logjson      pruebas/seguridad/log_json.sh
 etapa integracion  pruebas/integracion_de_ramas.sh
 etapa acciones     pruebas/seguridad/acciones_por_sha.sh
+etapa quadlet     pruebas/seguridad/quadlet_sin_repetidos.sh
 etapa hotspot     pruebas/seguridad/hotspot_sin_clave.sh
 etapa sininfra    pruebas/seguridad/sin_infra_en_ui.sh
 etapa unproceso   pruebas/seguridad/servicios_un_proceso.sh
