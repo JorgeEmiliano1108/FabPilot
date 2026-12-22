@@ -8,6 +8,7 @@ from rest_framework.routers import SimpleRouter
 from aplicaciones.activos.vistas import MaquinaVista, TableroVista
 from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
 from aplicaciones.bitacora.vistas import BitacoraVista
+from aplicaciones.buzon.vistas import RecomendacionVista
 from aplicaciones.conocimiento.vistas_ingesta import IngestaVista
 from aplicaciones.conocimiento.vistas_manual import ManualVista
 from aplicaciones.conversaciones.vistas import ConversacionVista
@@ -57,6 +58,7 @@ urlpatterns = [
     path("api/v1/", include(router.urls)),
     path("api/v1/informes/tecnico/", InformeTecnicoVista.as_view()),
     path("api/v1/feedback/", FeedbackVista.as_view()),
+    path("api/v1/recomendaciones/", RecomendacionVista.as_view()),
     path("api/v1/metricas/calidad/", MetricasVista.as_view()),
     path("api/v1/borradores/<int:borrador_id>/pago/", PagoVista.as_view()),
     path("api/v1/pagos/<int:pago_id>/", EstadoDePagoVista.as_view()),

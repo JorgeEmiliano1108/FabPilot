@@ -190,6 +190,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 | RF-32 [propuesto] | Crear un usuario desde el panel operativo | La contraseña se guarda cifrada, nunca se devuelve, y la acción queda en bitácora (P-U16) |
 | RF-33 [propuesto] | Registrar una máquina de cualquier PYME desde el panel operativo | La máquina pertenece a la PYME elegida y la acción queda en bitácora (P-U16) |
 | RF-34 [propuesto] | Consultar la interfaz del técnico en modo solo lectura y volver al panel | La vista usa datos de ejemplo, no ejecuta acciones ni cambia el rol; se registra la ida y la vuelta (P-E06) |
+| RF-35 [propuesto] | Recibir recomendaciones sobre la app en un Buzón | R-01 y R-04 envían hasta 1000 caracteres; solo R-05 las lee, con la PYME y el rol de quien escribe y sin su nombre ni correo; se enmascaran correos, teléfonos y secretos; máximo 10 envíos por hora y persona (P-U17, P-S21) |
 
 ### 3.2. Requisitos no funcionales
 
@@ -268,6 +269,7 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-32 | O-05 | L3 · C-03 | — | A04:2025, A01:2025 | Seguridad | R-05 | P-U16 |
 | RF-33 | O-05 | L3 · C-03 | — | A01:2025 | Adecuación funcional; seguridad | R-05 | P-U16 |
 | RF-34 | O-05 | L1 · C-01 | — | A01:2025, LLM06:2025 | Seguridad; capacidad de interacción | R-05 | P-E06 |
+| RF-35 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API4:2023, LLM02:2025 | Capacidad de interacción; seguridad | R-01 y R-04 escriben; R-05 lee | P-U17, P-S21 |
 
 Características ISO sin requisito asignado, por decisión del Plan (Tabla 10): **compatibilidad** (no hay integración con terceros) y **seguridad funcional** (el sistema no controla maquinaria).
 
@@ -325,6 +327,8 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-U16 | Unitaria | flutter test + pytest | RF-30 a RF-33: solo R-05 ve el panel y ejecuta altas; R-01 y R-04 son denegados |
 | P-S20 | Seguridad | pytest | RF-30: panel, bitácora y altas devuelven 403 a los roles de PYME |
 | P-E06 | Extremo a extremo | Flutter integration_test | RF-34: abrir la interfaz técnica de ejemplo y volver al panel sin cambiar de rol **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
+| P-U17 | Unitaria | flutter test + pytest | RF-35: R-01 y R-04 envían al Buzón y R-05 lo lee desde su panel |
+| P-S21 | Seguridad | pytest | RF-35: quien escribe no lee, la PYME sale del token, datos de contacto enmascarados y límite de envíos |
 
 ### 4.3. Requisito → historia → requisito de calidad
 
@@ -348,6 +352,7 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-24 [propuesto] | HU-22 [propuesto] | Could | Brecha: sin CQ | — |
 | RF-26 a RF-29 | Sin HU (nuevas) | Should | Brecha: sin CQ propio | Se verifican con P-U15, P-S19 y P-E05 |
 | RF-30 a RF-34 | Sin HU (nuevas) | Should | Brecha: sin CQ propio | Se verifican con P-U16, P-S20 y P-E06 |
+| RF-35 [propuesto] | Sin HU (nueva) | Should | Brecha: sin CQ propio | Se verifica con P-U17 y P-S21 |
 | RNF-01, RNF-04, RNF-05, RNF-09 | HU-11 | Must | CQ-08, CQ-10 | 0 hallazgos críticos o altos y 0 secretos; instalación en 30 min o menos [meta propuesta] |
 | RNF-02 | Todas | Must | CQ-09 | 0 importaciones prohibidas en el dominio |
 | RNF-03 | Sin historia propia | — | Brecha: se verifica con P-S10 | — |
@@ -449,6 +454,8 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 | Registrar máquinas de cualquier PYME (alta del Vigilante) | No | No | Sí |
 | Leer la bitácora de la plataforma | No | No | Sí |
 | Ver la interfaz del técnico en modo solo lectura | No | No | Sí |
+| Enviar una recomendación al Buzón (RF-35) | Sí | Sí | No |
+| Leer el Buzón de recomendaciones de todas las PYMES (RF-35, ADR 0064) | No | No | Sí |
 
 > Las filas «Ver el tablero de indicadores» y «Registrar un paro sin conexión (solo Android) [propuesto]» quedan recortadas en §9.2 y §9.3 respectivamente; no están vigentes en el MVP del 30-nov (ADR-0041).
 

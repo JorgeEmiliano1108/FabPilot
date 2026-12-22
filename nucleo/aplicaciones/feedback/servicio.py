@@ -4,8 +4,7 @@ from typing import Any
 
 from django.apps import apps
 
-CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-TELEFONO = re.compile(r"(?<!\d)(?:\+?52[\s-]?)?\d{2,3}[\s-]?\d{3,4}[\s-]?\d{4}(?!\d)")
+from nucleo_comun.enmascarado import CORREO, TELEFONO
 
 
 def enmascarar(texto: str, pyme: Any) -> str:

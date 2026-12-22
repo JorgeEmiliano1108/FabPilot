@@ -99,6 +99,8 @@ files = [
     "aplicaciones/activos/models.py",
     "aplicaciones/alertas/models.py",
     "aplicaciones/bitacora/models.py",
+    "aplicaciones/buzon/models.py",
+    "aplicaciones/buzon/vistas.py",
     "aplicaciones/componentes/models.py",
     "aplicaciones/conocimiento/models.py",
     "aplicaciones/conversaciones/models.py",

@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "aplicaciones.pagos",  # ADR 0046/0053: pago de prueba en Stripe sandbox
     "aplicaciones.paros",
     "aplicaciones.bitacora",
+    "aplicaciones.buzon",  # ADR 0064: Buzón de recomendaciones (RF-35)
     "aplicaciones.internos",
     "aplicaciones.observacion",
     "aplicaciones.ordenes",
@@ -173,7 +174,8 @@ REST_FRAMEWORK = {
     # DT-04 / API4:2023: límite de ritmo por IP solo en acceso y refresco (las vistas declaran su alcance). [Supuesto] los valores.
     # La caché es la del proceso y gunicorn corre con 2: el límite efectivo puede llegar al doble. La garantía fuerte es el bloqueo por
     # cuenta, que vive en la base (aplicaciones/cuentas/bloqueo.py). Nginx ya limita el ritmo general de la API (20 r/s por IP).
-    "DEFAULT_THROTTLE_RATES": {"acceso": leer("LIMITE_ACCESO", "20/min"), "refresco": leer("LIMITE_REFRESCO", "30/min")},
+    "DEFAULT_THROTTLE_RATES": {"acceso": leer("LIMITE_ACCESO", "20/min"), "refresco": leer("LIMITE_REFRESCO", "30/min"),
+                               "recomendacion": leer("LIMITE_RECOMENDACION", "10/hour")},
     # Detrás de C-02, que sobrescribe X-Forwarded-For con la IP real del cliente (infra/proxy/nginx.conf.tpl): se confía en 1 salto.
     "NUM_PROXIES": 1,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

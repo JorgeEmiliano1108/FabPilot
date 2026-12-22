@@ -179,6 +179,10 @@ RUTAS: dict[str, dict] = {
     "api/v1/metricas/calidad/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/metricas/calidad/", "roles": DECIDIR_BORRADORES},
     "api/v1/borradores/<int:borrador_id>/pago/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/pago/", "cuerpo": {}, "roles": DECIDIR_BORRADORES},
     "api/v1/pagos/<int:pago_id>/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/pagos/999999/", "roles": DECIDIR_BORRADORES},
+    "api/v1/recomendaciones/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/recomendaciones/", "cuerpo": {},
+                               "roles": roles_que("Enviar una recomendación al Buzón (RF-35)")},
+    "api/observacion/v1/recomendaciones/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/recomendaciones/",
+                                            "roles": roles_que("Leer el Buzón de recomendaciones de todas las PYMES (RF-35, ADR 0064)")},
     "api/webhooks/stripe/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/webhooks/stripe/", "cuerpo": {}},
 }
 
@@ -234,6 +238,8 @@ ACCIONES_CON_RUTA = {
     "Registrar máquinas de cualquier PYME (alta del Vigilante)": ["api/observacion/v1/maquinas/"],
     "Leer la bitácora de la plataforma": ["api/observacion/v1/bitacora/"],
     "Ver la interfaz del técnico en modo solo lectura": None,
+    "Enviar una recomendación al Buzón (RF-35)": ["api/v1/recomendaciones/"],
+    "Leer el Buzón de recomendaciones de todas las PYMES (RF-35, ADR 0064)": ["api/observacion/v1/recomendaciones/"],
 }
 
 FUERA_DE_ALCANCE = {

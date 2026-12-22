@@ -815,6 +815,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemaSerializador'
           description: Internal Server Error
+  /api/observacion/v1/recomendaciones/:
+    get:
+      operationId: api_observacion_v1_recomendaciones_retrieve
+      summary: Buzón de recomendaciones de todas las PYMES (solo R-05)
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/trazas/:
     get:
       operationId: api_observacion_v1_trazas_retrieve
@@ -4040,6 +4069,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemaSerializador'
           description: Internal Server Error
+  /api/v1/recomendaciones/:
+    post:
+      operationId: recomendaciones_create
+      summary: Enviar una recomendación sobre la app
+      tags:
+      - recomendaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeRecomendacion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeRecomendacion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeRecomendacion'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Bad Request
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/repuestos/:
     get:
       operationId: repuestos_list
@@ -6007,6 +6083,14 @@ components:
       - contexto_id
       - contexto_tipo
       - pregunta
+    SolicitudDeRecomendacion:
+      type: object
+      properties:
+        texto:
+          type: string
+          maxLength: 1000
+      required:
+      - texto
     SolicitudFeedback:
       type: object
       properties:

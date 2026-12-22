@@ -18,6 +18,7 @@ from nucleo_comun.enmascarado import enmascarar as _enmascarar
 from nucleo_comun.permisos import SoloVigilante
 
 from aplicaciones.alertas.models import Diagnostico
+from aplicaciones.buzon.models import Recomendacion
 from aplicaciones.internos.autenticacion import PermisoDeServicio, TokenDeServicio
 
 from .models import EntradaDePlataforma, EventoDeComponente, RegistroDeSistema
@@ -189,6 +190,19 @@ class UsuariosVista(_VistaDelVigilante):
             "correo": u.email, "rol": u.rol, "pyme": u.pyme.nombre if u.pyme else None,
             "activo": u.is_active, "ultimo_acceso": u.last_login.isoformat() if u.last_login else None,
         } for u in pagina])
+
+
+class BuzonVista(_VistaDelVigilante):
+    @extend_schema(responses={200: None}, summary="Buzón de recomendaciones de todas las PYMES (solo R-05)")
+    def get(self, request):
+        # ADR 0064: la única lectura de R-05 que cruza PYMES con texto escrito por sus personas.
+        recomendaciones = Recomendacion.objects.sin_filtro_de_pyme().select_related("pyme")
+        EntradaDePlataforma.objects.create(actor=request.user, accion="consultar buzón", referencia="buzon")
+        paginador = PaginacionDelNucleo()
+        pagina = paginador.paginate_queryset(recomendaciones, request, view=self)
+        return paginador.get_paginated_response([{
+            "id": r.pk, "texto": r.texto, "pyme": r.pyme.nombre, "rol": r.rol, "creado": r.creado.isoformat(),
+        } for r in pagina])
 
 
 class _AltaVista(_VistaDelVigilante):

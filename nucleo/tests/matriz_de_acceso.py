@@ -31,4 +31,6 @@ ACCIONES = {
     'Registrar máquinas de cualquier PYME (alta del Vigilante)': frozenset(['R-05']),
     'Leer la bitácora de la plataforma': frozenset(['R-05']),
     'Ver la interfaz del técnico en modo solo lectura': frozenset(['R-05']),
+    'Enviar una recomendación al Buzón (RF-35)': frozenset(['R-01', 'R-04']),
+    'Leer el Buzón de recomendaciones de todas las PYMES (RF-35, ADR 0064)': frozenset(['R-05']),
 }

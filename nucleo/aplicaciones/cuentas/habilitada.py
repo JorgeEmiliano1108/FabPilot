@@ -1,6 +1,7 @@
 """Quién puede entrar: cuenta activa y PYME sin aislar (DT-42). Lo usan el acceso, el refresco, el admin y cada petición con token."""
 from typing import Any
 
+from drf_spectacular.contrib.rest_framework_simplejwt import SimpleJWTScheme
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.tokens import Token
@@ -20,3 +21,9 @@ class AutenticacionJWT(JWTAuthentication):
         if not cuenta_habilitada(usuario):
             raise AuthenticationFailed("La cuenta no está habilitada.", code="user_inactive")
         return usuario
+
+
+class EsquemaDeAutenticacionJWT(SimpleJWTScheme):
+    """El contrato solo reconoce la clase exacta de simplejwt: sin esto, las rutas saldrían sin `security`."""
+
+    target_class = "aplicaciones.cuentas.habilitada.AutenticacionJWT"
