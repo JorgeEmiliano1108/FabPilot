@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 
+from nucleo_comun.paginacion import PaginacionDelNucleo
 from nucleo_comun.enmascarado import enmascarar as _enmascarar
 from nucleo_comun.permisos import SoloVigilante
 
@@ -182,10 +183,12 @@ class UsuariosVista(_VistaDelVigilante):
     def get(self, request):
         usuarios = get_user_model().objects.select_related("pyme").order_by("email")
         EntradaDePlataforma.objects.create(actor=request.user, accion="listar usuarios", referencia="usuarios")
-        return Response({"usuarios": [{
+        paginador = PaginacionDelNucleo()
+        pagina = paginador.paginate_queryset(usuarios, request, view=self)
+        return paginador.get_paginated_response([{
             "correo": u.email, "rol": u.rol, "pyme": u.pyme.nombre if u.pyme else None,
-            "activo": u.is_active, "creado": u.last_login.isoformat() if u.last_login else "",
-        } for u in usuarios]})
+            "activo": u.is_active, "ultimo_acceso": u.last_login.isoformat() if u.last_login else None,
+        } for u in pagina])
 
 
 class _AltaVista(_VistaDelVigilante):

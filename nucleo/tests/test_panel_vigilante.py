@@ -70,11 +70,21 @@ def test_el_vigilante_puede_listar_usuarios_y_sin_campos_secretos(vigilante, cre
     respuesta = vigilante.get(BASE + "usuarios/")
 
     assert respuesta.status_code == 200
-    usuarios = respuesta.json()["usuarios"]
+    usuarios = respuesta.json()["results"]
     correos = {u["correo"] for u in usuarios}
     assert {"vigilante@prueba.mx", "dueno-listado@prueba.mx", "tecnico-listado@prueba.mx"} <= correos
-    assert all(set(u) == {"correo", "rol", "pyme", "activo", "creado"} for u in usuarios)
+    assert all(set(u) == {"correo", "rol", "pyme", "activo", "ultimo_acceso"} for u in usuarios)
     assert "password" not in respuesta.content.decode()
+
+
+def test_el_listado_de_usuarios_va_paginado(vigilante, crear_usuario, pyme_a):
+    """DT-64: ninguna lista del núcleo devuelve la tabla entera."""
+    for n in range(3):
+        crear_usuario(Rol.TECNICO, pyme_a, email=f"t{n}@prueba.mx")
+
+    cuerpo = vigilante.get(BASE + "usuarios/listado/?page_size=2").json()
+
+    assert len(cuerpo["results"]) == 2 and cuerpo["count"] >= 4 and cuerpo["next"]
 
 
 def test_el_vigilante_crea_pyme_usuario_y_maquina_con_bitacora(vigilante):
