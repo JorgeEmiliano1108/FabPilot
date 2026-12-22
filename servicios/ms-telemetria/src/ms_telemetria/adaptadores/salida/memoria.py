@@ -30,6 +30,9 @@ class RepositorioLecturasMemoria:
 
     def guardar(self, disp: Dispositivo, entrante: LecturaEntrante) -> Lectura:
         # pyme y máquina salen del dispositivo registrado, nunca del cuerpo de la petición.
+        for previa in self._lecturas:
+            if (previa.pyme_id, previa.maquina_id, previa.marca_de_tiempo) == (disp.pyme_id, disp.maquina_id, entrante.marca_de_tiempo):
+                return previa
         lectura = Lectura(id=len(self._lecturas) + 1, dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
                           marca_de_tiempo=entrante.marca_de_tiempo, valores=dict(entrante.valores))
         self._lecturas.append(lectura)

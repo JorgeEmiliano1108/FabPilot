@@ -98,3 +98,22 @@ def test_arrancar_con_memoria_en_la_configuracion_y_sin_la_bandera_falla(monkeyp
 def test_las_claves_de_produccion_no_exigen_la_bandera(monkeypatch):
     monkeypatch.delenv("MODO", raising=False)
     crear_persistencia("postgres", motor=object())
+
+
+@pytest.mark.parametrize("valor", ["0", "-3", "treinta", ""])
+def test_una_edad_maxima_no_valida_impide_arrancar(monkeypatch, valor):
+    """DT-68: un límite mal escrito no puede convertirse en «sin límite»."""
+    from ms_telemetria.arranque.principal import edad_maxima_de_lectura
+
+    monkeypatch.setenv("LECTURA_EDAD_MAXIMA_DIAS", valor)
+    with pytest.raises(RuntimeError, match="LECTURA_EDAD_MAXIMA_DIAS"):
+        edad_maxima_de_lectura()
+
+
+def test_la_edad_maxima_se_ajusta_por_entorno(monkeypatch):
+    from ms_telemetria.arranque.principal import edad_maxima_de_lectura
+
+    monkeypatch.delenv("LECTURA_EDAD_MAXIMA_DIAS", raising=False)
+    assert edad_maxima_de_lectura().days == 30
+    monkeypatch.setenv("LECTURA_EDAD_MAXIMA_DIAS", "400")
+    assert edad_maxima_de_lectura().days == 400

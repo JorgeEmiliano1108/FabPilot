@@ -21,7 +21,7 @@ lectura = Table(
     Column("marca_de_tiempo", TIMESTAMP(timezone=True), nullable=False),
     Column("valores", JSONB, nullable=False),
     Column("recibido", TIMESTAMP(timezone=True), nullable=False, server_default=func.now()),
-    Index("lectura_por_maquina", "pyme_id", "maquina_id", "marca_de_tiempo"),
+    Index("lectura_por_maquina", "pyme_id", "maquina_id", "marca_de_tiempo", unique=True),
 )
 rechazo = Table(
     "rechazo", metadata,

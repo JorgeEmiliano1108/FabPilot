@@ -8,7 +8,13 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ...dominio.errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
+from ...dominio.errores import (
+    ConsultaNoPermitida,
+    DispositivoDesconocido,
+    LecturaDemasiadoAntigua,
+    LecturaEnConflicto,
+    TokenDeOtroDispositivo,
+)
 from ...dominio.modelos import LecturaEntrante
 from ...formato import FechaUTC
 from .seguridad import RESPUESTAS_DE_ERROR, problema, CuentaDeServicio, exigir_token, registrar_denegacion, token_bearer
@@ -59,7 +65,8 @@ class CalidadSalida(BaseModel):
 def crear_router(recibir, consultar, resumir_calidad, verificar_servicio) -> APIRouter:
     router = APIRouter(prefix="/v1", responses=RESPUESTAS_DE_ERROR)  # errores RFC 9457 (ADR 0016)
 
-    @router.post("/ingesta/lecturas", status_code=201, response_model=LecturaRecibida, tags=["ingesta"])
+    @router.post("/ingesta/lecturas", status_code=201, response_model=LecturaRecibida, tags=["ingesta"],
+                 responses={409: {"description": "Ya hay una lectura de ese instante con otros valores."}})
     def ingerir(lectura: LecturaEntrante, token: Annotated[str, Depends(exigir_token)]):
         try:
             guardada = recibir(token, lectura)
@@ -67,6 +74,10 @@ def crear_router(recibir, consultar, resumir_calidad, verificar_servicio) -> API
             raise HTTPException(401, "Token de dispositivo no válido.", headers={"WWW-Authenticate": "Bearer"})
         except TokenDeOtroDispositivo:
             raise HTTPException(403, "Ese token no corresponde al dispositivo indicado.")
+        except LecturaDemasiadoAntigua:
+            raise HTTPException(422, "La lectura es más antigua de lo que se admite.")
+        except LecturaEnConflicto:
+            raise HTTPException(409, "Ya hay una lectura de esa máquina en ese instante con otros valores.")
         return LecturaRecibida(id=guardada.etiqueta)
 
     @router.get("/lecturas", response_model=list[LecturaSalida], tags=["consulta"])

@@ -32,13 +32,20 @@ class RepositorioLecturasSQL:
 
     def guardar(self, disp: Dispositivo, entrante: LecturaEntrante) -> Lectura:
         # pyme y máquina salen del dispositivo registrado, nunca del cuerpo de la petición.
+        instante = (lectura.c.pyme_id == disp.pyme_id, lectura.c.maquina_id == disp.maquina_id,
+                    lectura.c.marca_de_tiempo == entrante.marca_de_tiempo)
         with self._motor.begin() as c:
             id_ = c.execute(
-                insert(lectura).values(
+                insert_pg(lectura).values(
                     dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
                     marca_de_tiempo=entrante.marca_de_tiempo, valores=entrante.valores,
-                ).returning(lectura.c.id)
-            ).scalar_one()
+                ).on_conflict_do_nothing(index_elements=["pyme_id", "maquina_id", "marca_de_tiempo"])
+                .returning(lectura.c.id)
+            ).scalar_one_or_none()
+            if id_ is None:  # DT-68: ya existía; `lectura` es de solo inserción, así que se devuelve tal cual.
+                f = c.execute(select(lectura).where(*instante)).one()
+                return Lectura(id=f.id, dispositivo_id=f.dispositivo_id, pyme_id=f.pyme_id, maquina_id=f.maquina_id,
+                               marca_de_tiempo=f.marca_de_tiempo, valores=f.valores)
         return Lectura(id=id_, dispositivo_id=disp.id, pyme_id=disp.pyme_id, maquina_id=disp.maquina_id,
                        marca_de_tiempo=entrante.marca_de_tiempo, valores=entrante.valores)
 

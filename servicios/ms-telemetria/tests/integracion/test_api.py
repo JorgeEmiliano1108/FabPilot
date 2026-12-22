@@ -176,3 +176,33 @@ def test_resumen_de_calidad_por_pyme_y_con_aislamiento(entorno):
                        headers=con(servicio("SA-01", pyme=1))).status_code == 403
     assert cliente.get("/v1/rechazos/resumen", params=params,
                        headers=con(servicio("SA-01", scope="otra:cosa"))).status_code == 403
+
+
+def enviar(cliente, marca, **valores):
+    return cliente.post("/v1/ingesta/lecturas", headers=con("token-sim-01"),
+                        json=cuerpo(marca_de_tiempo=marca.isoformat(), valores=valores or {"vibracion_mm_s": 7.8}))
+
+
+def test_una_lectura_de_mas_de_30_dias_es_422_con_registro(entorno):
+    """DT-68: nadie rellena historial antiguo; un corte de red de días sí entra."""
+    cliente, lecturas, rechazos = entorno
+    r = enviar(cliente, AHORA - timedelta(days=30, minutes=5))
+    assert r.status_code == 422 and r.headers["content-type"].startswith("application/problem+json")
+    assert lecturas.todas() == [] and rechazos.registro == [("sim-01", "lectura demasiado antigua")]
+    assert enviar(cliente, AHORA - timedelta(days=29)).status_code == 201
+
+
+def test_reenviar_la_misma_lectura_no_la_duplica(entorno):
+    cliente, lecturas, rechazos = entorno
+    primera, segunda = enviar(cliente, AHORA), enviar(cliente, AHORA)
+    assert (primera.status_code, segunda.status_code) == (201, 201) and primera.json() == segunda.json()
+    assert len(lecturas.todas()) == 1 and rechazos.registro == []
+
+
+def test_el_mismo_instante_con_otros_valores_es_409_y_no_cambia_lo_guardado(entorno):
+    cliente, lecturas, rechazos = entorno
+    enviar(cliente, AHORA, vibracion_mm_s=7.8)
+    r = enviar(cliente, AHORA, vibracion_mm_s=0.1)
+    assert r.status_code == 409 and r.headers["content-type"].startswith("application/problem+json")
+    assert [x.valores for x in lecturas.todas()] == [{"vibracion_mm_s": 7.8}]
+    assert rechazos.registro == [("sim-01", "lectura duplicada con otros valores")]

@@ -1,4 +1,6 @@
 """Inyección de dependencias: único lugar donde se unen dominio y adaptadores (Matriz §2.3)."""
+from datetime import timedelta
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -9,7 +11,7 @@ from ..adaptadores.entrada.seguridad import verificador_de_servicio
 from ..correlacion import middleware_de_correlacion
 from ..adaptadores.salida import memoria
 from ..adaptadores.salida.repositorios import RegistroDeRechazosSQL, RepositorioDispositivosSQL, RepositorioLecturasSQL
-from ..dominio.casos_de_uso import ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema, ResumirCalidad
+from ..dominio.casos_de_uso import EDAD_MAXIMA_DE_LECTURA, ConsultarLecturas, RecibirLectura, RegistrarRechazoDeEsquema, ResumirCalidad
 from .base_de_datos import url_base_de_datos
 from .config import claves_publicas, exigir_modo_desarrollo, leer
 
@@ -37,11 +39,21 @@ def crear_persistencia(clave: str, motor=None):
     return PERSISTENCIAS[clave](motor)
 
 
+def edad_maxima_de_lectura() -> timedelta:
+    """DT-68: `LECTURA_EDAD_MAXIMA_DIAS` (entero positivo) la ajusta, p. ej. para una carga histórica."""
+    texto = leer("LECTURA_EDAD_MAXIMA_DIAS")
+    if texto is None:
+        return EDAD_MAXIMA_DE_LECTURA
+    if not texto.isdigit() or int(texto) < 1:
+        raise RuntimeError("LECTURA_EDAD_MAXIMA_DIAS debe ser un número entero de días mayor que cero.")
+    return timedelta(days=int(texto))
+
+
 def crear_app(motor=None, claves: dict | None = None) -> FastAPI:
     clave = leer("PERSISTENCIA", "postgres")  # por defecto, producción; memoria exige MODO=desarrollo (DT-29)
     dispositivos, lecturas, rechazos = crear_persistencia(clave, motor)
     return montar(
-        RecibirLectura(dispositivos, lecturas, rechazos), ConsultarLecturas(lecturas), ResumirCalidad(rechazos),
+        RecibirLectura(dispositivos, lecturas, rechazos, edad_maxima_de_lectura()), ConsultarLecturas(lecturas), ResumirCalidad(rechazos),
         RegistrarRechazoDeEsquema(dispositivos, rechazos), claves if claves is not None else claves_publicas(),
     )
 

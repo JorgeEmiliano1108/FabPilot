@@ -18,7 +18,23 @@ def test_guardar_devuelve_la_lectura_con_los_datos_del_dispositivo_y_los_recibid
 
 def test_cada_lectura_guardada_recibe_un_id_distinto(fabrica, ahora):
     repo = fabrica.lecturas(SIM_01)
-    a, b = (repo.guardar(SIM_01, lectura_entrante(SIM_01, ahora)) for _ in range(2))
+    a, b = (repo.guardar(SIM_01, lectura_entrante(SIM_01, ahora + timedelta(seconds=n))) for n in range(2))
+    assert a.id != b.id
+
+
+def test_una_maquina_no_guarda_dos_lecturas_del_mismo_instante(fabrica, ahora):
+    """DT-68: el segundo guardado devuelve la primera, sin tocarla."""
+    repo = fabrica.lecturas(SIM_01)
+    primera = repo.guardar(SIM_01, lectura_entrante(SIM_01, ahora, vibracion_mm_s=7.8))
+    segunda = repo.guardar(SIM_01, lectura_entrante(SIM_01, ahora, vibracion_mm_s=99.0))
+    assert segunda == primera
+    assert repo.listar(1, 7, ahora - HORA, ahora + HORA, 10) == [primera]
+
+
+def test_otra_maquina_puede_tener_una_lectura_del_mismo_instante(fabrica, ahora):
+    repo = fabrica.lecturas(SIM_01, SIM_02)
+    a = repo.guardar(SIM_01, lectura_entrante(SIM_01, ahora))
+    b = repo.guardar(SIM_02, lectura_entrante(SIM_02, ahora))
     assert a.id != b.id
 
 

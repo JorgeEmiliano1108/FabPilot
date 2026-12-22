@@ -12,7 +12,9 @@ class RepositorioDispositivos(Protocol):
 
 
 class RepositorioLecturas(Protocol):
-    def guardar(self, dispositivo: Dispositivo, lectura: LecturaEntrante) -> Lectura: ...
+    def guardar(self, dispositivo: Dispositivo, lectura: LecturaEntrante) -> Lectura:
+        """DT-68: una máquina tiene una sola lectura por instante; si ya existe, se devuelve sin modificarla."""
+        ...
 
     def listar(self, pyme_id: int, maquina_id: int, desde: datetime, hasta: datetime, limite: int) -> list[Lectura]: ...
 

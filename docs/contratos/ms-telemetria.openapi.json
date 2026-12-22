@@ -237,6 +237,9 @@
             },
             "description": "Forbidden"
           },
+          "409": {
+            "description": "Ya hay una lectura de ese instante con otros valores."
+          },
           "422": {
             "content": {
               "application/problem+json": {

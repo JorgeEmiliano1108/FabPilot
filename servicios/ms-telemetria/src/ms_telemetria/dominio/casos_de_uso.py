@@ -1,9 +1,15 @@
 """Casos de uso de C-06. Dependen de puertos (Protocol), nunca de adaptadores."""
 import hashlib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from .errores import ConsultaNoPermitida, DispositivoDesconocido, TokenDeOtroDispositivo
+from .errores import (
+    ConsultaNoPermitida,
+    DispositivoDesconocido,
+    LecturaDemasiadoAntigua,
+    LecturaEnConflicto,
+    TokenDeOtroDispositivo,
+)
 from .modelos import CalidadDeMaquina, Lectura, LecturaEntrante
 
 if TYPE_CHECKING:  # Solo para anotar tipos: en ejecución el dominio no importa `puertos` (ADR 0012).
@@ -11,6 +17,7 @@ if TYPE_CHECKING:  # Solo para anotar tipos: en ejecución el dominio no importa
 
 VENTANA_MAXIMA = timedelta(days=30)  # [meta propuesta] misma ventana que T-01 (Matriz §6.3)
 LIMITE_MAXIMO_FILAS = 5000  # [Supuesto]
+EDAD_MAXIMA_DE_LECTURA = timedelta(days=30)  # [Supuesto] ADR 0063: cubre cortes de red y no deja rellenar historial antiguo
 
 
 def hash_de_token(token: str) -> str:
@@ -37,8 +44,10 @@ class RegistrarDispositivo:
 
 
 class RecibirLectura:
-    def __init__(self, dispositivos: RepositorioDispositivos, lecturas: RepositorioLecturas, rechazos: RegistroDeRechazos):
+    def __init__(self, dispositivos: RepositorioDispositivos, lecturas: RepositorioLecturas, rechazos: RegistroDeRechazos,
+                 edad_maxima: timedelta = EDAD_MAXIMA_DE_LECTURA):
         self._dispositivos, self._lecturas, self._rechazos = dispositivos, lecturas, rechazos
+        self._edad_maxima = edad_maxima
 
     def __call__(self, token: str, lectura: LecturaEntrante) -> Lectura:
         dispositivo = self._dispositivos.buscar_por_hash_de_token(hash_de_token(token))
@@ -48,7 +57,15 @@ class RecibirLectura:
         if dispositivo.id != lectura.dispositivo_id:
             self._rechazos.registrar(dispositivo.id, "token de otro dispositivo")
             raise TokenDeOtroDispositivo()
-        return self._lecturas.guardar(dispositivo, lectura)
+        if lectura.marca_de_tiempo < datetime.now(timezone.utc) - self._edad_maxima:
+            self._rechazos.registrar(dispositivo.id, "lectura demasiado antigua")
+            raise LecturaDemasiadoAntigua()
+        guardada = self._lecturas.guardar(dispositivo, lectura)
+        # Un reenvío idéntico es inocuo; el mismo instante con otros valores sería reescribir el historial.
+        if guardada.valores != lectura.valores:
+            self._rechazos.registrar(dispositivo.id, "lectura duplicada con otros valores")
+            raise LecturaEnConflicto()
+        return guardada
 
 
 class ConsultarLecturas:

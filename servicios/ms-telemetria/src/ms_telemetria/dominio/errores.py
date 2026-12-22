@@ -12,3 +12,11 @@ class TokenDeOtroDispositivo(ErrorDeDominio):
 
 class ConsultaNoPermitida(ErrorDeDominio):
     """La consulta pide una ventana o un volumen fuera de lo permitido."""
+
+
+class LecturaDemasiadoAntigua(ErrorDeDominio):
+    """DT-68: la marca de tiempo supera la edad máxima admitida."""
+
+
+class LecturaEnConflicto(ErrorDeDominio):
+    """DT-68: la máquina ya tiene una lectura de ese instante con otros valores."""
