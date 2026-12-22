@@ -15,16 +15,9 @@ from aplicaciones.bitacora.models import Entrada
 from aplicaciones.conocimiento import repositorio
 from aplicaciones.pymes.models import Pyme
 from nucleo_comun.entorno import leer
+from nucleo_comun.saneo import sanear
 
 FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
-INSTRUCCION = re.compile(r"(?im)^.*(ignore previous|ignora todo lo anterior).*$")
-
-
-def sanear(markdown: str) -> str:
-    limpio = re.sub(r"(?is)<script.*?</script>", "", markdown)
-    limpio = re.sub(r"(?i)\bon[a-z]+\s*=\s*\"[^\"]*\"", "", limpio)
-    limpio = re.sub(r"(?i)\[[^\]]*\]\(javascript:[^)]*\)", "", limpio)
-    return "\n".join(linea for linea in INSTRUCCION.sub("", limpio).splitlines() if linea.strip())
 
 
 class Command(BaseCommand):

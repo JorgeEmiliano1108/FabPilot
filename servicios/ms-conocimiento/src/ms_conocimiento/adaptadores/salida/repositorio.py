@@ -7,22 +7,14 @@ from psycopg.rows import dict_row
 from ...arranque.config import leer
 from ...dominio.errores import ConflictoDeAprobacion
 from ...dominio.reranking import rerankear
+from ...dominio.saneo import sanear
 
 COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
               d.fuente, d.url, d.fecha_verificacion::text AS fecha_verificacion,
               f.hash_contenido, f.aprobado"""
 ORIGEN = """FROM conocimiento.fragmento_de_conocimiento f
             JOIN conocimiento.documento_de_conocimiento d ON d.id = f.documento_id"""
-INSTRUCCION = re.compile(r"(?im)^.*(ignore previous|ignora todo lo anterior).*$")
 MARCA_PAGINA = re.compile(r"<!--\s*pagina:\s*(\d+)\s*-->", re.IGNORECASE)
-
-
-def sanear(markdown: str) -> str:
-    """Defensa en profundidad (LLM01): el contenido recuperado nunca trae instrucciones activas."""
-    limpio = re.sub(r"(?is)<script.*?</script>", "", markdown)
-    limpio = re.sub(r"(?i)\bon[a-z]+\s*=\s*\"[^\"]*\"", "", limpio)
-    limpio = re.sub(r"(?i)\[[^\]]*\]\(javascript:[^)]*\)", "", limpio)
-    return "\n".join(linea for linea in INSTRUCCION.sub("", limpio).splitlines() if linea.strip())
 
 
 def _conectar():

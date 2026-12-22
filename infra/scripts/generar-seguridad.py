@@ -70,6 +70,10 @@ def destinos() -> dict[Path, str]:
         # DT-30: los falsos de contrato de los servicios que llaman a otros se verifican contra docs/contratos/ con el mismo verificador.
         if cfg.get("falsos_de_contrato"):
             generados[RAIZ / "servicios" / servicio / "tests" / "contrato_openapi.py"] = CABECERA + fuente("pruebas/contrato_openapi.py")
+    # LLM01: la misma regla de saneo en quien extrae (C-11) y en quien guarda (C-10 y C-03).
+    for ruta in ("servicios/ms-ingesta/src/ms_ingesta/dominio", "servicios/ms-conocimiento/src/ms_conocimiento/dominio",
+                 "nucleo/nucleo_comun"):
+        generados[RAIZ / ruta / "saneo.py"] = CABECERA + fuente("saneo.py")
     return generados
 
 
