@@ -57,10 +57,6 @@ class Command(BaseCommand):
             fuente=cabecera.get("fuente", "")[:120], url=url,
             hash_contenido=hash_contenido, markdown=markdown,
         )
-        repositorio.indexar(
-            pyme_id=pyme.pk, documento_id=documento_id,
-            marca=opciones["marca"], modelo=opciones["modelo"], hash_contenido=hash_contenido, markdown=markdown,
-        )
         Entrada.objects.create(pyme=pyme, actor_tipo=Entrada.ActorTipo.AGENTE,
                                accion="importar manual", referencia=f"manual:{documento_id}")
         self.stdout.write(f"id={documento_id} pendiente de aprobación por R-01")

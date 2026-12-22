@@ -67,22 +67,17 @@ class ManualVista(viewsets.GenericViewSet[Any]):
             fuente=datos["fuente"], url=datos["url"], hash_contenido=datos["hash_contenido"],
             markdown=datos["markdown"],
         )
-        repositorio.indexar(
-            pyme_id=pyme_id_del_usuario(request), documento_id=documento_id, marca=datos["marca"],
-            modelo=datos["modelo"], hash_contenido=datos["hash_contenido"], markdown=datos["markdown"],
-        )
         self._bitacora(request, "crear", documento_id)
         return Response({"id": documento_id}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], url_path="aprobar")
     @transaction.atomic
     def aprobar(self, request: Request, pk: str | None = None) -> Response:
-        if not repositorio.aprobar(pyme_id=pyme_id_del_usuario(request), documento_id=_documento_id(pk)):
-            raise NotFound("Ese Manual no existe en tu PYME.")
-        self._bitacora(request, "aprobar", _documento_id(pk))
+        documento_id = _documento_id(pk)
+        self._bitacora(request, "aprobar", documento_id)
         # S3: un Manual que viene de una Ingesta solo inyecta las tareas que R-01 confirmó.
         ingesta = (IngestaDeManual.objects.de(pyme_del_usuario(request))
-                   .filter(documento_id=_documento_id(pk), estado=IngestaDeManual.Estado.PENDIENTE).first())
+                   .filter(documento_id=documento_id, estado=IngestaDeManual.Estado.PENDIENTE).first())
         if ingesta is not None:
             servicio.aplicar_tareas_confirmadas(ingesta)
             ingesta.estado = IngestaDeManual.Estado.APROBADA
@@ -92,12 +87,16 @@ class ManualVista(viewsets.GenericViewSet[Any]):
                 pyme=pyme_del_usuario(request), actor_tipo=Entrada.ActorTipo.PERSONA, usuario=usuario_de(request),
                 accion="aprobar tareas de ingesta", referencia=f"ingesta:{ingesta.pk}",
             )
-        return Response({"id": _documento_id(pk), "aprobado": True})
+        # C-10 va al final: no se puede deshacer, y si falla o no tiene el Manual se revierte todo lo anterior.
+        if not repositorio.aprobar(pyme_id=pyme_id_del_usuario(request), documento_id=documento_id):
+            raise NotFound("Ese Manual no existe en tu PYME.")
+        return Response({"id": documento_id, "aprobado": True})
 
     @action(detail=True, methods=["post"], url_path="rechazar")
     @transaction.atomic
     def rechazar(self, request: Request, pk: str | None = None) -> Response:
-        if not repositorio.rechazar(pyme_id=pyme_id_del_usuario(request), documento_id=_documento_id(pk)):
+        documento_id = _documento_id(pk)
+        self._bitacora(request, "rechazar", documento_id)
+        if not repositorio.rechazar(pyme_id=pyme_id_del_usuario(request), documento_id=documento_id):
             raise NotFound("Ese Manual no existe en tu PYME.")
-        self._bitacora(request, "rechazar", _documento_id(pk))
-        return Response({"id": _documento_id(pk), "aprobado": False})
+        return Response({"id": documento_id, "aprobado": False})

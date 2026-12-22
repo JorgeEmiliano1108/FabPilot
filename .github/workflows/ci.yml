@@ -45,7 +45,7 @@ jobs:
         run: pruebas/ejecutar_arquitectura.sh
       - name: Pruebas de servicios
         run: |
-          for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s"; done
+          for s in ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do pruebas/ejecutar_servicio.sh "$s"; done
       - name: Montaje de claves por contenedor (ADR 0006 v2)
         run: pruebas/seguridad/montajes_de_claves.sh
       - name: Las librerías compartidas (S2)

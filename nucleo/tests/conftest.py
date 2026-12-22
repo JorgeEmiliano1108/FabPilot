@@ -87,3 +87,15 @@ def cliente_de(db):
         c.credentials(HTTP_AUTHORIZATION=f"Bearer {r.json()['access']}")
         return c
     return _cliente
+
+
+@pytest.fixture()
+def c10(monkeypatch):
+    """C-10 en memoria (DT-124): C-03 solo habla con él por HTTP."""
+    from aplicaciones.conocimiento import repositorio
+    from tests.c10_falso import C10Falso
+
+    falso = C10Falso()
+    monkeypatch.setattr(repositorio, "_URL", "https://ms-conocimiento:8000")
+    monkeypatch.setattr(repositorio.cliente_interno, "pedir", falso.pedir)
+    return falso

@@ -4,29 +4,14 @@ from io import StringIO
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connections
 
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.conocimiento import repositorio
 
 
 @pytest.fixture(autouse=True)
-def tablas_de_conocimiento(db, monkeypatch):
-    monkeypatch.setattr(repositorio, "ALIAS", "default")
+def conocimiento(db, c10, monkeypatch):
     monkeypatch.setenv("MANUALES_HOSTS_PERMITIDOS", "manuales.ejemplo.mx")
-    with connections["default"].cursor() as cursor:
-        cursor.execute("CREATE SCHEMA IF NOT EXISTS conocimiento")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS conocimiento.documento_de_conocimiento (
-            id bigserial PRIMARY KEY, pyme_id integer NOT NULL, marca text NOT NULL DEFAULT '', modelo text NOT NULL DEFAULT '',
-            fuente text NOT NULL DEFAULT '', url text NOT NULL DEFAULT '', fecha_verificacion date,
-            hash_contenido text NOT NULL DEFAULT '', markdown text NOT NULL DEFAULT '', aprobado boolean NOT NULL DEFAULT false,
-            activo boolean NOT NULL DEFAULT true)""")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS conocimiento.fragmento_de_conocimiento (
-            id bigserial PRIMARY KEY, pyme_id integer NOT NULL, documento_id integer NOT NULL,
-            marca text NOT NULL DEFAULT '', modelo text NOT NULL DEFAULT '', pagina integer NOT NULL DEFAULT 0,
-            texto text NOT NULL, embedding text, hash_contenido text NOT NULL DEFAULT '', aprobado boolean NOT NULL DEFAULT false)""")
-        cursor.execute("DELETE FROM conocimiento.fragmento_de_conocimiento")
-        cursor.execute("DELETE FROM conocimiento.documento_de_conocimiento")
 
 
 def archivo(tmp_path, url="https://manuales.ejemplo.mx/haas/vf2", robots="permitido", cuerpo=None):
@@ -54,7 +39,6 @@ def test_importa_un_manual_sin_aprobar_y_sanea_el_contenido(tmp_path, pyme_a):
 
     documento = repositorio.listar(pyme_id=pyme_a.pk)[0]
     assert documento["aprobado"] is False and documento["fuente"] == "Manual Haas VF-2"
-    assert repositorio.buscar(pyme_id=pyme_a.pk, marca="Haas", modelo="VF-2", consulta="aceite") == []
     assert Entrada.objects.de(pyme_a).filter(accion="importar manual").exists()
     assert "id=" in salida.getvalue()
     markdown = repositorio.obtener(pyme_id=pyme_a.pk, documento_id=documento["id"])["markdown"]

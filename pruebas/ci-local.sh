@@ -38,7 +38,7 @@ etapa() {  # etapa <nombre> <función o comando...>
 omitir() { seleccionada "$1" && { echo; echo "=== $1: omitida ($2)"; resultados+=("OMITIDA   $1 ($2)"); }; return 0; }
 
 # Job «python»
-servicios() { local s; for s in ms-telemetria ms-prediccion ms-agentes simulador; do pruebas/ejecutar_servicio.sh "$s" || return 1; done; }
+servicios() { local s; for s in ms-telemetria ms-prediccion ms-agentes ms-conocimiento ms-ingesta simulador; do pruebas/ejecutar_servicio.sh "$s" || return 1; done; }
 
 # Job «seguridad»: contratos sin cambios sin documentar
 contratos() {

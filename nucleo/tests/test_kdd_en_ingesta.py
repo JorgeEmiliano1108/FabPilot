@@ -1,9 +1,7 @@
 """S3 · Tareas extraídas, revisables y consultables antes de aprobar el Manual."""
 import pytest
-from django.db import connections
 
 from aplicaciones.componentes.models import FichaDeModelo
-from aplicaciones.conocimiento import repositorio
 from aplicaciones.conocimiento.models import IngestaDeManual
 
 URL = "/api/v1/ingestas/"
@@ -26,23 +24,9 @@ TAREAS = [
 
 
 @pytest.fixture(autouse=True)
-def tablas_de_conocimiento(db, monkeypatch, settings):
-    monkeypatch.setattr(repositorio, "ALIAS", "default")
+def conocimiento(db, c10, monkeypatch, settings):
     monkeypatch.setenv("MANUALES_HOSTS_PERMITIDOS", HOST)
     settings.INGESTA_HABILITADA = True
-    with connections["default"].cursor() as cursor:
-        cursor.execute("CREATE SCHEMA IF NOT EXISTS conocimiento")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS conocimiento.documento_de_conocimiento (
-            id bigserial PRIMARY KEY, pyme_id integer NOT NULL, marca text NOT NULL DEFAULT '', modelo text NOT NULL DEFAULT '',
-            fuente text NOT NULL DEFAULT '', url text NOT NULL DEFAULT '', fecha_verificacion date,
-            hash_contenido text NOT NULL DEFAULT '', markdown text NOT NULL DEFAULT '', aprobado boolean NOT NULL DEFAULT false,
-            activo boolean NOT NULL DEFAULT true)""")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS conocimiento.fragmento_de_conocimiento (
-            id bigserial PRIMARY KEY, pyme_id integer NOT NULL, documento_id integer NOT NULL,
-            marca text NOT NULL DEFAULT '', modelo text NOT NULL DEFAULT '', pagina integer NOT NULL DEFAULT 0,
-            texto text NOT NULL, embedding text, hash_contenido text NOT NULL DEFAULT '', aprobado boolean NOT NULL DEFAULT false)""")
-        cursor.execute("DELETE FROM conocimiento.fragmento_de_conocimiento")
-        cursor.execute("DELETE FROM conocimiento.documento_de_conocimiento")
 
 
 def extraer_falso(_url):

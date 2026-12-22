@@ -1,6 +1,5 @@
 """S1 · Ingesta web bajo demanda: allowlist, worker, vista previa y aprobación humana."""
 import pytest
-from django.db import connections
 from nucleo_comun.roles import Rol
 from rest_framework import status
 
@@ -15,23 +14,9 @@ HOST = "manuales.ejemplo.mx"
 
 
 @pytest.fixture(autouse=True)
-def tablas_de_conocimiento(db, monkeypatch, settings):
-    monkeypatch.setattr(repositorio, "ALIAS", "default")
+def conocimiento(db, c10, monkeypatch, settings):
     monkeypatch.setenv("MANUALES_HOSTS_PERMITIDOS", HOST)
     settings.INGESTA_HABILITADA = True
-    with connections["default"].cursor() as cursor:
-        cursor.execute("CREATE SCHEMA IF NOT EXISTS conocimiento")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS conocimiento.documento_de_conocimiento (
-            id bigserial PRIMARY KEY, pyme_id integer NOT NULL, marca text NOT NULL DEFAULT '', modelo text NOT NULL DEFAULT '',
-            fuente text NOT NULL DEFAULT '', url text NOT NULL DEFAULT '', fecha_verificacion date,
-            hash_contenido text NOT NULL DEFAULT '', markdown text NOT NULL DEFAULT '', aprobado boolean NOT NULL DEFAULT false,
-            activo boolean NOT NULL DEFAULT true)""")
-        cursor.execute("""CREATE TABLE IF NOT EXISTS conocimiento.fragmento_de_conocimiento (
-            id bigserial PRIMARY KEY, pyme_id integer NOT NULL, documento_id integer NOT NULL,
-            marca text NOT NULL DEFAULT '', modelo text NOT NULL DEFAULT '', pagina integer NOT NULL DEFAULT 0,
-            texto text NOT NULL, embedding text, hash_contenido text NOT NULL DEFAULT '', aprobado boolean NOT NULL DEFAULT false)""")
-        cursor.execute("DELETE FROM conocimiento.fragmento_de_conocimiento")
-        cursor.execute("DELETE FROM conocimiento.documento_de_conocimiento")
 
 
 def url_valida(path="/haas/vf2"):
@@ -75,8 +60,7 @@ def test_r01_encola_y_el_worker_deja_la_vista_previa_sin_aprobar(cliente_de, cre
     assert vista.status_code == 200 and "Cambiar aceite" in vista.json()["markdown"]
     assert vista.json()["estado"] == IngestaDeManual.Estado.PENDIENTE
     documento = repositorio.listar(pyme_id=pyme_a.pk)[0]
-    assert documento["aprobado"] is False and repositorio.buscar(
-        pyme_id=pyme_a.pk, marca="Haas", modelo="VF-2", consulta="aceite") == []
+    assert documento["aprobado"] is False
     assert Entrada.objects.de(pyme_a).filter(accion="ingestar manual").exists()
 
 

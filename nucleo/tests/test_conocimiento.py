@@ -70,7 +70,7 @@ def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
     monkeypatch.setattr(cliente_interno.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(cliente_interno, "contexto_tls_interno", lambda: None)
     monkeypatch.setattr(repositorio, "_URL", "https://ms-conocimiento:8000")
-    with pytest.raises(OSError):
+    with pytest.raises(repositorio.ConocimientoNoDisponible):
         repositorio._llamar("/v1/manuales", 7, "conocimiento:editar")
     token = visto["token"]
     cabecera = jwt.get_unverified_header(token)

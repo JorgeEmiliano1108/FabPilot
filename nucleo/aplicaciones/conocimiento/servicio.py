@@ -50,10 +50,6 @@ def procesar_ingesta(ingesta: IngestaDeManual, *, extraer=None, repositorio_mod=
             fuente=datos["fuente"], url=datos["url"], hash_contenido=datos["hash_contenido"],
             markdown=markdown,
         )
-        repositorio_mod.indexar(
-            pyme_id=ingesta.pyme_id, documento_id=documento_id, marca=ingesta.marca, modelo=ingesta.modelo,
-            hash_contenido=datos["hash_contenido"], markdown=markdown,
-        )
     except Exception as exc:
         return _fallar(ingesta, getattr(exc, "codigo", "extraccion_fallida"), str(exc))
 
