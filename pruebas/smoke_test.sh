@@ -20,7 +20,7 @@ else
 fi
 
 # 2 · Contenedores esperados y su salud.
-for c in django ms-telemetria ms-prediccion postgres-nucleo postgres-telemetria; do
+for c in django ms-telemetria ms-prediccion ms-conocimiento postgres-nucleo postgres-telemetria postgres-riesgo postgres-conocimiento; do
   if ! podman container exists "$c" 2>/dev/null; then mal "$c no está corriendo"; continue; fi
   estado=$(podman inspect "$c" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}sin-healthcheck{{end}}' 2>/dev/null)
   case "$estado" in
