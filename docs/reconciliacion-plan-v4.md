@@ -24,4 +24,4 @@ Estado: **propuestas pendientes de aceptación** (sesión `grill-with-docs`). Au
 - **RF-21, RF-22, RF-23**: implementadas y citadas en §9.1/§9.5, sin fila §4.1, sin HU y probadas solo por nombre de archivo.
 - **Endpoints sin fila**: `/api/v1/paros/importar/`, `/api/v1/notificaciones/sin-leer/`, `/api/v1/notificaciones/{id}/leer/`, `/api/v1/maquinas/panel/`, `/api/v1/auth/yo/`.
 
-Nota positiva: los 4 SHA-256 de `docs/contratos/CONGELADOS.md` coinciden con los archivos y el contrato se actualizó en el mismo commit (`1a3de5d`). Esa sí es una línea base controlada.
+Nota positiva: los 4 SHA-256 de `docs/contratos/CONGELADOS.md` coinciden con los archivos y el contrato se actualizó en el mismo commit (`817ae7b`). Esa sí es una línea base controlada.

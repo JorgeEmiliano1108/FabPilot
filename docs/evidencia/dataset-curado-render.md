@@ -30,7 +30,7 @@
 
 ## Verificación tras un segundo reinicio
 
-Tras un nuevo deploy (commit `f6a501e`) los conteos **no crecieron**: 1 Alerta con Diagnóstico, 2 Notificaciones (`alerta` + `mantenimiento`), 1 Borrador `pendiente`, 1 Paro abierto, 4 entradas de bitácora. El arranque solo volvió a sembrar (`demo_estable`).
+Tras un nuevo deploy (commit `172e729`) los conteos **no crecieron**: 1 Alerta con Diagnóstico, 2 Notificaciones (`alerta` + `mantenimiento`), 1 Borrador `pendiente`, 1 Paro abierto, 4 entradas de bitácora. El arranque solo volvió a sembrar (`demo_estable`).
 
 ## Verificación desde el teléfono
 

@@ -25,7 +25,7 @@ El lenguaje se fijó antes de tocar código (`grill-with-docs`): *Vigilante*, *P
 | Backend | `pruebas/ejecutar_nucleo.sh -q` | **551 pruebas en verde** |
 | Arquitectura, permisos, trazabilidad, acciones, paridad | `pruebas/ci-local.sh --solo ...` | Todas las etapas en verde; **34 requisitos** trazados |
 | Secretos | gitleaks sobre 256 commits | 0 fugas |
-| Despliegue | `git push origin main` | Commits `45b62c3`, `6a7a414` y `bc7e9de`; endpoints vivos en Render |
+| Despliegue | `git push origin main` | Commits `7d16aeb`, `b1a1ab6` y `07ab9c1`; endpoints vivos en Render |
 
 ## 4. Verificación desde el teléfono
 

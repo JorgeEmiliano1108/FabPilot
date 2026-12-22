@@ -1,6 +1,6 @@
 # PRD · Ola 4: verdad operativa
 
-Estado: `needs-triage` (2026-12-05). Fuente: conversación de planificación y auditoría de código sobre `area/app` @ `154cf8a`.
+Estado: `needs-triage` (2026-12-05). Fuente: conversación de planificación y auditoría de código sobre `area/app` @ `5882c02`.
 
 ## Problem Statement
 

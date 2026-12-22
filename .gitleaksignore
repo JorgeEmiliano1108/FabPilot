@@ -4,33 +4,33 @@
 # 2026-11-07. La prueba pruebas/seguridad/claves_de_servicio.sh compara la primera línea de un secreto con el texto del encabezado PEM.
 # La regla private-key abarca varias líneas y se engancha con el "KEY-----" del encabezado público de la línea siguiente.
 # Es solo texto del encabezado: no hay ninguna línea de cuerpo de clave en ningún commit (comprobado con git grep sobre toda la historia).
-d08573830bb591237d666b1cdff157c04de7b2f5:pruebas/seguridad/claves_de_servicio.sh:private-key:18
+4a0aa43eed6a9323d28d2f3f4620b85006fed1e0:pruebas/seguridad/claves_de_servicio.sh:private-key:18
 
 # generic-api-key en pruebas/seguridad/roles_y_migraciones.sh (PL-09): era la contraseña fija de dos usuarios de prueba de un PostgreSQL
-# desechable que existe unos segundos. Ya no está en el código (se genera en cada ejecución), pero la línea sigue en el historial de d9c5065,
+# desechable que existe unos segundos. Ya no está en el código (se genera en cada ejecución), pero la línea sigue en el historial de d970aa1,
 # que no se reescribe. Se ignora esa huella exacta y no la regla ni el archivo.
-d9c5065c418082b71ba565d4d60fdba942933a85:pruebas/seguridad/roles_y_migraciones.sh:generic-api-key:47
+d970aa1bbbb1492aaee2fc219e7df1678d14782b:pruebas/seguridad/roles_y_migraciones.sh:generic-api-key:47
 
 # 2026-11-27. Tres falsos positivos en commits que aún no están en origin/main; los tres archivos ya no existen en el working tree.
 # (1) "11-paginacion-tls-y-secretos" es el nombre de un Issue cerrado en un conjunto de cadenas, no una credencial.
-e4054f649537de1357419bdd542fee50f64bebaa:pruebas/seguridad/reconciliacion_deuda.py:generic-api-key:17
+170780c347d2550d14fc79b6f5e116842b3aeb1b:pruebas/seguridad/reconciliacion_deuda.py:generic-api-key:17
 # (2) y (3) son literales de pruebas unitarias / de un PostgreSQL desechable de CI; no son secretos de despliegue y nunca se usan fuera de tests.
-fc134f3a343803426b3b1ab047d58dff2f4b77d1:nucleo/tests/test_signing_key.py:generic-api-key:11
-0df4641e1bd15a8ad679fd28b453b8975a8c173b:pruebas/ejecutar_nucleo.sh:generic-api-key:15
+6800b3259e3dc15163d571deef9644db48068821:nucleo/tests/test_signing_key.py:generic-api-key:11
+a669c3f58c230be3dee48a9ab922db11f417f03f:pruebas/ejecutar_nucleo.sh:generic-api-key:15
 
 # 2026-12-06. `clave-de-pruebas-de-al-menos-32-bytes` es la clave fija de un PostgreSQL/Django
-# desechable de CI, no un secreto de despliegue; se ignora SOLO esta huella del commit 59508ffd.
-59508ffd94da1a7e4fba6d6f72e33f7dd9762daf:pruebas/auditoria/app_auditoria.sh:generic-api-key:43
+# desechable de CI, no un secreto de despliegue; se ignora SOLO esta huella del commit 52c8ff25.
+52c8ff25f8a7f28bf0c64793bafd6fd8f0558544:pruebas/auditoria/app_auditoria.sh:generic-api-key:43
 
 # 2026-11-30. Cuatro hallazgos que dejaban el job «seguridad» del CI en rojo (19 corridas, 0 en verde).
 # (1) Es la construcción del encabezado PEM a partir de una clave leída de un secreto: el literal no incluye cuerpo de clave.
-0c24d721d0f0b6e23bb51a6c91d1c86c54a7fb3c:servicios/ms-prediccion/src/ms_prediccion/adaptadores/salida/claves_de_servicio.py:private-key:41
+19f4f5aeefe320039830c818720667e796f18233:servicios/ms-prediccion/src/ms_prediccion/adaptadores/salida/claves_de_servicio.py:private-key:41
 # (2)(3)(4) Son NOMBRES de variables de Render declaradas con `sync: false`: el valor se escribe en el panel y nunca se versiona.
-dfd3196f8f3d6cb485fd3a6b07737f2d6b0e09ae:infra/render/render.yaml:generic-api-key:45
-dfd3196f8f3d6cb485fd3a6b07737f2d6b0e09ae:infra/render/render.yaml:generic-api-key:47
-dfd3196f8f3d6cb485fd3a6b07737f2d6b0e09ae:infra/render/render.yaml:generic-api-key:49
+e72ccb2e8c212cb2a02b10e72ee14e57aa826f79:infra/render/render.yaml:generic-api-key:45
+e72ccb2e8c212cb2a02b10e72ee14e57aa826f79:infra/render/render.yaml:generic-api-key:47
+e72ccb2e8c212cb2a02b10e72ee14e57aa826f79:infra/render/render.yaml:generic-api-key:49
 
 # 2026-12-21 (DT-03). pruebas/tipos.sh llevaba una clave de juguete literal para que el plugin de django-stubs pudiera importar los ajustes
 # del núcleo: no era un secreto, pero la regla generic-api-key la tomó por uno. Ya no está en el código (se genera en cada corrida con
-# /dev/urandom); la línea sigue en el historial de 97dcdc6.
-97dcdc6541a56fe0e3be5298727fea8851e91fd7:pruebas/tipos.sh:generic-api-key:13
+# /dev/urandom); la línea sigue en el historial de 1757a4e.
+1757a4e4ea06559f41a719abdcaa04335b354829:pruebas/tipos.sh:generic-api-key:13

@@ -1,6 +1,6 @@
 # Evidencia de Fase 0 · Verdad del backlog y de la deuda
 
-Fecha: 2026-12-05. Base: `area/app` @ `154cf8a`.
+Fecha: 2026-12-05. Base: `area/app` @ `5882c02`.
 
 `.scratch/` está excluido por `.gitignore:67`, así que los cambios en el tracker local no llegan al repositorio. Este documento es el registro versionado de esa reconciliación; `pruebas/estado_del_backlog.sh` lo usa como fuente cuando los archivos de `.scratch/` no están presentes.
 
@@ -98,7 +98,7 @@ Verificado con `nucleo/tests/test_sincronizacion_de_paros.py` (**8 passed**), `a
 
 ## Integración de ramas (WP-01, ADR 0056)
 
-**WP-01a.** `main` pasó de `1cb173f` a `1ac22fe` por `git merge --ff-only area/app`: 51 commits, 0 conflictos. No se reescribió historia. Los gates `estado_del_backlog.sh`, `trazabilidad.sh`, `paridad_ci.sh`, `contratos_congelados.sh` y `correlacion.sh` pasaron sobre `main`.
+**WP-01a.** `main` pasó de `9d27125` a `1651e42` por `git merge --ff-only area/app`: 51 commits, 0 conflictos. No se reescribió historia. Los gates `estado_del_backlog.sh`, `trazabilidad.sh`, `paridad_ci.sh`, `contratos_congelados.sh` y `correlacion.sh` pasaron sobre `main`.
 
 **WP-01b.** No se fusionó `area/observabilidad` (33 archivos en conflicto). Se portaron cuatro capacidades con test rojo previo y rollback:
 

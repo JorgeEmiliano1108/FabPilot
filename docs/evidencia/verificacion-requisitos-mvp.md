@@ -29,7 +29,7 @@
 | `pruebas/render/ui_telefono.sh` (R-04, sin `--registrar`) | acceso OK, 3 destinos, 403 en `/borradores/` y `/bitacora/` |
 | `pruebas/seguridad/*.sh` (6 scripts) | 5 OK; `auditoria_dart.sh` **falla por entorno** (Trivy no alcanza `mirror.gcr.io`) |
 
-Durante la orquestación se corrigió el propio guion de prueba (`ce99dbb`): esperar 180 s al cold start y ocultar el teclado antes de tocar la contraseña. Sin ese arreglo la primera corrida escribió la contraseña en el campo de correo; **no era un fallo de la app**.
+Durante la orquestación se corrigió el propio guion de prueba (`d6dccf2`): esperar 180 s al cold start y ocultar el teclado antes de tocar la contraseña. Sin ese arreglo la primera corrida escribió la contraseña en el campo de correo; **no era un fallo de la app**.
 
 ## Cobertura de requisitos (nomenclatura de Matriz §6.1 y §9.5)
 

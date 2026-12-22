@@ -1,6 +1,6 @@
 # Auditoría unificada 2026-12 · revisión 2
 
-Estado: propuesta para aprobación del responsable. Fecha: 2026-12-11. Baseline: `main@6b81e96` (2026-12-10).
+Estado: propuesta para aprobación del responsable. Fecha: 2026-12-11. Baseline: `main@5a7b7a2` (2026-12-10).
 Revisa `docs/10_11_2026_auditoría.md` (histórico) y usa como fuentes de verdad `docs/deuda-tecnica.md` (deuda) y `docs/MATRIZ_TRAZABILIDAD.md` (requisitos). Las rebanadas ejecutables viven en `.scratch/auditoria-2026-12/`.
 
 ## 0. Qué cambia respecto de la revisión 1

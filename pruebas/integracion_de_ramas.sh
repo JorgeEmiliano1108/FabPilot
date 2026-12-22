@@ -50,7 +50,7 @@ done
 
 if [ "$fallos" -eq 0 ]; then
   echo 'integración por capacidades: todo en orden'
-  echo ' area/observabilidad queda absorbida en 77927ba (no fusionada) — ADR 0056'
+  echo ' area/observabilidad queda absorbida en f948802 (no fusionada) — ADR 0056'
 else
   echo "integración por capacidades: $fallos fallo(s)"
   exit 1

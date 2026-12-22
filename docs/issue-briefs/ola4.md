@@ -17,7 +17,7 @@ Que `main` contenga la app auditada y las capacidades de observabilidad. `area/a
 
 ### Acceptance criteria
 
-- [x] `main` contiene `area/app` por fast-forward desde `1cb173f` (WP-01a).
+- [x] `main` contiene `area/app` por fast-forward desde `9d27125` (WP-01a).
 - [x] `pruebas/integracion_de_ramas.sh` pasa midiendo capacidades, no ancestralidad (WP-01b).
 - [x] `pruebas/seguridad/paridad_ci.sh`, `pruebas/trazabilidad.sh` y `pruebas/contratos_congelados.sh` pasan sobre `main`.
 - [x] `cd app && flutter analyze && flutter test` pasa sobre `main` (236 pruebas).
@@ -30,9 +30,9 @@ None - se ejecutó de inmediato.
 
 ### Rollback
 
-WP-01a: `git -C <worktree-main> reset --hard 1cb173f` (solo si nadie más ha avanzado `main`). WP-01b: revertir los cuatro commits por capacidad; nunca reescribir historia compartida.
+WP-01a: `git -C <worktree-main> reset --hard 9d27125` (solo si nadie más ha avanzado `main`). WP-01b: revertir los cuatro commits por capacidad; nunca reescribir historia compartida.
 
-**Estado:** implementado el 2026-12-05. WP-01b se entregó en cuatro rebanadas: S1 log JSON en C-02, S2 secretos sobre tmpfs, S3 firma de release y `API_URL`, S4 saneado de `kid` y auditoría del 429. `area/observabilidad` queda absorbida en `77927ba`.
+**Estado:** implementado el 2026-12-05. WP-01b se entregó en cuatro rebanadas: S1 log JSON en C-02, S2 secretos sobre tmpfs, S3 firma de release y `API_URL`, S4 saneado de `kid` y auditoría del 429. `area/observabilidad` queda absorbida en `f948802`.
 
 ## WP-02 · Reconciliar verdad documental
 

@@ -66,12 +66,12 @@ verificó el circuito completo:
 
 | Comprobación | Resultado |
 |---|---|
-| `git push origin HEAD:main` | `7a66058..21b87c3` |
+| `git push origin HEAD:main` | `546b069..5f17e8d` |
 | Workflow `pagina` | `completed success` (run 47964789631) |
 | `GET https://jorgeemiliano1108.github.io/FabPilot/` | **200**, con el título, el botón «Descargar FabPilot (APK)» y el enlace al release |
 | `GET …/releases/latest/download/fabpilot.apk` | **200**, `application/vnd.android.package-archive`, 62 545 459 bytes |
 | SHA-256 del APK descargado del enlace | `756862efa2f64e9495cf1b740807e1f9b0fdcc8d055baeafbf050ed494c888af` (idéntico al probado) |
-| Tag `v0.1.1` | re-apuntado a `21b87c3` (`target=main`), para que el release apunte al código publicado |
+| Tag `v0.1.1` | re-apuntado a `5f17e8d` (`target=main`), para que el release apunte al código publicado |
 
 El 404 que vio el usuario era, por tanto, consecuencia del corte de red y no de la página ni del enlace.
 
