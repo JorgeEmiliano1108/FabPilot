@@ -19,6 +19,18 @@ class RepositorioDispositivosMemoria:
         """Atajo de pruebas y demo: deja un dispositivo ya conocido sin pasar por el caso de uso."""
         self._por_hash[hash_token] = (disp, activo)
 
+    def retirar_de_pyme(self, pyme_id: int) -> list[str]:
+        return self._marcar(lambda d, activo: d.pyme_id == pyme_id and activo, False)
+
+    def reactivar(self, pyme_id: int, ids: list[str]) -> list[str]:
+        return self._marcar(lambda d, activo: d.pyme_id == pyme_id and d.id in ids and not activo, True)
+
+    def _marcar(self, aplica, activo_nuevo: bool) -> list[str]:
+        cambiados = [(h, d) for h, (d, activo) in self._por_hash.items() if aplica(d, activo)]
+        for h, d in cambiados:
+            self._por_hash[h] = (d, activo_nuevo)
+        return sorted(d.id for _, d in cambiados)
+
     def buscar_por_hash_de_token(self, hash_token: str) -> Dispositivo | None:
         encontrado = self._por_hash.get(hash_token)
         return encontrado[0] if encontrado and encontrado[1] else None

@@ -5,6 +5,8 @@ class Pyme(models.Model):
     nombre = models.CharField(max_length=200, unique=True)
     # RF-08: límite de monto de la PYME para un borrador (Plan, Tabla 7).
     limite_monto = models.DecimalField(max_digits=12, decimal_places=2)
+    # DT-42 (SI-06): con fecha, la PYME está cortada por un incidente. Se pone y se quita con `manage.py aislar_pyme`.
+    aislada_desde = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "pymes_pyme"

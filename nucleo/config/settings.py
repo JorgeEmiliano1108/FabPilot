@@ -161,7 +161,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["aplicaciones.cuentas.habilitada.AutenticacionJWT"],
     # Denegar por defecto (Matriz §6): toda vista declara explícitamente sus permisos.
     "DEFAULT_PERMISSION_CLASSES": ["nucleo_comun.permisos.DenegarPorDefecto"],
     # DT-64 / API4:2025: ninguna lista entrega la tabla entera; tope de 100 por página.
@@ -198,6 +198,7 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": False,
+    "USER_AUTHENTICATION_RULE": "aplicaciones.cuentas.habilitada.cuenta_habilitada",
     "AUTH_HEADER_TYPES": ("Bearer",),
     "TOKEN_OBTAIN_SERIALIZER": "aplicaciones.cuentas.serializadores.TokenConRol",
 }

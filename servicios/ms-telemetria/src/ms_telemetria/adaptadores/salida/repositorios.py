@@ -1,7 +1,7 @@
 """Adaptadores de salida hacia C-08 (SQLAlchemy). Consultas parametrizadas, sin SQL armado a mano (A05:2025)."""
 from datetime import datetime, timezone
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as insert_pg
 from sqlalchemy.engine import Engine
 
@@ -24,6 +24,18 @@ class RepositorioDispositivosSQL:
     def registrar(self, id: str, pyme_id: int, maquina_id: int, token_hash: str) -> None:
         with self._motor.begin() as c:
             c.execute(insert(dispositivo).values(id=id, pyme_id=pyme_id, maquina_id=maquina_id, token_hash=token_hash))
+
+    def retirar_de_pyme(self, pyme_id: int) -> list[str]:
+        return self._marcar(False, dispositivo.c.pyme_id == pyme_id)
+
+    def reactivar(self, pyme_id: int, ids: list[str]) -> list[str]:
+        return self._marcar(True, dispositivo.c.pyme_id == pyme_id, dispositivo.c.id.in_(ids))
+
+    def _marcar(self, activo: bool, *filtros) -> list[str]:
+        with self._motor.begin() as c:
+            filas = c.execute(update(dispositivo).where(*filtros, dispositivo.c.activo.is_(not activo))
+                              .values(activo=activo).returning(dispositivo.c.id))
+            return sorted(f.id for f in filas)
 
 
 class RepositorioLecturasSQL:

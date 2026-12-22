@@ -7,6 +7,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
+from aplicaciones.pymes.aislamiento import esta_aislada
 from nucleo_comun.registro import marcar
 
 from . import replay
@@ -66,6 +67,8 @@ class TokenDeServicio(BaseAuthentication):
         alcance = datos.get("alcance", "")
         if alcance not in ("", "plataforma") or (alcance == "plataforma" and pyme != 0):
             raise _rechazo(cuenta)
+        if esta_aislada(pyme):  # DT-42: ningún servicio actúa sobre una PYME cortada
+            raise marcar(AuthenticationFailed(MENSAJE), "pyme_aislada", kid=cuenta)
         # DT-97: el `jti` se consume al final, cuando todo lo demás es válido; un token rechazado no gasta su `jti`.
         if not replay.consumir(datos["jti"], datos["exp"]):
             raise _rechazo(cuenta)

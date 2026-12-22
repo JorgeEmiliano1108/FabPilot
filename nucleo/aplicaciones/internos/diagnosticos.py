@@ -49,7 +49,7 @@ def base_de_diagnosticos(request: Request) -> QuerySet[Diagnostico]:
     if pyme_de(request) == 0:
         if not cast(CuentaDeServicio, request.user).plataforma:
             raise PermissionDenied("pyme=0 requiere el alcance explícito de plataforma.")
-        return Diagnostico.objects.sin_filtro_de_pyme()
+        return Diagnostico.objects.sin_filtro_de_pyme().filter(pyme__aislada_desde__isnull=True)   # DT-42
     return Diagnostico.objects.de(pyme_de(request))
 
 

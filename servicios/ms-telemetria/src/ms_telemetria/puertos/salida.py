@@ -10,6 +10,14 @@ class RepositorioDispositivos(Protocol):
 
     def registrar(self, id: str, pyme_id: int, maquina_id: int, token_hash: str) -> None: ...
 
+    def retirar_de_pyme(self, pyme_id: int) -> list[str]:
+        """DT-42: desactiva los dispositivos activos de la PYME y devuelve sus ids."""
+        ...
+
+    def reactivar(self, pyme_id: int, ids: list[str]) -> list[str]:
+        """Reactiva solo los que sean de esa PYME; devuelve los reactivados."""
+        ...
+
 
 class RepositorioLecturas(Protocol):
     def guardar(self, dispositivo: Dispositivo, lectura: LecturaEntrante) -> Lectura:

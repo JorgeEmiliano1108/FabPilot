@@ -90,6 +90,7 @@ if [ "$SEGURIDAD" = 1 ]; then
   etapa sinpruebas pruebas/seguridad/sin_pruebas_en_imagen.sh
   etapa roles pruebas/seguridad/roles_y_migraciones.sh
   etapa lecturas pruebas/seguridad/lecturas_solo_insercion.sh
+  etapa aislamiento pruebas/seguridad/simulacro_de_aislamiento.sh
   etapa pipaudit pruebas/seguridad/auditoria_dependencias.sh
   etapa dartapp pruebas/seguridad/auditoria_dart.sh
   etapa base pruebas/seguridad/base_de_imagenes.sh

@@ -113,6 +113,8 @@ jobs:
         run: pruebas/seguridad/roles_y_migraciones.sh
       - name: Lecturas de solo inserción para svc_telemetria (DT-68)
         run: pruebas/seguridad/lecturas_solo_insercion.sh
+      - name: Simulacro del aislamiento de una PYME (DT-42)
+        run: pruebas/seguridad/simulacro_de_aislamiento.sh
       - name: Instalar uv (la misma versión que los Containerfile)
         run: pipx install uv==0.13.6
       - name: Vulnerabilidades en las dependencias de Python (pip-audit, PL-20)

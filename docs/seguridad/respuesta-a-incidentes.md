@@ -1,7 +1,7 @@
 # Guía de respuesta a incidentes
 
-Estado: borrador del 2026-12-18 (DT-42, SI-06). **Sin simulacro registrado:** la fila de la deuda sigue abierta hasta que se ejecute y se
-anote en `docs/calidad/iso25012-25040.md` §3. Cada paso dice si lo cubre un script del repositorio o es una acción manual.
+Estado: borrador del 2026-12-18 (DT-42, SI-06). El 2026-12-21 se añadió el aislamiento por PYME y se ejecutó su simulacro sobre una pila
+desechable; el resto de la guía no se ha ensayado. Cada paso dice si lo cubre un script del repositorio o es una acción manual.
 Nunca copies una clave, un token ni un correo en un ticket, un chat o un log.
 
 ## 1. Contener
@@ -11,8 +11,24 @@ Nunca copies una clave, un token ni un correo en un ticket, un chat o un log.
 | Apagar los agentes de IA (C-04) sin reiniciar | Escribir `false` en el archivo de `AGENTES_HABILITADOS_FILE` ([interruptor-agentes.md](../operacion/interruptor-agentes.md)); se lee en cada petición | Documentado y probado (`pruebas/seguridad/interruptor.sh`) |
 | Cerrar la sesión de una persona | `POST /api/v1/auth/logout/` con su refresh: queda en la lista negra. El acceso ya emitido vale hasta 15 min | Código y pruebas del núcleo |
 | Deshabilitar una cuenta | Poner `is_active=False` en el usuario (`Usuario.is_active`) desde el administrador de Django, si `ADMIN_HABILITADO=true` | Manual |
-| Aislar una PYME | **No existe un interruptor por PYME.** Deshabilitar a sus usuarios uno a uno y, si hay un dispositivo comprometido, retirarlo | Manual: brecha, ver DT-42 |
+| Aislar una PYME | `infra/scripts/aislar-pyme.sh <pyme_id>` (ver §1.1) | Script, pruebas y simulacro (`pruebas/seguridad/simulacro_de_aislamiento.sh`) |
 | Retirar el administrador de Django | `ADMIN_HABILITADO=false` y reiniciar la unidad del núcleo | Manual |
+
+### 1.1 Aislar una PYME
+
+```bash
+infra/scripts/aislar-pyme.sh <pyme_id>                                  # corta
+infra/scripts/aislar-pyme.sh <pyme_id> --levantar <dispositivo ...>      # restablece
+```
+
+**Corta de inmediato:** el acceso y el refresco de sus personas, los accesos ya emitidos, su entrada al administrador, los tokens de
+servicio que actúan sobre ella y sus dispositivos en C-06. Sus máquinas salen del lote de riesgo y de la cola de diagnósticos. Revoca
+además todos sus refresh, así que al levantar el corte cada persona vuelve a identificarse.
+
+**No hace:** no borra ni cambia datos; el webhook de Stripe y las notificaciones internas de mantenimiento siguen registrándose. Los
+dispositivos solo vuelven si los nombras (el script imprime la orden exacta al cortar): uno que estaba retirado antes no revive.
+Si la contraseña de alguien está comprometida, cámbiala antes de levantar. Eventos en el logger `seguridad`: `pyme_aislada`,
+`pyme_restablecida` y el 401 `pyme_aislada` de cada servicio rechazado.
 
 ## 2. Rotar secretos
 
@@ -44,6 +60,5 @@ personales, el responsable decide el aviso a la PYME y a la autoridad competente
 
 ## Brechas conocidas de esta guía
 
-- No hay interruptor por PYME (ver §1).
 - La rotación de contraseñas de PostgreSQL no está automatizada.
-- Falta el simulacro y que el responsable confirme el canal de reporte de `SECURITY.md`.
+- Falta que el responsable confirme el canal de reporte de `SECURITY.md`.

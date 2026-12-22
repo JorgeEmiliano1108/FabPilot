@@ -172,6 +172,7 @@ class MaquinasInternasVista(APIView):
     @extend_schema(responses={200: None}, summary="Máquinas y umbrales para el lote (solo SA-03)")
     def get(self, request: Request) -> Response:
         maquinas = (Maquina.objects.sin_filtro_de_pyme()
+                    .filter(pyme__aislada_desde__isnull=True)   # DT-42
                     .order_by("pyme_id", "pk")
                     .values("pyme_id", "id", "umbral")[:1000])
         return Response({"maquinas": [

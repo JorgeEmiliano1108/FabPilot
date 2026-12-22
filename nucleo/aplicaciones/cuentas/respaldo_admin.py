@@ -7,6 +7,7 @@ from django.contrib.auth.backends import ModelBackend
 from nucleo_comun.registro import ip_de
 
 from . import bloqueo
+from .habilitada import cuenta_habilitada
 
 RUTA_DEL_ADMIN = "/api/admin/"
 
@@ -15,6 +16,9 @@ class RespaldoConBloqueo(ModelBackend):
     """Único backend de la app: igual que `ModelBackend` salvo en el admin, donde aplica el bloqueo.
 
     No se deja `ModelBackend` como segundo backend: aceptaría la contraseña correcta de una cuenta bloqueada."""
+
+    def user_can_authenticate(self, user):
+        return cuenta_habilitada(user)
 
     def authenticate(self, request, username=None, password=None, **kwargs):
         if request is None or not request.path.startswith(RUTA_DEL_ADMIN) or not username:
