@@ -1,5 +1,7 @@
 """F2.2 · Búsqueda de conocimiento para el Asistente de IA (ADR 0044): PYME del token y solo SA-02."""
 import jwt
+import pytest
+from nucleo_comun import cliente_interno
 from cryptography.hazmat.primitives import serialization
 from rest_framework.test import APIClient
 
@@ -59,7 +61,18 @@ def test_c03_emite_sa02_solo_con_el_alcance_y_la_pyme_del_token(monkeypatch):
     ).decode()
     monkeypatch.setenv("JWT_SA_02_PRIVADA", pem)
 
-    token = repositorio._token(7, "conocimiento:editar")
+    visto = {}
+
+    def urlopen(peticion, timeout, context):
+        visto["token"] = peticion.headers["Authorization"].split()[1]
+        raise OSError("sin red")
+
+    monkeypatch.setattr(cliente_interno.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(cliente_interno, "contexto_tls_interno", lambda: None)
+    monkeypatch.setattr(repositorio, "_URL", "https://ms-conocimiento:8000")
+    with pytest.raises(OSError):
+        repositorio._llamar("/v1/manuales", 7, "conocimiento:editar")
+    token = visto["token"]
     cabecera = jwt.get_unverified_header(token)
     datos = jwt.decode(token, PARES["SA-02"].public_key(), algorithms=["EdDSA"], audience="ms-conocimiento")
 

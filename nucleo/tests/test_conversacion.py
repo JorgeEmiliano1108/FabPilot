@@ -183,6 +183,7 @@ def test_un_mensaje_en_proceso_abandonado_se_recupera(crear_usuario, pyme_a, ale
 
 
 def test_responder_firma_con_la_pyme_del_contexto(monkeypatch):
+    from nucleo_comun import cliente_interno
     """DT-90: el token de C-03 hacia C-04 lleva la PYME de la conversación, no 0."""
     import jwt
     from cryptography.hazmat.primitives import serialization
@@ -194,7 +195,7 @@ def test_responder_firma_con_la_pyme_del_contexto(monkeypatch):
     monkeypatch.setenv("JWT_SA_02_PRIVADA", PARES["SA-02"].private_bytes(
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
         serialization.NoEncryption()).decode())
-    monkeypatch.setattr(cliente_c04, "contexto_tls_interno", lambda: None)
+    monkeypatch.setattr(cliente_interno, "contexto_tls_interno", lambda: None)
     visto = {}
 
     class Respuesta:

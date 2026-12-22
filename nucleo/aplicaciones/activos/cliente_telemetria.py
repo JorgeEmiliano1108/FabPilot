@@ -10,39 +10,28 @@ Si C-06 no responde, devuelve el valor vacío: el panel no se cae por un servici
 «no hay lecturas» ni con «sin rechazos»: quien consume distingue el vacío del cero.
 """
 from typing import Any
-import json
 import logging
 import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
 
 
-from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
+from nucleo_comun import cliente_interno
 from nucleo_comun.entorno import leer
-from nucleo_comun.tls_interno import contexto_tls_interno
 
 registro = logging.getLogger(__name__)
 
-VIDA_DEL_TOKEN = 300  # segundos; el verificador de los servicios rechaza más
 TIEMPO_DE_ESPERA = 3.0  # segundos; el panel no espera más por C-06
-
-
-def _token(pyme_id: int) -> str:
-    return emitir_token_de_servicio("SA-01", "lecturas:leer", pyme_id, "ms-telemetria")
 
 
 def _consultar(pyme_id: int, ruta: str, parametros: dict[str, Any]) -> list[Any] | None:
     base = leer("URL_TELEMETRIA", "")
     if not base:
         return None
-    peticion = urllib.request.Request(
-        base.rstrip("/") + ruta + "?" + urllib.parse.urlencode(parametros),
-        headers={"Authorization": f"Bearer {_token(pyme_id)}"},
-    )
     try:
-        with urllib.request.urlopen(peticion, timeout=TIEMPO_DE_ESPERA, context=contexto_tls_interno()) as respuesta:
-            filas: list[Any] = json.loads(respuesta.read())
-            return filas
+        filas: list[Any] = cliente_interno.pedir(
+            base, ruta + "?" + urllib.parse.urlencode(parametros), cuenta="SA-01", alcance="lecturas:leer",
+            pyme_id=pyme_id, audiencia="ms-telemetria", espera=TIEMPO_DE_ESPERA)
+        return filas
     except Exception:
         # Sin URL válida, sin red o con un 4xx/5xx: se registra y se sigue sin el dato.
         registro.warning("No se pudo consultar C-06; el panel sigue con lo que tiene.")

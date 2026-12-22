@@ -4,13 +4,10 @@ Toda consulta lleva PYME, marca, modelo y `aprobado`. El texto y el vector van c
 parámetros, nunca concatenados. `ALIAS` se sustituye en pruebas para reflejar la
 conexión por defecto sin contactar al contenedor de pgvector.
 """
-import json
 import re
-import urllib.request
 from django.db import connections, transaction
-from nucleo_comun.clave_de_servicio import emitir_token_de_servicio
+from nucleo_comun import cliente_interno
 from nucleo_comun.entorno import leer
-from nucleo_comun.tls_interno import contexto_tls_interno
 
 ALIAS = "conocimiento"
 _URL = leer("URL_CONOCIMIENTO", "")  # si está definida, C-03 habla con ms-conocimiento (extracción de C-10)
@@ -20,19 +17,11 @@ def _por_http() -> bool:
     return bool(_URL)
 
 
-def _token(pyme_id: int, alcance: str) -> str:
-    return emitir_token_de_servicio("SA-02", alcance, pyme_id, "ms-conocimiento")
+def _llamar(ruta: str, pyme_id: int, alcance: str, cuerpo: dict | None = None):
+    return cliente_interno.pedir(_URL, ruta, cuenta="SA-02", alcance=alcance, pyme_id=pyme_id,
+                                 audiencia="ms-conocimiento", espera=5.0, cuerpo=cuerpo)
 
 
-def _llamar(metodo: str, ruta: str, pyme_id: int, alcance: str, cuerpo: dict | None = None):
-    datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
-    peticion = urllib.request.Request(
-        _URL.rstrip("/") + ruta, data=datos, method=metodo,
-        headers={"Authorization": f"Bearer {_token(pyme_id, alcance)}", "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(peticion, timeout=5.0, context=contexto_tls_interno()) as respuesta:
-        contenido = respuesta.read()
-        return json.loads(contenido) if contenido else None
 COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
               d.fuente, d.url, d.fecha_verificacion::text AS fecha_verificacion,
               f.hash_contenido, f.aprobado"""
@@ -50,7 +39,7 @@ def _filas(sql: str, parametros: list) -> list[dict]:
 def buscar(*, pyme_id: int, marca: str, modelo: str, consulta: str,
            embedding: list[float] | None = None, top_k: int = 5) -> list[dict]:
     if _por_http():
-        return _llamar("POST", "/v1/buscar", pyme_id, "conocimiento:leer",
+        return _llamar("/v1/buscar", pyme_id, "conocimiento:leer",
                        {"marca": marca, "modelo": modelo, "consulta": consulta, "embedding": embedding, "top_k": top_k})
     tope = max(1, min(int(top_k), 10))
     if embedding:
@@ -70,14 +59,14 @@ def buscar(*, pyme_id: int, marca: str, modelo: str, consulta: str,
 
 def listar(*, pyme_id: int) -> list[dict]:
     if _por_http():
-        return _llamar("GET", "/v1/manuales", pyme_id, "conocimiento:leer")
+        return _llamar("/v1/manuales", pyme_id, "conocimiento:leer")
     return _filas("SELECT id, pyme_id, marca, modelo, fuente, url, hash_contenido, aprobado "
                   "FROM conocimiento.documento_de_conocimiento WHERE pyme_id=%s ORDER BY id", [pyme_id])
 
 
 def obtener(*, pyme_id: int, documento_id: int) -> dict | None:
     if _por_http():
-        return _llamar("GET", f"/v1/manuales/{documento_id}", pyme_id, "conocimiento:leer")
+        return _llamar(f"/v1/manuales/{documento_id}", pyme_id, "conocimiento:leer")
     filas = _filas("SELECT id, pyme_id, marca, modelo, fuente, url, hash_contenido, markdown, aprobado "
                    "FROM conocimiento.documento_de_conocimiento WHERE pyme_id=%s AND id=%s",
                    [pyme_id, documento_id])
@@ -88,7 +77,7 @@ def crear_documento(*, pyme_id: int, marca: str, modelo: str, fuente: str, url: 
                     hash_contenido: str, markdown: str) -> int:
     """Mismo hash → misma versión; hash distinto → versión nueva pendiente de aprobación."""
     if _por_http():
-        return _llamar("POST", "/v1/manuales", pyme_id, "conocimiento:editar",
+        return _llamar("/v1/manuales", pyme_id, "conocimiento:editar",
                        {"pyme_id": pyme_id, "marca": marca, "modelo": modelo, "fuente": fuente, "url": url,
                         "hash_contenido": hash_contenido, "markdown": markdown})["id"]
     with connections[ALIAS].cursor() as cursor:
@@ -155,7 +144,7 @@ def indexar(*, pyme_id: int, documento_id: int, marca: str, modelo: str, hash_co
 
 def aprobar(*, pyme_id: int, documento_id: int) -> bool:
     if _por_http():
-        _llamar("POST", f"/v1/manuales/{documento_id}/aprobar", pyme_id, "conocimiento:editar", {"pyme_id": pyme_id})
+        _llamar(f"/v1/manuales/{documento_id}/aprobar", pyme_id, "conocimiento:editar", {"pyme_id": pyme_id})
         return True
     documento = obtener(pyme_id=pyme_id, documento_id=documento_id)
     if documento is None:
@@ -177,7 +166,7 @@ def aprobar(*, pyme_id: int, documento_id: int) -> bool:
 
 def rechazar(*, pyme_id: int, documento_id: int) -> bool:
     if _por_http():
-        _llamar("POST", f"/v1/manuales/{documento_id}/rechazar", pyme_id, "conocimiento:editar", {"pyme_id": pyme_id})
+        _llamar(f"/v1/manuales/{documento_id}/rechazar", pyme_id, "conocimiento:editar", {"pyme_id": pyme_id})
         return True
     if obtener(pyme_id=pyme_id, documento_id=documento_id) is None:
         return False
