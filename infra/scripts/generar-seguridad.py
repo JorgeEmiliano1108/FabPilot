@@ -45,11 +45,13 @@ def destinos() -> dict[Path, str]:
         generados[src / "adaptadores" / "entrada" / "seguridad.py"] = CABECERA + verificador
         generados[src / "correlacion.py"] = CABECERA + fuente("correlacion.py")
         generados[src / "formato.py"] = CABECERA + fuente("formato.py")
+        generados[src / "pem.py"] = CABECERA + fuente("pem.py")
 
         config = fuente("config.py")
         if "PERFIL = {}\n" not in config:
             raise SystemExit(f"FALLA  config.py no tiene la marca 'PERFIL = {{}}': no se puede fijar el perfil de {servicio}")
-        generados[src / "arranque" / "config.py"] = CABECERA + config.replace("PERFIL = {}\n", perfil(cfg["entrantes"]))
+        generados[src / "arranque" / "config.py"] = CABECERA + config.replace("PERFIL = {}\n", perfil(cfg["entrantes"])) \
+            .replace("from .pem import", "from ..pem import")
 
         if cfg["emite"]:
             generados[src / "adaptadores" / "salida" / "token_servicio.py"] = CABECERA + fuente("token_servicio.py")
@@ -74,6 +76,7 @@ def destinos() -> dict[Path, str]:
     for ruta in ("servicios/ms-ingesta/src/ms_ingesta/dominio", "servicios/ms-conocimiento/src/ms_conocimiento/dominio",
                  "nucleo/nucleo_comun"):
         generados[RAIZ / ruta / "saneo.py"] = CABECERA + fuente("saneo.py")
+    generados[RAIZ / "nucleo" / "nucleo_comun" / "pem.py"] = CABECERA + fuente("pem.py")
     return generados
 
 

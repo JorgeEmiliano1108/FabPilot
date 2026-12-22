@@ -2,12 +2,13 @@
 import hashlib
 import logging
 import os
-import re
 from pathlib import Path
 from typing import Literal, overload
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+from .pem import limpiar_pem
 
 # Perfil del servicio: lo escribe el generador. `cuentas_entrantes` son las cuentas cuyo token acepta el verificador (ADR 0006 v2).
 PERFIL = {}
@@ -37,23 +38,12 @@ def exigir_modo_desarrollo(variable: str, clave: str) -> None:
     logging.getLogger(__name__).warning("MODO=desarrollo con %s=%r: los datos no se guardan. No usar en producción.", variable, clave)
 
 
-def _limpiar_pem(pem: str, etiqueta: str) -> str:
-    """Reconstruye un PEM deformado por un formulario web sin relajar la validación posterior."""
-    pem = re.sub(r"\\+n", "\n", pem)
-    pem = pem.replace("\u200b", "").replace("\ufeff", "").replace("\u00a0", " ").replace("\u202f", " ")
-    if "-----BEGIN" not in pem:
-        cuerpo = "".join(pem.split())
-        pem = f"-----BEGIN {etiqueta}-----\n" + "\n".join(cuerpo[i:i + 64] for i in range(0, len(cuerpo), 64)) \
-            + f"\n-----END {etiqueta}-----\n"
-    return pem
-
-
 def _cargar(nombre: str, cargar, tipo, que: str):
     """Analiza una clave PEM. Si no es Ed25519, el servicio no arranca; el error nunca muestra la clave."""
     pem = leer(nombre)
     if pem is None:
         return None
-    texto = _limpiar_pem(pem, "PRIVATE KEY" if que == "privada" else "PUBLIC KEY")
+    texto = limpiar_pem(pem, "PRIVATE KEY" if que == "privada" else "PUBLIC KEY")
     try:
         clave = cargar(texto.encode())
     except (ValueError, TypeError):

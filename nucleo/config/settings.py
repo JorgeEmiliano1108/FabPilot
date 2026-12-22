@@ -1,10 +1,10 @@
 """Configuración de C-03. Todo valor que cambia entre entornos viene del entorno (ver nucleo_comun/entorno.py)."""
 import hashlib
-import re
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from nucleo_comun.pem import limpiar_pem
 from nucleo_comun.entorno import leer, leer_bool, leer_int
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -216,24 +216,13 @@ SIMPLE_JWT = {
 
 # D-07 / ADR 0006 v2: pública Ed25519 de cada cuenta que llama al núcleo, en JWT_SA_0X_PUBLICA(_FILE).
 # Una clave que no es Ed25519 impide arrancar; el error nunca muestra la clave.
-def _limpiar_pem(pem: str) -> str:
-    """Reconstruye un PEM deformado por un formulario web sin relajar la validación posterior."""
-    pem = re.sub(r"\\+n", "\n", pem)
-    pem = pem.replace("\u200b", "").replace("\ufeff", "").replace("\u00a0", " ").replace("\u202f", " ")
-    if "-----BEGIN" not in pem:
-        cuerpo = "".join(pem.split())
-        pem = "-----BEGIN PUBLIC KEY-----\n" + "\n".join(cuerpo[i:i + 64] for i in range(0, len(cuerpo), 64)) \
-            + "\n-----END PUBLIC KEY-----\n"
-    return pem
-
-
 def _publica(nombre):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
     pem = leer(nombre)
     if pem is None:
         return None
-    texto = _limpiar_pem(pem)
+    texto = limpiar_pem(pem, "PUBLIC KEY")
     try:
         clave = serialization.load_pem_public_key(texto.encode())
     except (ValueError, TypeError):
