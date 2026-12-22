@@ -144,6 +144,12 @@ _Avoid_: tablero de indicadores, dashboard de negocio
 Vista de ejemplo de la pantalla del técnico que se abre desde el panel, solo para leer, con un botón para volver. No cambia el rol ni ejecuta acciones.
 _Avoid_: suplantación, modo técnico, impersonación
 
+### Recomendaciones
+
+**Buzón de recomendaciones**:
+Lugar donde el Administrador o el Técnico escriben qué mejorarían de la app. Lo lee solo el Vigilante de la aplicación.
+_Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, soporte
+
 ## Relationships
 
 - Una **PYME** tiene de 5 a 50 **Máquinas**; un usuario solo ve las de su PYME

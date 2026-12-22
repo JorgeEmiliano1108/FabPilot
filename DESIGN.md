@@ -87,10 +87,12 @@ Reglas:
 | R-04 | P-06 Paros | Paros (P-06) · Historial (P-25) · Informe (P-26) | ☰ · «Paros» · PYME | Sí |
 | R-01 | P-28 Hoy | Hoy (P-28) · Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
 
-- **Navegación vigente desde el 29-nov (Hoy desde el 09-dic):** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Componentes, Historial, Informe y Tablero; R-04: Máquinas y Bitácora); los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa de la tabla.
+- **Navegación vigente desde el 29-nov (Hoy desde el 09-dic):** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Componentes, Historial, Informe, Tablero y Buzón de recomendaciones; R-04: Máquinas, Bitácora y Buzón de recomendaciones); los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa de la tabla.
 - **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
 - La alerta y su diagnóstico se ven en **P-10**; se abre desde **P-28 (Hoy)**, P-23 o una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. R-04 también accede desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
+
+- **Buzón de recomendaciones (RF-35, ADR 0064):** formulario de un solo campo (1000 caracteres, botón de planta). El aviso de quién lo leerá va como texto normal, no como ayuda del campo, para que nunca se corte. R-05 lo lee en la pestaña **Buzón** de su panel: texto, PYME, rol y fecha.
 
 ### 3.3. Contenido del cajón
 

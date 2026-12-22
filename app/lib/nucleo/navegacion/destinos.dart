@@ -17,7 +17,8 @@ enum Destino {
   historial('/historial', Icons.history_outlined, Icons.history),
   informe('/informe', Icons.description_outlined, Icons.description),
   panel('/panel', Icons.monitor_heart_outlined, Icons.monitor_heart),
-  tablero('/tablero', Icons.insights_outlined, Icons.insights);
+  tablero('/tablero', Icons.insights_outlined, Icons.insights),
+  buzon('/buzon', Icons.lightbulb_outline, Icons.lightbulb);
 
   const Destino(this.ruta, this.icono, this.iconoActivo);
   final String ruta;
@@ -34,6 +35,7 @@ enum Destino {
         Destino.informe => t.tituloInforme,
         Destino.panel => t.tituloPanel,
         Destino.tablero => t.tituloTablero,
+        Destino.buzon => t.tituloBuzon,
       };
 
   /// La barra inferior de 3–5 destinos no tiene espacio para los nombres largos: a 1080 px
@@ -50,6 +52,7 @@ enum Destino {
         Destino.informe => t.tituloInformeCompacto,
         Destino.panel => t.tituloPanel,
         Destino.tablero => t.tituloTablero,
+        Destino.buzon => t.tituloBuzon,
       };
 }
 
@@ -59,8 +62,8 @@ const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
 /// Nunca se repite un destino principal en el cajón.
-const _secundariosAdmin = [Destino.componentes, Destino.historial, Destino.informe, Destino.tablero];
-const _secundariosTecnico = [Destino.maquinas, Destino.bitacora];
+const _secundariosAdmin = [Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
+const _secundariosTecnico = [Destino.maquinas, Destino.bitacora, Destino.buzon];
 
 const _vigilante = [Destino.panel];
 
@@ -104,6 +107,8 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/historial': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/informe': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   '/panel': {Rol.r05},
+  // RF-35: escriben quienes usan la app en una PYME; R-05 lee desde su panel.
+  '/buzon': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
   // RF-10 (Ola 4): destino secundario del Administrador en el cajón; sin esta entrada la guarda
   // rebota el toque a /maquinas aunque el cajón lo muestre.
   '/tablero': {Rol.r01, Rol.r02, Rol.r03},

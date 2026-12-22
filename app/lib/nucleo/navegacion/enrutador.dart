@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../funciones/alerta/presentacion/pantalla_alerta.dart';
 import '../../funciones/bitacora/presentacion/pantalla_bitacora.dart';
 import '../../funciones/borradores/presentacion/pantalla_borradores.dart';
+import '../../funciones/buzon/presentacion/pantalla_buzon.dart';
 import '../../funciones/componentes/presentacion/pantalla_componentes.dart';
 import '../../funciones/historial/presentacion/pantalla_historial.dart';
 import '../../funciones/hoy/presentacion/pantalla_hoy.dart';
@@ -60,6 +61,7 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/informe', builder: (_, _) => const PantallaInforme()),
           GoRoute(path: '/panel', builder: (_, _) => const PantallaPanel()),
           GoRoute(path: '/tablero', builder: (_, _) => const PantallaTablero()),
+          GoRoute(path: '/buzon', builder: (_, _) => const PantallaBuzon()),
         ],
       ),
       // Pantallas de detalle: flecha atrás, sin barra inferior (DESIGN §3.1)

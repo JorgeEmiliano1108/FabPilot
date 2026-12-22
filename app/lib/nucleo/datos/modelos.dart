@@ -720,3 +720,25 @@ class EntradaBitacoraItem {
         creado: DateTime.parse(j['creado'] as String),
       );
 }
+
+/// RF-35: una recomendación tal como la lee el administrador de la aplicación: sin nombre ni correo de quien la escribió.
+class RecomendacionItem {
+  const RecomendacionItem({required this.id, required this.texto, required this.pyme, required this.rol, required this.creado});
+  final int id;
+  final String texto, pyme, rol;
+  final DateTime creado;
+
+  factory RecomendacionItem.fromJson(Map<String, dynamic> j) => RecomendacionItem(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        texto: (j['texto'] ?? '').toString(),
+        pyme: (j['pyme'] ?? '').toString(),
+        rol: (j['rol'] ?? '').toString(),
+        creado: DateTime.tryParse((j['creado'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      );
+}
+
+class PaginaDeRecomendaciones {
+  const PaginaDeRecomendaciones({required this.items, required this.total});
+  final List<RecomendacionItem> items;
+  final int total;
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/textos.dart';
+import '../../buzon/presentacion/buzon_recibido.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../datos/panel_providers.dart';
 import '../../../nucleo/estados/async.dart';
@@ -134,6 +135,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
             (1, t.tituloBitacora, Icons.list_alt_outlined),
             (3, t.eventos, Icons.event_note_outlined),
             (4, t.ejecuciones, Icons.timeline_outlined),
+            (6, t.buzon, Icons.inbox_outlined),
             (2, t.altas, Icons.add_circle_outline),
           ])
             ChoiceChip(
@@ -182,6 +184,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
               ),
             ]))),
         5 => const LogsDelSistema(),
+        6 => const BuzonRecibido(),
         2 => PlantillaDeFormulario(
             enviando: _enviando,
             accion: t.crearComponente,

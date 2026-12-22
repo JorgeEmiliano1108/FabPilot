@@ -1295,6 +1295,43 @@ class TextosEs extends Textos {
 
   @override
   String get cargarMas => 'Cargar más';
+
+  @override
+  String get tituloBuzon => 'Buzón de recomendaciones';
+
+  @override
+  String get buzon => 'Buzón';
+
+  @override
+  String get buzonIntroduccion =>
+      '¿Qué mejorarías de FabPilot? Cuéntanos qué te estorba o qué te falta.';
+
+  @override
+  String get tuRecomendacion => 'Tu recomendación';
+
+  @override
+  String get buzonAviso =>
+      'La leerá el administrador de la aplicación, junto con el nombre de tu empresa y tu rol. No escribas datos personales ni de clientes.';
+
+  @override
+  String get enviar => 'Enviar';
+
+  @override
+  String get recomendacionVacia =>
+      'Escribe tu recomendación antes de enviarla.';
+
+  @override
+  String get recomendacionEnviada => 'Gracias. Tu recomendación llegó.';
+
+  @override
+  String get recomendacionNoEnviada =>
+      'No pudimos enviarla. Tu texto sigue aquí; inténtalo cuando tengas conexión.';
+
+  @override
+  String get buzonVacio => 'Todavía no hay recomendaciones.';
+
+  @override
+  String get errorCargar => 'No pudimos cargar más. Inténtalo de nuevo.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

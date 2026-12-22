@@ -195,6 +195,17 @@ class RepositorioApi {
 
   Future<String> informe(int maquinaId) => _api.getTexto('/api/v1/informes/tecnico/?maquina_id=$maquinaId');
 
+  /// RF-35: la empresa y el rol los pone el servidor desde la sesión.
+  Future<void> enviarRecomendacion(String texto) => _api.post('/api/v1/recomendaciones/', {'texto': texto});
+
+  Future<PaginaDeRecomendaciones> recomendaciones({int pagina = 1}) async {
+    final cuerpo = await _api.get('/api/observacion/v1/recomendaciones/?page=$pagina') as Map;
+    return PaginaDeRecomendaciones(
+      total: (cuerpo['count'] as num?)?.toInt() ?? 0,
+      items: _lista(cuerpo['results'], RecomendacionItem.fromJson),
+    );
+  }
+
   Future<List<Notificacion>> notificaciones() async =>
       _lista(await _api.get('/api/v1/notificaciones/'), Notificacion.fromJson);
 

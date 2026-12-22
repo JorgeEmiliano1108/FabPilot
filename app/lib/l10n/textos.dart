@@ -2429,6 +2429,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Cargar más'**
   String get cargarMas;
+
+  /// No description provided for @tituloBuzon.
+  ///
+  /// In es, this message translates to:
+  /// **'Buzón de recomendaciones'**
+  String get tituloBuzon;
+
+  /// No description provided for @buzon.
+  ///
+  /// In es, this message translates to:
+  /// **'Buzón'**
+  String get buzon;
+
+  /// No description provided for @buzonIntroduccion.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Qué mejorarías de FabPilot? Cuéntanos qué te estorba o qué te falta.'**
+  String get buzonIntroduccion;
+
+  /// No description provided for @tuRecomendacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu recomendación'**
+  String get tuRecomendacion;
+
+  /// No description provided for @buzonAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'La leerá el administrador de la aplicación, junto con el nombre de tu empresa y tu rol. No escribas datos personales ni de clientes.'**
+  String get buzonAviso;
+
+  /// No description provided for @enviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar'**
+  String get enviar;
+
+  /// No description provided for @recomendacionVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu recomendación antes de enviarla.'**
+  String get recomendacionVacia;
+
+  /// No description provided for @recomendacionEnviada.
+  ///
+  /// In es, this message translates to:
+  /// **'Gracias. Tu recomendación llegó.'**
+  String get recomendacionEnviada;
+
+  /// No description provided for @recomendacionNoEnviada.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos enviarla. Tu texto sigue aquí; inténtalo cuando tengas conexión.'**
+  String get recomendacionNoEnviada;
+
+  /// No description provided for @buzonVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay recomendaciones.'**
+  String get buzonVacio;
+
+  /// No description provided for @errorCargar.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar más. Inténtalo de nuevo.'**
+  String get errorCargar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

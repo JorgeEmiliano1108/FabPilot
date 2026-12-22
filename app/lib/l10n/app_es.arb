@@ -582,5 +582,16 @@
       }
     }
   },
-  "cargarMas": "Cargar más"
+  "cargarMas": "Cargar más",
+  "tituloBuzon": "Buzón de recomendaciones",
+  "buzon": "Buzón",
+  "buzonIntroduccion": "¿Qué mejorarías de FabPilot? Cuéntanos qué te estorba o qué te falta.",
+  "tuRecomendacion": "Tu recomendación",
+  "buzonAviso": "La leerá el administrador de la aplicación, junto con el nombre de tu empresa y tu rol. No escribas datos personales ni de clientes.",
+  "enviar": "Enviar",
+  "recomendacionVacia": "Escribe tu recomendación antes de enviarla.",
+  "recomendacionEnviada": "Gracias. Tu recomendación llegó.",
+  "recomendacionNoEnviada": "No pudimos enviarla. Tu texto sigue aquí; inténtalo cuando tengas conexión.",
+  "buzonVacio": "Todavía no hay recomendaciones.",
+  "errorCargar": "No pudimos cargar más. Inténtalo de nuevo."
 }
