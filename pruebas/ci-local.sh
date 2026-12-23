@@ -63,6 +63,8 @@ etapa nucleo       pruebas/ejecutar_nucleo.sh
 etapa arquitectura pruebas/ejecutar_arquitectura.sh
 etapa servicios    servicios
 etapa contratos    contratos
+etapa unidades    pruebas/seguridad/unidades_instaladas.sh
+etapa respaldo    pruebas/seguridad/respaldo_programado.sh
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 etapa libs         pruebas/ejecutar_libs.sh
 etapa modo         pruebas/seguridad/modo_de_produccion.sh

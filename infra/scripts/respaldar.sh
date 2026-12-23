@@ -12,7 +12,7 @@ clave="${RESPALDO_CLAVE:-${XDG_CONFIG_HOME:-$HOME/.config}/fabpilot/respaldo.cla
 # RPO 24 h (D-30): las cuatro bases con datos reales. Antes solo nucleo y telemetria,
 # así que un reinicio podía perder riesgo y conocimiento sin que nadie lo notara.
 bases=(${RESPALDO_BASES:-nucleo telemetria riesgo conocimiento})
-# Retención: 7 copias diarias + la primera de cada semana durante 4 semanas.
+# Retención: todas las copias de los 7 últimos días con respaldo + una de cada lunes durante 4 semanas.
 retencion_dias="${RESPALDO_RETENCION_DIAS:-7}"
 retencion_semanas="${RESPALDO_RETENCION_SEMANAS:-4}"
 command -v gpg >/dev/null || { echo "FALLA  hace falta gpg"; exit 1; }
@@ -45,14 +45,15 @@ for b in "${bases[@]}"; do
   echo "OK     $b: $salida ($(wc -c < "$salida") bytes, $(wc -l < "$salida.conteos") tablas)"
 done
 
-# Retención: conserva las N copias más recientes y la primera de cada semana (lunes) de las últimas M.
+# Retención (DT-127): conserva las copias de los N días más recientes y una del lunes de las últimas M semanas. Cuenta días, no copias.
 limpiar_antiguos(){
-  local base="$1" f sello semana dia i=0 guardar
-  local -A semanas_vistas=()
+  local base="$1" f sello semana dia guardar
+  local -A semanas_vistas=() dias_vistos=()
   for f in $(ls -1 "$destino/$base"-*.dump.gpg 2>/dev/null | sort -r); do
-    i=$((i + 1)); guardar=0
-    [ "$i" -le "$retencion_dias" ] && guardar=1
+    guardar=0
     sello="$(basename "$f" | sed -E "s/^$base-([0-9]{8})T.*/\1/")"
+    dias_vistos["$sello"]=1
+    [ "${#dias_vistos[@]}" -le "$retencion_dias" ] && guardar=1
     semana="$(date -d "$sello" +%G-%V 2>/dev/null || true)"
     dia="$(date -d "$sello" +%u 2>/dev/null || true)"
     if [ "$dia" = 1 ] && [ -n "$semana" ] && [ -z "${semanas_vistas[$semana]:-}" ] \

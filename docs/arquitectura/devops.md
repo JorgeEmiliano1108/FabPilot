@@ -8,7 +8,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 |---|---|---|
 | Construir imágenes | `infra/scripts/construir.sh` (las 8; `--sin-cache` repite las capas de parches) | `podman build` → `localhost/fabpilot-<componente>:dev` |
 | Crear secretos | `infra/scripts/secretos.sh` | Podman secrets aleatorios (BD, Django, claves SA-01…SA-03, `nim_api_key` de E-01) y certificado TLS autofirmado de desarrollo; idempotente |
-| Instalar Quadlet | `infra/scripts/instalar.sh` | Enlaza `infra/quadlet/*` a `~/.config/containers/systemd/` y recarga systemd de usuario |
+| Instalar Quadlet | `infra/scripts/instalar.sh` | Enlaza contenedores, redes y volúmenes a `~/.config/containers/systemd/` y los `.timer`/`.service` a `~/.config/systemd/user/`; recarga y habilita los temporizadores. Para que corran sin sesión abierta hace falta `loginctl enable-linger` (DT-126) |
 | Migrar C-07 / C-08 | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh` | Contenedor de un solo uso con usuario de migraciones (no corre en producción) |
 | Dar de alta dispositivo | `infra/scripts/alta-simulador.sh sim-01 <pyme_id> <maquina_id>` (usa `registrar-dispositivo.sh`) | Registra el dispositivo en C-08 (solo su hash) y guarda el token como Podman secret; el simulador se arranca con `systemctl --user start simulador` |
 | Exportar contrato C-03 | `infra/scripts/contrato.sh` | `manage.py spectacular` → `docs/contratos/nucleo.openapi.yaml` |

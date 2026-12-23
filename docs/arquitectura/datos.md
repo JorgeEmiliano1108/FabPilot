@@ -123,7 +123,7 @@ RF-13 (paros sin conexión) entró en la Ola 4: `POST /api/v1/paros/sincronizar/
 | Retención de lecturas | No definida; consultas limitadas a 30 días (T-01, `[meta propuesta]`) | Política de purga o partición por mes en `lectura` |
 | Retención de paros | No definida; historial de agentes de 12 meses (T-03) | Conservar mientras exista la máquina |
 | Bitácora | Solo inserción; sin purga | Plazo legal/contractual con la PYME |
-| Respaldo | `pg_dump` cifrado diario de `nucleo`, `telemetria`, `riesgo` y `conocimiento` (`fabpilot-respaldo.timer`); retención 7 diarias + 4 semanales | RPO 24 h / RTO 4 h fijados (D-30, 2026-12-06); simulacro de restauración con conteos idénticos en tres bases; repetir la de riesgo al arrancar `postgres-riesgo` en la pila viva |
+| Respaldo | `pg_dump` cifrado diario de `nucleo`, `telemetria`, `riesgo` y `conocimiento` (`fabpilot-respaldo.timer`); retención de todas las copias de los 7 últimos días con respaldo + 4 semanales (DT-127) | RPO 24 h / RTO 4 h fijados (D-30, 2026-12-06); simulacro de restauración con conteos idénticos en tres bases; repetir la de riesgo al arrancar `postgres-riesgo` en la pila viva |
 | Migraciones | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh`, con usuario de migraciones distinto | Documentar orden y reversa en `devops.md` |
 | Datos personales | Nombre y correo de Usuario y `numero_serie` de Máquina: no salen a NIM ni a trazas (RNF-06, ADR 0032) | Aviso de privacidad y derechos ARCO de la PYME |
 | App Android | Paros pendientes + caché de máquinas en SQLite3 Multiple Ciphers; clave en almacén seguro (ADR 0003 provisional) | Spike en dispositivo (P-S14) |

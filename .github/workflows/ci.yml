@@ -135,6 +135,10 @@ jobs:
         run: pruebas/estado_del_backlog.sh
       - name: Temporizador externo del lote (WP-04)
         run: pruebas/seguridad/temporizador.sh
+      - name: Unidades instaladas y redes declaradas (DT-126, DT-128)
+        run: pruebas/seguridad/unidades_instaladas.sh
+      - name: Respaldo programado y retención por días (DT-127)
+        run: pruebas/seguridad/respaldo_programado.sh
       - name: Interruptor de los agentes (WP-06)
         run: pruebas/seguridad/interruptor.sh
       - name: Secreto NIM confinado (WP-07)

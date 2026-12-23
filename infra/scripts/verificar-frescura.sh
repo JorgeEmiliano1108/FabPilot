@@ -5,7 +5,7 @@
 # externa, raíz de solo lectura y secretos sobre tmpfs.
 set -euo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
-podman run --rm --network app.network --network datos-nucleo.network --read-only --cap-drop=ALL \
+podman run --rm --network app --network datos-nucleo --read-only --cap-drop=ALL \
   --security-opt no-new-privileges --tmpfs /tmp --tmpfs /run/secrets \
   --secret django_secret_key,target=/run/secrets/django_secret_key \
   --secret pg_nucleo_mig,target=/run/secrets/db_password \

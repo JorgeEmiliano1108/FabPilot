@@ -96,6 +96,15 @@ PY
   done
 fi
 
+# 7 · DT-126: los temporizadores (respaldo, lote de riesgo, avisos, retención, frescura) están habilitados, activos y sin fallo.
+for t in "$raiz"/infra/quadlet/*.timer; do
+  n=$(basename "$t"); s=$(sed -n 's/^Unit=//p' "$t")
+  if [ "$(systemctl --user is-enabled "$n" 2>/dev/null)" != enabled ] || ! systemctl --user is-active --quiet "$n"; then
+    mal "$n no está habilitado y activo (ejecuta infra/scripts/instalar.sh)"
+  elif systemctl --user is-failed --quiet "$s"; then mal "$s falló en su última ejecución (journalctl --user -u $s)"
+  else ok "$n activo"; fi
+done
+
 echo
 [ "$fallos" -eq 0 ] && { echo "pila viva: todo en orden"; exit 0; }
 echo "pila viva: $fallos fallo(s)"; exit 1

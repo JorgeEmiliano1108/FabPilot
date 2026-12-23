@@ -54,5 +54,26 @@ else
   ok "no hay respaldos versionados"
 fi
 
+# DT-127: la retención cuenta DÍAS, no copias. Varios respaldos manuales en un día (cada despliegue hace uno) no pueden
+# echar los días anteriores. Se ejecuta respaldar.sh sobre un directorio desechable con `podman` y `gpg` falsos.
+d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+mkdir -p "$d/bin" "$d/copias"
+printf '#!/bin/sh\nexit 0\n' >"$d/bin/podman"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { cat >"$2"; exit 0; }; shift; done\n' >"$d/bin/gpg"
+chmod +x "$d"/bin/*
+copia(){ : >"$d/copias/nucleo-$1.dump.gpg"; }
+for dia in 01 02 03 04 05 06; do copia "202601${dia}T020000Z"; done
+for hora in 09 10 11 12 13 14; do copia "20260107T${hora}0000Z"; done
+if PATH="$d/bin:$PATH" RESPALDO_DIR="$d/copias" RESPALDO_CLAVE="$d/clave" RESPALDO_BASES=nucleo RESPALDO_RETENCION_SEMANAS=0 \
+     bash "$respaldar" >/dev/null 2>&1; then
+  dias=$(ls "$d/copias" | sed -nE 's/^nucleo-([0-9]{8})T.*\.dump\.gpg$/\1/p' | sort -u | wc -l)
+  del7=$(ls "$d/copias"/nucleo-20260107T*.dump.gpg 2>/dev/null | wc -l)
+  [ "$dias" -eq 7 ] && ok "se conservan 7 días distintos" || f "se conservan $dias días, no 7"
+  [ "$del7" -eq 6 ] && ok "no se borra ninguna copia de un día conservado" || f "quedan $del7 de 6 copias del mismo día"
+  [ ! -e "$d/copias/nucleo-20260101T020000Z.dump.gpg" ] && ok "el octavo día se retira" || f "no retira el día que sobra"
+else
+  f "respaldar.sh falló con los dobles"
+fi
+
 [ "$fallo" -eq 0 ] && echo "OK: respaldo programado con RPO 24 h y retención verificable"
 exit "$fallo"

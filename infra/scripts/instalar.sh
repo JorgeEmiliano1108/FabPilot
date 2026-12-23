@@ -3,10 +3,23 @@
 set -euo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 destino="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"
-mkdir -p "$destino"
-for f in "$raiz"/infra/quadlet/*; do ln -sf "$f" "$destino/$(basename "$f")"; done
+# DT-126: Quadlet solo lee contenedores, redes y volúmenes; los .timer y .service son unidades de systemd y van en otra carpeta.
+unidades="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+mkdir -p "$destino" "$unidades"
+temporizadores=()
+for f in "$raiz"/infra/quadlet/*; do
+  n=$(basename "$f")
+  case "$n" in
+    *.timer|*.service)
+      [ -L "$destino/$n" ] && rm "$destino/$n"   # enlace que dejó la instalación anterior
+      ln -sfn "$f" "$unidades/$n"
+      [[ $n == *.timer ]] && temporizadores+=("$n") ;;
+    *) ln -sfn "$f" "$destino/$n" ;;
+  esac
+done
 systemctl --user daemon-reload
-echo "Quadlet instalados en $destino"
+systemctl --user enable --now "${temporizadores[@]}"
+echo "Quadlet instalados en $destino; temporizadores activos: ${temporizadores[*]}"
 
 # DT-122: el proxy necesita ver la IP real del cliente. Afecta a todos los contenedores rootless de este usuario.
 ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/containers/containers.conf.d"
