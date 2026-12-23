@@ -31,6 +31,21 @@ void main() {
   );
 
   group('TarjetaDePropuesta', () {
+    // Visto en el teléfono (387 dp, letra al 200 %): «Rechazar» se partía como «Rechaz/ar».
+    testWidgets('con letra grande, Aprobar y Rechazar no parten la palabra', (t) async {
+      await montarComponente(
+        t,
+        SingleChildScrollView(child: TarjetaDePropuesta(propuesta: propuesta(), alAprobar: () {}, alRechazar: () {})),
+        escala: 2,
+        tam: const Size(387, 860),
+      );
+
+      for (final palabra in ['Aprobar', 'Rechazar']) {
+        expect(t.getSize(find.text(palabra)).height, lessThan(2 * 14 * 2), reason: '$palabra cabe en una línea');
+      }
+      expect(t.getSize(find.byKey(const Key('aprobar'))), t.getSize(find.byKey(const Key('rechazar'))));
+    });
+
     testWidgets('propuesta: origen de IA, evidencia y botones de igual peso', (
       t,
     ) async {

@@ -47,4 +47,17 @@ void main() {
     expect(find.text('Cerrado'), findsWidgets);
     expect(find.text('Torno CNC 03'), findsOneWidget, reason: 'cada paro del historial dice de qué Máquina es');
   });
+
+  testWidgets('P3 quita el Paro cerrado sin salir de la pantalla', (t) async {
+    final repo = _RepoQueCambia();
+    await montarConRepo(t, Rol.r04, repo);
+
+    await t.tap(find.text('Cerrar paro'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cerrar paro').last);
+    await t.pumpAndSettle();
+
+    expect(find.text('Cerrar paro'), findsNothing);
+    expect(find.textContaining('No pudimos'), findsNothing);
+  });
 }

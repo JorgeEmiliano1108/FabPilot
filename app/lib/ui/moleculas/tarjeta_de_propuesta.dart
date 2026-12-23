@@ -324,8 +324,7 @@ class BotoneraDeDecision extends StatelessWidget {
       required Color frente,
       required bool cargando,
       required VoidCallback? accion,
-    }) => Expanded(
-      child: FilledButton(
+    }) => FilledButton(
         key: clave,
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(Tokens.objetivoPlanta),
@@ -350,11 +349,9 @@ class BotoneraDeDecision extends StatelessWidget {
             Flexible(child: Text(texto, textAlign: TextAlign.center)),
           ],
         ),
-      ),
-    );
+      );
 
-    return Row(
-      children: [
+    final botones = [
         boton(
           clave: const Key('aprobar'),
           texto: t.aprobar,
@@ -364,7 +361,6 @@ class BotoneraDeDecision extends StatelessWidget {
           cargando: aprobando,
           accion: alAprobar,
         ),
-        const SizedBox(width: Tokens.e3),
         boton(
           clave: const Key('rechazar'),
           texto: t.rechazar,
@@ -374,7 +370,21 @@ class BotoneraDeDecision extends StatelessWidget {
           cargando: rechazando,
           accion: alRechazar,
         ),
-      ],
-    );
+    ];
+
+    // Lado a lado mientras cada palabra quepa entera; con letra grande, uno sobre otro (DESIGN §5).
+    return LayoutBuilder(builder: (context, limites) {
+      if (limites.maxWidth < MediaQuery.textScalerOf(context).scale(180)) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [botones.first, const SizedBox(height: Tokens.e3), botones.last],
+        );
+      }
+      return Row(children: [
+        Expanded(child: botones.first),
+        const SizedBox(width: Tokens.e3),
+        Expanded(child: botones.last),
+      ]);
+    });
   }
 }

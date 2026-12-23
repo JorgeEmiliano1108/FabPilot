@@ -191,15 +191,15 @@ void main() {
     expect(find.text('Rodamiento 6205'), findsOneWidget);
   });
 
-  testWidgets('AUD-03 · R-04: privilegio mínimo y sin ficha administrativa', (t) async {
+  testWidgets('AUD-03 · R-04: privilegio mínimo: no alcanza el panel del operador (ADR 0065)', (t) async {
     await _montar(t, Rol.r04);
-    GoRouterAyuda.de(t).go('/borradores');
+    GoRouterAyuda.de(t).go('/panel');
     await t.pumpAndSettle();
-    expect(find.text('Rodamiento 6205'), findsNothing, reason: 'R-04 no decide borradores');
+    expect(GoRouterAyuda.de(t).state.uri.path, '/paros', reason: 'vuelve a su pantalla inicial');
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
-    expect(find.text('Ficha del modelo'), findsOneWidget, reason: 'la ficha es solo lectura, R-04 puede verla');
-    expect(find.text('Aprobar'), findsNothing);
+    expect(find.text('Ficha del modelo'), findsOneWidget);
+    expect(find.text('Aprobar'), findsNothing, reason: 'desde la alerta no se decide');
   });
 
   testWidgets('AUD-04 · lenguaje y accesibilidad: sin jerga de agente', (t) async {
@@ -211,7 +211,7 @@ void main() {
     expect(find.text('Revisado por un Técnico · Fuente citada'), findsOneWidget);
   });
 
-  testWidgets('AUD-11 · R-04 revisa tareas y consulta un borrador sin aprobarlo', (t) async {
+  testWidgets('AUD-11 · R-04 revisa tareas y consulta un manual sin aprobarlo', (t) async {
     await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();

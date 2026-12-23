@@ -93,7 +93,7 @@ class ParosNotifier extends AsyncNotifier<ListaDeParos> {
   /// Una escritura invalida todas las vistas: la de esta pantalla y la página por máquina
   /// del Hub y del Historial. Vuelven a la página 1: un offset viejo salta o repite filas.
   void _invalidar() {
-    ref.invalidate(parosProvider);
+    ref.invalidateSelf(); // `ref.invalidate(parosProvider)` falla aquí: un provider no puede depender de sí mismo
     ref.invalidate(parosDeMaquinaProvider);
   }
 }

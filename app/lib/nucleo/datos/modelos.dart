@@ -369,7 +369,8 @@ class ParoItem {
   final bool requiereRevision;
 
   factory ParoItem.fromJson(Map<String, dynamic> j) => ParoItem(
-        id: j['id'] as int, maquinaId: j['maquina_id'] as int,
+        // El historial manda `maquina_id`; consultar, cerrar y revisar un paro mandan `maquina`.
+        id: j['id'] as int, maquinaId: (j['maquina_id'] ?? j['maquina']) as int,
         inicio: DateTime.parse(j['inicio'] as String),
         fin: j['fin'] == null ? null : DateTime.parse(j['fin'] as String),
         tipo: j['tipo'] as String, causa: j['causa'] as String,
