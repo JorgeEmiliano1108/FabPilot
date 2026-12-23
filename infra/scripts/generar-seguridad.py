@@ -76,6 +76,8 @@ def destinos() -> dict[Path, str]:
     for ruta in ("servicios/ms-ingesta/src/ms_ingesta/dominio", "servicios/ms-conocimiento/src/ms_conocimiento/dominio",
                  "nucleo/nucleo_comun"):
         generados[RAIZ / ruta / "saneo.py"] = CABECERA + fuente("saneo.py")
+    # DT-124: C-03 verifica su doble de C-10 contra el contrato publicado.
+    generados[RAIZ / "nucleo" / "tests" / "contrato_openapi.py"] = CABECERA + fuente("pruebas/contrato_openapi.py")
     generados[RAIZ / "nucleo" / "nucleo_comun" / "pem.py"] = CABECERA + fuente("pem.py")
     return generados
 

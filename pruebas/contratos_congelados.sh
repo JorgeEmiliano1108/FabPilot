@@ -9,6 +9,7 @@ manifest="$raiz/docs/contratos/CONGELADOS.md"
 archivos=(
   docs/contratos/nucleo.openapi.yaml
   docs/contratos/ms-agentes.openapi.json
+  docs/contratos/ms-conocimiento.openapi.json
   docs/contratos/ms-prediccion.openapi.json
   docs/contratos/ms-telemetria.openapi.json
 )
@@ -17,7 +18,7 @@ if [ "${1:-}" = "--actualizar" ]; then
   {
     echo '# Contratos OpenAPI congelados (T0, 2026-11-23)'
     echo
-    echo 'Los cuatro contratos quedan congelados en T0. Cuando un cambio de T2, T15, T16 o T17 modifique un contrato, se actualiza el OpenAPI y este archivo **en el mismo commit**. `pruebas/contratos_congelados.sh` verifica los hashes y falla si hay deriva.'
+    echo 'Los cuatro contratos de T0 y el de `ms-conocimiento` (DT-124, 2026-12-22) quedan congelados. Cuando un cambio de T2, T15, T16 o T17 modifique un contrato, se actualiza el OpenAPI y este archivo **en el mismo commit**. `pruebas/contratos_congelados.sh` verifica los hashes y falla si hay deriva.'
     echo
     echo '| Archivo | SHA-256 |'
     echo '|---|---|'
@@ -42,6 +43,6 @@ for f in "${archivos[@]}"; do
 done
 
 if [ "$fallo" -eq 0 ]; then
-  echo "OK: 4 contratos congelados sin deriva"
+  echo "OK: ${#archivos[@]} contratos congelados sin deriva"
 fi
 exit "$fallo"

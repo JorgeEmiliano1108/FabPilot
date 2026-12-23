@@ -10,6 +10,12 @@ FRAGMENTO = {"fragmento_id": 5, "documento_id": 11, "pagina": 14, "texto": "Camb
              "hash_contenido": "h1", "aprobado": True}
 
 
+def manual(**cambios):
+    """Una fila de documento tal como la devuelve el repositorio real."""
+    return {"id": 11, "pyme_id": 1, "marca": "Haas", "modelo": "VF-2", "fuente": "Manual Haas",
+            "url": "https://ejemplo.mx/m.pdf", "hash_contenido": "h1", "aprobado": False, **cambios}
+
+
 class RepoFalso:
     def __init__(self):
         self.visto = None
@@ -65,15 +71,15 @@ def test_un_token_de_otra_pyme_solo_ve_su_pyme(cliente):
 
 
 def test_listar_exige_leer_y_devuelve_los_de_la_pyme_del_token(cliente):
-    cliente.repo.listar = lambda *, pyme_id: [{"id": 11, "pyme_id": pyme_id, "aprobado": False}]
+    cliente.repo.listar = lambda *, pyme_id: [manual(pyme_id=pyme_id)]
     r = cliente.get("/v1/manuales", headers=cab())
     assert r.status_code == 200 and r.json()[0]["pyme_id"] == 1
     assert cliente.get("/v1/manuales", headers=cab(scope="conocimiento:editar")).status_code == 403
 
 
 def test_detalle_devuelve_markdown_para_revisar(cliente):
-    cliente.repo.obtener = lambda *, pyme_id, documento_id: {"id": documento_id, "pyme_id": pyme_id,
-                                                             "markdown": "# Manual p.14"}
+    cliente.repo.obtener = lambda *, pyme_id, documento_id: manual(
+        id=documento_id, pyme_id=pyme_id, markdown="# Manual p.14")
     r = cliente.get("/v1/manuales/11", headers=cab())
     assert r.status_code == 200 and r.json()["markdown"] == "# Manual p.14"
     assert cliente.get("/v1/manuales/11", headers=cab(scope="conocimiento:editar")).status_code == 403

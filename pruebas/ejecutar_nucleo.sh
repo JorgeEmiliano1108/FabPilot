@@ -15,6 +15,7 @@ sleep 2
 # DT-03: la corrida completa (sin rutas ni -k, solo opciones) mide la cobertura contra el umbral de pyproject; una corrida parcial no.
 cobertura=(--cov --cov-report=term)
 for a in "$@"; do case "$a" in -q|-v|-x|-p|no:randomly) ;; *) cobertura=();; esac; done
-podman run --rm --network "$red" \
+# DT-124: el doble de C-10 se verifica contra su OpenAPI publicado; solo lectura.
+podman run --rm --network "$red" -v "$raiz/docs/contratos:/contratos:ro" -e CONTRATOS_DIR=/contratos --security-opt label=disable \
   -e DJANGO_SECRET_KEY=clave-de-pruebas-de-al-menos-32-bytes -e DB_HOST="$bd" -e DB_NAME=nucleo -e DB_USER=postgres -e DB_PASSWORD=solo-pruebas \
   localhost/fabpilot-nucleo-pruebas:dev pytest "${cobertura[@]}" "$@"

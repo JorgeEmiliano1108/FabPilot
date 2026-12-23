@@ -10,7 +10,7 @@ from ...dominio.reranking import rerankear
 from ...dominio.saneo import sanear
 
 COLUMNAS = """f.id AS fragmento_id, f.documento_id, f.pagina, f.texto,
-              d.fuente, d.url, d.fecha_verificacion::text AS fecha_verificacion,
+              d.fuente, d.url, COALESCE(d.fecha_verificacion::text, '') AS fecha_verificacion,
               f.hash_contenido, f.aprobado"""
 ORIGEN = """FROM conocimiento.fragmento_de_conocimiento f
             JOIN conocimiento.documento_de_conocimiento d ON d.id = f.documento_id"""
@@ -136,8 +136,10 @@ def _cambiar_estado(*, pyme_id, documento_id, aprobado):
                 cursor.execute("UPDATE conocimiento.fragmento_de_conocimiento SET aprobado=false "
                                "WHERE pyme_id=%s AND marca=%s AND modelo=%s AND documento_id<>%s AND aprobado",
                                [pyme_id, documento["marca"], documento["modelo"], documento_id])
-            cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=%s WHERE pyme_id=%s AND id=%s",
-                           [aprobado, pyme_id, documento_id])
+            # La aprobación de un Técnico es la verificación: su fecha acompaña a cada cita del Manual.
+            cursor.execute("UPDATE conocimiento.documento_de_conocimiento SET aprobado=%s, "
+                           "fecha_verificacion=CASE WHEN %s THEN CURRENT_DATE ELSE fecha_verificacion END "
+                           "WHERE pyme_id=%s AND id=%s", [aprobado, aprobado, pyme_id, documento_id])
             cursor.execute("UPDATE conocimiento.fragmento_de_conocimiento SET aprobado=%s WHERE pyme_id=%s AND documento_id=%s",
                            [aprobado, pyme_id, documento_id])
     except psycopg.errors.UniqueViolation:

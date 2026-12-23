@@ -12,7 +12,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | Migrar C-07 / C-08 | `infra/scripts/migrar-nucleo.sh`, `migrar-telemetria.sh` | Contenedor de un solo uso con usuario de migraciones (no corre en producción) |
 | Dar de alta dispositivo | `infra/scripts/alta-simulador.sh sim-01 <pyme_id> <maquina_id>` (usa `registrar-dispositivo.sh`) | Registra el dispositivo en C-08 (solo su hash) y guarda el token como Podman secret; el simulador se arranca con `systemctl --user start simulador` |
 | Exportar contrato C-03 | `infra/scripts/contrato.sh` | `manage.py spectacular` → `docs/contratos/nucleo.openapi.yaml` |
-| Exportar contratos C-04…C-06 | `infra/scripts/contratos-servicios.sh` | `app.openapi()` sin red ni secretos → `docs/contratos/ms-<servicio>.openapi.json` |
+| Exportar contratos C-04, C-05, C-06 y C-10 | `infra/scripts/contratos-servicios.sh` | `app.openapi()` sin red ni secretos → `docs/contratos/ms-<servicio>.openapi.json` |
 | Pruebas C-03 | `pruebas/ejecutar_nucleo.sh [args pytest]` | PostgreSQL desechable + imagen `--target pruebas` |
 | Pruebas de un servicio | `pruebas/ejecutar_servicio.sh <ms-telemetria\|ms-prediccion\|ms-agentes\|simulador>` | Igual; levanta PostgreSQL solo para ms-telemetría |
 | Pruebas de las librerías | `pruebas/ejecutar_libs.sh [args pytest]` | Imagen de pruebas de cada proyecto de `libs/` (S2) |

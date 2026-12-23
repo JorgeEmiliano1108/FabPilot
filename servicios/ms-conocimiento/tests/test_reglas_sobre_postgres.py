@@ -3,6 +3,7 @@
 `pruebas/ejecutar_servicio.sh ms-conocimiento` levanta la base; sin ella estas pruebas no pueden decir nada y se omiten.
 """
 import os
+from datetime import date
 
 import pytest
 
@@ -64,3 +65,11 @@ def test_la_busqueda_cita_la_pagina_del_marcador():
     documento = registrar(markdown="<!-- pagina: 1 -->\nCambiar aceite.\n\n<!-- pagina: 14 -->\nRevisar el filtro.\n")
     repositorio.aprobar(pyme_id=1, documento_id=documento)
     assert [f["pagina"] for f in buscar("filtro")] == [14]
+
+
+def test_aprobar_fecha_la_verificacion_para_poder_citarla():
+    """La cita que recibe el Asistente lleva texto en `fecha_verificacion` (ms-agentes rechaza un nulo)."""
+    documento = registrar()
+    repositorio.aprobar(pyme_id=1, documento_id=documento)
+    [fragmento] = buscar()
+    assert fragmento["fecha_verificacion"] == date.today().isoformat()

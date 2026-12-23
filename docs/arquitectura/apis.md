@@ -1,6 +1,6 @@
 # Catálogo de APIs
 
-Contrato máquina-legible: `docs/contratos/nucleo.openapi.yaml` (C-03, generado con `infra/scripts/contrato.sh`; el esquema **no** se publica por el proxy, API9:2023). Este catálogo cubre además los tres microservicios FastAPI, cuyo OpenAPI se exporta a `docs/contratos/ms-<servicio>.openapi.json` con `infra/scripts/contratos-servicios.sh` (§8).
+Contrato máquina-legible: `docs/contratos/nucleo.openapi.yaml` (C-03, generado con `infra/scripts/contrato.sh`; el esquema **no** se publica por el proxy, API9:2023). Este catálogo cubre además los microservicios FastAPI, cuyo OpenAPI se exporta a `docs/contratos/ms-<servicio>.openapi.json` con `infra/scripts/contratos-servicios.sh` (§8).
 
 ## 1. Superficie pública (solo por el proxy, puerto 8443 documentado; el objetivo 443 queda fuera del alcance del 30-nov, D-19/DT-48, Matriz §9.2)
 
@@ -93,12 +93,12 @@ Verificado en el código (`adaptadores/entrada/seguridad.py` de cada FastAPI y `
 - Versión en la ruta (`/v1`); solo v1 publicada (API9:2023).
 - Errores genéricos al cliente, detalle en logs (A10:2025).
 - Entrada validada con Pydantic (`extra="forbid"`) o serializadores DRF.
-- Los cuatro contratos están congelados en T0: `contratos/CONGELADOS.md` fija su SHA-256 y `pruebas/contratos_congelados.sh` falla si hay deriva (Matriz §9.4).
+- Los contratos (cuatro de T0 y el de C-10, DT-124) están congelados: `contratos/CONGELADOS.md` fija su SHA-256 y `pruebas/contratos_congelados.sh` falla si hay deriva (Matriz §9.4).
 - Un cambio de contrato exige actualizar este catálogo, el OpenAPI, `CONGELADOS.md` y las pruebas de integración del consumidor en el mismo cambio.
 
 ## 8. Exportar contratos
 
 - C-03: `infra/scripts/contrato.sh` → `docs/contratos/nucleo.openapi.yaml`.
-- C-04, C-05, C-06: `infra/scripts/contratos-servicios.sh` (requiere las imágenes construidas) → `docs/contratos/ms-telemetria|ms-prediccion|ms-agentes.openapi.json`. Se ejecuta en una imagen sin red y con dependencias vacías: solo describe rutas.
+- C-04, C-05, C-06 y C-10: `infra/scripts/contratos-servicios.sh` (requiere las imágenes construidas) → `docs/contratos/ms-telemetria|ms-prediccion|ms-agentes|ms-conocimiento.openapi.json`. Se ejecuta en una imagen sin red y con dependencias vacías: solo describe rutas.
 
 Los esquemas generados solo reflejan códigos 2xx y 422; los demás de §3–§5 (403 token ajeno, 404, 401 sin firma válida) los emiten las dependencias de seguridad y no aparecen en el OpenAPI. El formato de error común es `application/problem+json` (RFC 9457): `type` (`about:blank`), `title`, `status`, `detail` y, como extensiones, `campos` o `errores` (ADR 0016, DT-22).
