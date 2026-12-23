@@ -70,6 +70,18 @@ class ParoSerializador(serializers.ModelSerializer[Paro]):
         return datos
 
 
+class ParoDeHistorialSerializador(serializers.Serializer[Any]):
+    """Fila del historial: a diferencia de `ParoSerializador`, la máquina viaja como `maquina_id` (DT-133)."""
+
+    id = serializers.IntegerField()
+    maquina_id = serializers.IntegerField()
+    inicio = serializers.DateTimeField()
+    fin = serializers.DateTimeField(allow_null=True)
+    tipo = serializers.ChoiceField(choices=Paro.Tipo.choices)
+    causa = serializers.CharField()
+    requiere_revision = serializers.BooleanField()
+
+
 @extend_schema_serializer(many=False)
 class PaginaDeParosSerializador(serializers.Serializer[Any]):
     """RF-21: forma real de GET /api/v1/paros/ (página con total), no la tabla entera."""
@@ -77,7 +89,7 @@ class PaginaDeParosSerializador(serializers.Serializer[Any]):
     total = serializers.IntegerField()
     offset = serializers.IntegerField()
     limite = serializers.IntegerField()
-    paros = ParoSerializador(many=True)
+    paros = ParoDeHistorialSerializador(many=True)
 
 
 class CerrarParoSerializador(serializers.Serializer[Any]):

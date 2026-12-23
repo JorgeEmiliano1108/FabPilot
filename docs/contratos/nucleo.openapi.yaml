@@ -5372,7 +5372,7 @@ components:
         paros:
           type: array
           items:
-            $ref: '#/components/schemas/ParoSerializador'
+            $ref: '#/components/schemas/ParoDeHistorialSerializador'
       required:
       - limite
       - offset
@@ -5668,6 +5668,36 @@ components:
       required:
       - access
       - refresh
+    ParoDeHistorialSerializador:
+      type: object
+      description: 'Fila del historial: a diferencia de `ParoSerializador`, la máquina
+        viaja como `maquina_id` (DT-133).'
+      properties:
+        id:
+          type: integer
+        maquina_id:
+          type: integer
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+          nullable: true
+        tipo:
+          $ref: '#/components/schemas/TipoB9cEnum'
+        causa:
+          type: string
+        requiere_revision:
+          type: boolean
+      required:
+      - causa
+      - fin
+      - id
+      - inicio
+      - maquina_id
+      - requiere_revision
+      - tipo
     ParoDelLoteSerializador:
       type: object
       description: 'RF-13: el dispositivo manda identificador, dos tiempos y los datos
