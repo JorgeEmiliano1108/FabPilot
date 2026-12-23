@@ -471,6 +471,11 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | Comprensible | Lenguaje simple en español de México; instrucciones junto al campo; errores que dicen cómo corregir |
 | Robusto | `Semantics` en cada elemento interactivo; compatible con TalkBack; etiquetas en español |
 
+**Letra grande (desde el 23-dic, DT-134).** Dos componentes se adaptan en lugar de partir palabras o tapar el contenido:
+
+- **Barra inferior:** sus etiquetas crecen con el texto del sistema solo mientras quepan en una línea. En un teléfono de 387 dp con cinco destinos quedan casi a tamaño normal; la pulsación larga muestra el nombre. Es la única excepción al 200 %.
+- **Bitácora:** por encima de 130 % el formulario fijo se sustituye por el botón «Escribir en bitácora», que lo abre en una hoja.
+
 **Pruebas sugeridas tras el diseño:** revisión de contraste, simulación de daltonismo, recorrido de P3 y P5 con TalkBack, y una prueba con tres técnicos para medir CQ-04 (P-E01 y la Sprint Review).
 
 ---

@@ -139,17 +139,34 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
       // Con un solo destino (R-04) no hay barra inferior; los destinos principales no se repiten en el cajón (DESIGN §3.1).
       // En una ruta secundaria no se marca un destino falso: la barra no representa esa pantalla y el cajón sigue disponible.
       bottomNavigationBar: (!mediano && !expandido && destinos.length >= 2 && indice >= 0)
-          ? NavigationBar(
+          ? MediaQuery.withClampedTextScaling(
+              maxScaleFactor: _topeDeEtiquetas(context, [for (final d in destinos) d.etiquetaCompacta(t)]),
+              child: Builder(builder: (context) => NavigationBar(
               selectedIndex: indice,
               // La altura por defecto (80) no crece con el texto del sistema: a x2 las
               // etiquetas se recortan. Se escala con techo para no comerse la pantalla.
               height: (80 * MediaQuery.textScalerOf(context).scale(1)).clamp(80.0, 168.0).toDouble(),
               onDestinationSelected: (i) => context.go(destinos[i].ruta),
               destinations: [for (final d in destinos) NavigationDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: d.etiquetaCompacta(t))],
+            )),
             )
           : null,
     );
   }
+}
+
+/// DT-134: las etiquetas de la barra crecen con el texto del sistema solo mientras quepan en una
+/// línea (DESIGN §10); la pulsación larga muestra el nombre completo.
+double _topeDeEtiquetas(BuildContext context, List<String> etiquetas) {
+  final estilo = Theme.of(context).textTheme.labelMedium;
+  var masAncha = 0.0;
+  for (final etiqueta in etiquetas) {
+    final medida = TextPainter(text: TextSpan(text: etiqueta, style: estilo), textDirection: TextDirection.ltr)..layout();
+    if (medida.width > masAncha) masAncha = medida.width;
+    medida.dispose();
+  }
+  final cabe = (MediaQuery.sizeOf(context).width / etiquetas.length - 2) / masAncha;
+  return cabe < 1 ? 1 : cabe;
 }
 
 double _anchoDeCajon(double ancho) => ancho * 0.85 < 360 ? ancho * 0.85 : 360;

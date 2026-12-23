@@ -30,7 +30,6 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
   String? _maquinaNombre;
   String? _tipo;
   final _accion = TextEditingController();
-  bool _enviando = false;
 
   @override
   void dispose() {
@@ -38,30 +37,40 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
     super.dispose();
   }
 
-  Future<void> _guardar() async {
+  /// Guarda la entrada. Devuelve `null` si salió bien o el mensaje que se muestra junto al campo.
+  Future<String?> _guardar() async {
     final t = Textos.of(context);
     final maquina = _maquinaId;
-    if (maquina == null || _accion.text.trim().isEmpty) return;
-    setState(() => _enviando = true);
+    if (maquina == null || _accion.text.trim().isEmpty) return null;
     try {
       await ref.read(escribirBitacoraProvider)(maquina: maquina, accion: _accion.text.trim());
-      if (!mounted) return;
+      if (!mounted) return null;
       _accion.clear();
       ref.invalidate(bitacoraProvider((maquinaId: _maquinaId, tipo: _tipo)));
-      setState(() => _enviando = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.guardado)));
+      return null;
     } on ErrorDelServidor catch (e) {
-      if (!mounted) return;
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(e.detalle.isEmpty ? t.errorGuardar : e.detalle),
-      ));
+      return e.detalle.isEmpty ? t.errorGuardar : e.detalle;
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
+      return t.errorGuardar;
     }
   }
+
+  void _abrirHoja() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (hoja) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral,
+              Tokens.margenLateral + MediaQuery.viewInsetsOf(hoja).bottom),
+          child: _Compositor(
+            accion: _accion,
+            hayMaquina: _maquinaId != null,
+            alGuardar: _guardar,
+            alTerminar: () => Navigator.of(hoja).pop(),
+          ),
+        ),
+      );
 
   String _etiquetaTipo(Textos t, String? tipo) =>
       tipo == null ? t.todasLasEntradas : etiquetaDeTipoDeBitacora(t, tipo);
@@ -89,7 +98,8 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
     final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
     final filtro = (maquinaId: _maquinaId, tipo: _tipo);
     final entradasAsync = ref.watch(bitacoraProvider(filtro));
-    final puedeEscribir = _maquinaId != null && _accion.text.trim().isNotEmpty;
+    // DT-134: con letra grande el formulario fijo dejaba una línea de historial.
+    final enHoja = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
 
     final selector = Padding(
       padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, 0),
@@ -106,9 +116,8 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
       ),
     );
 
-    // El compositor queda fijo abajo; selector, filtros y entradas se desplazan juntos
-    // y solo se construyen las filas visibles. Con el teclado abierto no hay desborde:
-    // la lista se encoge y sigue siendo alcanzable.
+    // El compositor queda fijo abajo (o tras un botón con letra grande); selector, filtros y
+    // entradas se desplazan juntos y solo se construyen las filas visibles.
     return Column(children: [
       Expanded(
         child: ListaPerezosa<EntradaBitacoraItem>(
@@ -124,29 +133,72 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
       SafeArea(
         top: false,
         child: Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerLowest,
             border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outline)),
           ),
-          padding: const EdgeInsets.all(Tokens.margenLateral),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            CampoDeTexto(
-              etiqueta: t.accion,
-              controlador: _accion,
-              maxCaracteres: 500,
-              maxLineas: 3,
-              habilitado: !_enviando,
-              alCambiar: (_) => setState(() {}),
-            ),
-            const SizedBox(height: Tokens.e4),
-            BotonPrincipal(
-              texto: t.escribirBitacora,
-              cargando: _enviando,
-              alPulsar: puedeEscribir ? _guardar : null,
-            ),
-          ]),
+          padding: EdgeInsets.all(enHoja ? Tokens.e2 : Tokens.margenLateral),
+          child: enHoja
+              ? BotonPrincipal(texto: t.escribirBitacora, alPulsar: _abrirHoja)
+              : _Compositor(accion: _accion, hayMaquina: _maquinaId != null, alGuardar: _guardar),
         ),
       ),
     ]);
+  }
+}
+
+/// Campo y botón de una entrada técnica: fijo bajo la lista o dentro de una hoja.
+class _Compositor extends StatefulWidget {
+  const _Compositor({required this.accion, required this.hayMaquina, required this.alGuardar, this.alTerminar});
+  final TextEditingController accion;
+  final bool hayMaquina;
+  final Future<String?> Function() alGuardar;
+  final VoidCallback? alTerminar;
+
+  @override
+  State<_Compositor> createState() => _EstadoCompositor();
+}
+
+class _EstadoCompositor extends State<_Compositor> {
+  bool _enviando = false;
+  String? _error;
+
+  Future<void> _enviar() async {
+    setState(() {
+      _enviando = true;
+      _error = null;
+    });
+    final error = await widget.alGuardar();
+    if (!mounted) return;
+    setState(() {
+      _enviando = false;
+      _error = error;
+    });
+    if (error == null) widget.alTerminar?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return ListenableBuilder(
+      listenable: widget.accion,
+      builder: (context, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CampoDeTexto(
+          etiqueta: t.accion,
+          controlador: widget.accion,
+          error: _error,
+          maxCaracteres: 500,
+          maxLineas: 3,
+          habilitado: !_enviando,
+        ),
+        const SizedBox(height: Tokens.e4),
+        BotonPrincipal(
+          texto: t.escribirBitacora,
+          cargando: _enviando,
+          alPulsar: widget.hayMaquina && widget.accion.text.trim().isNotEmpty ? _enviar : null,
+        ),
+      ]),
+    );
   }
 }

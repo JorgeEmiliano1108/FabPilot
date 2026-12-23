@@ -10,13 +10,15 @@
 | Acceso vacío, clave errónea y correcta | Mensajes claros y junto al campo |
 | Registrar y cerrar un paro | Fallaban (DT-131, DT-132); corregidos y comprobados |
 | Recorrido de Hoy, Máquinas, Paros, Borradores y Bitácora | Sin desbordamientos |
-| Letra al 200 % y tema claro | «Rechazar» se partía (corregido, probado con widget; sin repetir en el teléfono). Quedan barra inferior y Bitácora (DT-134) |
+| Letra al 200 % y tema claro | «Rechazar» se partía (corregido, probado con widget; sin repetir en el teléfono). La barra inferior y la Bitácora se corrigieron el 2026-12-23 (DT-134) |
 | Registros de la app (`logcat_limpio.sh`) | Sin excepciones ni secretos |
 
-## Decisiones de diseño pendientes (DT-134)
+## Decisiones de diseño (DT-134, resueltas el 2026-12-23)
 
-- **Barra inferior.** Recomendado: limitar solo la escala de sus etiquetas (la pulsación larga muestra el nombre completo). Alternativas: nombres más cortos o pasar un destino al cajón.
-- **Bitácora.** Recomendado: a letra grande, sustituir el formulario fijo por un botón «Escribir en bitácora» que lo abra. Alternativa: que el formulario se desplace con la lista.
+- **Barra inferior:** sus etiquetas crecen solo mientras quepan en una línea (en este teléfono, casi nada).
+- **Bitácora:** con letra grande, el formulario se abre desde el botón «Escribir en bitácora».
+
+Ambas quedan descritas en `DESIGN.md` §10 y probadas en `app/test/funciones/letra_grande_test.dart`.
 
 ## Sin probar
 
