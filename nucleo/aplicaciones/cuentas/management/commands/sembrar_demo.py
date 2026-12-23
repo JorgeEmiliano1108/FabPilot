@@ -44,7 +44,7 @@ class Command(BaseCommand):
         pyme, _ = Pyme.objects.get_or_create(
             pk=1, defaults={"nombre": PYME_NOMBRE, "limite_monto": "20000.00"})
         tecnico = self._usuario(EMAIL_TECNICO, "Técnico Demo", Rol.TECNICO, pyme, clave)
-        admin = self._usuario(EMAIL_ADMIN, "Administrador Demo", Rol.ADMIN, pyme, clave)
+        admin = self._usuario(EMAIL_ADMIN, "Técnico Demo 2", Rol.TECNICO, pyme, clave)
 
         maquinas = []
         for pk, nombre, marca, modelo, umbral in MAQUINAS:

@@ -141,13 +141,13 @@ CALCULADORES: dict[str, Callable[[Pyme], list[Item]]] = {
 
 
 class HoyVista(APIView):
-    """GET /api/v1/hoy/ — solo R-01. Grupos ordenados y sus conteos."""
+    """GET /api/v1/hoy/ — solo R-04. Grupos ordenados y sus conteos."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request: Request) -> Response:
-        if usuario_de(request).rol != Rol.ADMIN:
-            raise PermissionDenied("Solo el Administrador ve la cola Hoy.")
+        if usuario_de(request).rol != Rol.TECNICO:
+            raise PermissionDenied("Solo el Técnico ve la cola Hoy.")
         pyme = pyme_del_usuario(request)
         grupos: dict[str, dict[str, Any]] = {}
         for nombre, calcular in CALCULADORES.items():

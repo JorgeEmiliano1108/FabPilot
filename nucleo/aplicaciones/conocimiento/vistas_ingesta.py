@@ -1,4 +1,4 @@
-"""S1/S3 · Bandeja de ingestas de R-01. C-03 encola, organiza y muestra; C-11 extrae."""
+"""S1/S3 · Bandeja de ingestas de R-04. C-03 encola, organiza y muestra; C-11 extrae."""
 from typing import Any
 
 from django.conf import settings
@@ -59,8 +59,8 @@ class IngestaVista(VistaDePyme):
     modelo = IngestaDeManual
     serializer_class = IngestaSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN}, "retrieve": {Rol.ADMIN}, "create": {Rol.ADMIN},
-        "vista_previa": {Rol.ADMIN}, "tareas": {Rol.ADMIN}, "consultar": {Rol.ADMIN},
+        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO}, "create": {Rol.TECNICO},
+        "vista_previa": {Rol.TECNICO}, "tareas": {Rol.TECNICO}, "consultar": {Rol.TECNICO},
     }
 
     def get_queryset(self) -> QuerySet[IngestaDeManual]:
@@ -100,7 +100,7 @@ class IngestaVista(VistaDePyme):
         })
 
     @action(detail=True, methods=["get", "patch"], url_path="tareas")
-    @extend_schema(responses={200: TareaSerializador(many=True)}, summary="Tareas extraídas, editables por R-01")
+    @extend_schema(responses={200: TareaSerializador(many=True)}, summary="Tareas extraídas, editables por R-04")
     def tareas(self, request: Request, pk: str | None = None) -> Response:
         ingesta = self.get_object()
         if request.method == "GET":

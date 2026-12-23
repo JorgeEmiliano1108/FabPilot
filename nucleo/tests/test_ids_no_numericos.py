@@ -16,6 +16,6 @@ from nucleo_comun.roles import Rol
     ("post", "/api/v1/repuestos/abc/desactivar/"),
 ])
 def test_un_id_no_numerico_da_404_y_no_500(crear_usuario, cliente_de, pyme_a, metodo, url):
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="ids-no-numericos@prueba.mx"))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="ids-no-numericos@prueba.mx"))
     respuesta = getattr(cliente, metodo)(url, {"fin": "2026-11-30T10:00:00Z"}, format="json")
     assert respuesta.status_code == 404, (url, respuesta.content)

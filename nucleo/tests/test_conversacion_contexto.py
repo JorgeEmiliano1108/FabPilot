@@ -73,7 +73,7 @@ def test_el_contexto_lleva_el_diagnostico_y_su_evidencia(cliente_de, crear_usuar
 def test_un_contexto_de_otra_pyme_es_404_y_no_deja_mensajes(cliente_de, crear_usuario, pyme_a, pyme_b, maquina_b):
     alerta_ajena = Alerta.objects.create(pyme=pyme_b, maquina=maquina_b,
                                          puntaje=Decimal("0.9"), umbral=maquina_b.umbral)
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
 
     r = crear(cliente, alerta_ajena)
 
@@ -94,7 +94,7 @@ def test_otro_usuario_de_la_misma_pyme_no_ve_la_conversacion(cliente_de, crear_u
 
 
 def test_continuar_respeta_el_interruptor(cliente_de, crear_usuario, pyme_a, alerta, settings):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     conversacion_id = crear(cliente, alerta).json()["id"]
     settings.CONVERSACION_HABILITADA = False
 
@@ -107,7 +107,7 @@ def test_continuar_respeta_el_interruptor(cliente_de, crear_usuario, pyme_a, ale
 def test_continuar_respeta_la_cuota(cliente_de, crear_usuario, pyme_a, alerta):
     from django.core.cache import cache
 
-    usuario = crear_usuario("R-01", pyme_a)
+    usuario = crear_usuario("R-04", pyme_a)
     cliente = cliente_de(usuario)
     conversacion_id = crear(cliente, alerta).json()["id"]
     cache.set(f"conversacion:{usuario.pk}", 20, 3600)
@@ -119,7 +119,7 @@ def test_continuar_respeta_la_cuota(cliente_de, crear_usuario, pyme_a, alerta):
 
 
 def test_la_conversacion_no_pasa_de_diez_turnos(cliente_de, crear_usuario, pyme_a, alerta):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     conversacion_id = crear(cliente, alerta).json()["id"]
     conversacion = Conversacion.objects.de(pyme_a).get(pk=conversacion_id)
     for i in range(10):

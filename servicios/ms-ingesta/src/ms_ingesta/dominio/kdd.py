@@ -1,7 +1,7 @@
 """Extracción asistida de tareas de mantenimiento (ADR 0050, S3).
 
 Determinista: solo crea candidatas cuando el texto trae un intervalo numérico o
-una frecuencia explícita. Nunca inventa intervalos y nunca confirma: R-01 revisa
+una frecuencia explícita. Nunca inventa intervalos y nunca confirma: R-04 revisa
 y edita cada tarea antes de que llegue a la Ficha de modelo.
 """
 import re

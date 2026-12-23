@@ -15,8 +15,8 @@ from .estados import Decision, TransicionInvalida
 from .models import Borrador
 from .serializadores import BorradorSerializador
 
-# Matriz §6.1: «Aprobar, editar o rechazar un borrador» es del Administrador (R-01, D-33; editar queda fuera de v0.1.0, D-27). Una cuenta de servicio no decide.
-DECIDEN = {Rol.ADMIN}
+# Matriz §6.1: «Aprobar, editar o rechazar un borrador» es del Técnico (ADR 0065; editar queda fuera de v0.1.0, D-27). Una cuenta de servicio no decide.
+DECIDEN = {Rol.TECNICO}
 
 
 RESPUESTAS = {

@@ -46,7 +46,7 @@ Future<void> irAlTablero(WidgetTester t) async {
 void main() {
   testWidgets('mientras C-03 responde, muestra esqueleto y ningún indicador', (t) async {
     final pendiente = Completer<TableroIndicadores>();
-    await montar(t, Rol.r01, repositorio: RepositorioTablero(() => pendiente.future));
+    await montar(t, Rol.r04, repositorio: RepositorioTablero(() => pendiente.future));
     await irAlTablero(t);
 
     expect(find.byType(BloqueEsqueleto), findsWidgets);
@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('si el servidor falla, lo dice sin códigos ni ceros', (t) async {
-    await montar(t, Rol.r01,
+    await montar(t, Rol.r04,
         repositorio: RepositorioTablero(() async => throw Exception('HTTP 500')));
     GoRouterAyuda.de(t).go('/tablero');
     await t.pumpAndSettle();
@@ -68,7 +68,7 @@ void main() {
   });
 
   testWidgets('sin datos en el mes, lo dice y no inventa ceros', (t) async {
-    await montar(t, Rol.r01, repositorio: RepositorioTablero(() async => indicadores(sinDatos: true)));
+    await montar(t, Rol.r04, repositorio: RepositorioTablero(() async => indicadores(sinDatos: true)));
     GoRouterAyuda.de(t).go('/tablero');
     await t.pumpAndSettle();
 
@@ -79,7 +79,7 @@ void main() {
 
   testWidgets('sin datos, el vacío ofrece actualizar y vuelve a pedir los indicadores', (t) async {
     var llamadas = 0;
-    await montar(t, Rol.r01,
+    await montar(t, Rol.r04,
         repositorio: RepositorioTablero(() async {
           llamadas++;
           return llamadas == 1 ? indicadores(sinDatos: true) : indicadores();
@@ -95,7 +95,7 @@ void main() {
   });
 
   testWidgets('con datos, muestra el mes y los cinco indicadores con su formato', (t) async {
-    await montar(t, Rol.r01,
+    await montar(t, Rol.r04,
         repositorio: RepositorioTablero(() async => indicadores(precision: null)));
     GoRouterAyuda.de(t).go('/tablero');
     await t.pumpAndSettle();

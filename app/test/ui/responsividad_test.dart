@@ -19,7 +19,7 @@ void main() {
   });
 
   testWidgets('el Hub abre el maestro-detalle a 840 dp o más, con detalle suficiente', (t) async {
-    await montar(t, Rol.r01, tam: const Size(840, 900));
+    await montar(t, Rol.r04, tam: const Size(840, 900));
     GoRouterAyuda.de(t).go('/maquinas/1');
     await t.pumpAndSettle();
     expect(find.text('Buscar máquina'), findsOneWidget);
@@ -28,7 +28,7 @@ void main() {
   });
 
   testWidgets('la barra inferior crece con el texto del sistema en vez de recortar las etiquetas', (t) async {
-    await montar(t, Rol.r01, tam: const Size(412, 915), escala: 2.0);
+    await montar(t, Rol.r04, tam: const Size(412, 915), escala: 2.0);
     GoRouterAyuda.de(t).go('/hoy');
     await t.pumpAndSettle();
     expect(t.getSize(find.byType(NavigationBar)).height, greaterThan(80));

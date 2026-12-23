@@ -13,7 +13,7 @@ def vigilante(crear_usuario, cliente_de):
 
 def test_solo_el_vigilante_ve_el_panel(vigilante, crear_usuario, cliente_de, pyme_a):
     assert vigilante.get(BASE + "componentes/").status_code == 200
-    assert cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="dueno@prueba.mx")).get(BASE + "componentes/").status_code == 403
+    assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="dueno@prueba.mx")).get(BASE + "componentes/").status_code == 403
     assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-panel@prueba.mx")).get(BASE + "componentes/").status_code == 403
 
 
@@ -64,7 +64,7 @@ def test_el_vigilante_puede_comprobar_un_componente_sin_escribir_datos(vigilante
 
 
 def test_el_vigilante_puede_listar_usuarios_y_sin_campos_secretos(vigilante, crear_usuario, pyme_a):
-    crear_usuario(Rol.ADMIN, pyme_a, email="dueno-listado@prueba.mx")
+    crear_usuario(Rol.TECNICO, pyme_a, email="dueno-listado@prueba.mx")
     crear_usuario(Rol.TECNICO, pyme_a, email="tecnico-listado@prueba.mx")
 
     respuesta = vigilante.get(BASE + "usuarios/")

@@ -23,7 +23,7 @@ class UsuarioSerializador(serializers.Serializer[Any]):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     nombre = serializers.CharField(max_length=150)
-    rol = serializers.ChoiceField(choices=[Rol.ADMIN, Rol.TECNICO, Rol.OPERADOR_PLATAFORMA])
+    rol = serializers.ChoiceField(choices=[Rol.TECNICO, Rol.OPERADOR_PLATAFORMA])
     pyme = serializers.PrimaryKeyRelatedField(queryset=Pyme.objects.all(), allow_null=True, required=False)
 
     def validate_password(self, valor: Any) -> Any:

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 
+import '../ayudas.dart';
 import 'pantallas_mvp_test.dart' show RepoFalso, montarConRepo;
 
 /// RF-05 / RF-21: cerrar un Paro desde P3 debe verse reflejado en el Historial sin recargar.
@@ -37,7 +38,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Cerrar paro').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('Historial'));
+    GoRouterAyuda.de(t).go('/historial');
     await t.pumpAndSettle();
 
     expect(repo.parosCerrados, [2]);

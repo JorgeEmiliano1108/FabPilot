@@ -137,7 +137,7 @@ class TarjetaDeAlerta extends StatelessWidget {
   }
 }
 
-/// RF-15/RF-16: ficha curada y aprobada por R-01. Solo lectura, con lenguaje de planta.
+/// RF-15/RF-16: ficha curada y aprobada por R-04. Solo lectura, con lenguaje de planta.
 class TarjetaDeFicha extends StatelessWidget {
   const TarjetaDeFicha({super.key, required this.ficha});
   final FichaTecnicaItem ficha;

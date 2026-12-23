@@ -31,7 +31,7 @@ def test_un_paro_por_revisar_no_entra_a_indicadores_ni_se_puede_citar(marcado):
 
 
 def test_el_administrador_lo_confirma_y_entra_al_analisis(marcado, crear_usuario, cliente_de, pyme_a):
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="revisa@prueba.mx"))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="revisa@prueba.mx"))
 
     r = admin.patch(f"/api/v1/paros/{marcado.pk}/revisar/", {}, format="json")
 
@@ -41,17 +41,9 @@ def test_el_administrador_lo_confirma_y_entra_al_analisis(marcado, crear_usuario
     assert admin.patch(f"/api/v1/paros/{marcado.pk}/revisar/", {}, format="json").status_code == 409
 
 
-def test_el_tecnico_no_puede_confirmar_y_el_historial_muestra_la_marca(marcado, crear_usuario, cliente_de, pyme_a):
-    tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="no-revisa@prueba.mx"))
-
-    assert tecnico.patch(f"/api/v1/paros/{marcado.pk}/revisar/", {}, format="json").status_code == 403
-    [fila] = tecnico.get("/api/v1/paros/").json()["paros"]
-    assert fila["requiere_revision"] is True
-
-
 def test_un_paro_por_revisar_no_llega_al_asistente_ni_al_informe(marcado, crear_usuario, cliente_de, pyme_a, maquina_a):
     agente = ClienteDeServicio("SA-02", scope="paros:leer", pyme=pyme_a.pk)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="informe@prueba.mx"))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="informe@prueba.mx"))
 
     historial = agente.get(f"/api/interno/v1/paros/?maquina_id={maquina_a.pk}")
     informe = admin.get(f"/api/v1/informes/tecnico/?maquina_id={maquina_a.pk}")

@@ -1,4 +1,4 @@
-"""S4 / PL-13 / RF-09 / RF-11 / DT-37 / DT-38 / P-S07: solo el Administrador (R-01) aprueba o rechaza un borrador, una sola vez, en una transacción que
+"""S4 / PL-13 / RF-09 / RF-11 / DT-37 / DT-38 / P-S07: solo un Técnico (R-04) de la PYME aprueba o rechaza un borrador, una sola vez, en una transacción que
 escribe el estado, la decisión y la entrada de bitácora juntos, o nada. Dos decisiones simultáneas no pueden ganar las dos (select_for_update)."""
 import threading
 
@@ -11,7 +11,7 @@ from aplicaciones.ordenes.models import Aprobacion, Borrador
 from nucleo_comun.roles import Rol
 from tests.claves import token as firmar
 
-MAL_ROLES = [Rol.TECNICO, Rol.OPERADOR_PLATAFORMA]      # los demás roles: R-04 y R-05
+MAL_ROLES = [Rol.OPERADOR_PLATAFORMA]
 
 
 def url(borrador_id, accion):
@@ -26,12 +26,12 @@ def sin_efectos(pyme, borrador):
 
 @pytest.fixture
 def admin(crear_usuario, pyme_a):
-    return crear_usuario(Rol.ADMIN, pyme_a, "admin@prueba.mx")
+    return crear_usuario(Rol.TECNICO, pyme_a, "admin@prueba.mx")
 
 
 @pytest.fixture
 def otro_admin(crear_usuario, pyme_a):
-    return crear_usuario(Rol.ADMIN, pyme_a, "otro-admin@prueba.mx")
+    return crear_usuario(Rol.TECNICO, pyme_a, "otro-admin@prueba.mx")
 
 
 @pytest.mark.parametrize("accion,estado", [("aprobar", "aprobado"), ("rechazar", "rechazado")])

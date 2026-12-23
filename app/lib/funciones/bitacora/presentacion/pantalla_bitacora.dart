@@ -5,10 +5,7 @@ import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
-import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../nucleo/red/cliente_api.dart';
-import '../../../nucleo/sesion/rol.dart';
-import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
@@ -16,7 +13,7 @@ import '../../maquinas/datos/maquinas_providers.dart';
 import '../datos/bitacora_providers.dart';
 
 /// RF-20: el Técnico escribe entradas técnicas por Máquina y lee la de esa Máquina;
-/// R-01 además lee la Bitácora de auditoría completa de su PYME.
+/// R-04 además lee la Bitácora de auditoría completa de su PYME.
 class PantallaBitacora extends ConsumerStatefulWidget {
   const PantallaBitacora({super.key});
 
@@ -88,14 +85,10 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    final esAdmin = ref.watch(sesionProvider).rol == Rol.r01;
     final maquinasAsync = ref.watch(panelProvider);
     final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
     final filtro = (maquinaId: _maquinaId, tipo: _tipo);
-    final puedeLeer = esAdmin || _maquinaId != null;
-    final entradasAsync = puedeLeer
-        ? ref.watch(bitacoraProvider(filtro))
-        : const AsyncData(<EntradaBitacoraItem>[]);
+    final entradasAsync = ref.watch(bitacoraProvider(filtro));
     final puedeEscribir = _maquinaId != null && _accion.text.trim().isNotEmpty;
 
     final selector = Padding(
@@ -119,12 +112,12 @@ class _EstadoBitacora extends ConsumerState<PantallaBitacora> {
     return Column(children: [
       Expanded(
         child: ListaPerezosa<EntradaBitacoraItem>(
-          estado: puedeLeer ? estadoDesdeAsync(entradasAsync) : Vacio<List<EntradaBitacoraItem>>(),
-          mensajeVacio: puedeLeer ? t.sinBitacora : t.eligeMaquinaBitacora,
-          iconoVacio: puedeLeer ? Icons.history_toggle_off_outlined : Icons.precision_manufacturing_outlined,
-          alReintentar: puedeLeer ? () => ref.invalidate(bitacoraProvider(filtro)) : null,
+          estado: estadoDesdeAsync(entradasAsync),
+          mensajeVacio: t.sinBitacora,
+          iconoVacio: Icons.history_toggle_off_outlined,
+          alReintentar: () => ref.invalidate(bitacoraProvider(filtro)),
           padding: const EdgeInsets.all(Tokens.margenLateral),
-          encabezado: [selector, if (esAdmin) _filtros(t)],
+          encabezado: [selector, _filtros(t)],
           itemBuilder: (context, e) => FilaDeBitacora(entrada: e),
         ),
       ),

@@ -18,7 +18,7 @@ def intentar(request, email, password):
 
 
 def test_el_sexto_intento_en_el_admin_queda_bloqueado_aunque_la_clave_sea_correcta(crear_usuario, pyme_a):
-    u = crear_usuario(Rol.ADMIN, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     r = desde("/api/admin/login/")
     assert [intentar(r, u.email, "mal") for _ in range(5)] == [None] * 5
 
@@ -26,7 +26,7 @@ def test_el_sexto_intento_en_el_admin_queda_bloqueado_aunque_la_clave_sea_correc
 
 
 def test_un_acceso_correcto_del_admin_reinicia_el_contador(crear_usuario, pyme_a):
-    u = crear_usuario(Rol.ADMIN, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     r = desde("/api/admin/login/")
     for _ in range(4):
         intentar(r, u.email, "mal")
@@ -37,7 +37,7 @@ def test_un_acceso_correcto_del_admin_reinicia_el_contador(crear_usuario, pyme_a
 
 def test_el_bloqueo_del_admin_no_cuenta_los_accesos_de_otras_rutas(crear_usuario, pyme_a):
     """El acceso por API ya cuenta sus propios fallos: no se suman dos veces."""
-    u = crear_usuario(Rol.ADMIN, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     for _ in range(10):
         intentar(desde("/api/v1/auth/token/"), u.email, "mal")
     assert IntentoDeAcceso.objects.count() == 0

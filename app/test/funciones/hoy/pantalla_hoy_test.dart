@@ -1,5 +1,7 @@
-// Cola «Hoy» (Dirección A): inicio de R-01, priorización del servidor y carga
+// Cola «Hoy» (Dirección A): cola de trabajo del Técnico (R-04), priorización del servidor y carga
 // parcial por grupo. Un grupo con error no tumba a los demás.
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/funciones/hoy/datos/hoy_providers.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
@@ -47,20 +49,28 @@ const _conDatos = ColaDeHoy(
   analisis: GrupoDeHoy(items: []),
 );
 
+/// La app arranca en Paros; la cola se abre desde la barra.
+Future<ProviderContainer> montarEnHoy(WidgetTester t, RepositorioVacio repo, {Size tam = const Size(412, 915)}) async {
+  final c = await montar(t, Rol.r04, repositorio: repo, tam: tam);
+  GoRouterAyuda.de(t).go('/hoy');
+  await t.pumpAndSettle();
+  return c;
+}
+
 void main() {
-  testWidgets('R-01 inicia en la Cola «Hoy»', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoHoy());
+  testWidgets('el Técnico abre la Cola «Hoy»', (t) async {
+    await montarEnHoy(t, RepoHoy());
     expect(GoRouterAyuda.de(t).state.uri.path, '/hoy');
     expect(find.text('Hoy'), findsWidgets);
   });
 
   testWidgets('sin pendientes muestra «Todo en orden»', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoHoy());
+    await montarEnHoy(t, RepoHoy());
     expect(find.text('Todo en orden. Sin alertas ni paros abiertos.'), findsOneWidget);
   });
 
   testWidgets('pinta los tres grupos que priorizó el servidor', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoHoy(cola: _conDatos));
+    await montarEnHoy(t, RepoHoy(cola: _conDatos));
     expect(find.text('Requiere tu decisión'), findsOneWidget);
     expect(find.text('En operación'), findsOneWidget);
     expect(find.text('Rodamiento 6205'), findsOneWidget);
@@ -75,7 +85,7 @@ void main() {
       analisis: GrupoDeHoy(items: []),
       mantenimiento: GrupoDeHoy(items: [_mantenimiento]),
     );
-    await montar(t, Rol.r01, repositorio: RepoHoy(cola: cola));
+    await montarEnHoy(t, RepoHoy(cola: cola));
 
     expect(find.text('Mantenimiento por fecha de compra'), findsOneWidget);
     expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget);
@@ -90,7 +100,7 @@ void main() {
       operacion: GrupoDeHoy(items: [_paro]),
       analisis: GrupoDeHoy(items: []),
     );
-    await montar(t, Rol.r01, repositorio: RepoHoy(cola: cola));
+    await montarEnHoy(t, RepoHoy(cola: cola));
 
     expect(find.text('Algunas secciones no se actualizaron.'), findsOneWidget);
     expect(find.text('No pudimos cargar esta sección.'), findsOneWidget);
@@ -98,7 +108,7 @@ void main() {
   });
 
   testWidgets('un borrador abre Borradores y una alerta abre su Alerta', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoHoy(cola: _conDatos));
+    await montarEnHoy(t, RepoHoy(cola: _conDatos));
 
     // El origen se dice con verdad: la alerta la genera una regla por umbral, no el asistente.
     expect(find.text('Generado por el sistema'), findsOneWidget);
@@ -117,7 +127,7 @@ void main() {
 
   testWidgets('sin conexión tras una lectura: conserva la cola cacheada y dice su antigüedad', (t) async {
     final repo = RepoHoy(cola: _conDatos);
-    final c = await montar(t, Rol.r01, repositorio: repo);
+    final c = await montarEnHoy(t, repo);
     expect(find.text('Rodamiento 6205'), findsOneWidget);
 
     repo.falla = true;

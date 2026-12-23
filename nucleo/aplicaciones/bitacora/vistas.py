@@ -1,7 +1,7 @@
 """RF-11 y RF-20: la Bitácora es de solo inserción.
 
-R-01 lee la auditoría de su PYME; R-04 lee solo la bitácora de la Máquina que elige.
-R-01 y R-04 escriben notas técnicas por Máquina.
+El Técnico (R-04) lee la auditoría de su PYME, entera o por Máquina.
+El Técnico escribe notas técnicas por Máquina.
 """
 from typing import Any, cast
 
@@ -52,8 +52,8 @@ class BitacoraVista(mixins.ListModelMixin, mixins.CreateModelMixin, VistaDePyme)
     modelo = Entrada
     serializer_class = EntradaSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN, Rol.TECNICO},
-        "create": {Rol.ADMIN, Rol.TECNICO},
+        "list": {Rol.TECNICO},
+        "create": {Rol.TECNICO},
     }
 
     def get_serializer_context(self) -> dict[str, Any]:
@@ -70,8 +70,6 @@ class BitacoraVista(mixins.ListModelMixin, mixins.CreateModelMixin, VistaDePyme)
             if not Maquina.objects.de(pyme_del_usuario(self.request)).filter(pk=int(maquina)).exists():
                 raise NotFound("Esa máquina no existe en tu PYME.")
             consulta = consulta.filter(maquina_id=int(maquina))
-        elif usuario_de(self.request).rol == Rol.TECNICO:
-            raise ValidationError({"maquina": "Elige una máquina para ver su bitácora."})
         tipo = self.request.query_params.get("tipo")
         if tipo:
             consulta = consulta.filter(tipo=tipo)

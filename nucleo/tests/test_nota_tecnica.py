@@ -28,7 +28,7 @@ def test_la_nota_es_el_texto_de_la_entrada_mas_reciente(crear_usuario, cliente_d
 
 
 def test_sin_entradas_la_nota_es_texto_fijo(crear_usuario, cliente_de, pyme_a, maquina_a):
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
     r = cliente.get(URL, {"maquina_id": maquina_a.pk})
 
@@ -54,7 +54,7 @@ def test_la_nota_no_expone_otra_pyme_ni_correos(crear_usuario, cliente_de, pyme_
 def test_un_correo_dentro_del_texto_de_la_entrada_no_se_publica(crear_usuario, cliente_de, pyme_a, maquina_a):
     Entrada.objects.create(pyme=pyme_a, maquina=maquina_a, actor_tipo=Entrada.ActorTipo.PERSONA,
                            tipo=Entrada.Tipo.NOTA_TECNICA, accion="Revisión con juan.perez@ejemplo.mx")
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
     contenido = cliente.get(URL, {"maquina_id": maquina_a.pk}).content.decode()
 

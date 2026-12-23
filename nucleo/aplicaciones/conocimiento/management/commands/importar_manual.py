@@ -1,7 +1,7 @@
 """F3 · Importa un Manual local ya convertido a Markdown. Sin scraping en vivo (ADR 0045).
 
 Solo fuentes permitidas y con `robots: permitido` en el frontmatter; sanitiza antes de
-guardar y NUNCA aprueba: R-01 decide después. El comando es la rebanada de infra del spike;
+guardar y NUNCA aprueba: R-04 decide después. El comando es la rebanada de infra del spike;
 no sustituye la revisión legal de la fuente.
 """
 import hashlib
@@ -59,4 +59,4 @@ class Command(BaseCommand):
         )
         Entrada.objects.create(pyme=pyme, actor_tipo=Entrada.ActorTipo.AGENTE,
                                accion="importar manual", referencia=f"manual:{documento_id}")
-        self.stdout.write(f"id={documento_id} pendiente de aprobación por R-01")
+        self.stdout.write(f"id={documento_id} pendiente de aprobación por R-04")

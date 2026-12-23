@@ -1,4 +1,4 @@
-"""API de notificaciones: listado y conteo de sin leer para R-01 y R-04; marcar como leída.
+"""API de notificaciones: listado y conteo de sin leer para el Técnico; marcar como leída.
 
 Sin PATCH ni DELETE: la bandeja es de solo lectura más la acción explícita `leer`.
 """
@@ -17,7 +17,7 @@ from nucleo_comun.vistas import VistaDePyme
 from .models import Notificacion
 from .serializadores import NotificacionSerializador
 
-LECTURA = {Rol.ADMIN, Rol.TECNICO}
+LECTURA = {Rol.TECNICO}
 
 
 class ConteoDeNotificaciones(serializers.Serializer[Any]):

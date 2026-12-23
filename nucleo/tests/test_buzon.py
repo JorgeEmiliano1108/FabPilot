@@ -1,4 +1,4 @@
-"""RF-35: Buzón de recomendaciones. Escriben R-01 y R-04; solo el administrador de la aplicación (R-05) lee (P-U17, P-S21)."""
+"""RF-35: Buzón de recomendaciones. Escriben el Técnico; solo el administrador de la aplicación (R-05) lee (P-U17, P-S21)."""
 import pytest
 
 from nucleo_comun.roles import Rol
@@ -20,7 +20,7 @@ def enviar(cliente, texto, **extra):
     return cliente.post(ENVIAR, {"texto": texto, **extra}, format="json")
 
 
-@pytest.mark.parametrize("rol", [Rol.ADMIN, Rol.TECNICO])
+@pytest.mark.parametrize("rol", [Rol.TECNICO])
 def test_quien_usa_la_app_envia_y_el_administrador_de_la_aplicacion_lo_lee(crear_usuario, pyme_a, cliente_de, vigilante, rol):
     r = enviar(cliente_de(crear_usuario(rol, pyme_a)), "Quisiera exportar el Historial a Excel.")
     assert r.status_code == 201, r.content
@@ -64,13 +64,12 @@ def test_rechaza_un_mensaje_vacio_o_demasiado_largo(tecnico, texto):
 def test_limita_los_envios_por_persona(tecnico, crear_usuario, pyme_a, cliente_de):
     codigos = [enviar(tecnico, f"Idea {n}").status_code for n in range(11)]
     assert codigos == [201] * 10 + [429]
-    otra = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    otra = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="otra-persona@prueba.mx"))
     assert enviar(otra, "Otra persona sí puede.").status_code == 201
 
 
 def test_quien_escribe_no_lee_y_quien_lee_no_escribe(tecnico, vigilante, crear_usuario, pyme_a, cliente_de):
     assert tecnico.get(LEER).status_code == 403
-    assert cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get(LEER).status_code == 403
     assert enviar(vigilante, "No soy de ninguna empresa.").status_code == 403
 
 

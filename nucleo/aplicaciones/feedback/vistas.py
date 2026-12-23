@@ -5,7 +5,7 @@ from django.apps import apps
 from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -34,7 +34,7 @@ class SolicitudFeedback(serializers.Serializer[Any]):
 class FeedbackVista(APIView):
     permission_classes = [RolPermitido]
     action = "create"
-    roles_por_accion = {"create": {Rol.ADMIN, Rol.TECNICO}}
+    roles_por_accion = {"create": {Rol.TECNICO}}
 
     @extend_schema(request=SolicitudFeedback, responses={201: None}, summary="Dejar feedback sobre el Asistente")
     def post(self, request: Request) -> Response:
@@ -43,8 +43,6 @@ class FeedbackVista(APIView):
         esquema = SolicitudFeedback(data=request.data)
         esquema.is_valid(raise_exception=True)
         datos = esquema.validated_data
-        if datos["tipo"] == "repuesto" and usuario.rol != Rol.ADMIN:
-            raise PermissionDenied("Solo R-01 puede opinar del Repuesto.")
         modelo_ref = apps.get_model("alertas", "Alerta") if datos["tipo"] == "utilidad" \
             else apps.get_model("ordenes", "Borrador")
         if not modelo_ref.objects.de(pyme).filter(pk=datos["referencia_id"]).exists():
@@ -64,7 +62,7 @@ class FeedbackVista(APIView):
 class MetricasVista(APIView):
     permission_classes = [RolPermitido]
     action = "retrieve"
-    roles_por_accion = {"retrieve": {Rol.ADMIN}}
+    roles_por_accion = {"retrieve": {Rol.TECNICO}}
 
     @extend_schema(responses={200: None}, summary="Métricas de calidad de la PYME (tipo Lanham)")
     def get(self, request: Request) -> Response:

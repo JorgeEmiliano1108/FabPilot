@@ -31,7 +31,7 @@ def con_acceso(tokens):
 
 @pytest.fixture
 def dos_sesiones(crear_usuario, pyme_a, pyme_b):
-    a, b = crear_usuario(Rol.ADMIN, pyme_a, "a@prueba.mx"), crear_usuario(Rol.ADMIN, pyme_b, "b@prueba.mx")
+    a, b = crear_usuario(Rol.TECNICO, pyme_a, "a@prueba.mx"), crear_usuario(Rol.TECNICO, pyme_b, "b@prueba.mx")
     return (a, entrar(a).json()), (b, entrar(b).json())
 
 
@@ -60,7 +60,7 @@ def test_al_levantar_se_entra_de_nuevo_pero_las_sesiones_anteriores_no_reviven(d
 def test_el_admin_tampoco_admite_a_una_pyme_aislada(crear_usuario, pyme_a, rf):
     from django.contrib.auth import authenticate
 
-    usuario = crear_usuario(Rol.ADMIN, pyme_a)
+    usuario = crear_usuario(Rol.TECNICO, pyme_a)
     aislar(pyme_a)
     assert authenticate(rf.post("/api/admin/login/"), username=usuario.email, password=CLAVE) is None
 

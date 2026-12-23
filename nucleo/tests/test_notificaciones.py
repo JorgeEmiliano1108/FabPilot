@@ -1,4 +1,4 @@
-"""P-I03 · Notificaciones de la PYME (RF-02, Matriz §6.1): solo R-01 y R-04, sin borrado físico.
+"""P-I03 · Notificaciones de la PYME (RF-02, Matriz §6.1): solo el Técnico, sin borrado físico.
 
 Cada prueba entra por la API pública con un token real de usuario; el modelo se importa
 en el cuerpo para que la primera prueba falle en rojo antes de crear la aplicación.
@@ -14,7 +14,7 @@ from tests.claves import token as firmar
 URL = "/api/v1/notificaciones/"
 
 
-def test_r01_y_r04_ven_solo_sus_notificaciones_de_mas_reciente_a_mas_antigua(
+def test_el_tecnico_ve_solo_sus_notificaciones_de_mas_reciente_a_mas_antigua(
     crear_usuario, cliente_de, pyme_a, pyme_b
 ):
     from aplicaciones.notificaciones.models import Notificacion
@@ -24,8 +24,8 @@ def test_r01_y_r04_ven_solo_sus_notificaciones_de_mas_reciente_a_mas_antigua(
     Notificacion.objects.de(pyme_a).filter(pk=antigua.pk).update(creado=timezone.now() - timedelta(days=1))
     Notificacion.objects.create(pyme=pyme_b, tipo="alerta", titulo="Ajena", cuerpo="Tres")
 
-    for rol in (Rol.ADMIN, Rol.TECNICO):
-        cliente = cliente_de(crear_usuario(rol, pyme_a))
+    for correo in ("uno@prueba.mx", "dos@prueba.mx"):
+        cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email=correo))
         r = cliente.get(URL)
         assert r.status_code == 200, r.content
         assert [n["titulo"] for n in r.json()["results"]] == ["Reciente", "Anterior"]
@@ -38,7 +38,7 @@ def test_sin_leer_cuenta_solo_las_no_leidas_de_la_pyme(crear_usuario, cliente_de
     Notificacion.objects.create(pyme=pyme_a, tipo="borrador", titulo="Leída", cuerpo="Dos", leida=True)
     Notificacion.objects.create(pyme=pyme_b, tipo="alerta", titulo="Ajena", cuerpo="Tres")
 
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     assert cliente.get("/api/v1/notificaciones/sin-leer/").json() == {"cantidad": 1}
 
 
@@ -64,7 +64,7 @@ def test_el_aviso_de_modo_basico_expone_la_maquina_sin_pagina(crear_usuario, cli
 
     Notificacion.objects.create(pyme=pyme_a, tipo="mantenimiento", titulo="Mantenimiento",
                                 cuerpo="Por fecha de compra.", referencia_id=f"maquina:{maquina_a.pk}:2026-06-30")
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
     nota = cliente.get("/api/v1/notificaciones/").json()["results"][0]
 
@@ -93,7 +93,7 @@ def test_marcar_leida_de_otra_pyme_es_404_y_no_la_cambia(crear_usuario, cliente_
     from aplicaciones.notificaciones.models import Notificacion
 
     ajena = Notificacion.objects.create(pyme=pyme_b, tipo="alerta", titulo="Ajena", cuerpo="Dos")
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
     assert cliente.post(f"/api/v1/notificaciones/{ajena.pk}/leer/").status_code == 404
     ajena.refresh_from_db()
@@ -104,7 +104,7 @@ def test_no_hay_patch_ni_delete_y_el_rol_ajeno_se_deniega(crear_usuario, cliente
     from aplicaciones.notificaciones.models import Notificacion
 
     nota = Notificacion.objects.create(pyme=pyme_a, tipo="alerta", titulo="Alerta", cuerpo="Dos")
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     # No hay detalle, PATCH ni DELETE: la ruta no existe (404), no solo el método.
     assert cliente.patch(f"/api/v1/notificaciones/{nota.pk}/", {"leida": True}).status_code == 404
     assert cliente.delete(f"/api/v1/notificaciones/{nota.pk}/").status_code == 404

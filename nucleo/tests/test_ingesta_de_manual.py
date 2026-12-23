@@ -46,13 +46,13 @@ def test_url_aceptable_rechaza_esquema_credenciales_y_consulta():
 
 
 def test_r01_encola_y_el_worker_deja_la_vista_previa_sin_aprobar(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     r = cliente.post(URL, {"url": url_valida(), "marca": "Haas", "modelo": "VF-2"}, format="json")
 
     assert r.status_code == status.HTTP_202_ACCEPTED, r.content
     ingesta_id = r.json()["id"]
     assert r.json()["estado"] == IngestaDeManual.Estado.EN_COLA
-    assert IngestaDeManual.objects.de(pyme_a).get(pk=ingesta_id).solicitado_por.rol == Rol.ADMIN
+    assert IngestaDeManual.objects.de(pyme_a).get(pk=ingesta_id).solicitado_por.rol == Rol.TECNICO
 
     procesar_ingesta(IngestaDeManual.objects.de(pyme_a).get(pk=ingesta_id), extraer=extraer_falso)
 
@@ -66,14 +66,14 @@ def test_r01_encola_y_el_worker_deja_la_vista_previa_sin_aprobar(cliente_de, cre
 
 def test_ingesta_deshabilitada_es_503_en_problem_json(cliente_de, crear_usuario, pyme_a, settings):
     settings.INGESTA_HABILITADA = False
-    r = cliente_de(crear_usuario("R-01", pyme_a)).post(
+    r = cliente_de(crear_usuario("R-04", pyme_a)).post(
         URL, {"url": url_valida(), "marca": "Haas", "modelo": "VF-2"}, format="json")
     assert r.status_code == 503
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
 def test_host_fuera_de_la_allowlist_no_se_encola(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     r = cliente.post(URL, {"url": "https://otro.mx/manual", "marca": "Haas", "modelo": "VF-2"}, format="json")
     assert r.status_code == 400
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
@@ -81,18 +81,15 @@ def test_host_fuera_de_la_allowlist_no_se_encola(cliente_de, crear_usuario, pyme
     assert IngestaDeManual.objects.de(pyme_a).count() == 0
 
 
-def test_r04_no_puede_encolar_y_otra_pyme_no_ve_la_ingesta(cliente_de, crear_usuario, pyme_a, pyme_b):
-    tecnico = cliente_de(crear_usuario("R-04", pyme_a))
-    assert tecnico.post(URL, {"url": url_valida(), "marca": "Haas", "modelo": "VF-2"}, format="json").status_code == 403
-
-    admin_a = cliente_de(crear_usuario("R-01", pyme_a))
+def test_otra_pyme_no_ve_la_ingesta(cliente_de, crear_usuario, pyme_a, pyme_b):
+    admin_a = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta_id = admin_a.post(URL, {"url": url_valida(), "marca": "Haas", "modelo": "VF-2"}, format="json").json()["id"]
-    admin_b = cliente_de(crear_usuario("R-01", pyme_b, email="otra@prueba.mx"))
+    admin_b = cliente_de(crear_usuario("R-04", pyme_b, email="otra@prueba.mx"))
     assert admin_b.get(f"{URL}{ingesta_id}/vista-previa/").status_code == 404
 
 
 def test_un_fallo_de_extraccion_queda_registrado_y_no_crea_manual(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta_id = cliente.post(URL, {"url": url_valida(), "marca": "Haas", "modelo": "VF-2"}, format="json").json()["id"]
 
     def fallar(_url):

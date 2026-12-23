@@ -392,7 +392,7 @@ paths:
     get:
       operationId: api_interno_v1_fichas_retrieve
       description: |-
-        T-06 (ADR 0030): ficha de la Máquina, con componentes aprobados por R-01.
+        T-06 (ADR 0030): ficha de la Máquina, con componentes aprobados por R-04.
 
         Solo se devuelven componentes con `aprobado=True`: una ficha sin aprobación
         humana no puede entrar al Diagnóstico. Sin coincidencia, 404 (no se inventa ficha).
@@ -2215,7 +2215,7 @@ paths:
   /api/v1/fichas-modelo/:
     get:
       operationId: fichas_modelo_list
-      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      description: 'RF-15/RF-16: el Técnico crea, edita, aprueba y consulta.'
       parameters:
       - name: page
         required: false
@@ -2260,7 +2260,7 @@ paths:
           description: Internal Server Error
     post:
       operationId: fichas_modelo_create
-      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      description: 'RF-15/RF-16: el Técnico crea, edita, aprueba y consulta.'
       tags:
       - fichas-modelo
       requestBody:
@@ -2311,7 +2311,7 @@ paths:
   /api/v1/fichas-modelo/{id}/:
     get:
       operationId: fichas_modelo_retrieve
-      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      description: 'RF-15/RF-16: el Técnico crea, edita, aprueba y consulta.'
       parameters:
       - in: path
         name: id
@@ -2355,7 +2355,7 @@ paths:
           description: Internal Server Error
     put:
       operationId: fichas_modelo_update
-      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      description: 'RF-15/RF-16: el Técnico crea, edita, aprueba y consulta.'
       parameters:
       - in: path
         name: id
@@ -2417,7 +2417,7 @@ paths:
           description: Internal Server Error
     patch:
       operationId: fichas_modelo_partial_update
-      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      description: 'RF-15/RF-16: el Técnico crea, edita, aprueba y consulta.'
       parameters:
       - in: path
         name: id
@@ -2479,7 +2479,7 @@ paths:
   /api/v1/fichas-modelo/{id}/desactivar/:
     post:
       operationId: fichas_modelo_desactivar_create
-      description: 'RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta.'
+      description: 'RF-15/RF-16: el Técnico crea, edita, aprueba y consulta.'
       parameters:
       - in: path
         name: id
@@ -2542,7 +2542,7 @@ paths:
   /api/v1/hoy/:
     get:
       operationId: hoy_retrieve
-      description: GET /api/v1/hoy/ — solo R-01. Grupos ordenados y sus conteos.
+      description: GET /api/v1/hoy/ — solo R-04. Grupos ordenados y sus conteos.
       tags:
       - hoy
       security:
@@ -3187,7 +3187,7 @@ paths:
           description: Internal Server Error
     post:
       operationId: maquinas_create
-      summary: Registrar una Máquina (solo R-01)
+      summary: Registrar una Máquina (solo R-04)
       tags:
       - maquinas
       requestBody:
@@ -3752,8 +3752,7 @@ paths:
   /api/v1/paros/{id}/cerrar/:
     patch:
       operationId: paros_cerrar_partial_update
-      description: 'RF-05: el Técnico o el Administrador cierran un paro abierto con
-        una hora de fin válida.'
+      description: 'RF-05: el Técnico cierra un paro abierto con una hora de fin válida.'
       parameters:
       - in: path
         name: id
@@ -3827,8 +3826,7 @@ paths:
   /api/v1/paros/{id}/corregir/:
     patch:
       operationId: paros_corregir_partial_update
-      description: 'RF-05: solo el Administrador corrige fin, tipo o causa de un paro
-        ya cerrado.'
+      description: 'RF-05: el Técnico corrige fin, tipo o causa de un paro ya cerrado.'
       parameters:
       - in: path
         name: id
@@ -3902,8 +3900,8 @@ paths:
   /api/v1/paros/{id}/revisar/:
     patch:
       operationId: paros_revisar_partial_update
-      description: 'Matriz §3.3: el Administrador confirma un paro marcado y este
-        pasa a contar en el análisis.'
+      description: 'Matriz §3.3: el Técnico confirma un paro marcado y este pasa a
+        contar en el análisis.'
       parameters:
       - in: path
         name: id
@@ -4440,7 +4438,7 @@ paths:
   /api/v1/tablero/:
     get:
       operationId: tablero_retrieve
-      description: 'RF-10: indicadores del mes para R-01 (Matriz §6.1). Sin datos
+      description: 'RF-10: indicadores del mes para R-04 (Matriz §6.1). Sin datos
         no inventa ceros.'
       summary: Indicadores del tablero
       parameters:
@@ -5265,7 +5263,7 @@ components:
     MaquinaAltaSerializador:
       type: object
       description: |-
-        Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token del servidor.
+        Escritura del alta (R-04). Nunca acepta `pyme`: la fija el token del servidor.
 
         `umbral` es opcional (ADR 0062): en Modo Básico la app no lo pide y el servidor aplica
         `UMBRAL_POR_DEFECTO`. Sigue sin poder elegirse por el cliente más allá del alta.
@@ -5785,8 +5783,8 @@ components:
           readOnly: true
     PatchedCorregirParoSerializador:
       type: object
-      description: 'RF-05: el Administrador corrige un paro ya cerrado. Nunca cambia
-        máquina, inicio ni PYME.'
+      description: 'RF-05: el Técnico corrige un paro ya cerrado. Nunca cambia máquina,
+        inicio ni PYME.'
       properties:
         fin:
           type: string

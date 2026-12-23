@@ -7,13 +7,11 @@ import '../../../nucleo/datos/modelos.dart';
 import '../datos/componentes_providers.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
-import '../../../nucleo/sesion/rol.dart';
-import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 
-/// S1: R-01 pide una fuente web permitida. El worker extrae y deja el resultado pendiente.
+/// S1: R-04 pide una fuente web permitida. El worker extrae y deja el resultado pendiente.
 class _FormularioDeIngesta extends ConsumerStatefulWidget {
   const _FormularioDeIngesta();
 
@@ -85,7 +83,7 @@ class _EstadoFormularioDeIngesta extends ConsumerState<_FormularioDeIngesta> {
   }
 }
 
-/// S3: R-01 confirma qué tareas detectadas pueden pasar a la Ficha aprobada.
+/// S3: R-04 confirma qué tareas detectadas pueden pasar a la Ficha aprobada.
 class _DialogoDeTareas extends ConsumerStatefulWidget {
   const _DialogoDeTareas({required this.ingestaId, required this.tareas});
   final int ingestaId;
@@ -243,7 +241,7 @@ ListTile _filaDeBandeja(BuildContext context,
   );
 }
 
-/// Lista de fuentes pedidas por R-01; el contenido se consulta antes de aprobarlo.
+/// Lista de fuentes pedidas por R-04; el contenido se consulta antes de aprobarlo.
 class _BandejaDeIngestas extends ConsumerWidget {
   const _BandejaDeIngestas();
 
@@ -315,7 +313,7 @@ class _BandejaDeIngestas extends ConsumerWidget {
   }
 }
 
-/// F3: bandeja de Manuales pendientes. Sin nuevo destino en la barra: vive en el catálogo de R-01.
+/// F3: bandeja de Manuales pendientes. Sin nuevo destino en la barra: vive en el catálogo de R-04.
 class _BandejaDeManuales extends ConsumerWidget {
   const _BandejaDeManuales();
 
@@ -369,7 +367,7 @@ class _BandejaDeManuales extends ConsumerWidget {
 }
 
 /// RF-23 / ADR 0034 (P-27): una sola pantalla de catálogo para Componentes y Repuestos,
-/// más las bandejas de conocimiento que R-01 revisa. R-01 administra; R-04 solo consulta.
+/// más las bandejas de conocimiento que R-04 revisa. R-04 administra; R-04 solo consulta.
 class PantallaComponentes extends ConsumerStatefulWidget {
   const PantallaComponentes({super.key});
 
@@ -483,7 +481,6 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    final esAdmin = ref.watch(sesionProvider).rol == Rol.r01;
     if (_formulario) {
       return PlantillaDeFormulario(
         enviando: _enviando,
@@ -501,9 +498,9 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (esAdmin) const _FormularioDeIngesta(),
-          if (esAdmin) const _BandejaDeIngestas(),
-          if (esAdmin) const _BandejaDeManuales(),
+          const _FormularioDeIngesta(),
+          const _BandejaDeIngestas(),
+          const _BandejaDeManuales(),
           Padding(
             padding: const EdgeInsets.all(Tokens.margenLateral),
             child: ControlSegmentado<int>(
@@ -530,8 +527,8 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
                       padding: const EdgeInsets.only(bottom: Tokens.e3),
                       child: TarjetaDeComponente(
                         componente: item,
-                        alEditar: esAdmin ? () => _abrirFormulario(item) : null,
-                        alDesactivar: esAdmin ? () => _desactivar(item) : null,
+                        alEditar: () => _abrirFormulario(item),
+                        alDesactivar: () => _desactivar(item),
                         desactivando: _desactivandoId == item.id,
                       ),
                     ),
@@ -539,7 +536,6 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
               ),
             ),
           ),
-          if (esAdmin)
             SafeArea(
               top: false,
               child: Padding(

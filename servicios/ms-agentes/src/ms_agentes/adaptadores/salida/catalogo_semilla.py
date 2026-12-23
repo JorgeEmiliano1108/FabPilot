@@ -1,7 +1,7 @@
 """ADR 0030: fuentes de fichas técnicas para T-06.
 
 `BuscadorCatalogoSemilla` es el adaptador por defecto: lee el catálogo curado que
-R-01 aprueba en C-03 (fuente, URL oficial y fecha de verificación). Nunca inventa
+R-04 aprueba en C-03 (fuente, URL oficial y fecha de verificación). Nunca inventa
 marca/modelo y devuelve `None` si no hay ficha aprobada: el diagnóstico sigue siendo
 válido con lecturas y paros.
 

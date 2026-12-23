@@ -24,7 +24,7 @@ def test_siembra_usuarios_roles_y_datos_minimos(monkeypatch):
 
     tecnico = Usuario.objects.get(email="tecnico@demo.fabpilot.mx")
     admin = Usuario.objects.get(email="admin@demo.fabpilot.mx")
-    assert tecnico.rol == Rol.TECNICO and admin.rol == Rol.ADMIN
+    assert tecnico.rol == Rol.TECNICO and admin.rol == Rol.TECNICO
     assert tecnico.check_password("clave-larga-de-prueba-123")
     pyme = Pyme.objects.get(pk=1)
     assert tecnico.pyme == admin.pyme == pyme

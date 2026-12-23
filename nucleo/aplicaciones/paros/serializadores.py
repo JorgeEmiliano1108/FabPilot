@@ -87,7 +87,7 @@ class CerrarParoSerializador(serializers.Serializer[Any]):
 
 
 class CorregirParoSerializador(serializers.Serializer[Any]):
-    """RF-05: el Administrador corrige un paro ya cerrado. Nunca cambia máquina, inicio ni PYME."""
+    """RF-05: el Técnico corrige un paro ya cerrado. Nunca cambia máquina, inicio ni PYME."""
 
     fin = serializers.DateTimeField(required=False)
     tipo = serializers.ChoiceField(choices=Paro.Tipo.choices, required=False)

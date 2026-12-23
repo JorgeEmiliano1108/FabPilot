@@ -16,7 +16,7 @@ class MaquinaSerializador(serializers.ModelSerializer[Maquina]):
 
 
 class MaquinaAltaSerializador(serializers.ModelSerializer[Maquina]):
-    """Escritura del alta (R-01). Nunca acepta `pyme`: la fija el token del servidor.
+    """Escritura del alta (R-04). Nunca acepta `pyme`: la fija el token del servidor.
 
     `umbral` es opcional (ADR 0062): en Modo Básico la app no lo pide y el servidor aplica
     `UMBRAL_POR_DEFECTO`. Sigue sin poder elegirse por el cliente más allá del alta.

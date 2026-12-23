@@ -31,7 +31,7 @@ def test_r05_lee_los_logs_y_los_demas_roles_no(cliente_de, crear_usuario, pyme_a
     assert r.status_code == 200
     assert r.json()["logs"][0]["componente"] == "ms-agentes"
 
-    admin = cliente_de(crear_usuario("R-01", pyme_a))
+    admin = cliente_de(crear_usuario("R-04", pyme_a))
     assert admin.get(URL).status_code == 403
 
 

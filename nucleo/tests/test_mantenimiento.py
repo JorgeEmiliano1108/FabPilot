@@ -76,7 +76,7 @@ def test_la_base_es_el_fin_del_ultimo_paro_planificado_no_el_de_la_compra(db, py
 
     maquina_a.fecha_compra = date(2026, 1, 1)
     maquina_a.save(update_fields=["fecha_compra"])
-    usuario = crear_usuario(Rol.ADMIN, pyme_a)
+    usuario = crear_usuario(Rol.TECNICO, pyme_a)
     for fin, tipo in [(date(2026, 3, 1), Paro.Tipo.PLANIFICADO),
                       (date(2026, 5, 1), Paro.Tipo.PLANIFICADO),
                       (date(2026, 7, 1), Paro.Tipo.NO_PLANIFICADO)]:

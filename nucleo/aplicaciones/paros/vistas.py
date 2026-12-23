@@ -72,16 +72,16 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
     # RF-21: `list` pagina a mano (`limite`/`offset`) y responde `{total, offset, limite, paros}`;
     # el paginador global de DRF no interviene y no debe anunciar `page`/`page_size`.
     pagination_class = None
-    # Matriz §6.1: registrar un paro en línea lo pueden hacer R-01 y R-04 (RF-05).
+    # Matriz §6.1: registrar un paro en línea lo hace el Técnico (RF-05).
     roles_por_accion = {
-        "create": {Rol.ADMIN, Rol.TECNICO},
-        "retrieve": {Rol.ADMIN, Rol.TECNICO},
+        "create": {Rol.TECNICO},
+        "retrieve": {Rol.TECNICO},
         "sincronizar": {Rol.TECNICO},
-        "importar": {Rol.ADMIN},
-        "list": {Rol.ADMIN, Rol.TECNICO},   # RF-21: historial por máquina
-        "cerrar": {Rol.ADMIN, Rol.TECNICO}, # RF-05: cerrar un paro abierto (UC-02)
-        "corregir": {Rol.ADMIN},            # RF-05: solo el Administrador corrige un paro cerrado
-        "revisar": {Rol.ADMIN},             # Matriz §3.3: confirma un paro que llegó con el reloj desfasado
+        "importar": {Rol.TECNICO},
+        "list": {Rol.TECNICO},   # RF-21: historial por máquina
+        "cerrar": {Rol.TECNICO}, # RF-05: cerrar un paro abierto (UC-02)
+        "corregir": {Rol.TECNICO},            # RF-05: el Técnico corrige un paro cerrado
+        "revisar": {Rol.TECNICO},             # Matriz §3.3: confirma un paro que llegó con el reloj desfasado
     }
 
     def get_serializer_class(self) -> type[serializers.BaseSerializer[Any]]:
@@ -162,7 +162,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
     )
     @action(detail=True, methods=["patch"], url_path="cerrar")
     def cerrar(self, request: Request, pk: str | None = None) -> Response:
-        """RF-05: el Técnico o el Administrador cierran un paro abierto con una hora de fin válida."""
+        """RF-05: el Técnico cierra un paro abierto con una hora de fin válida."""
         paro = self.get_object()
         serializador = CerrarParoSerializador(data=request.data)
         serializador.is_valid(raise_exception=True)
@@ -171,7 +171,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
             # Bloqueo de fila: dos cierres simultáneos no pueden duplicar la entrada de Bitácora.
             paro = Paro.objects.de(pyme_del_usuario(self.request)).select_for_update().get(pk=paro.pk)
             if paro.fin is not None:
-                raise Conflicto("El paro ya está cerrado; solo el Administrador puede corregirlo.")
+                raise Conflicto("El paro ya está cerrado; corrígelo en lugar de cerrarlo.")
             if fin <= paro.inicio:
                 raise SolicitudInvalida("El fin debe ser posterior al inicio.")
             paro.fin = fin
@@ -186,7 +186,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
     )
     @action(detail=True, methods=["patch"], url_path="corregir")
     def corregir(self, request: Request, pk: str | None = None) -> Response:
-        """RF-05: solo el Administrador corrige fin, tipo o causa de un paro ya cerrado."""
+        """RF-05: el Técnico corrige fin, tipo o causa de un paro ya cerrado."""
         paro = self.get_object()
         serializador = CorregirParoSerializador(data=request.data)
         serializador.is_valid(raise_exception=True)
@@ -212,7 +212,7 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
     )
     @action(detail=True, methods=["patch"], url_path="revisar")
     def revisar(self, request: Request, pk: str | None = None) -> Response:
-        """Matriz §3.3: el Administrador confirma un paro marcado y este pasa a contar en el análisis."""
+        """Matriz §3.3: el Técnico confirma un paro marcado y este pasa a contar en el análisis."""
         paro = self.get_object()
         with transaction.atomic():
             paro = Paro.objects.de(pyme_del_usuario(self.request)).select_for_update().get(pk=paro.pk)

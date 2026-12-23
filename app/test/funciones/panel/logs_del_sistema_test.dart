@@ -5,7 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/funciones/panel/presentacion/pantalla_panel.dart';
-import 'package:mantenimiento_predictivo/funciones/hoy/presentacion/pantalla_hoy.dart';
+import 'package:mantenimiento_predictivo/funciones/paros/presentacion/pantalla_paros.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 
@@ -94,13 +94,13 @@ void main() {
     }
   });
 
-  testWidgets('R-01 no puede montar el panel forzando la ruta', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoPanel());
+  testWidgets('R-04 no puede montar el panel forzando la ruta', (t) async {
+    await montar(t, Rol.r04, repositorio: RepoPanel());
 
     GoRouterAyuda.de(t).go('/panel');
     await t.pumpAndSettle();
 
     expect(find.byType(PantallaPanel), findsNothing);
-    expect(find.byType(PantallaHoy), findsOneWidget, reason: 'vuelve a su pantalla inicial');
+    expect(find.byType(PantallaParos), findsOneWidget, reason: 'vuelve a su pantalla inicial');
   });
 }

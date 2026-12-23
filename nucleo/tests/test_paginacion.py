@@ -18,7 +18,7 @@ def test_una_lista_devuelve_count_y_results(crear_usuario, pyme_a):
         Maquina.objects.sin_filtro_de_pyme().create(pyme=pyme_a, nombre=f"M-{i}", umbral=0.7)
 
     cliente = APIClient()
-    cliente.force_authenticate(user=crear_usuario(Rol.ADMIN, pyme_a))
+    cliente.force_authenticate(user=crear_usuario(Rol.TECNICO, pyme_a))
     r = cliente.get("/api/v1/maquinas/")
     assert r.status_code == 200, r.content
     cuerpo = r.json()
@@ -33,7 +33,7 @@ def test_page_size_mayor_al_tope_se_recorta(crear_usuario, pyme_a):
         Maquina.objects.sin_filtro_de_pyme().create(pyme=pyme_a, nombre=f"M-{i}", umbral=0.7)
 
     cliente = APIClient()
-    cliente.force_authenticate(user=crear_usuario(Rol.ADMIN, pyme_a))
+    cliente.force_authenticate(user=crear_usuario(Rol.TECNICO, pyme_a))
     r = cliente.get("/api/v1/maquinas/?page_size=500")
     assert r.status_code == 200, r.content
     assert len(r.json()["results"]) <= settings.REST_FRAMEWORK["MAX_PAGE_SIZE"]

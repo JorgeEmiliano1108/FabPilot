@@ -28,7 +28,7 @@ def test_muestra_la_pyme_de_quien_llama_y_no_la_de_otra(crear_usuario, cliente_d
 
 
 def test_no_devuelve_ningun_dato_de_mas(crear_usuario, cliente_de, pyme_a):
-    u = crear_usuario(Rol.ADMIN, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     texto = cliente_de(u).get(URL).text
     assert u.email not in texto and "password" not in texto.lower() and set(cliente_de(u).get(URL).json()) == {"nombre", "rol", "pyme"}
 
@@ -53,5 +53,5 @@ def test_un_usuario_desactivado_con_token_vigente_es_401(crear_usuario, cliente_
 
 @pytest.mark.parametrize("metodo", ["post", "put", "patch", "delete"])
 def test_solo_se_puede_leer(metodo, crear_usuario, cliente_de, pyme_a):
-    r = getattr(cliente_de(crear_usuario(Rol.ADMIN, pyme_a)), metodo)(URL, {}, format="json")
+    r = getattr(cliente_de(crear_usuario(Rol.TECNICO, pyme_a)), metodo)(URL, {}, format="json")
     assert r.status_code == 405

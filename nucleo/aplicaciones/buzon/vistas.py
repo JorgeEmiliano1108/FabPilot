@@ -23,7 +23,7 @@ class SolicitudDeRecomendacion(serializers.Serializer[Any]):
 class RecomendacionVista(APIView):
     permission_classes = [RolPermitido]
     action = "create"
-    roles_por_accion = {"create": {Rol.ADMIN, Rol.TECNICO}}
+    roles_por_accion = {"create": {Rol.TECNICO}}
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "recomendacion"
 

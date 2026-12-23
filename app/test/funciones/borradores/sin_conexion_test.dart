@@ -34,7 +34,7 @@ bool _habilitado(WidgetTester t, String clave) => t.widget<FilledButton>(_boton(
 
 void main() {
   testWidgets('sin conexión: aprobar y rechazar se deshabilitan y se explica por qué', (t) async {
-    final c = await montar(t, Rol.r01, repositorio: RepoBorradores());
+    final c = await montar(t, Rol.r04, repositorio: RepoBorradores());
     c.read(conexionProvider.notifier).fijar(false);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
@@ -52,7 +52,7 @@ void main() {
 
   testWidgets('sin conexión: pagar un Borrador aprobado también se deshabilita', (t) async {
     final repo = RepoBorradores();
-    final c = await montar(t, Rol.r01, repositorio: repo);
+    final c = await montar(t, Rol.r04, repositorio: repo);
     c.read(conexionProvider.notifier).fijar(false);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();

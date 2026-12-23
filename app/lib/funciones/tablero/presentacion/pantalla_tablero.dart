@@ -9,7 +9,7 @@ import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/moleculas/estado_vacio.dart';
 import '../../../ui/plantillas/plantillas.dart';
 
-/// RF-10 (P6): indicadores del mes para R-01. Los números vienen de C-03; sin datos no se inventan ceros.
+/// RF-10 (P6): indicadores del mes para R-04. Los números vienen de C-03; sin datos no se inventan ceros.
 class PantallaTablero extends ConsumerWidget {
   const PantallaTablero({super.key});
 

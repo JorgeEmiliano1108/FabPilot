@@ -33,37 +33,28 @@ def crear_diagnostico(pyme, alerta, estado, con_evidencia=False):
     return diag
 
 
-def test_r01_y_r04_dejan_utilidad_y_r01_correccion(cliente_de, crear_usuario, pyme_a, alerta, crear_borrador, maquina_a):
+def test_el_tecnico_deja_utilidad_y_correccion(cliente_de, crear_usuario, pyme_a, alerta, crear_borrador, maquina_a):
     borrador = crear_borrador(pyme_a, maquina_a)
-    for rol in (Rol.ADMIN, Rol.TECNICO):
-        cliente = cliente_de(crear_usuario(rol, pyme_a, email=f"s7-{rol}@prueba.mx"))
+    for correo in ("s7-uno@prueba.mx", "s7-dos@prueba.mx"):
+        cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email=correo))
         r = cliente.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk,
                                "valor": "util", "nota": "Laura Ríos laura@ejemplo.mx"}, format="json")
         assert r.status_code == status.HTTP_201_CREATED, r.content
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     r = admin.post(URL, {"tipo": "repuesto", "referencia_id": borrador.pk,
                          "valor": "correcto"}, format="json")
     assert r.status_code == status.HTTP_201_CREATED, r.content
 
 
-def test_r04_no_puede_opinar_del_repuesto(cliente_de, crear_usuario, pyme_a, alerta, crear_borrador, maquina_a):
-    borrador = crear_borrador(pyme_a, maquina_a)
-    tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
-    r = tecnico.post(URL, {"tipo": "repuesto", "referencia_id": borrador.pk,
-                           "valor": "correcto"}, format="json")
-    assert r.status_code == 403
-    assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
-
-
 def test_un_valor_que_no_corresponde_al_tipo_es_400_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta):
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     r = admin.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk, "valor": "correcto"}, format="json")
     assert r.status_code == 400
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
 def test_un_feedback_por_persona_y_contexto(cliente_de, crear_usuario, pyme_a, alerta):
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     cuerpo = {"tipo": "utilidad", "referencia_id": alerta.pk, "valor": "util"}
     assert admin.post(URL, cuerpo, format="json").status_code == 201
     repetido = admin.post(URL, cuerpo, format="json")
@@ -72,7 +63,7 @@ def test_un_feedback_por_persona_y_contexto(cliente_de, crear_usuario, pyme_a, a
 
 
 def test_la_nota_se_enmascara(cliente_de, crear_usuario, pyme_a, alerta):
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk, "valor": "util",
                      "nota": "Laura Ríos laura@ejemplo.mx 55 1234 5678"}, format="json")
     nota = modelo("feedback.Feedback").objects.de(pyme_a).get().nota
@@ -80,14 +71,14 @@ def test_la_nota_se_enmascara(cliente_de, crear_usuario, pyme_a, alerta):
 
 
 def test_otra_pyme_no_puede_opinar(cliente_de, crear_usuario, pyme_a, pyme_b, alerta):
-    otra = cliente_de(crear_usuario(Rol.ADMIN, pyme_b, email="s7-otra@prueba.mx"))
+    otra = cliente_de(crear_usuario(Rol.TECNICO, pyme_b, email="s7-otra@prueba.mx"))
     assert otra.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk,
                            "valor": "util"}, format="json").status_code == 404
 
 
 def test_metricas_aggregan_y_se_acotan_a_la_pyme(cliente_de, crear_usuario, pyme_a, alerta):
     crear_diagnostico(pyme_a, alerta, "completo", con_evidencia=True)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk, "valor": "util"}, format="json")
 
     r = admin.get(METRICAS)
@@ -101,9 +92,7 @@ def test_metricas_aggregan_y_se_acotan_a_la_pyme(cliente_de, crear_usuario, pyme
     assert datos["latencia_p95_ms"] is None
 
 
-def test_r04_y_r05_no_ven_metricas(cliente_de, crear_usuario, pyme_a):
-    tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
-    assert tecnico.get(METRICAS).status_code == 403
+def test_el_operador_de_la_plataforma_no_ve_metricas(cliente_de, crear_usuario, pyme_a):
     vigilante = modelo("cuentas.Usuario").objects.create_user(
         email="s7-vigilante@prueba.mx", password="contrasena-solo-para-pruebas-1",
         nombre="Vigilante", rol="R-05", pyme=None)
@@ -124,6 +113,5 @@ def test_latencia_p95_sale_de_los_diagnosticos(cliente_de, crear_usuario, pyme_a
             pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.85"), umbral=maquina_a.umbral)
         crear_diagnostico(pyme_a, alerta, "completo", con_evidencia=True)
         modelo("alertas.Diagnostico").objects.de(pyme_a).filter(alerta=alerta).update(duracion_ms=ms)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     assert admin.get(METRICAS).json()["latencia_p95_ms"] == 1000
-

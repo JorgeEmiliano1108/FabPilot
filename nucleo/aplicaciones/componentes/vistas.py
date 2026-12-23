@@ -1,6 +1,6 @@
-"""RF-23 / ADR 0034: CRUD mínimo de Componente y Repuesto para R-01.
+"""RF-23 / ADR 0034: CRUD mínimo de Componente y Repuesto para R-04.
 
-Denegar por defecto: R-04 solo puede listar (panel de componentes); R-01 crea,
+Denegar por defecto: el Técnico (R-04) lista, crea,
 edita y desactiva. Cada cambio queda en la Bitácora de solo inserción.
 """
 from typing import Any
@@ -59,8 +59,8 @@ class ComponenteVista(_CatalogoVista):
     modelo = Componente
     serializer_class = ComponenteSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN, Rol.TECNICO}, "retrieve": {Rol.ADMIN, Rol.TECNICO},
-        "create": {Rol.ADMIN}, "update": {Rol.ADMIN}, "partial_update": {Rol.ADMIN}, "desactivar": {Rol.ADMIN},
+        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO},
+        "create": {Rol.TECNICO}, "update": {Rol.TECNICO}, "partial_update": {Rol.TECNICO}, "desactivar": {Rol.TECNICO},
     }
 
 
@@ -68,17 +68,17 @@ class RepuestoVista(_CatalogoVista):
     modelo = Repuesto
     serializer_class = RepuestoSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN, Rol.TECNICO}, "retrieve": {Rol.ADMIN, Rol.TECNICO},
-        "create": {Rol.ADMIN}, "update": {Rol.ADMIN}, "partial_update": {Rol.ADMIN}, "desactivar": {Rol.ADMIN},
+        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO},
+        "create": {Rol.TECNICO}, "update": {Rol.TECNICO}, "partial_update": {Rol.TECNICO}, "desactivar": {Rol.TECNICO},
     }
 
 
 class FichaDeModeloVista(_CatalogoVista):
-    """RF-15/RF-16: solo R-01 crea, edita y aprueba; R-04 solo consulta."""
+    """RF-15/RF-16: el Técnico crea, edita, aprueba y consulta."""
 
     modelo = FichaDeModelo
     serializer_class = FichaDeModeloSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN, Rol.TECNICO}, "retrieve": {Rol.ADMIN, Rol.TECNICO},
-        "create": {Rol.ADMIN}, "update": {Rol.ADMIN}, "partial_update": {Rol.ADMIN}, "desactivar": {Rol.ADMIN},
+        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO},
+        "create": {Rol.TECNICO}, "update": {Rol.TECNICO}, "partial_update": {Rol.TECNICO}, "desactivar": {Rol.TECNICO},
     }

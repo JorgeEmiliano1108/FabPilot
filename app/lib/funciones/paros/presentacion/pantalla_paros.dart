@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../l10n/textos.dart';
-import '../../../nucleo/sesion/sesion.dart';
-import '../../../nucleo/sesion/rol.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
@@ -454,7 +452,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
             paro: p,
             nombreDeMaquina: _nombreDe(nombres, t, p.maquinaId),
             alCerrar: p.fin == null && _cerrando == null ? () => _cerrar(p) : null,
-            alRevisar: p.requiereRevision && ref.watch(sesionProvider).rol == Rol.r01 ? () => _revisar(p) : null,
+            alRevisar: p.requiereRevision ? () => _revisar(p) : null,
           ),
         );
       },

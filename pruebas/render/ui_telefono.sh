@@ -5,7 +5,7 @@
 #   FABPILOT_CORREO=admin@demo.fabpilot.mx FABPILOT_CLAVE=... bash pruebas/render/ui_telefono.sh
 # Opciones: --dispositivo <id> | --instalar | --registrar | --sin-limpiar
 # "--registrar" crea UN paro desde la app con marcador de prueba y lo verifica por API.
-#              Solo válido con un R-04 (el R-01 aterriza en Máquinas, no en Paros).
+#              Solo válido con un R-04 (el Técnico aterriza en Paros).
 set -uo pipefail
 raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 dispositivo="ZY22FWT7TP"; registrar=0; limpiar=1; instalar=0

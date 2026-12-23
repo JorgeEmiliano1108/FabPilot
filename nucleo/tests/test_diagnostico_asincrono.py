@@ -65,7 +65,7 @@ def test_la_app_ve_la_etapa_del_diagnostico_en_proceso(pyme_a, maquina_a, crear_
 
     alerta_id = cliente(pyme_a.pk).post(URL, {"maquina_id": maquina_a.pk, "puntaje": 0.85}, format="json").json()["id"]
     usuario = APIClient()
-    usuario.force_authenticate(crear_usuario("R-01", pyme_a))
+    usuario.force_authenticate(crear_usuario("R-04", pyme_a))
 
     r = usuario.get("/api/v1/alertas/")
 

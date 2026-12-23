@@ -30,7 +30,7 @@ class RepoPlan extends RepositorioVacio {
 
 void main() {
   testWidgets('sin fecha de compra: lo explica y «Ver máquina» lleva al Hub', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoPlan());
+    await montar(t, Rol.r04, repositorio: RepoPlan());
     GoRouterAyuda.de(t).go('/plan-mantenimiento/7');
     await t.pumpAndSettle();
 
@@ -57,7 +57,7 @@ void main() {
         ),
       ],
     );
-    await montar(t, Rol.r01, repositorio: RepoPlan(plan: plan));
+    await montar(t, Rol.r04, repositorio: RepoPlan(plan: plan));
     GoRouterAyuda.de(t).go('/plan-mantenimiento/7');
     await t.pumpAndSettle();
 

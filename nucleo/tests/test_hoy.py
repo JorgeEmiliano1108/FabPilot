@@ -24,7 +24,7 @@ def crear_paro(pyme, maquina, usuario, *, abierto=True):
 
 
 def test_admin_recibe_los_tres_grupos_con_la_prioridad_del_servidor(db, pyme_a, maquina_a, crear_usuario, crear_borrador):
-    admin = crear_usuario(Rol.ADMIN, pyme_a)
+    admin = crear_usuario(Rol.TECNICO, pyme_a)
     crear_borrador(pyme_a, maquina_a, monto=Decimal("900.00"))
     crear_borrador(pyme_a, maquina_a, monto=Decimal("1500.00"))
     alerta = Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.90"), umbral=Decimal("0.70"))
@@ -45,12 +45,6 @@ def test_admin_recibe_los_tres_grupos_con_la_prioridad_del_servidor(db, pyme_a, 
     assert r.json()["conteos"]["operacion"] == 1
 
 
-def test_el_tecnico_no_ve_la_cola(db, pyme_a, crear_usuario):
-    cliente = APIClient()
-    cliente.force_authenticate(crear_usuario(Rol.TECNICO, pyme_a))
-    assert cliente.get(URL).status_code == 403
-
-
 def test_el_mantenimiento_por_fecha_de_compra_aparece_en_hoy(db, pyme_a, maquina_a, crear_usuario):
     """ADR 0062: una PYME sin sensores no ve la cola vacía si tiene un mantenimiento pendiente."""
     from aplicaciones.notificaciones.models import Notificacion
@@ -60,7 +54,7 @@ def test_el_mantenimiento_por_fecha_de_compra_aparece_en_hoy(db, pyme_a, maquina
         cuerpo="Fecha sugerida: 2026-06-30.", referencia_id=f"maquina:{maquina_a.pk}:2026-06-30",
     )
     cliente = APIClient()
-    cliente.force_authenticate(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente.force_authenticate(crear_usuario(Rol.TECNICO, pyme_a))
 
     grupo = cliente.get(URL).json()["grupos"]["mantenimiento"]
 
@@ -75,12 +69,12 @@ def test_un_mantenimiento_ya_leido_no_ocupa_hoy(db, pyme_a, crear_usuario):
     Notificacion.objects.create(pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO, titulo="Viejo",
                                 cuerpo="Ya leído.", leida=True)
     cliente = APIClient()
-    cliente.force_authenticate(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente.force_authenticate(crear_usuario(Rol.TECNICO, pyme_a))
     assert cliente.get(URL).json()["grupos"]["mantenimiento"]["items"] == []
 
 
 def test_no_mezcla_datos_de_otra_pyme(db, pyme_a, pyme_b, maquina_a, maquina_b, crear_usuario, crear_borrador):
-    admin = crear_usuario(Rol.ADMIN, pyme_a)
+    admin = crear_usuario(Rol.TECNICO, pyme_a)
     crear_borrador(pyme_b, maquina_b, monto=Decimal("4000.00"))
 
     cliente = APIClient()
@@ -91,7 +85,7 @@ def test_no_mezcla_datos_de_otra_pyme(db, pyme_a, pyme_b, maquina_a, maquina_b, 
 
 
 def test_una_alerta_en_proceso_va_a_analisis_y_no_a_decision(db, pyme_a, maquina_a, crear_usuario):
-    admin = crear_usuario(Rol.ADMIN, pyme_a)
+    admin = crear_usuario(Rol.TECNICO, pyme_a)
     alerta = Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.80"), umbral=Decimal("0.70"))
     Diagnostico.objects.create(pyme=pyme_a, alerta=alerta, estado=EstadoDiagnostico.EN_PROCESO)
 
@@ -104,7 +98,7 @@ def test_una_alerta_en_proceso_va_a_analisis_y_no_a_decision(db, pyme_a, maquina
 
 
 def test_un_grupo_roto_no_tumba_los_otros(db, pyme_a, maquina_a, crear_usuario, crear_borrador, monkeypatch):
-    admin = crear_usuario(Rol.ADMIN, pyme_a)
+    admin = crear_usuario(Rol.TECNICO, pyme_a)
     crear_borrador(pyme_a, maquina_a)
     crear_paro(pyme_a, maquina_a, admin)
 

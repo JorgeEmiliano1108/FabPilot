@@ -20,7 +20,7 @@ FILA = "Torno CNC 03,no_planificado,{causa},2026-10-25T08:00:00-06:00,2026-10-25
 
 @pytest.fixture
 def cliente(cliente_de, crear_usuario, pyme_a):
-    return cliente_de(crear_usuario(Rol.ADMIN, pyme_a, "admin@prueba.mx"))
+    return cliente_de(crear_usuario(Rol.TECNICO, pyme_a, "admin@prueba.mx"))
 
 
 def enviar(cliente, contenido: bytes, nombre="paros.csv", tipo="text/csv", extra=None):

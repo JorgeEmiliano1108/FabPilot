@@ -145,7 +145,7 @@ class RepositorioApi {
   Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) async => ConsultaBorrador.fromJson(
         Map<String, dynamic>.from(await _api.post('/api/v1/ingestas/$id/consultar/', {'pregunta': pregunta}) as Map));
 
-  /// F3: bandeja de Manuales pendientes de aprobación de R-01.
+  /// F3: bandeja de Manuales pendientes de aprobación de R-04.
   Future<List<ManualItem>> manuales() async => _lista(await _api.get('/api/v1/manuales/'), ManualItem.fromJson);
 
   Future<ManualItem> manual(int id) async => ManualItem.fromJson(

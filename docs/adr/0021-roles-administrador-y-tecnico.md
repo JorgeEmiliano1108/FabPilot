@@ -1,6 +1,6 @@
 # Una PYME tiene dos roles: Administrador y Técnico
 
-Estado: propuesta (por aprobar). La decisión D-33 se tomó el 2026-11-14 al responder «procede» a la recomendación; el ADR la deja por escrito. Reversible mientras la migración `cuentas.0003` no se aplique a la pila.
+Estado: sustituida por el ADR 0065 (2026-12-22).
 
 **Contexto.** La Matriz §6.1 definía cuatro roles de una PYME (R-01 Administrador, R-02 Jefe de mantenimiento, R-03 Compras, R-04 Técnico) y R-05 para el operador de la plataforma. El producto describe a dos personas por PYME de 20 a 200 empleados: el Técnico, que registra paros, y el Administrador, que configura, revisa alertas, decide borradores y consulta tablero y bitácora. Cuatro roles obligaban a diseñar cuatro navegaciones (DESIGN.md §3.2) y cuatro columnas de pruebas de denegación para una separación que una PYME pequeña no tiene.
 

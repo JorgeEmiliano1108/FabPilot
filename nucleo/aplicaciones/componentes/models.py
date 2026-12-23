@@ -1,7 +1,7 @@
 """Componentes y Repuestos del catálogo de la PYME (RF-15, RF-23, ADR 0030/0034).
 
 Un Componente nace del catálogo semilla y solo entra al diagnóstico cuando el
-Administrador (R-01) lo aprueba. El borrado es lógico (`activo=false`) para no romper
+Técnico (R-04) lo aprueba. El borrado es lógico (`activo=false`) para no romper
 la trazabilidad: las decisiones y la bitácora siguen apuntando al mismo objeto.
 """
 from typing import Any
@@ -70,7 +70,7 @@ class Repuesto(DatosDeFicha):
 class FichaDeModelo(DatosDeFicha):
     """RF-15/RF-16 (ADR 0030): conocimiento curado y aprobado de un modelo de Máquina.
 
-    No es scraping: la carga la hace R-01 desde un manual o catálogo. Solo las
+    No es scraping: la carga la hace R-04 desde un manual o catálogo. Solo las
     fichas aprobadas llegan al Asistente de IA. `mantenimiento` es una lista de
     objetos con `tarea`, `como`, `cada_cuanto`, `meses` opcional y `fuente`.
     """

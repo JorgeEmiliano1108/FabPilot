@@ -1,5 +1,5 @@
 // RF-20 · Teclado: en pantalla pequeña el compositor de la Bitácora no debe desbordar
-// ni quedar debajo del teclado, tampoco para R-01 con su fila de filtros.
+// ni quedar debajo del teclado, tampoco para R-04 con su fila de filtros.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
@@ -16,7 +16,7 @@ class RepoBitacora extends RepositorioVacio {
 }
 
 void main() {
-  for (final rol in [Rol.r04, Rol.r01]) {
+  for (final rol in [Rol.r04]) {
     for (final tam in [const Size(360, 640), const Size(412, 915)]) {
       testWidgets('$rol $tam: con el teclado abierto, la Bitácora no desborda y el botón queda a la vista', (t) async {
         await montar(t, rol, repositorio: RepoBitacora(), tam: tam);

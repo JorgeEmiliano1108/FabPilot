@@ -7,7 +7,6 @@ import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
-import '../../../nucleo/sesion/rol.dart';
 import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
@@ -15,7 +14,7 @@ import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
 import '../datos/borradores_providers.dart';
 
-/// P5 · Borradores de orden: el Asistente de IA propone, el Administrador R-01 decide
+/// P5 · Borradores de orden: el Asistente de IA propone, el Administrador R-04 decide
 /// (principio rector). La propuesta se pinta con borde discontinuo y la decisión en un
 /// bloque sólido aparte (`TarjetaDePropuesta`): nunca se confunden.
 class PantallaBorradores extends ConsumerStatefulWidget {
@@ -42,8 +41,6 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    final sesion = ref.watch(sesionProvider);
-    final esAdmin = sesion.rol == Rol.r01;
     // DESIGN §P5: sin conexión no se decide ni se paga; el servidor confirma cada decisión.
     final enLinea = ref.watch(conexionProvider);
     final nombres = {
@@ -51,7 +48,7 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
     };
 
     return Column(children: [
-      if (esAdmin && !enLinea)
+      if (!enLinea)
         BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.decisionSinConexion),
       Expanded(
         child: ListaPerezosa<BorradorItem>(
@@ -72,13 +69,13 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
                 decididaPor: _sello[b.id]?.$1 ?? '',
                 decididaEn: _sello[b.id]?.$2 ?? '',
               ),
-              alAprobar: esAdmin && enLinea && _estadoDe(b) == 'pendiente' ? () => _decidir(b, aprobar: true) : null,
-              alRechazar: esAdmin && enLinea && _estadoDe(b) == 'pendiente' ? () => _decidir(b, aprobar: false) : null,
-              muestraDecision: esAdmin && _estadoDe(b) == 'pendiente',
+              alAprobar: enLinea && _estadoDe(b) == 'pendiente' ? () => _decidir(b, aprobar: true) : null,
+              alRechazar: enLinea && _estadoDe(b) == 'pendiente' ? () => _decidir(b, aprobar: false) : null,
+              muestraDecision: _estadoDe(b) == 'pendiente',
               aprobando: _decidiendo == (b.id, true),
               rechazando: _decidiendo == (b.id, false),
             ),
-            if (esAdmin && _estadoDe(b) == 'aprobado') ...[
+            if (_estadoDe(b) == 'aprobado') ...[
               const SizedBox(height: Tokens.e2),
               BotonSecundario(texto: t.pagarPrueba, alPulsar: enLinea ? () => _pagar(b) : null),
               const SizedBox(height: Tokens.e2),

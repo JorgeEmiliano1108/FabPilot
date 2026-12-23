@@ -23,7 +23,7 @@ class PlanDeMantenimientoVista(APIView):
     """
     permission_classes = [RolPermitido]
     action = "retrieve"
-    roles_por_accion = {"retrieve": {Rol.ADMIN, Rol.TECNICO}}
+    roles_por_accion = {"retrieve": {Rol.TECNICO}}
 
     @extend_schema(responses={200: None}, summary="Plan de mantenimiento de una Máquina")
     def get(self, request, maquina_id):

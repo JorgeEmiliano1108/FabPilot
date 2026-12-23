@@ -9,7 +9,7 @@ final panelProvider = FutureProvider(
   (ref) => ref.watch(repositorioApiProvider).panel(),
 );
 
-/// Alta de una Máquina por R-01 (ADR 0038). La página no habla con el repositorio de datos (DT-106).
+/// Alta de una Máquina por R-04 (ADR 0038). La página no habla con el repositorio de datos (DT-106).
 final crearMaquinaProvider = Provider<
     Future<void> Function({
       required String nombre,

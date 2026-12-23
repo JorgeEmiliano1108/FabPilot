@@ -362,14 +362,14 @@ void main() {
 
   group('Estados globales (DESIGN §7)', () {
     testWidgets('sesión vencida: diálogo SOBRE la pantalla en curso, sin navegar ni perder nada (RF-01)', (t) async {
-      final c = await montar(t, Rol.r02);
+      final c = await montar(t, Rol.r04);
       final antes = GoRouter.of(t.element(find.byType(Scaffold).first)).state.uri.path;
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
       expect(find.text('Tu sesión venció'), findsOneWidget);
       expect(GoRouter.of(t.element(find.byType(Scaffold).first)).state.uri.path, antes, reason: 'no debe cambiar de pantalla');
       expect(find.text(pyme), findsOneWidget, reason: 'la pantalla en curso sigue debajo');
-      expect(c.read(sesionProvider).rol, Rol.r02);
+      expect(c.read(sesionProvider).rol, Rol.r04);
 
       await t.enterText(campoDeContrasena, 'contrasena');
       await t.tap(find.text('Continuar'));
@@ -379,7 +379,7 @@ void main() {
     });
 
     testWidgets('DT-50: una contraseña incorrecta NO reautentica: el diálogo sigue y la sesión sigue vencida', (t) async {
-      final c = await montar(t, Rol.r02);
+      final c = await montar(t, Rol.r04);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
       await t.enterText(campoDeContrasena, 'incorrecta');
@@ -391,7 +391,7 @@ void main() {
     });
 
     testWidgets('posponer: se cierra el diálogo, queda el aviso y se puede reanudar', (t) async {
-      final c = await montar(t, Rol.r02);
+      final c = await montar(t, Rol.r04);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
 
@@ -407,7 +407,7 @@ void main() {
 
     testWidgets('cerrar sesión desde el diálogo llama al servicio y sale al inicio de sesión', (t) async {
       final servicio = ServicioFalso();
-      final c = await montar(t, Rol.r02, servicio: servicio);
+      final c = await montar(t, Rol.r04, servicio: servicio);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
 
@@ -420,7 +420,7 @@ void main() {
     testWidgets('DT-50: sin verificador la reautenticación falla cerrada, nunca acepta', (t) async {
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y');
+      c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'x', nombrePyme: 'y');
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpWidget(UncontrolledProviderScope(
         container: c,
@@ -439,7 +439,7 @@ void main() {
 
     testWidgets('DT-51: «Cerrar sesión» llama al servicio de cierre (servidor y almacén), no solo reinicia el estado', (t) async {
       final servicio = ServicioFalso();
-      await montar(t, Rol.r02, servicio: servicio);
+      await montar(t, Rol.r04, servicio: servicio);
       await t.tap(find.byIcon(Icons.menu));
       await t.pumpAndSettle();
       await t.tap(find.text('Cerrar sesión'));
@@ -451,7 +451,7 @@ void main() {
     });
 
     testWidgets('el campo de contraseña de la reautenticación está oculto y tiene botón para mostrar (MASVS)', (t) async {
-      final c = await montar(t, Rol.r02);
+      final c = await montar(t, Rol.r04);
       c.read(sesionProvider.notifier).marcarVencida();
       await t.pumpAndSettle();
       expect(t.widget<TextField>(campoDeContrasena).obscureText, isTrue);
@@ -461,7 +461,7 @@ void main() {
     });
 
     testWidgets('sin conexión: aparece el banner y desaparece al reconectar', (t) async {
-      final c = await montar(t, Rol.r02);
+      final c = await montar(t, Rol.r04);
       expect(find.textContaining('Sin conexión'), findsNothing);
       c.read(conexionProvider.notifier).fijar(false);
       await t.pumpAndSettle();

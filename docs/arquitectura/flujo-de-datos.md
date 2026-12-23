@@ -7,7 +7,7 @@ Complementa los diagramas de secuencia de `README.md` §5 (lectura → aprobaci�
 ```mermaid
 flowchart LR
   subgraph Z0["Zona no confiable"]
-    U["Usuarios R-01 Administrador y R-04 Técnico (app Android / web)"]
+    U["Usuarios R-04 Técnico (ADR 0065) (app Android / web)"]
     SIM["Simulador, CSV, dispositivo (token propio)"]
   end
   subgraph Z1["Borde (red borde)"]
@@ -66,7 +66,7 @@ Alcance: MVP software-first. «Control» remite a la Matriz §5 (OWASP); «Resid
 
 | Activo / flujo | S · Suplantación | T · Manipulación | R · Repudio | I · Divulgación | D · Denegación | E · Elevación |
 |---|---|---|---|---|---|---|
-| Sesión de usuario (1) | Fuerza bruta → bloqueo tras 5 intentos y límite de ritmo, token 15 min, refresh rotatorio con lista negra (A07; ADR 0008) | Token alterado → firma JWT (P-S01) | Bitácora de solo inserción: escriben las decisiones de borrador (R-01), T-05 y el Técnico (RF-20) | TLS; token en almacén seguro (MASVS-STORAGE) | Límite de peticiones (API4) | Rol decidido por Django en cada petición (A01): R-01 y R-04 |
+| Sesión de usuario (1) | Fuerza bruta → bloqueo tras 5 intentos y límite de ritmo, token 15 min, refresh rotatorio con lista negra (A07; ADR 0008) | Token alterado → firma JWT (P-S01) | Bitácora de solo inserción: escriben las decisiones de borrador (R-04), T-05 y el Técnico (RF-20) | TLS; token en almacén seguro (MASVS-STORAGE) | Límite de peticiones (API4) | Rol decidido por Django en cada petición (A01): R-04 |
 | Lecturas (2) | Token por dispositivo; hash en BD (API2) | Esquema estricto, valores finitos, tiempo no futuro (A05) | Tabla `rechazo` | Token de otro dispositivo → 403 | Límite 50 req/s y 32 valores | Un dispositivo no lee ni escribe de otro (P-S04) |
 | Llamadas entre servicios (5–10) | JWT Ed25519 por cuenta con `kid` (ADR 0006 v2) | HTTP sin cifrar en red `app` — **residual** | `sub` en cada llamada; T-05 escribe la bitácora de agente con `traza_id` (ADR 0029) | Solo alcance y PYME del token | Topes de pasos, tiempo y tokens (RNF-07) | Denegar por defecto; T-05 solo crea borradores (LLM06) |
 | Datos de otra PYME (3, 4) | — | Filtro `PymeManager` en cada consulta (P-S02) | — | 404 a recurso ajeno (BOLA) | — | Roles por acción (P-S10) |

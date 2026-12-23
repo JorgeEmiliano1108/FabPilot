@@ -37,7 +37,7 @@ def test_la_api_devuelve_resumen_y_fecha_y_conserva_los_ids(cliente_de, crear_us
         {"referencia": f"P-{paro.pk}", "tipo": "paro", "resumen": "Ruido en husillo", "fecha": inicio.isoformat()},
     ])
 
-    r = cliente_de(crear_usuario("R-01", pyme_a)).get("/api/v1/alertas/")
+    r = cliente_de(crear_usuario("R-04", pyme_a, email="lector@prueba.mx")).get("/api/v1/alertas/")
 
     assert r.status_code == 200
     diagnostico = next(x for x in r.json()["results"] if x["id"] == alerta.pk)["diagnostico"]

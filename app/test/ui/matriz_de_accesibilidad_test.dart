@@ -19,25 +19,16 @@ const _casos = <(String, Size, ThemeMode)>[
 
 /// Rutas de nivel superior y de detalle que cada rol puede abrir hoy (destinos.dart).
 const _rutas = <(Rol, String)>[
-  (Rol.r01, '/hoy'),
-  (Rol.r01, '/maquinas'),
-  (Rol.r01, '/paros'),
-  (Rol.r01, '/borradores'),
-  (Rol.r01, '/componentes'),
-  (Rol.r01, '/bitacora'),
-  (Rol.r01, '/historial'),
-  (Rol.r01, '/informe'),
-  (Rol.r01, '/tablero'),
-  (Rol.r01, '/notificaciones'),
-  (Rol.r01, '/buzon'),
-  (Rol.r01, '/maquinas/1'),
-  (Rol.r01, '/alertas/1'),
-  (Rol.r01, '/plan-mantenimiento/1'),
+  (Rol.r04, '/hoy'),
   (Rol.r04, '/maquinas'),
   (Rol.r04, '/paros'),
+  (Rol.r04, '/borradores'),
+  (Rol.r04, '/componentes'),
   (Rol.r04, '/bitacora'),
   (Rol.r04, '/historial'),
   (Rol.r04, '/informe'),
+  (Rol.r04, '/tablero'),
+  (Rol.r04, '/notificaciones'),
   (Rol.r04, '/buzon'),
   (Rol.r04, '/maquinas/1'),
   (Rol.r04, '/alertas/1'),
@@ -47,14 +38,13 @@ const _rutas = <(Rol, String)>[
 /// Falsos positivos de `textContrastGuideline` (DT-109): texto centrado en una fracción subpíxel que el antialiasing aclara. En esos casos
 /// se conservan las pautas de objetivo táctil y de etiqueta, y el contraste se mide con los colores reales (`contrasteReal`).
 const _contrasteMedidoPorColor = <String, String>{
-  'R-01 /paros · 700 claro': 'Mostrando 0 de 0',
+  'R-04 /paros · 700 claro': 'Mostrando 0 de 0',
 };
 
 void main() {
   for (final (rol, ruta) in _rutas) {
-    final nombreRol = rol == Rol.r01 ? 'R-01' : 'R-04';
     for (final (nombre, tam, modo) in _casos) {
-      final titulo = '$nombreRol $ruta · $nombre';
+      final titulo = '${rol.codigo} $ruta · $nombre';
       testWidgets('$titulo · pautas de accesibilidad', (t) async {
         final c = await montar(t, rol, tam: tam);
         c.read(modoDeTemaProvider.notifier).cambiar(modo);

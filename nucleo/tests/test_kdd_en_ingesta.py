@@ -45,7 +45,7 @@ def ingesta_lista(cliente, pyme):
 
 
 def test_las_tareas_llegan_sin_confirmar_y_r01_puede_editarlas(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
 
     r = cliente.get(f"{URL}{ingesta.pk}/tareas/")
@@ -62,7 +62,7 @@ def test_las_tareas_llegan_sin_confirmar_y_r01_puede_editarlas(cliente_de, crear
 def test_si_falla_la_bitacora_las_tareas_no_cambian(cliente_de, crear_usuario, pyme_a, monkeypatch):
     """DT-37: editar las tareas y su entrada de bitácora son una sola unidad."""
     from aplicaciones.bitacora.models import Entrada
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     cliente.raise_request_exception = False
     ingesta, _ = ingesta_lista(cliente, pyme_a)
     antes = cliente.get(f"{URL}{ingesta.pk}/tareas/").json()
@@ -77,26 +77,24 @@ def test_si_falla_la_bitacora_las_tareas_no_cambian(cliente_de, crear_usuario, p
 
 def test_una_lista_gigante_de_tareas_es_400(cliente_de, crear_usuario, pyme_a):
     """DT-103: la lista de tareas tiene tope; un cuerpo enorme no llega al modelo."""
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
     tarea = {"tarea": "Revisar", "cada_cuanto": "1 mes"}
     r = cliente.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": [tarea] * 51}, format="json")
     assert r.status_code == 400
 
 
-def test_r04_y_otra_pyme_no_pueden_editar_las_tareas(cliente_de, crear_usuario, pyme_a, pyme_b):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+def test_otra_pyme_no_puede_editar_las_tareas(cliente_de, crear_usuario, pyme_a, pyme_b):
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
     tareas = cliente.get(f"{URL}{ingesta.pk}/tareas/").json()
 
-    tecnico = cliente_de(crear_usuario("R-04", pyme_a))
-    assert tecnico.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": tareas}, format="json").status_code == 403
-    otra = cliente_de(crear_usuario("R-01", pyme_b, email="otra@prueba.mx"))
+    otra = cliente_de(crear_usuario("R-04", pyme_b, email="otra@prueba.mx"))
     assert otra.patch(f"{URL}{ingesta.pk}/tareas/", {"tareas": tareas}, format="json").status_code == 404
 
 
 def test_no_se_editan_tareas_de_una_ingesta_ya_aprobada(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
     tareas = cliente.get(f"{URL}{ingesta.pk}/tareas/").json()
     IngestaDeManual.objects.de(pyme_a).filter(pk=ingesta.pk).update(estado=IngestaDeManual.Estado.APROBADA)
@@ -106,7 +104,7 @@ def test_no_se_editan_tareas_de_una_ingesta_ya_aprobada(cliente_de, crear_usuari
 
 
 def test_al_aprobar_el_manual_solo_entran_las_tareas_confirmadas(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
     tareas = cliente.get(f"{URL}{ingesta.pk}/tareas/").json()
     tareas[0]["confirmada"] = True
@@ -124,7 +122,7 @@ def test_al_aprobar_el_manual_solo_entran_las_tareas_confirmadas(cliente_de, cre
 
 
 def test_consultar_el_borrador_devuelve_cita_i_y_no_aprueba(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     ingesta, _ = ingesta_lista(cliente, pyme_a)
 
     r = cliente.post(f"{URL}{ingesta.pk}/consultar/", {"pregunta": "¿cada cuánto se cambia el aceite?"}, format="json")
@@ -136,10 +134,3 @@ def test_consultar_el_borrador_devuelve_cita_i_y_no_aprueba(cliente_de, crear_us
 
     sin = cliente.post(f"{URL}{ingesta.pk}/consultar/", {"pregunta": "¿cuál es el precio?"}, format="json")
     assert sin.status_code == 200 and sin.json()["estado"] == "sin_evidencia" and sin.json()["citas"] == []
-
-
-def test_r04_no_puede_consultar_el_borrador(cliente_de, crear_usuario, pyme_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
-    ingesta, _ = ingesta_lista(cliente, pyme_a)
-    tecnico = cliente_de(crear_usuario("R-04", pyme_a))
-    assert tecnico.post(f"{URL}{ingesta.pk}/consultar/", {"pregunta": "aceite"}, format="json").status_code == 403

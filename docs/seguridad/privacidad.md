@@ -6,9 +6,9 @@ Estado: borrador del 2026-11-14 para revisión del responsable. **No es asesorí
 
 | Dato | Personal | Dónde vive | Quién lo ve | Sale del servidor |
 |---|---|---|---|---|
-| Nombre, correo, rol de cada persona | Sí | C-07 (`cuentas_usuario`); el correo solo como hash en intentos de acceso y en el registro | R-01 gestiona; cada persona ve su nombre, rol y PYME (`GET /api/v1/auth/yo/`) | No (RNF-06: ni al modelo ni a las trazas) |
+| Nombre, correo, rol de cada persona | Sí | C-07 (`cuentas_usuario`); el correo solo como hash en intentos de acceso y en el registro | R-04 gestiona; cada persona ve su nombre, rol y PYME (`GET /api/v1/auth/yo/`) | No (RNF-06: ni al modelo ni a las trazas) |
 | Contraseña | Sí | C-07, solo como hash | Nadie | No |
-| Quién decidió o registró algo (`creado_por`, bitácora) | Sí (identificador) | C-07 (`ordenes`, `bitacora`) | R-01 lee la bitácora | No |
+| Quién decidió o registró algo (`creado_por`, bitácora) | Sí (identificador) | C-07 (`ordenes`, `bitacora`) | R-04 lee la bitácora | No |
 | Paros: causa en texto libre | Puede contener nombres | C-07 (`paros`) | Roles con acceso al paro | Al modelo solo como dato no confiable y enmascarado (RNF-06); con ADR 0019, a un modelo interno |
 | Máquinas, umbrales, montos, borradores | No (de negocio) | C-07 | Por PYME (RF-02) | Solo identificadores y datos técnicos |
 | Lecturas de sensores y puntajes | No | C-08 | Por PYME | No |
@@ -21,7 +21,7 @@ Estado técnico real al 2026-11-14:
 | Derecho | Cómo se atiende hoy | Brecha |
 |---|---|---|
 | Acceso | Una persona ve su nombre, rol y PYME; no hay exportación de todo lo que el sistema guarda de ella | Sin procedimiento ni endpoint de exportación (por decidir) |
-| Rectificación | R-01 gestiona usuarios por el admin de Django (deshabilitado por defecto, ADR 0010) | No hay pantalla ni endpoint |
+| Rectificación | R-04 gestiona usuarios por el admin de Django (deshabilitado por defecto, ADR 0010) | No hay pantalla ni endpoint |
 | Cancelación | **No se puede borrar un usuario con historial**: sus decisiones y la bitácora apuntan a él con claves protegidas, y la bitácora es de solo inserción (P-S08) | Falta una regla de anonimización (conservar el hecho, quitar nombre y correo) y su prueba |
 | Oposición | Desactivar la cuenta (`is_active`) impide acceder y conserva el historial | Sin procedimiento escrito |
 

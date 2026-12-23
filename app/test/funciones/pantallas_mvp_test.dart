@@ -248,7 +248,7 @@ Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo)
 
 void main() {
   testWidgets('P2 muestra el nivel de riesgo y abre el Hub de la máquina', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/maquinas');
     await t.pumpAndSettle();
     expect(find.text('Torno CNC 03'), findsOneWidget);
@@ -259,7 +259,7 @@ void main() {
   });
 
   testWidgets('P2 muestra el puntaje contra el umbral cuando el servidor lo envía', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso()..puntajePanel = 0.85);
+    await montarConRepo(t, Rol.r04, RepoFalso()..puntajePanel = 0.85);
     GoRouterAyuda.de(t).go('/maquinas');
     await t.pumpAndSettle();
     expect(find.byType(BarraDeRiesgo), findsOneWidget);
@@ -267,17 +267,17 @@ void main() {
   });
 
   testWidgets('P4 cita la causa probable del Diagnóstico', (t) async {
-    final c = await montarConRepo(t, Rol.r01, RepoFalso());
+    final c = await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Desgaste en husillo'), findsOneWidget);
     expect(find.byType(TarjetaDeAlerta), findsOneWidget);
     expect(find.textContaining('0.85'), findsOneWidget); // puntaje contra umbral
-    expect(c.read(sesionProvider).rol, Rol.r01);
+    expect(c.read(sesionProvider).rol, Rol.r04);
   });
 
   testWidgets('P4/S11: la Evidencia se lee como resumen y el ID queda como detalle', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -289,7 +289,7 @@ void main() {
   });
 
   testWidgets('P4/S11: la cita de Manual abre el dato original', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -302,7 +302,7 @@ void main() {
   });
 
   testWidgets('P4/S11: la cita de un Paro abre el registro original', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -313,18 +313,18 @@ void main() {
   });
 
   testWidgets('P5/Alerta: muestra la ficha aprobada con uso previsto y próxima fecha', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Ficha del modelo'), findsOneWidget);
     expect(find.text('Mecanizado de acero'), findsOneWidget);
     expect(find.text('Cambio de aceite'), findsOneWidget);
     expect(find.text('2026-11-10'), findsOneWidget);
-    expect(find.text('Revisado por el Administrador · Fuente citada'), findsOneWidget);
+    expect(find.text('Revisado por un Técnico · Fuente citada'), findsOneWidget);
   });
 
   testWidgets('P5/Alerta: muestra el nombre de la Máquina, no su identificador (UX-02)', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Torno CNC 03'), findsOneWidget);
@@ -333,7 +333,7 @@ void main() {
 
   testWidgets('P10: un diagnóstico ausente se muestra En proceso, nunca Completo', (t) async {
     final repo = RepoFalso()..diagnosticoNulo = true;
-    final c = await montarConRepo(t, Rol.r01, repo);
+    final c = await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/alertas/42');
     // El progreso indeterminado anima sin fin: se avanzan fotogramas a mano en vez de pumpAndSettle.
     for (var i = 0; i < 5; i++) {
@@ -341,14 +341,14 @@ void main() {
     }
     expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
     expect(find.text('Completo'), findsNothing);
-    expect(c.read(sesionProvider).rol, Rol.r01);
+    expect(c.read(sesionProvider).rol, Rol.r04);
   });
 
   testWidgets('P10: la etapa real del diagnóstico se muestra mientras está En proceso', (t) async {
     final repo = RepoFalso()
       ..diagnosticoEnProceso = true
       ..etapaDiagnostico = 'redactando';
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/alertas/42');
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 100));
@@ -359,9 +359,9 @@ void main() {
     expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
   });
 
-  testWidgets('P5: R-01 aprueba el Borrador y la decisión llega al repositorio', (t) async {
+  testWidgets('P5: R-04 aprueba el Borrador y la decisión llega al repositorio', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
     expect(find.text('Rodamiento 6205'), findsOneWidget);
@@ -377,7 +377,7 @@ void main() {
 
   testWidgets('P5: cancelar la confirmación no envía la decisión', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
     await t.tap(find.text('Rechazar'));
@@ -412,9 +412,9 @@ void main() {
     expect(find.text('Causa'), findsOneWidget);
   });
 
-  testWidgets('P27: R-01 revisa un Manual pendiente y lo aprueba', (t) async {
+  testWidgets('P27: R-04 revisa un Manual pendiente y lo aprueba', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
 
@@ -425,16 +425,9 @@ void main() {
     expect(repo.decisionesDeManual, [(11, true)]);
   });
 
-  testWidgets('P27: R-04 no ve la bandeja de Manuales', (t) async {
-    await montarConRepo(t, Rol.r04, RepoFalso());
-    GoRouterAyuda.de(t).go('/componentes');
-    await t.pumpAndSettle();
-    expect(find.text('Manuales para revisar'), findsNothing);
-  });
-
-  testWidgets('S1: R-01 pide una fuente web y previsualiza el contenido antes de aprobar', (t) async {
+  testWidgets('S1: R-04 pide una fuente web y previsualiza el contenido antes de aprobar', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
 
@@ -452,17 +445,9 @@ void main() {
     expect(find.textContaining('Cambiar aceite cada 500 h'), findsOneWidget);
   });
 
-  testWidgets('S1: R-04 no ve el formulario de ingesta', (t) async {
-    await montarConRepo(t, Rol.r04, RepoFalso());
-    GoRouterAyuda.de(t).go('/componentes');
-    await t.pumpAndSettle();
-    expect(find.text('Buscar manual en la web'), findsNothing);
-    expect(find.text('Fuentes solicitadas'), findsNothing);
-  });
-
-  testWidgets('S3: R-01 confirma una tarea detectada antes de aprobar', (t) async {
+  testWidgets('S3: R-04 confirma una tarea detectada antes de aprobar', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
 
@@ -476,7 +461,7 @@ void main() {
   });
 
   testWidgets('S3: la consulta al borrador muestra cita I y aviso de no aprobado', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
 
@@ -489,8 +474,8 @@ void main() {
     expect(find.text('I-5#s1'), findsOneWidget);
   });
 
-  testWidgets('S4: R-01 abre el Plan desde la Máquina y ve fecha y fuente', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+  testWidgets('S4: R-04 abre el Plan desde la Máquina y ve fecha y fuente', (t) async {
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/maquinas');
     await t.pumpAndSettle();
 
@@ -502,7 +487,7 @@ void main() {
   });
 
   testWidgets('S4: una notificación de mantenimiento abre el Plan', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/notificaciones');
     await t.pumpAndSettle();
 
@@ -514,7 +499,7 @@ void main() {
 
   testWidgets('S6: desde la Alerta se abre el chat y se ve la cita sin acciones', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -538,7 +523,7 @@ void main() {
   });
 
   testWidgets('S6: desde una notificación de mantenimiento se abre el chat', (t) async {
-    await montarConRepo(t, Rol.r01, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso());
     GoRouterAyuda.de(t).go('/notificaciones');
     await t.pumpAndSettle();
 
@@ -548,9 +533,9 @@ void main() {
     expect(find.text('Conversación con el Asistente'), findsOneWidget);
   });
 
-  testWidgets('S7: R-01 opina sobre la utilidad del diagnóstico', (t) async {
+  testWidgets('S7: R-04 opina sobre la utilidad del diagnóstico', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -560,9 +545,9 @@ void main() {
     expect(repo.feedbackEnviado, [('utilidad', 42, 'util')]);
   });
 
-  testWidgets('S7: R-01 opina del repuesto solo en un Borrador aprobado', (t) async {
+  testWidgets('S7: R-04 opina del repuesto solo en un Borrador aprobado', (t) async {
     final repo = RepoFalso()..borradorAprobado = true;
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
 
@@ -572,9 +557,9 @@ void main() {
     expect(repo.feedbackEnviado, [('repuesto', 4, 'incorrecto')]);
   });
 
-  testWidgets('S8/S9: R-01 prepara un pago de prueba tras aprobar', (t) async {
+  testWidgets('S8/S9: R-04 prepara un pago de prueba tras aprobar', (t) async {
     final repo = RepoFalso()..borradorAprobado = true;
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
 
@@ -589,12 +574,4 @@ void main() {
     expect(repo.pagosCreados, [4]);
   });
 
-  testWidgets('S8/S9: R-04 no ve la acción de pago', (t) async {
-    final repo = RepoFalso()..borradorAprobado = true;
-    await montarConRepo(t, Rol.r04, repo);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-    expect(find.text('Pagar en modo de prueba'), findsNothing);
-    expect(find.text('¿Era correcto el repuesto?'), findsNothing);
-  });
 }

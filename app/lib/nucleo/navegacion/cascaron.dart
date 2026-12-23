@@ -231,7 +231,7 @@ class _ContenidoDelCajon extends ConsumerWidget {
     final s = ref.watch(sesionProvider);
     if (s.rol == null) return const SizedBox.shrink();
     final esquema = Theme.of(context).colorScheme;
-    final nombreRol = switch (s.rol!) { Rol.r01 => t.rolR01, Rol.r02 => t.rolR02, Rol.r03 => t.rolR03, Rol.r04 => t.rolR04, Rol.r05 => t.rolR05 };
+    final nombreRol = switch (s.rol!) { Rol.r04 => t.rolR04, Rol.r05 => t.rolR05 };
 
     Widget elemento(IconData i, String texto, VoidCallback f) =>
         ListTile(minTileHeight: 56, leading: Icon(i), title: Text(texto), onTap: f);

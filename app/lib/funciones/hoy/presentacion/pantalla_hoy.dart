@@ -11,7 +11,7 @@ import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../datos/hoy_providers.dart';
 
-/// Cola «Hoy» (Dirección A): inicio exclusivo del Administrador (R-01).
+/// Cola «Hoy» (Dirección A): inicio exclusivo del Técnico (R-04).
 /// El servidor prioriza; la pantalla solo pinta los tres grupos y conserva
 /// los estados independientes que vienen en el payload (carga parcial).
 class PantallaHoy extends ConsumerWidget {

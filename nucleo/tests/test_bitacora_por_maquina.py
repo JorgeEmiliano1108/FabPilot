@@ -1,4 +1,4 @@
-"""RF-20: la Bitácora técnica se escribe por Máquina; R-04 lee la de su máquina y R-01 la auditoría."""
+"""RF-20: la Bitácora técnica se escribe por Máquina; el Técnico lee la de una máquina o la auditoría entera."""
 import time
 
 from aplicaciones.activos.models import Maquina
@@ -49,13 +49,13 @@ def test_no_se_puede_escribir_en_una_maquina_de_otra_pyme(crear_usuario, cliente
     assert not Entrada.objects.de(pyme_a).exists()
 
 
-def test_r04_lee_solo_la_bitacora_de_la_maquina_elegida(crear_usuario, cliente_de, pyme_a, maquina_a, maquina_b):
+def test_la_bitacora_se_filtra_por_la_maquina_elegida(crear_usuario, cliente_de, pyme_a, maquina_a, maquina_b):
     tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     otra = _otra_maquina(pyme_a)
     for maquina, texto in ((maquina_a, "Nota del torno"), (otra, "Nota de la prensa")):
         assert tecnico.post(URL, {"maquina": maquina.pk, "accion": texto}, format="json").status_code == 201
 
-    assert tecnico.get(URL).status_code == 400
+    assert len(tecnico.get(URL).json()["results"]) == 2
     r = tecnico.get(URL, {"maquina": maquina_a.pk})
     assert r.status_code == 200
     assert [e["accion"] for e in r.json()["results"]] == ["Nota del torno"]
@@ -64,7 +64,7 @@ def test_r04_lee_solo_la_bitacora_de_la_maquina_elegida(crear_usuario, cliente_d
 
 def test_r01_lee_la_auditoria_con_actor_tipo_y_maquina(crear_usuario, cliente_de, pyme_a, maquina_a):
     tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="tec-auditoria@prueba.mx"))
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="admin-auditoria@prueba.mx"))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="admin-auditoria@prueba.mx"))
     assert tecnico.post(URL, {"maquina": maquina_a.pk, "accion": "Cambio de correa"}, format="json").status_code == 201
 
     entrada = admin.get(URL).json()["results"][0]

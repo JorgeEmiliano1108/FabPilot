@@ -1,4 +1,4 @@
-"""Observabilidad mínima del Administrador y del Técnico (ADR 0033): listados por PYME."""
+"""Observabilidad mínima del Técnico (ADR 0033): listados por PYME."""
 from rest_framework import mixins
 
 from nucleo_comun.roles import Rol
@@ -8,7 +8,7 @@ from .models import Alerta, Diagnostico
 from .serializadores import AlertaSerializador, DiagnosticoSerializador
 
 
-LECTURA = {Rol.ADMIN, Rol.TECNICO}
+LECTURA = {Rol.TECNICO}
 
 
 class AlertaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, VistaDePyme):

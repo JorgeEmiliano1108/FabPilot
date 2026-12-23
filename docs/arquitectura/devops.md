@@ -50,7 +50,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 
 Cada `.container` en `infra/quadlet/` declara `User` (10001; 70 en PostgreSQL y 101 en el proxy), `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`, `Tmpfs=/tmp`, `HealthCmd` (salvo el simulador, que es de un solo uso) y los secretos que monta (RNF-05, RNF-09). El proxy escucha en **8443** sin root; publicar 443 exige `net.ipv4.ip_unprivileged_port_start` (ADR 0004). El objetivo 443 y la red `borde` interna quedan fuera del alcance del 30-nov (Matriz §9.2; D-19, DT-46).
 
-**Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado). Los roles humanos son R-01 Administrador y R-04 Técnico; R-05 queda fuera de la PYME (D-33, ADR 0021).
+**Hoy solo existe el entorno de desarrollo** (imágenes `:dev`, certificado autofirmado). El único rol humano de una PYME es R-04 Técnico; R-05 queda fuera (ADR 0065).
 
 ## 3. Secuencia de arranque desde cero
 

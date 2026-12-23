@@ -160,8 +160,8 @@ Future<ProviderContainer> _montar(WidgetTester t, Rol rol) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('AUD-01 · R-01: alerta con ficha, evidencia y sin dato sensible', (t) async {
-    await _montar(t, Rol.r01);
+  testWidgets('AUD-01 · R-04: alerta con ficha, evidencia y sin dato sensible', (t) async {
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -181,8 +181,8 @@ void main() {
         reason: 'RNF-06: ningún dato sensible en pantalla');
   });
 
-  testWidgets('AUD-02 · R-01: distribución de navegación y acceso a borradores', (t) async {
-    await _montar(t, Rol.r01);
+  testWidgets('AUD-02 · R-04: distribución de navegación y acceso a borradores', (t) async {
+    await _montar(t, Rol.r04);
     expect(find.text('Máquinas'), findsWidgets);
     expect(find.text('Borradores'), findsWidgets);
     expect(find.text('Paros'), findsWidgets);
@@ -203,16 +203,16 @@ void main() {
   });
 
   testWidgets('AUD-04 · lenguaje y accesibilidad: sin jerga de agente', (t) async {
-    await _montar(t, Rol.r01);
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.textContaining(RegExp(r'\bagente\b|\bbot\b|\bLLM\b|\bmodelo de lenguaje\b')), findsNothing,
         reason: 'CONTEXT.md: en pantalla se dice Asistente de IA');
-    expect(find.text('Revisado por el Administrador · Fuente citada'), findsOneWidget);
+    expect(find.text('Revisado por un Técnico · Fuente citada'), findsOneWidget);
   });
 
-  testWidgets('AUD-11 · R-01 revisa tareas y consulta un borrador sin aprobarlo', (t) async {
-    await _montar(t, Rol.r01);
+  testWidgets('AUD-11 · R-04 revisa tareas y consulta un borrador sin aprobarlo', (t) async {
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
     expect(find.text('Fuentes solicitadas'), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
   });
 
   testWidgets('AUD-12 · Plan de mantenimiento con fuente y sin acciones de pago', (t) async {
-    await _montar(t, Rol.r01);
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/plan-mantenimiento/7');
     await t.pumpAndSettle();
     expect(find.text('Cambiar aceite'), findsOneWidget);
@@ -242,7 +242,7 @@ void main() {
   });
 
   testWidgets('AUD-13 · Chat desde la Alerta: cita visible y sin acciones', (t) async {
-    await _montar(t, Rol.r01);
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Preguntar al Asistente'));
@@ -269,7 +269,7 @@ void main() {
   });
 
   testWidgets('AUD-14 · Feedback de utilidad sin dato personal', (t) async {
-    await _montar(t, Rol.r01);
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('¿Te sirvió el diagnóstico?'), findsOneWidget);
@@ -280,7 +280,7 @@ void main() {
   });
 
   testWidgets('AUD-15 · Pago de prueba: confirmacion visible y sin campos de tarjeta', (t) async {
-    await _montar(t, Rol.r01);
+    await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/borradores');
     await t.pumpAndSettle();
     expect(find.text('Pagar en modo de prueba'), findsOneWidget);

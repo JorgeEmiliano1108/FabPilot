@@ -20,10 +20,10 @@ from .tablero import calcular_tablero
 
 
 class TableroVista(VistaDePyme):
-    """RF-10: indicadores del mes para R-01 (Matriz §6.1). Sin datos no inventa ceros."""
+    """RF-10: indicadores del mes para R-04 (Matriz §6.1). Sin datos no inventa ceros."""
 
     modelo = Paro
-    roles_por_accion = {"list": {Rol.ADMIN}}
+    roles_por_accion = {"list": {Rol.TECNICO}}
 
     @extend_schema(
         parameters=[
@@ -63,10 +63,10 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
     serializer_class = MaquinaSerializador
     # Matriz §6.1 no lista «ver máquinas»; DESIGN.md P2/P3 y §6.5 (caché de RF-13) fundamentan este reparto [Supuesto].
     roles_por_accion = {
-        "list": {Rol.ADMIN, Rol.TECNICO},
-        "retrieve": {Rol.ADMIN, Rol.TECNICO},
-        "create": {Rol.ADMIN},  # Matriz §6.1: registrar máquinas y umbrales es solo R-01
-        "panel": {Rol.ADMIN, Rol.TECNICO},  # ADR 0033: panel de componentes por PYME
+        "list": {Rol.TECNICO},
+        "retrieve": {Rol.TECNICO},
+        "create": {Rol.TECNICO},  # Matriz §6.1: registrar máquinas y umbrales es solo R-04
+        "panel": {Rol.TECNICO},  # ADR 0033: panel de componentes por PYME
     }
 
     def get_serializer_class(self):
@@ -75,7 +75,7 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         return MaquinaSerializador
 
     @extend_schema(request=MaquinaAltaSerializador, responses={201: MaquinaSerializador, 422: None},
-                   summary="Registrar una Máquina (solo R-01)")
+                   summary="Registrar una Máquina (solo R-04)")
     def create(self, request, *args, **kwargs):
         alta = self.get_serializer(data=request.data)
         try:

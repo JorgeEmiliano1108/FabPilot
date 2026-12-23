@@ -47,8 +47,8 @@ class ConversacionVista(VistaDePyme):
     modelo = Conversacion
     serializer_class = ConversacionSerializador
     roles_por_accion = {
-        "list": {Rol.ADMIN, Rol.TECNICO}, "retrieve": {Rol.ADMIN, Rol.TECNICO},
-        "create": {Rol.ADMIN, Rol.TECNICO}, "mensajes": {Rol.ADMIN, Rol.TECNICO},
+        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO},
+        "create": {Rol.TECNICO}, "mensajes": {Rol.TECNICO},
     }
 
     def get_queryset(self) -> QuerySet[Conversacion]:

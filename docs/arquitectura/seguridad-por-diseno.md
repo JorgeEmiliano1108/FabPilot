@@ -6,7 +6,7 @@ Resume cómo la arquitectura incorpora seguridad desde el diseño, no como capa 
 
 | Principio | Decisión de diseño | Evidencia |
 |---|---|---|
-| Privilegio mínimo | Roles humanos R-01 Administrador y R-04 Técnico (R-02/R-03 retirados, D-33), más R-05 fuera de la PYME; cuentas SA-01…SA-05 con alcance (`scope`) y PYME en el token; cada base tiene su rol de BD | Matriz §6; `nucleo/nucleo_comun/roles.py`; `pruebas/seguridad/aislamiento_bd.sh` |
+| Privilegio mínimo | Rol humano R-04 Técnico (R-04, R-02 y R-03 retirados, ADR 0065), más R-05 fuera de la PYME; cuentas SA-01…SA-05 con alcance (`scope`) y PYME en el token; cada base tiene su rol de BD | Matriz §6; `nucleo/nucleo_comun/roles.py`; `pruebas/seguridad/aislamiento_bd.sh` |
 | Denegar por defecto | `roles_por_accion` en cada vista; endpoints internos con lista de cuentas permitidas | `nucleo/nucleo_comun/permisos.py`; `adaptadores/entrada/seguridad.py` |
 | Defensa en profundidad | Proxy → autenticación → permiso por rol → filtro por PYME → restricción en BD (bitácora solo inserción impuesta por migración) | Matriz §5.1; `nucleo/aplicaciones/bitacora/migrations` |
 | Segmentación | Cinco redes Podman; bases solo en su red. **Objetivo:** solo `ms-agentes` sale a internet; hoy `borde` también tiene salida (proxy y simulador, DT-46) | `infra/quadlet/*.network`, `devops.md` §2 |

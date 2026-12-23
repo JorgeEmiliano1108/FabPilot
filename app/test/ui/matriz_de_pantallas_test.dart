@@ -16,25 +16,16 @@ const _tamanos = <(String, Size)>[
 
 /// Rutas de nivel superior y de detalle que cada rol puede abrir hoy (destinos.dart).
 const _rutas = <(Rol, String)>[
-  (Rol.r01, '/hoy'),
-  (Rol.r01, '/maquinas'),
-  (Rol.r01, '/paros'),
-  (Rol.r01, '/borradores'),
-  (Rol.r01, '/componentes'),
-  (Rol.r01, '/bitacora'),
-  (Rol.r01, '/historial'),
-  (Rol.r01, '/informe'),
-  (Rol.r01, '/tablero'),
-  (Rol.r01, '/notificaciones'),
-  (Rol.r01, '/buzon'),
-  (Rol.r01, '/maquinas/1'),
-  (Rol.r01, '/alertas/1'),
-  (Rol.r01, '/plan-mantenimiento/1'),
+  (Rol.r04, '/hoy'),
   (Rol.r04, '/maquinas'),
   (Rol.r04, '/paros'),
+  (Rol.r04, '/borradores'),
+  (Rol.r04, '/componentes'),
   (Rol.r04, '/bitacora'),
   (Rol.r04, '/historial'),
   (Rol.r04, '/informe'),
+  (Rol.r04, '/tablero'),
+  (Rol.r04, '/notificaciones'),
   (Rol.r04, '/buzon'),
   (Rol.r04, '/maquinas/1'),
   (Rol.r04, '/alertas/1'),
@@ -43,17 +34,16 @@ const _rutas = <(Rol, String)>[
 
 void main() {
   for (final (rol, ruta) in _rutas) {
-    final nombreRol = rol == Rol.r01 ? 'R-01' : 'R-04';
     for (final (nombreTam, tam) in _tamanos) {
       for (final escala in [1.0, 2.0]) {
-        testWidgets('$nombreRol $ruta · $nombreTam dp · texto x$escala', (t) async {
+        testWidgets('${rol.codigo} $ruta · $nombreTam dp · texto x$escala', (t) async {
           await montar(t, rol, tam: tam, escala: escala);
           GoRouterAyuda.de(t).go(ruta);
           await t.pumpAndSettle();
         });
       }
     }
-    testWidgets('$nombreRol $ruta · pautas de accesibilidad', (t) async {
+    testWidgets('${rol.codigo} $ruta · pautas de accesibilidad', (t) async {
       await montar(t, rol);
       GoRouterAyuda.de(t).go(ruta);
       await t.pumpAndSettle();

@@ -48,7 +48,7 @@ void main() {
     expect(capturado, isNotNull);
     expect(
       mensajeDeAcceso(TextosEs(), capturado!, DateTime(2026, 12, 7)),
-      'La app no está configurada para este servidor. Contacta a tu administrador.',
+      'La app no está configurada para este servidor. Contacta al administrador de la aplicación.',
     );
   });
 
@@ -90,10 +90,10 @@ void main() {
     expect(rutaActual(t), '/paros');
   });
 
-  testWidgets('el Administrador entra a Hoy', (t) async {
-    await montarSinSesion(t, servicio: ServicioFalso(), rolAlEntrar: Rol.r01);
+  testWidgets('el Técnico entra a Paros', (t) async {
+    await montarSinSesion(t, servicio: ServicioFalso(), rolAlEntrar: Rol.r04);
     await acceder(t);
-    expect(rutaActual(t), '/hoy');
+    expect(rutaActual(t), '/paros');
   });
 
   testWidgets('credenciales incorrectas: mensaje sin contar intentos, borra la contraseña y conserva el correo', (t) async {
@@ -162,7 +162,7 @@ void main() {
     await montarSinSesion(t, servicio: s);
     await acceder(t);
     expect(
-      find.text('La app no está configurada para este servidor. Contacta a tu administrador.'),
+      find.text('La app no está configurada para este servidor. Contacta al administrador de la aplicación.'),
       findsOneWidget,
     );
     expect(find.text('Correo o contraseña incorrectos.'), findsNothing);
@@ -215,7 +215,7 @@ void main() {
     expect(find.text('Ayuda para entrar'), findsOneWidget);
     expect(find.text('Revisa que tengas conexión a internet.'), findsOneWidget);
     expect(find.text('Escribe el correo y la contraseña de tu PYME.'), findsOneWidget);
-    expect(find.text('Si sigue fallando, contacta a tu administrador.'), findsOneWidget);
+    expect(find.text('Si sigue fallando, contacta al administrador de la aplicación.'), findsOneWidget);
     expect(find.text('Último error'), findsOneWidget);
     // El mismo mensaje humano del banner, ahora también dentro de la ayuda (una copia más).
     expect(find.text('El servidor no está disponible en este momento. Inténtalo de nuevo en un minuto.'), findsNWidgets(2));

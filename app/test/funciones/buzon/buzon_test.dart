@@ -34,7 +34,7 @@ Future<void> abrirBuzon(WidgetTester t) async {
 }
 
 void main() {
-  for (final rol in [Rol.r01, Rol.r04]) {
+  for (final rol in [Rol.r04]) {
     testWidgets('${rol.codigo} abre el Buzón desde el menú, envía y el campo queda limpio', (t) async {
       final repo = _RepoBuzon();
       await montar(t, rol, repositorio: repo);

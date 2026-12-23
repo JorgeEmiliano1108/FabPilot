@@ -54,7 +54,7 @@ Wayfinding y Memory se cubren con widget tests; Vision, Language, Decision y Emo
 | Rol | Contexto de uso | Tarea principal (pasos) | Meta |
 |---|---|---|---|
 | R-04 Técnico | En planta: ruido, prisa, guantes, una mano | Registrar paro: máquina → tipo → causa → guardar. Cerrar paro: abrir diálogo → confirmar | Registro sin ayuda la primera vez (CQ-04) |
-| R-01 Administrador (decide) | Sentado, decide con calma | Atender alerta: alerta → causa y evidencia → borrador → decidir | Botón de decisión a 3 toques desde su inicio |
+| R-04 Técnico (decide) | Sentado, decide con calma | Atender alerta: alerta → causa y evidencia → borrador → decidir | Botón de decisión a 3 toques desde Hoy |
 
 Datos aislados por empresa: el nombre de la PYME aparece siempre en el menú y nunca se muestran datos de otra (RF-02).
 
@@ -68,11 +68,11 @@ La app combina tres elementos, cada uno con una sola función:
 
 | Elemento | Función | Cuándo aparece |
 |---|---|---|
-| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene entre 3 y 5 destinos (Material 3); el objetivo es 5 para R-01 y 3 para R-04 |
+| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene entre 3 y 5 destinos (Material 3); el objetivo es 5 para R-04 |
 | **Menú hamburguesa** (cajón lateral, navigation drawer) | Contenido **secundario**: perfil, ayuda, preferencias, cerrar sesión | En pantallas de nivel superior, icono a la izquierda de la barra superior |
 | **Barra superior** (top app bar) | Título de la pantalla, hamburguesa o flecha atrás, acciones de contexto (campana, búsqueda) | Siempre |
 
-**Decisión de diseño.** El menú hamburguesa se usa para lo secundario, y las tareas frecuentes quedan en la barra inferior. La guía describe el cajón como un panel oculto por defecto que ahorra espacio (p. 101), y la regla de reconocer en vez de recordar (heurística 6) desaconseja esconder las acciones que se usan todo el día. Por eso el técnico no tiene que abrir el cajón para registrar un paro ni el jefe para decidir un borrador.
+**Decisión de diseño.** El menú hamburguesa se usa para lo secundario, y las tareas frecuentes quedan en la barra inferior. La guía describe el cajón como un panel oculto por defecto que ahorra espacio (p. 101), y la regla de reconocer en vez de recordar (heurística 6) desaconseja esconder las acciones que se usan todo el día. Por eso el técnico no tiene que abrir el cajón para registrar un paro ni para decidir un borrador.
 
 Reglas:
 - Los destinos principales **no se repiten** en el cajón.
@@ -84,12 +84,11 @@ Reglas:
 
 | Rol | Pantalla inicial | Barra inferior (objetivo) | Barra superior | Cajón (hamburguesa) |
 |---|---|---|---|---|
-| R-04 | P-06 Paros | Paros (P-06) · Historial (P-25) · Informe (P-26) | ☰ · «Paros» · PYME | Sí |
-| R-01 | P-28 Hoy | Hoy (P-28) · Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
+| R-04 | P-06 Paros | Hoy (P-28) · Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
 
-- **Navegación vigente desde el 29-nov (Hoy desde el 09-dic):** la barra tiene cinco destinos para R-01 y tres para R-04, según la tabla y el rango 3–5 de Material 3. La deuda 7/5 quedó cerrada con evidencia de widget y captura del teléfono. El cajón contiene los destinos secundarios (R-01: Componentes, Historial, Informe, Tablero y Buzón de recomendaciones; R-04: Máquinas, Bitácora y Buzón de recomendaciones); los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa de la tabla.
-- **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; solo el Administrador (R-01) la ve (RF-12).
-- La alerta y su diagnóstico se ven en **P-10**; se abre desde **P-28 (Hoy)**, P-23 o una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. R-04 también accede desde Máquinas (Matriz §9.5).
+- **Navegación vigente desde el 22-dic (ADR 0065):** la barra del Técnico tiene cinco destinos (rango 3–5 de Material 3) y arranca en Paros, que funciona sin conexión. El cajón contiene Componentes, Historial, Informe, Tablero y Buzón de recomendaciones; los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa.
+- **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; la ve el Técnico (RF-12).
+- La alerta y su diagnóstico se ven en **P-10**; se abre desde **P-28 (Hoy)**, P-23 o una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. Se accede también desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
 
 - **Buzón de recomendaciones (RF-35, ADR 0064):** formulario de un solo campo (1000 caracteres, botón de planta). El aviso de quién lo leerá va como texto normal, no como ayuda del campo, para que nunca se corte. R-05 lo lee en la pestaña **Buzón** de su panel: texto, PYME, rol y fecha.
@@ -271,7 +270,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-05 | Cerrar paro | RF-05 | — | Impl. | Cierre con confirmación y bitácora |
 | P-06 | Lista de paros | RF-05, RF-21 | `/paros` · P3 | Impl. | Se queda |
 | P-07 | Cola offline | RF-13 | — | Implementada en P3 (sección «Pendientes de envío») | — |
-| P-08 | Inicio del Administrador | RF-06, RF-08, RF-12 | `/hoy` · P2 | Impl. | Se funde en P-28 |
+| P-08 | Cola de decisiones | RF-06, RF-08, RF-12 | `/hoy` · P2 | Impl. | Se funde en P-28 |
 | P-09 | Lista de alertas | RF-06, RF-07, RF-12 | — | No impl. | Post-MVP |
 | P-10 | Detalle de alerta | RF-07, RF-08 | `/alerta/:id` · P4/P5-Alerta | Impl. | Se queda; corregir estados |
 | P-11 | Lista de borradores | RF-08, RF-09 | `/borradores` · P5 | Impl. | Se queda |
@@ -282,7 +281,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-16 | Fichas técnicas | RF-15 | catálogo semilla | Sin UI | Post-MVP |
 | P-17 | Catálogo y límite | RF-03, RF-08 | `/componentes` | Parcial | Fusionado en P-27 |
 | P-18 | Usuarios y roles | RF-01, RF-02 | — | No impl. | Post-MVP |
-| P-19 | Bitácora inalterable | RF-11, RF-20 | `/bitacora` | Impl. | R-01 lee; R-04 escribe |
+| P-19 | Bitácora inalterable | RF-11, RF-20 | `/bitacora` | Impl. | R-04 lee y escribe |
 | P-20 | Notificaciones | RF-12, RF-19 | `/notificaciones` · P7 | Impl. | In-app, sin push |
 | P-21 | Estados globales | RNF-08, INT-01 | `ui/plantillas` | Parcial | Estado, no pantalla |
 | P-22 | Confirmación crítica | RF-09 | `DialogoDeConfirmacion` | Impl. | Usada al aprobar, rechazar y cerrar |
@@ -291,7 +290,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-25 | Historial de máquina | RF-21 | `/historial` | Impl. | ID nuevo |
 | P-26 | Informe técnico | RF-22 | `/informe` | Impl. | ID nuevo |
 | P-27 | Componentes y repuestos | RF-23 | `/componentes` | Parcial | Absorbe P-17 |
-| P-28 | Hoy: cola de trabajo | RF-06, RF-08, RF-09 | `/hoy` · Hoy | Impl. | ID nuevo; inicio de R-01 |
+| P-28 | Hoy: cola de trabajo | RF-06, RF-08, RF-09 | `/hoy` · Hoy | Impl. | ID nuevo |
 | P-29 | Hub de Máquina | RF-03, RF-06, RF-07, RF-21, RF-22 | `/maquinas/:id` y sus secciones | Impl. | ID nuevo; maestro-detalle desde 840 dp |
 
 Las fichas P1…P7 que siguen usan el alias antiguo; su equivalencia está en la tabla. Excepciones de cobertura RF → pantalla, con dueño: RF-04 (ingesta, actor externo), RF-10/RF-25 (recortado), RF-18 (CSV sin UI). RF-15 se cumple por catálogo semilla y RF-19 se manifiesta como notificación en P-20.
@@ -312,12 +311,12 @@ Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
 | Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
 | Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
 
-Salida: R-04 a P3; R-01 a P2.
+Salida: R-04 a P3.
 
 ### P2 · Máquinas y nivel de riesgo
-Roles: R-01 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
+Roles: R-04 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
 
-1. Barra superior: ☰ · «Máquinas» · PYME · campana (R-01).
+1. Barra superior: ☰ · «Máquinas» · PYME · campana (R-04).
 2. Línea «Actualizado hace 4 min».
 3. Búsqueda y chips de filtro: Todos · Alto · Medio · Bajo.
 4. Lista de **tarjetas de máquina** ordenada por riesgo descendente.
@@ -326,7 +325,7 @@ Acciones: tarjeta con alerta abre P5/Alerta; sin alerta, detalle simple (puntaje
 Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrador que las agregue.»
 
 ### P3 · Paros (registrar y cerrar)
-Roles: R-04 (crea), R-01 (corrige) · RF-05, RF-11, RF-13, CQ-04 · Pantalla inicial de R-04.
+Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Pantalla inicial de R-04.
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
@@ -352,14 +351,14 @@ Botones: **Guardar paro** (principal) y **Cancelar**. Validación junto al campo
 | Al reconectar | Progreso «Enviando 2 de 3»; luego «Sincronizado» |
 | Error de envío | Chip «Error de envío» con «Reintentar» |
 
-R-01: puede editar un paro; el detalle muestra «Registrado por Marco Díaz el 25 oct, 14:10» en solo lectura (RF-11).
+R-04: puede editar un paro; el detalle muestra «Registrado por Marco Díaz el 25 oct, 14:10» en solo lectura (RF-11).
 
 ### P5/Alerta · Alerta y diagnóstico (antes P4)
-Rol: R-01 y R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás). P4 deja de ser una pantalla separada: el diagnóstico se muestra en la pantalla de borrador (Matriz §9.2). R-04 ilumina solo, sin botones de decisión.
+Rol: R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás). P4 deja de ser una pantalla separada: el diagnóstico se muestra en la pantalla de borrador (Matriz §9.2). 
 
 1. Encabezado: máquina, chip de riesgo, puntaje contra umbral, fecha y hora de la alerta.
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
-3. Tarjeta **Ficha del modelo** (solo si R-01 aprobó una ficha): uso previsto y tabla de mantenimiento recomendado con tarea, cada cuánto y próxima fecha calculada. Texto fijo: «Revisado por el Administrador · Fuente citada». Si no hay ficha aprobada, no se muestra la tarjeta ni se inventa contenido.
+3. Tarjeta **Ficha del modelo** (solo si R-04 aprobó una ficha): uso previsto y tabla de mantenimiento recomendado con tarea, cada cuánto y próxima fecha calculada. Texto fijo: «Revisado por el Técnico · Fuente citada». Si no hay ficha aprobada, no se muestra la tarjeta ni se inventa contenido.
 4. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
 5. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
 
@@ -372,7 +371,7 @@ Rol: R-01 y R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha a
 Sin botones de aprobación en esta pantalla.
 
 ### P5 · Borradores de orden
-Roles: R-01 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borradores».
+Roles: R-04 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borradores».
 
 **Lista.** Filtros: Pendientes · Aprobados · Rechazados. Tarjetas con repuesto, monto, máquina, antigüedad y chip «Borrador».
 
@@ -398,7 +397,7 @@ Roles: R-01 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 R-04 nunca ve acciones de decisión. Aprobar y Rechazar tienen el mismo tamaño y fácil acceso.
 
 ### P6 · Tablero de indicadores
-Roles: R-01 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero». Fuera del alcance del MVP 30-nov: RF-25 queda recortado (Matriz §9.2, ADR 0033) y se entrega el panel de componentes por PYME.
+Roles: R-04 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero». Fuera del alcance del MVP 30-nov: RF-25 queda recortado (Matriz §9.2, ADR 0033) y se entrega el panel de componentes por PYME.
 
 1. Filtros: máquina (incluye «Todas») y mes.
 2. Tarjeta destacada: **Horas de paro no planificado** (métrica primaria del estudio).
@@ -408,13 +407,13 @@ Roles: R-01 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Ta
 Estado propio: «Sin datos suficientes para este mes» (sin ceros engañosos). No hay metas ni semáforos de cumplimiento.
 
 ### P7 · Notificaciones
-Roles: R-01 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atrás). Prioridad media (HU-12, «Should»).
+Roles: R-04 · RF-12 · Se abre con la campana; pantalla de detalle (flecha atrás). Prioridad media (HU-12, «Should»).
 
-Lista cronológica: «Nueva alerta en Torno CNC 03» (R-01) y «Borrador pendiente de aprobación» (R-01). No leídas resaltadas con indicador, no solo color. Tocar lleva a P5/Alerta o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
+Lista cronológica: «Nueva alerta en Torno CNC 03» (R-04) y «Borrador pendiente de aprobación» (R-04). No leídas resaltadas con indicador, no solo color. Tocar lleva a P5/Alerta o P5. Acción «Marcar todo como leído». El texto no lleva datos sensibles.
 Estado propio: vacío «No tienes notificaciones».
 
 ### P28 · Hoy (cola de trabajo)
-Roles: R-01 · RF-06, RF-08, RF-09, RF-12 · Destino inicial de R-01; barra superior con campana (P-20) y barra inferior. La cola la prioriza el servidor; la pantalla solo pinta.
+Roles: R-04 · RF-06, RF-08, RF-09, RF-12 · Destino de la barra inferior «Hoy»; barra superior con campana (P-20) y barra inferior. La cola la prioriza el servidor; la pantalla solo pinta.
 
 1. Fecha completa del día.
 2. Tres grupos en este orden: **Requiere tu decisión**, **En operación** y **En análisis**. Cada grupo muestra hasta cinco tarjetas.
@@ -429,7 +428,7 @@ Roles: R-01 · RF-06, RF-08, RF-09, RF-12 · Destino inicial de R-01; barra supe
 | Deslizar hacia abajo | Actualiza los tres grupos |
 
 ### P29 · Hub de Máquina
-Roles: R-01 y R-04 (la ruta decide lo que cada uno ve) · RF-03, RF-06, RF-07, RF-21, RF-22 · Ruta de detalle `/maquinas/:id`, con flecha atrás y sin barra inferior (DESIGN §3.1).
+Roles: R-04 · RF-03, RF-06, RF-07, RF-21, RF-22 · Ruta de detalle `/maquinas/:id`, con flecha atrás y sin barra inferior (DESIGN §3.1).
 
 Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimiento**, **Historial** e **Informe**. La ruta usa el nombre de la sección (`/maquinas/7/paros`); Resumen es `/maquinas/7`.
 - **Cabecera:** nombre, marca y modelo, nivel de riesgo con su chip y acción de refrescar.
@@ -497,18 +496,18 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | RF-01 | P1; estado «Sesión vencida» (apartado 7) |
 | RF-02 | Cabecera del cajón (3.3); P2 |
 | RF-03, RF-06 | P2 (puntaje contra umbral, «actualizado hace X min»); P-28 (cola) y P-29 (Hub de Máquina) |
-| RF-05 | P-04/P-05/P-06: cierre con hora fin y confirmación; R-01 corrige por API (`/corregir/`); bitácora por cierre y corrección |
+| RF-05 | P-04/P-05/P-06: cierre con hora fin y confirmación; R-04 corrige por API (`/corregir/`); bitácora por cierre y corrección |
 | RF-07, RNF-07 | P5/Alerta (estados de diagnóstico, «Incompleto», «Reintentar») |
 | RF-08, RF-09 | P5/Alerta (límite de monto), P5 |
 | RF-25 (antes RF-10, duplicado) | P-14 retirado; sustituido por el panel P-23 (Matriz §9.2; ADR 0033) |
 | RF-11 | P3 (detalle), P5 (bitácora); la bitácora nunca se edita |
 | RF-12 | Campana y P7 (3.2): lista real, badge con `/sin-leer/`; sin push (ADR 0036) |
-| RF-20, RF-21 | Bitácora e historial implementados: R-04 escribe, R-01 lee; historial filtra por máquina (Matriz §9.5) |
+| RF-20, RF-21 | Bitácora e historial implementados: R-04 escribe y lee; historial filtra por máquina (Matriz §9.5) |
 | RF-22 | Informe Markdown visible en app con nota técnica de la bitácora (ADR 0039) |
-| RF-23 | P-27: crear, listar y desactivar implementados (R-01); editar sigue fuera en la app aunque el backend lo permite (ADR 0034) |
+| RF-23 | P-27: crear, listar y desactivar implementados (R-04); editar sigue fuera en la app aunque el backend lo permite (ADR 0034) |
 | RNF-10 / RNF-11 / RNF-12 (`.docx`, nunca definidos) | Se retiran: RNF-10 → RF-08 (límite de monto); RNF-11 → INT-01 (objetivos táctiles); RNF-12 → INT-03/RF-13 (offline). ADR-0041 |
-| RF-13 | P3 (estados sin conexión y «Pendientes de envío»); un paro con reloj desfasado se muestra «Por revisar» y el Administrador lo confirma |
-| RNF-03 | Navegación por rol (3.2): Administrador (R-01) y Técnico (R-04), D-33 |
+| RF-13 | P3 (estados sin conexión y «Pendientes de envío»); un paro con reloj desfasado se muestra «Por revisar» y el Técnico lo confirma |
+| RNF-03 | Navegación por rol (3.2): Técnico (R-04) y operador (R-05), ADR 0065 |
 | RNF-08 | Esqueletos de carga (apartados 5 y 7); no verificable en 30-nov (Matriz §9.3) |
 | MASVS | Sin contraseñas ni tokens visibles; sin datos sensibles en notificaciones (apartado 9) |
 | CQ-04 | P3: formulario de una sola pantalla; botones de 56 dp (64 dp en planta) |
@@ -524,7 +523,7 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | S-3 | Cantidad del borrador editable | P5 |
 | S-4 | «Apariencia» (claro, oscuro, sistema) en el cajón | 3.3, 11 |
 | S-5 | «Ver borrador de orden» abre directo el detalle del borrador | P5/Alerta, P5 |
-| S-6 | (retirado por D-33) R-01 inicia en P2 | 3.2 |
+| S-6 | (retirado por D-33 y ADR 0065) | 3.2 |
 | S-7 | Transiciones de 200 a 300 ms | 9 |
 
 Los pendientes de la Matriz (P7 = HU-12 de prioridad «Should») también aplican a este diseño.

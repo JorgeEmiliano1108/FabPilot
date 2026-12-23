@@ -10,7 +10,7 @@ Entorno verificado: Flutter 3.47.4 / Dart 3.13.3, 196 pruebas en verde el 28-nov
 |---|---|---|
 | `nucleo/sesion` | Rol, sesión, almacén de tokens (`flutter_secure_storage`) | `sesion.dart`, `rol.dart`, `almacen_de_tokens.dart` |
 | `nucleo/red` | Único cliente HTTP; base = proxy (RNF-01), estado de conexión, `SinConexion`, `SesionVencida`, `ErrorDelServidor` | `cliente_api.dart` |
-| `nucleo/navegacion` | go_router con guarda por rol; cascarón con destinos. Roles: R-01 Administrador y R-04 Técnico; R-02/R-03 retirados (D-33, ADR 0021) | `enrutador.dart`, `cascaron.dart`, `destinos.dart` |
+| `nucleo/navegacion` | go_router con guarda por rol; cascarón con destinos. Roles: R-04 Técnico y R-05 operador; R-04, R-02 y R-03 retirados (ADR 0065) | `enrutador.dart`, `cascaron.dart`, `destinos.dart` |
 | `nucleo/tema`, `nucleo/estados` | Tokens visuales, estados de pantalla (carga, vacío, error) | `tokens.dart`, `estados.dart` |
 | `datos/local` | Drift sobre SQLite3 Multiple Ciphers (solo nativo); clave en almacén seguro | `esquema_drift.dart`, `clave_de_cifrado.dart`, `base_local_{nativa,web}.dart` |
 | `funciones/<tema>` | Una carpeta por función, con `presentacion/` y, cuando aplica, `datos/` y `dominio/` (paros, alertas, borradores, hoy, maquinas, catálogo, mantenimiento, informe, bitácora). Los providers de datos viven en `datos/`, no en las pantallas | `paros/datos/paros_notifier.dart`, `hoy/datos/hoy_providers.dart` |
@@ -48,7 +48,7 @@ Estado: **implementada en la app** (`funciones/paros`). Al fallar la red, el par
 |---|---|---|
 | STORAGE | Tokens en almacén seguro; BD cifrada; clave generada y guardada aparte | P-S14 sin ejecutar en dispositivo |
 | NETWORK | Solo HTTPS al proxy en 8443; ningún microservicio directo | Cert. de desarrollo autofirmado |
-| AUTH | Guarda de rutas solo oculta; Django decide en cada petición (R-01, R-04; R-05 fuera de la PYME) | Implementado |
+| AUTH | Guarda de rutas solo oculta; Django decide en cada petición (R-04; R-05 fuera de la PYME) | Implementado |
 | PLATFORM/CODE | Sin lógica de negocio sensible en el cliente | P2–P5 aún esqueleto; sin APK release firmado |
 
 ## 5. Pruebas

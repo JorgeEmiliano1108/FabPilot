@@ -1,4 +1,4 @@
-"""F2.4 · R-01 decide sobre un Manual a través de C-03. Lo que C-10 hace con sus datos se prueba en el servicio."""
+"""F2.4 · R-04 decide sobre un Manual a través de C-03. Lo que C-10 hace con sus datos se prueba en el servicio."""
 import pytest
 from rest_framework import status
 
@@ -14,7 +14,7 @@ def cuerpo(texto="# Manual\n\nCambiar aceite cada 500 h\n"):
 
 @pytest.fixture()
 def r01(cliente_de, crear_usuario, pyme_a, c10):
-    return cliente_de(crear_usuario("R-01", pyme_a))
+    return cliente_de(crear_usuario("R-04", pyme_a))
 
 
 def crear(cliente):
@@ -55,7 +55,7 @@ def test_un_manual_que_c10_no_tiene_es_404_y_no_deja_rastro(r01, pyme_a, metodo,
 
 def test_el_manual_de_otra_pyme_es_404(r01, c10, cliente_de, crear_usuario, pyme_b):
     documento_id = crear(r01)
-    de_b = cliente_de(crear_usuario("R-01", pyme_b, email="otra@prueba.mx"))
+    de_b = cliente_de(crear_usuario("R-04", pyme_b, email="otra@prueba.mx"))
     assert de_b.post(f"{URL}{documento_id}/aprobar/", {}, format="json").status_code == 404
     assert c10.documentos[documento_id]["aprobado"] is False
 
@@ -72,7 +72,7 @@ def test_un_error_de_c10_se_traduce_y_no_deja_bitacora(r01, c10, pyme_a, de_c10,
 def test_sin_url_de_c10_el_conocimiento_responde_503(cliente_de, crear_usuario, pyme_a, monkeypatch):
     from aplicaciones.conocimiento import repositorio
     monkeypatch.setattr(repositorio, "_URL", "")
-    assert cliente_de(crear_usuario("R-01", pyme_a)).get(URL).status_code == 503
+    assert cliente_de(crear_usuario("R-04", pyme_a)).get(URL).status_code == 503
 
 
 @pytest.mark.parametrize("accion", ["aprobar", "rechazar"])
@@ -85,10 +85,3 @@ def test_si_falla_la_bitacora_c10_no_cambia(r01, c10, monkeypatch, accion):
     assert r01.post(f"{URL}{documento_id}/{accion}/", {}, format="json").status_code == 500
 
     assert c10.documentos[documento_id]["aprobado"] is (accion == "rechazar")
-
-
-def test_r04_no_puede_aprobar_ni_crear(cliente_de, crear_usuario, pyme_a, c10):
-    cliente = cliente_de(crear_usuario("R-04", pyme_a))
-    assert cliente.post(URL, cuerpo(), format="json").status_code == 403
-    assert cliente.post(f"{URL}1/aprobar/", {}, format="json").status_code == 403
-    assert c10.llamadas == []

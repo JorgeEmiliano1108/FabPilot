@@ -93,11 +93,11 @@ Importe máximo en MXN por borrador definido por la PYME.
 _Avoid_: umbral, tope
 
 **Ficha de modelo**:
-Contenido técnico curado de una marca y modelo (uso previsto y mantenimiento recomendado) que el Administrador (R-01) aprueba antes de que el Asistente de IA lo use. No es scraping.
+Contenido técnico curado de una marca y modelo (uso previsto y mantenimiento recomendado) que el Técnico (R-04) aprueba antes de que el Asistente de IA lo use. No es scraping.
 _Avoid_: manual scrapeado, documentación automática, wiki
 
 **Manual**:
-Documento técnico del fabricante, obtenido bajo demanda desde una fuente permitida, que R-01 aprueba antes de que el Asistente de IA lo use. Se cita por documento y página; no se confunde con la Ficha de modelo.
+Documento técnico del fabricante, obtenido bajo demanda desde una fuente permitida, que R-04 aprueba antes de que el Asistente de IA lo use. Se cita por documento y página; no se confunde con la Ficha de modelo.
 _Avoid_: ficha scrapeada, wiki, documentación automática
 
 **Fragmento de conocimiento**:
@@ -109,7 +109,7 @@ Referencia verificable de la Evidencia: `L-`, `P-`, `F-` o `C-` para datos de la
 _Avoid_: link, referencia externa, cita web
 
 **Ingesta de Manual**:
-Acción bajo demanda con la que R-01 pide una fuente web permitida. Valida dominio y `robots.txt`, extrae texto a Markdown con procedencia y lo deja pendiente de aprobación. No es scraping ni rastreo automático.
+Acción bajo demanda con la que R-04 pide una fuente web permitida. Valida dominio y `robots.txt`, extrae texto a Markdown con procedencia y lo deja pendiente de aprobación. No es scraping ni rastreo automático.
 _Avoid_: scraping, crawling, minería automática
 
 **Plan de mantenimiento**:
@@ -121,7 +121,7 @@ Hilo de preguntas y respuestas con el Asistente de IA, anclado a una Alerta, un 
 _Avoid_: chat con el agente, bot de compras, asistente que decide
 
 **Pago de prueba**:
-Intención de pago creada en sandbox del Borrador ya aprobado por R-01. No mueve dinero real y la interfaz lo dice.
+Intención de pago creada en sandbox del Borrador ya aprobado por R-04. No mueve dinero real y la interfaz lo dice.
 _Avoid_: compra, orden pagada, checkout real
 
 **Bitácora**:
@@ -147,7 +147,7 @@ _Avoid_: suplantación, modo técnico, impersonación
 ### Recomendaciones
 
 **Buzón de recomendaciones**:
-Lugar donde el Administrador o el Técnico escriben qué mejorarían de la app. Lo lee solo el Vigilante de la aplicación.
+Lugar donde el Técnico escribe qué mejorarían de la app. Lo lee solo el Vigilante de la aplicación.
 _Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, soporte
 
 ## Relationships
@@ -158,10 +158,10 @@ _Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, 
 - Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**
 - Una **Alerta** origina como máximo un **Borrador**; ninguno si el monto supera el **Límite de monto**
 - Una **Alerta**, un **Borrador** y un **Mantenimiento sugerido** pueden originar una **Notificación** en la PYME
-- Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Administrador, R-01)
+- Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Técnico, R-04)
 - Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
-- Una **Ficha de modelo** se aprueba por **R-01** y puede ser citada como **Evidencia** por un **Diagnóstico**
-- Un **Manual** se obtiene bajo demanda y se aprueba por **R-01**; sus **Fragmentos de conocimiento** se citan como **Evidencia** con documento y página
+- Una **Ficha de modelo** se aprueba por **R-04** y puede ser citada como **Evidencia** por un **Diagnóstico**
+- Un **Manual** se obtiene bajo demanda y se aprueba por **R-04**; sus **Fragmentos de conocimiento** se citan como **Evidencia** con documento y página
 - Un **Diagnóstico** en **En proceso** termina en **Completo**, **Incompleto** o **Sin evidencia suficiente**; el primer resultado final gana
 - Un **Borrador** aprobado puede originar un **Pago de prueba**, nunca antes de la aprobación
 
@@ -183,5 +183,5 @@ _Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, 
 - "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).
 - "notificación" y "alerta" — resuelto: **Alerta** es el evento de riesgo; **Notificación** es el mensaje en la campana. Una Alerta puede generar una Notificación.
 - "reporte redactado" y "nota técnica" — resuelto: el informe es Markdown generado; la contribución humana es la **Nota técnica** en la Bitácora.
-- "manual scrapeado" y "ficha de modelo" — resuelto: el **Manual** es el documento del fabricante citado por página; la **Ficha de modelo** es contenido curado y aprobado. Ninguno entra sin aprobación de R-01.
+- "manual scrapeado" y "ficha de modelo" — resuelto: el **Manual** es el documento del fabricante citado por página; la **Ficha de modelo** es contenido curado y aprobado. Ninguno entra sin aprobación de R-04.
 - "LangSmith" y "Lanham" — resuelto: LangSmith es una herramienta de trazas en dev/CI; **Lanham** es el marco de evaluación y feedback, no un proveedor.

@@ -20,7 +20,7 @@ class DenegarPorDefecto(BasePermission):
 
 
 class RolPermitido(BasePermission):
-    """La vista declara `roles_por_accion = {"list": {Rol.ADMIN, ...}}`. Lo no declarado se deniega."""
+    """La vista declara `roles_por_accion = {"list": {Rol.TECNICO, ...}}`. Lo no declarado se deniega."""
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         usuario: Any = request.user

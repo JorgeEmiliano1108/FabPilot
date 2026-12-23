@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from nucleo_comun.permisos import DenegarPorDefecto
 from nucleo_comun.roles import Rol
 
-LEEN_MAQUINAS = {Rol.ADMIN, Rol.TECNICO}  # Supuesto: R-04 la lee por la caché de RF-13 (§6.5)
+LEEN_MAQUINAS = {Rol.TECNICO}  # Supuesto: R-04 la lee por la caché de RF-13 (§6.5)
 
 
 def test_sin_token_es_401(db):
@@ -28,23 +28,23 @@ def test_operador_de_plataforma_no_ve_datos_de_negocio(crear_usuario, cliente_de
 
 
 def test_la_maquina_expone_solo_campos_explicitos(crear_usuario, cliente_de, pyme_a, maquina_a):
-    r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get("/api/v1/maquinas/")
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get("/api/v1/maquinas/")
     assert set(r.json()["results"][0]) == {"id", "nombre", "umbral"}  # API3:2023: sin pyme ni otros campos
 
 
-@pytest.mark.parametrize("rol,esperado", [(Rol.ADMIN, 201), (Rol.TECNICO, 403)])
+@pytest.mark.parametrize("rol,esperado", [(Rol.TECNICO, 201)])
 def test_alta_de_maquinas_segun_rol(rol, esperado, crear_usuario, cliente_de, pyme_a):
-    # Matriz §6.1: registrar máquinas y umbrales es solo R-01; el alta por API la cubre test_alta_maquinas.py.
+    # Matriz §6.1: registrar máquinas y umbrales es del Técnico; el alta por API la cubre test_alta_maquinas.py.
     cuerpo = {"nombre": "x", "numero_serie": "SN-PERMISOS", "umbral": "0.5"}
     r = cliente_de(crear_usuario(rol, pyme_a)).post("/api/v1/maquinas/", cuerpo, format="json")
     assert r.status_code == esperado
 
 
 @pytest.mark.parametrize("rol,esperado", [
-    (Rol.TECNICO, 200), (Rol.ADMIN, 403),
+    (Rol.TECNICO, 200),
 ])
 def test_sincronizar_paros_solo_para_el_tecnico(rol, esperado, crear_usuario, cliente_de, pyme_a, maquina_a):
-    """RF-13 / WP-08: el lote ya está implementado; el permiso sigue siendo solo R-04."""
+    """RF-13 / WP-08: el lote ya está implementado; el permiso es del Técnico."""
     ahora = timezone.now().replace(microsecond=0)
     lote = {"paros": [{
         "uuid_cliente": "99999999-9999-4999-8999-999999999999",

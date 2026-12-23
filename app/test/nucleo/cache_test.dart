@@ -26,7 +26,7 @@ void main() {
       contenedor.read(cacheDeLecturasProvider).guardar('x', 1);
       contenedor
           .read(sesionProvider.notifier)
-          .iniciar(rol: Rol.r01, nombre: 'a', nombrePyme: 'p');
+          .iniciar(rol: Rol.r04, nombre: 'a', nombrePyme: 'p');
       contenedor.read(sesionProvider.notifier).cerrar();
       expect(contenedor.read(cacheDeLecturasProvider).leer('x'), isNull);
     },

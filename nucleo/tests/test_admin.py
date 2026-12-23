@@ -40,19 +40,19 @@ def test_los_permisos_del_admin_dependen_del_rol_con_y_sin_objeto(rol, crear_usu
 
 
 def test_un_usuario_inactivo_no_tiene_ningun_permiso(crear_usuario, pyme_a, maquina_a):
-    u = crear_usuario(Rol.ADMIN, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     u.is_active = False
     ma, r = MaquinaAdmin(Maquina, admin.site), peticion(u)
     assert not (ma.has_view_permission(r, maquina_a) or ma.has_change_permission(r, maquina_a) or ma.has_add_permission(r))
 
 
 def test_el_admin_solo_lista_las_maquinas_de_su_pyme(crear_usuario, pyme_a, maquina_a, maquina_b):
-    ma, r = MaquinaAdmin(Maquina, admin.site), peticion(crear_usuario(Rol.ADMIN, pyme_a))
+    ma, r = MaquinaAdmin(Maquina, admin.site), peticion(crear_usuario(Rol.TECNICO, pyme_a))
     assert list(ma.get_queryset(r)) == [maquina_a]
 
 
 def test_la_pyme_de_una_maquina_nueva_la_fija_el_servidor(crear_usuario, pyme_a, pyme_b):
-    ma, r = MaquinaAdmin(Maquina, admin.site), peticion(crear_usuario(Rol.ADMIN, pyme_a))
+    ma, r = MaquinaAdmin(Maquina, admin.site), peticion(crear_usuario(Rol.TECNICO, pyme_a))
     nueva = Maquina(nombre="Torno nuevo", umbral=Decimal("0.50"), pyme=pyme_b)   # un formulario manipulado intenta otra PYME
     ma.save_model(r, nueva, form=None, change=False)
     assert nueva.pyme == pyme_a and Maquina.objects.de(pyme_a).filter(nombre="Torno nuevo").exists()
@@ -63,5 +63,5 @@ def test_la_ruta_del_admin_no_se_publica_si_esta_deshabilitado(crear_usuario, cl
     from django.conf import settings
 
     assert settings.ADMIN_HABILITADO is False
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     assert cliente.get("/api/admin/").status_code == 404

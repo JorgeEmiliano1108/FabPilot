@@ -33,7 +33,7 @@ void main() {
     await tokens.guardar(acceso: 'viejo', refresco: 'r', correo: 'laura@pyme.mx');
     final c = _contenedor(tokens, MockClient((p) async {
       if (p.url.path == RutasDeAuth.refresco) return _json('{"access":"acceso-2","refresh":"refresco-2"}');
-      if (p.url.path == RutasDeAuth.perfil) return _json('{"nombre":"Laura Ríos","rol":"R-01","pyme":"Metalmecánica"}');
+      if (p.url.path == RutasDeAuth.perfil) return _json('{"nombre":"Laura Ríos","rol":"R-04","pyme":"Metalmecánica"}');
       return _json('{}', 404);
     }));
     addTearDown(c.dispose);
@@ -41,7 +41,7 @@ void main() {
     await c.read(restauracionDeSesionProvider).restaurar();
 
     final sesion = c.read(sesionProvider);
-    expect(sesion.rol, Rol.r01);
+    expect(sesion.rol, Rol.r04);
     expect(sesion.estado, EstadoSesion.activa);
     expect(sesion.nombre, 'Laura Ríos');
     expect(sesion.nombrePyme, 'Metalmecánica');

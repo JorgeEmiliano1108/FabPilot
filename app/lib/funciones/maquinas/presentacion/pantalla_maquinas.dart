@@ -6,15 +6,13 @@ import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
-import '../../../nucleo/sesion/rol.dart';
-import '../../../nucleo/sesion/sesion.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import '../datos/maquinas_providers.dart';
 
 /// P2 · Máquinas y nivel de riesgo (DESIGN §8). Cada fila es una tarjeta con el chip único del glosario.
-/// RF-04: solo R-01 ve el alta. La guarda de la UI oculta; el servidor vuelve a decidir el POST.
+/// RF-04: solo R-04 ve el alta. La guarda de la UI oculta; el servidor vuelve a decidir el POST.
 class PantallaMaquinas extends ConsumerStatefulWidget {
   const PantallaMaquinas({super.key});
 
@@ -114,9 +112,8 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    final esAdmin = ref.watch(sesionProvider).rol == Rol.r01;
     final consulta = _busqueda.text.trim().toLowerCase();
-    if (esAdmin && _formulario) {
+    if (_formulario) {
       return PlantillaDeFormulario(
         enviando: _enviando,
         error: _errorGeneral,
@@ -217,8 +214,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
           },
         ),
       ),
-      if (esAdmin)
-        SafeArea(
+      SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.all(Tokens.margenLateral),

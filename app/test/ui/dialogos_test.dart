@@ -62,7 +62,7 @@ Future<void> _abrir(WidgetTester t, Finder disparador) async {
 
 void main() {
   testWidgets('diálogo de tareas: 320 dp y texto al 200 % no desborda y se puede guardar', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoDialogos(), tam: const Size(320, 568), escala: 2);
+    await montar(t, Rol.r04, repositorio: RepoDialogos(), tam: const Size(320, 568), escala: 2);
     await _ir(t, '/componentes');
     await _abrir(t, find.byTooltip('Ver tareas detectadas'));
 
@@ -72,7 +72,7 @@ void main() {
   });
 
   testWidgets('diálogo de tareas: aprovecha el alto disponible en pantalla grande', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoDialogos(), tam: const Size(700, 1000));
+    await montar(t, Rol.r04, repositorio: RepoDialogos(), tam: const Size(700, 1000));
     await _ir(t, '/componentes');
     await _abrir(t, find.byTooltip('Ver tareas detectadas'));
 
@@ -81,7 +81,7 @@ void main() {
   });
 
   testWidgets('diálogo de consulta: con el teclado abierto a 360x640 no desborda', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoDialogos(), tam: const Size(360, 640));
+    await montar(t, Rol.r04, repositorio: RepoDialogos(), tam: const Size(360, 640));
     t.view.viewInsets = const FakeViewPadding(bottom: 300);
     addTearDown(t.view.reset);
     await t.pumpAndSettle();
@@ -93,7 +93,7 @@ void main() {
   });
 
   testWidgets('diálogo de manual: 320 dp y texto al 200 % no desborda', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoDialogos(), tam: const Size(320, 568), escala: 2);
+    await montar(t, Rol.r04, repositorio: RepoDialogos(), tam: const Size(320, 568), escala: 2);
     await _ir(t, '/componentes');
     await t.scrollUntilVisible(find.byTooltip('Ver manual'), 200, scrollable: find.byType(Scrollable).first);
     await _abrir(t, find.byTooltip('Ver manual'));

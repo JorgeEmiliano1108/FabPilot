@@ -46,7 +46,6 @@ class _EstadoBuzonRecibido extends ConsumerState<BuzonRecibido> {
   }
 
   String _nombreDeRol(Textos t, String codigo) => switch (Rol.desdeCodigo(codigo)) {
-        Rol.r01 => t.rolR01,
         Rol.r04 => t.rolR04,
         _ => codigo,
       };

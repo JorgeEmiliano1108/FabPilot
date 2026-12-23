@@ -30,7 +30,7 @@ def huella_de(*filas, cabecera=CABECERA):
 
 @pytest.fixture
 def admin(crear_usuario, pyme_a):
-    return crear_usuario(Rol.ADMIN, pyme_a, "admin@prueba.mx")
+    return crear_usuario(Rol.TECNICO, pyme_a, "admin@prueba.mx")
 
 
 @pytest.fixture
@@ -134,7 +134,7 @@ def test_el_cuerpo_json_no_se_acepta(cliente):
 
 # --- Aislamiento y permisos --------------------------------------------------------------------------------------------------------------
 def test_la_pyme_sale_del_token_y_otra_pyme_no_ve_ni_recibe_nada(cliente_de, crear_usuario, pyme_a, pyme_b, maquina_a, maquina_b):
-    cliente_b = cliente_de(crear_usuario(Rol.ADMIN, pyme_b, "admin-b@prueba.mx"))
+    cliente_b = cliente_de(crear_usuario(Rol.TECNICO, pyme_b, "admin-b@prueba.mx"))
     r = confirmar(cliente_b, F1.replace("Torno CNC 03", "Torno ajeno"))                 # una máquina de B
     assert r.json()["importadas"] == 1 and Paro.objects.de(pyme_b).count() == 1 and Paro.objects.de(pyme_a).count() == 0
     r = confirmar(cliente_b, F1)                                                        # «Torno CNC 03» es de A: para B no existe
@@ -145,12 +145,12 @@ def test_dos_pymes_con_una_maquina_del_mismo_nombre_importan_cada_una_lo_suyo(cl
     from aplicaciones.activos.models import Maquina
     from decimal import Decimal
     Maquina.objects.create(pyme=pyme_b, nombre="Torno CNC 03", umbral=Decimal("0.50"))
-    assert confirmar(cliente_de(crear_usuario(Rol.ADMIN, pyme_a, "a@prueba.mx")), F1).json()["importadas"] == 1
-    assert confirmar(cliente_de(crear_usuario(Rol.ADMIN, pyme_b, "b@prueba.mx")), F1).json()["importadas"] == 1
+    assert confirmar(cliente_de(crear_usuario(Rol.TECNICO, pyme_a, "a@prueba.mx")), F1).json()["importadas"] == 1
+    assert confirmar(cliente_de(crear_usuario(Rol.TECNICO, pyme_b, "b@prueba.mx")), F1).json()["importadas"] == 1
     assert Paro.objects.de(pyme_a).count() == 1 and Paro.objects.de(pyme_b).count() == 1
 
 
-@pytest.mark.parametrize("rol", [Rol.TECNICO, Rol.OPERADOR_PLATAFORMA])
+@pytest.mark.parametrize("rol", [Rol.OPERADOR_PLATAFORMA])
 def test_los_demas_roles_reciben_403_y_no_cambia_nada(rol, crear_usuario, cliente_de, pyme_a, maquina_a):
     u = crear_usuario(rol, None if rol == Rol.OPERADOR_PLATAFORMA else pyme_a, "otro@prueba.mx")
     assert confirmar(cliente_de(u), F1).status_code == 403 and nada_escrito(pyme_a)

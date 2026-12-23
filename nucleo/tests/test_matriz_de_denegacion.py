@@ -34,13 +34,13 @@ RUTAS: dict[str, dict] = {
     "api/v1/auth/token/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/token/", "cuerpo": {}},
     "api/v1/auth/refresh/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/refresh/", "cuerpo": {}},
     "api/v1/auth/logout/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/logout/", "cuerpo": {}},
-    # El perfil propio no es una acción de §6.1: cualquier persona autenticada (R-01 a R-05) puede ver quién es. No lleva identificadores.
+    # El perfil propio no es una acción de §6.1: cualquier persona autenticada (R-04 y R-05) puede ver quién es. No lleva identificadores.
     "api/v1/auth/yo/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/auth/yo/", "roles": frozenset(r.value for r in Rol)},
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^maquinas/panel/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/panel/", "roles": roles_que("Ver el panel de componentes por PYME")},
-    # RF-10 reabierta en Ola 4: solo R-01 ve el tablero de indicadores (Matriz §6.1).
+    # RF-10 reabierta en Ola 4: solo R-04 ve el tablero de indicadores (Matriz §6.1).
     "api/v1/tablero/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/tablero/", "roles": roles_que("Ver el tablero de indicadores")},
-    "api/v1/hoy/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/hoy/", "roles": roles_que("Ver la cola Hoy (priorización del Administrador)")},
+    "api/v1/hoy/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/hoy/", "roles": roles_que("Ver la cola Hoy (priorización)")},
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/": {"tipo": ROL, "metodo": "GET",
         "url": "/api/v1/maquinas/999999/plan-de-mantenimiento/", "roles": LECTURA_DE_MAQUINAS},
@@ -95,12 +95,12 @@ RUTAS: dict[str, dict] = {
     # Alcance final del MVP (T16/T17): observabilidad, panel, bitácora técnica e informe.
     "api/v1/^paros/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/", "roles": roles_que("Consultar historial de una máquina (RF-21)")},
     "api/v1/^paros/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/paros/999999/", "roles": roles_que("Registrar un paro")},
-    # RF-05: cerrar un paro abierto lo puede hacer quien lo registra; corregir uno cerrado, solo R-01.
+    # RF-05: cerrar un paro abierto lo puede hacer quien lo registra; corregir uno cerrado, solo R-04.
     "api/v1/^paros/(?P<pk>[^/.]+)/cerrar/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/cerrar/",
                                               "cuerpo": {"fin": "2026-11-30T12:00:00Z"}, "roles": roles_que("Registrar un paro")},
     "api/v1/^paros/(?P<pk>[^/.]+)/corregir/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/corregir/",
                                                 "cuerpo": {"causa": "Corrección"}, "roles": roles_que("Corregir un paro ya cerrado")},
-    # Matriz §3.3: confirmar un paro con reloj desfasado es la misma autoridad que corregirlo (R-01).
+    # Matriz §3.3: confirmar un paro con reloj desfasado es la misma autoridad que corregirlo (R-04).
     "api/v1/^paros/(?P<pk>[^/.]+)/revisar/$": {"tipo": ROL, "metodo": "PATCH", "url": "/api/v1/paros/999999/revisar/",
                                                "cuerpo": {}, "roles": roles_que("Corregir un paro ya cerrado")},
     "api/v1/^alertas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/alertas/", "roles": roles_que("Ver alertas y diagnósticos")},
@@ -219,7 +219,7 @@ ACCIONES_CON_RUTA = {
     "Aprobar, editar o rechazar un borrador": ["api/v1/^borradores/$", "api/v1/^borradores/(?P<pk>[^/.]+)/aprobar/$",
                                                "api/v1/^borradores/(?P<pk>[^/.]+)/rechazar/$"],
     "Ver el tablero de indicadores": ["api/v1/tablero/"],
-    "Ver la cola Hoy (priorización del Administrador)": ["api/v1/hoy/"],
+    "Ver la cola Hoy (priorización)": ["api/v1/hoy/"],
     "Leer la bitácora de auditoría": None,
     "Escribir bitácora técnica por máquina (RF-20)": ["api/v1/^bitacora/$"],
     "Consultar historial de una máquina (RF-21)": ["api/v1/^paros/$"],

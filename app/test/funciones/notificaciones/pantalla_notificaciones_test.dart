@@ -101,7 +101,7 @@ Future<ProviderContainer> montarConNotificaciones(WidgetTester t, RepoNotificaci
     servicioDeAutenticacionProvider.overrideWithValue(ServicioFalso()),
   ]);
   addTearDown(c.dispose);
-  c.read(sesionProvider.notifier).iniciar(rol: Rol.r01, nombre: 'Prueba', nombrePyme: pyme);
+  c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'Prueba', nombrePyme: pyme);
   await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
   await t.pumpAndSettle();
   return c;

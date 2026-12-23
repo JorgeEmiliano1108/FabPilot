@@ -103,15 +103,6 @@ class TextosEs extends Textos {
   }
 
   @override
-  String get rolR01 => 'Administrador';
-
-  @override
-  String get rolR02 => 'Jefe de mantenimiento';
-
-  @override
-  String get rolR03 => 'Compras';
-
-  @override
   String get rolR04 => 'Técnico';
 
   @override
@@ -356,7 +347,7 @@ class TextosEs extends Textos {
 
   @override
   String get appSinConfigurar =>
-      'La app no está configurada para este servidor. Contacta a tu administrador.';
+      'La app no está configurada para este servidor. Contacta al administrador de la aplicación.';
 
   @override
   String get accesoFallido => 'No pudimos iniciar sesión. Inténtalo de nuevo.';
@@ -388,7 +379,7 @@ class TextosEs extends Textos {
 
   @override
   String get ayudaPasoAdministrador =>
-      'Si sigue fallando, contacta a tu administrador.';
+      'Si sigue fallando, contacta al administrador de la aplicación.';
 
   @override
   String get diagnosticoApp => 'App';
@@ -767,10 +758,6 @@ class TextosEs extends Textos {
       'Nota guardada. No pudimos actualizar el informe.';
 
   @override
-  String get eligeMaquinaBitacora =>
-      'Elige una máquina para ver y escribir su bitácora.';
-
-  @override
   String get todasLasEntradas => 'Todas';
 
   @override
@@ -862,7 +849,7 @@ class TextosEs extends Textos {
 
   @override
   String get evidenciaManualAprobado =>
-      'Manual aprobado por el Administrador · solo lectura.';
+      'Manual aprobado por un Técnico · solo lectura.';
 
   @override
   String get horaInicio => 'Hora de inicio';
@@ -1264,8 +1251,7 @@ class TextosEs extends Textos {
   String get verComo => 'Cómo';
 
   @override
-  String get conocimientoAprobado =>
-      'Revisado por el Administrador · Fuente citada';
+  String get conocimientoAprobado => 'Revisado por un Técnico · Fuente citada';
 
   @override
   String get tableroHorasParo => 'Horas de paro no planificado';

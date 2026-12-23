@@ -31,9 +31,9 @@ class _RepoCatalogo extends RepoFalso {
 }
 
 void main() {
-  testWidgets('R-01 consulta, crea y edita Componentes y Repuestos desde P-27', (t) async {
+  testWidgets('R-04 consulta, crea y edita Componentes y Repuestos desde P-27', (t) async {
     final repo = _RepoCatalogo();
-    await montarConRepo(t, Rol.r01, repo);
+    await montarConRepo(t, Rol.r04, repo);
 
     GoRouterAyuda.de(t).go('/componentes');
     await t.pumpAndSettle();
@@ -55,11 +55,4 @@ void main() {
     expect(find.text('Rodamiento'), findsOneWidget);
   });
 
-  testWidgets('R-04 no ve el catálogo de administración', (t) async {
-    await montarConRepo(t, Rol.r04, RepoFalso());
-    expect(find.text('Componentes'), findsNothing);
-    GoRouterAyuda.de(t).go('/componentes');
-    await t.pumpAndSettle();
-    expect(GoRouterAyuda.de(t).state.uri.path, '/paros');
-  });
 }

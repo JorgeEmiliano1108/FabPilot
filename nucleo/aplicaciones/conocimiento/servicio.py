@@ -72,7 +72,7 @@ def procesar_ingesta(ingesta: IngestaDeManual, *, extraer=None, repositorio_mod=
 
 
 def aplicar_tareas_confirmadas(ingesta: IngestaDeManual) -> int:
-    """S3: solo las tareas que R-01 confirmó pasan a la Ficha de modelo aprobada."""
+    """S3: solo las tareas que R-04 confirmó pasan a la Ficha de modelo aprobada."""
     confirmadas = [t for t in ingesta.tareas if t.get("confirmada")]
     if not confirmadas:
         return 0

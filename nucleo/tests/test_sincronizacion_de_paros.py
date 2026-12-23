@@ -132,16 +132,6 @@ def test_un_lote_mayor_a_cien_se_rechaza(crear_usuario, cliente_de, pyme_a, maqu
     assert Paro.objects.de(pyme_a).count() == 0
 
 
-def test_el_administrador_no_puede_sincronizar(crear_usuario, cliente_de, pyme_a, maquina_a):
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="sync-admin@prueba.mx"))
-    cuerpo = paro("88888888-8888-4888-8888-888888888888", maquina_a.pk)
-
-    r = cliente.post(URL, {"paros": [cuerpo]}, format="json")
-
-    assert r.status_code == 403
-    assert Paro.objects.de(pyme_a).count() == 0
-
-
 def test_una_falla_a_mitad_del_lote_no_deja_un_paro_a_medias_y_el_reintento_converge(
         crear_usuario, cliente_de, pyme_a, maquina_a, monkeypatch):
     """DT-37: cada paro es atómico y el lote es idempotente por UUID, no «todo o nada».

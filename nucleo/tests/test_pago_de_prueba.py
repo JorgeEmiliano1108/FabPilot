@@ -26,7 +26,7 @@ def modo_prueba(settings, monkeypatch):
 @pytest.fixture
 def aprobado(cliente_de, crear_usuario, pyme_a, maquina_a, crear_borrador):
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     assert admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json").status_code == 200
     return borrador, admin
 
@@ -41,7 +41,7 @@ def falso_crear_sesion(borrador, clave, idempotency_key):
 def test_importe_del_servidor_e_idempotencia(cliente_de, crear_usuario, pyme_a, maquina_a, crear_borrador, monkeypatch):
     monkeypatch.setattr(stripe_cliente, "crear_sesion", falso_crear_sesion)
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json")
 
     r = admin.post(PAGO.format(borrador.pk), {"monto": 1}, format="json")
@@ -60,24 +60,22 @@ def test_importe_del_servidor_e_idempotencia(cliente_de, crear_usuario, pyme_a, 
 def test_pago_deshabilitado_es_503_en_problem_json(cliente_de, crear_usuario, pyme_a, maquina_a, crear_borrador, settings):
     settings.STRIPE_SANDBOX_HABILITADO = False
     borrador = crear_borrador(pyme_a, maquina_a)
-    r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).post(PAGO.format(borrador.pk), {}, format="json")
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).post(PAGO.format(borrador.pk), {}, format="json")
     assert r.status_code == 503
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
 def test_sin_aprobacion_no_hay_intento(cliente_de, crear_usuario, pyme_a, maquina_a, crear_borrador):
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     r = admin.post(PAGO.format(borrador.pk), {}, format="json")
     assert r.status_code == 409
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 
 
-def test_r04_y_otra_pyme_no_pueden_pagar(cliente_de, crear_usuario, pyme_a, pyme_b, aprobado):
+def test_otra_pyme_no_puede_pagar(cliente_de, crear_usuario, pyme_a, pyme_b, aprobado):
     borrador, admin = aprobado
-    tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
-    assert tecnico.post(PAGO.format(borrador.pk), {}, format="json").status_code == 403
-    otra = cliente_de(crear_usuario(Rol.ADMIN, pyme_b, email="s8-otra@prueba.mx"))
+    otra = cliente_de(crear_usuario(Rol.TECNICO, pyme_b, email="s8-otra@prueba.mx"))
     assert otra.post(PAGO.format(borrador.pk), {}, format="json").status_code == 404
 
 
@@ -137,13 +135,13 @@ def test_webhook_con_firma_invalida_es_400_en_problem_json():
 def test_webhook_con_pago(cliente_de, crear_usuario, pyme_a, maquina_a, crear_borrador, monkeypatch):
     monkeypatch.setattr(stripe_cliente, "crear_sesion", falso_crear_sesion)
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json")
     admin.post(PAGO.format(borrador.pk), {}, format="json")
     pago = servicio.modelo("pagos.PagoDePrueba").objects.de(pyme_a).get()
     cuerpo = json.dumps(evento_completado(pago)).encode()
 
-    anonimo = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="s8-anonimo@prueba.mx"))
+    anonimo = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="s8-anonimo@prueba.mx"))
     anonimo.credentials()
     assert anonimo.post(WEBHOOK, cuerpo, content_type="application/json",
                         HTTP_STRIPE_SIGNATURE="t=1,v1=malo").status_code == 400
@@ -163,7 +161,7 @@ def test_un_evento_malformado_no_se_registra_y_da_400(cliente_de, crear_usuario,
     """H-18/H-20: registrar el evento antes del efecto lo quema; un reintento de Stripe ya no lo actualiza."""
     monkeypatch.setattr(stripe_cliente, "crear_sesion", falso_crear_sesion)
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json")
     admin.post(PAGO.format(borrador.pk), {}, format="json")
     pago = servicio.modelo("pagos.PagoDePrueba").objects.de(pyme_a).get()
@@ -184,7 +182,7 @@ def test_si_falla_la_bitacora_el_evento_y_el_pago_no_cambian(cliente_de, crear_u
     """H-18: evento, pago y bitácora en una sola transacción; el reintento vuelve a aplicar el efecto."""
     monkeypatch.setattr(stripe_cliente, "crear_sesion", falso_crear_sesion)
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json")
     admin.post(PAGO.format(borrador.pk), {}, format="json")
     pago = servicio.modelo("pagos.PagoDePrueba").objects.de(pyme_a).get()
@@ -223,7 +221,7 @@ def test_un_pago_expirado_permite_reintentar_con_una_sesion_nueva(cliente_de, cr
 
     monkeypatch.setattr(stripe_cliente, "crear_sesion", sesion)
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json")
     primero = admin.post(PAGO.format(borrador.pk), {}, format="json").json()
     servicio.modelo("pagos.PagoDePrueba").objects.de(pyme_a).update(estado="expirado")
@@ -240,7 +238,7 @@ def test_si_falla_la_bitacora_no_queda_el_pago(cliente_de, crear_usuario, pyme_a
     """Cerradura de regresión de H-55: pago y bitácora en la misma transacción."""
     monkeypatch.setattr(stripe_cliente, "crear_sesion", falso_crear_sesion)
     borrador = crear_borrador(pyme_a, maquina_a)
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     admin.post(f"/api/v1/borradores/{borrador.pk}/aprobar/", {}, format="json")
     Entrada = servicio.modelo("bitacora.Entrada")
     monkeypatch.setattr(Entrada.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("fallo")))

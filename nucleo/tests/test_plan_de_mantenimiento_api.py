@@ -29,9 +29,9 @@ def contexto(pyme_a, maquina_a):
     return maquina_a
 
 
-def test_r01_y_r04_ven_el_plan_con_fuente(cliente_de, crear_usuario, pyme_a, contexto):
-    for rol in (Rol.ADMIN, Rol.TECNICO):
-        cliente = cliente_de(crear_usuario(rol, pyme_a, email=f"{rol}@prueba.mx"))
+def test_el_tecnico_ve_el_plan_con_fuente(cliente_de, crear_usuario, pyme_a, contexto):
+    for correo in ("uno@prueba.mx", "dos@prueba.mx"):
+        cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email=correo))
         r = cliente.get(URL.format(contexto.pk))
         assert r.status_code == 200, r.content
         datos = r.json()
@@ -48,7 +48,7 @@ def test_r05_y_otra_pyme_no_ven_el_plan(cliente_de, crear_usuario, pyme_a, pyme_
     )
     vigilante = cliente_de(vigilante_usuario)
     assert vigilante.get(URL.format(contexto.pk)).status_code == 403
-    otra = cliente_de(crear_usuario("R-01", pyme_b, email="otra@prueba.mx"))
+    otra = cliente_de(crear_usuario("R-04", pyme_b, email="otra@prueba.mx"))
     assert otra.get(URL.format(contexto.pk)).status_code == 404
 
 
@@ -56,7 +56,7 @@ def test_sin_ficha_aprobada_usa_el_intervalo_por_defecto(cliente_de, crear_usuar
     """ADR 0062: una PYME sin Manual aprobado y sin sensores ve un Plan real, no un plan vacío."""
     maquina_a.fecha_compra = timezone.localdate() - timedelta(days=100)
     maquina_a.save(update_fields=["fecha_compra"])
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     datos = cliente.get(URL.format(maquina_a.pk)).json()
 
     assert datos["conocimiento_aprobado"] is False and datos["modo"] == "basico"
@@ -74,12 +74,12 @@ def test_con_lecturas_el_plan_es_predictivo_aunque_no_haya_alerta(cliente_de, cr
 
     monkeypatch.setattr(cliente_telemetria, "ultimas",
                         lambda pyme_id: {maquina_a.pk: datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)})
-    datos = cliente_de(crear_usuario("R-01", pyme_a)).get(URL.format(maquina_a.pk)).json()
+    datos = cliente_de(crear_usuario("R-04", pyme_a)).get(URL.format(maquina_a.pk)).json()
     assert datos["modo"] == "predictivo"
 
 
 def test_sin_fecha_de_compra_el_plan_dice_que_falta(cliente_de, crear_usuario, pyme_a, maquina_a):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     datos = cliente.get(URL.format(maquina_a.pk)).json()
     tarea, = datos["tareas"]
     assert datos["estado_general"] == "sin_fecha_de_compra" and tarea["fecha_sugerida"] is None
@@ -87,7 +87,7 @@ def test_sin_fecha_de_compra_el_plan_dice_que_falta(cliente_de, crear_usuario, p
 
 def test_no_se_usa_la_ficha_de_otro_modelo(cliente_de, crear_usuario, pyme_a, contexto):
     FichaDeModelo.objects.de(pyme_a).filter(marca="Haas").update(modelo="VF-3")
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     datos = cliente.get(URL.format(contexto.pk)).json()
     assert datos["conocimiento_aprobado"] is False
     assert datos["tareas"][0]["origen"] == "intervalo_por_defecto"
@@ -96,13 +96,13 @@ def test_no_se_usa_la_ficha_de_otro_modelo(cliente_de, crear_usuario, pyme_a, co
 def test_sin_fecha_de_compra_no_se_calcula(cliente_de, crear_usuario, pyme_a, contexto):
     contexto.fecha_compra = None
     contexto.save()
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     tareas = cliente.get(URL.format(contexto.pk)).json()["tareas"]
     assert all(t["fecha_sugerida"] is None and t["estado"] == "sin_fecha_de_compra" for t in tareas)
 
 
 def test_el_riesgo_alto_adelanta_la_fecha_en_la_api(cliente_de, crear_usuario, pyme_a, contexto):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     antes = cliente.get(URL.format(contexto.pk)).json()["tareas"][0]["fecha_sugerida"]
     Alerta.objects.create(pyme=pyme_a, maquina=contexto, puntaje=Decimal("0.95"), umbral=Decimal("0.70"))
     despues = cliente.get(URL.format(contexto.pk)).json()["tareas"][0]["fecha_sugerida"]
@@ -126,7 +126,7 @@ def test_contexto_de_notificacion_se_serializa(cliente_de, crear_usuario, pyme_a
     Notificacion.objects.create(pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO,
                                 titulo="Mantenimiento sugerido", cuerpo="Cambiar aceite",
                                 referencia_id=f"mantenimiento:{contexto.pk}:14:Cambiar aceite")
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     datos = cliente.get("/api/v1/notificaciones/").json()["results"][0]
     assert datos["contexto"] == {"tipo": "mantenimiento", "maquina_id": contexto.pk, "pagina": 14}
     assert "referencia_id" not in datos

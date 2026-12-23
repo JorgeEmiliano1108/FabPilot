@@ -1,5 +1,5 @@
 """P-E04 (alcance verificable en backend): login → Paro → Alerta → Borrador →
-aprobación R-01 → Bitácora → Historial → Informe.
+aprobación R-04 → Bitácora → Historial → Informe.
 
 Flutter y NVIDIA NIM no están disponibles en este entorno, así que el recorrido de UI
 y la llamada real a NIM se declaran «no verificables en esta entrega» en la Matriz §9.3.
@@ -34,7 +34,7 @@ def servicio(cuenta, alcance, pyme_id):
 
 
 def test_recorrido_completo_verificable(crear_usuario, pyme_a, maquina_a):
-    admin = crear_usuario("R-01", pyme_a)
+    admin = crear_usuario("R-04", pyme_a)
     tecnico = crear_usuario("R-04", pyme_a, email="tecnico-e2e@prueba.mx")
     c_admin, c_tecnico = cliente(admin), cliente(tecnico)
 
@@ -64,8 +64,7 @@ def test_recorrido_completo_verificable(crear_usuario, pyme_a, maquina_a):
     borrador_id = r.json()["id"]
     assert Borrador.objects.de(pyme_a).get(pk=borrador_id).estado == "pendiente"
 
-    # 4. Solo el Administrador (R-01) decide, en la API de usuario.
-    assert c_tecnico.post(f"/api/v1/borradores/{borrador_id}/aprobar/").status_code == 403
+    # 4. Una persona (Técnico) decide, en la API de usuario.
     assert c_admin.post(f"/api/v1/borradores/{borrador_id}/aprobar/").status_code == 200
     assert Borrador.objects.de(pyme_a).get(pk=borrador_id).estado == "aprobado"
 

@@ -1,4 +1,4 @@
-"""RF-15/RF-16 y ADR 0030: ficha de modelo curada, aprobada por R-01 y consultable.
+"""RF-15/RF-16 y ADR 0030: ficha de modelo curada, aprobada por R-04 y consultable.
 
 Cubre función, usabilidad de la API y seguridad: roles, aprobación humana,
 aislamiento por PYME y ausencia de número de serie en el Asistente de IA.
@@ -47,8 +47,8 @@ def test_render_no_acepta_html_como_instruccion():
     assert texto.startswith("---\n")  # sigue siendo un documento de datos, no una orden
 
 
-def test_r01_aprueba_y_r04_solo_consulta(crear_usuario, cliente_de, pyme_a):
-    admin = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+def test_el_tecnico_crea_consulta_y_aprueba(crear_usuario, cliente_de, pyme_a):
+    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     tecnico = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="tec-ficha@prueba.mx"))
     cuerpo = {"nombre": "VF-2", "marca": "Haas", "modelo": "VF-2", "uso_previsto": "Mecanizado",
               "mantenimiento": _mantenimiento(), "fuente": "Manual", "url_oficial": "https://fab.mx",
@@ -56,7 +56,6 @@ def test_r01_aprueba_y_r04_solo_consulta(crear_usuario, cliente_de, pyme_a):
 
     creada = admin.post("/api/v1/fichas-modelo/", cuerpo, format="json")
     assert creada.status_code == 201, creada.content
-    assert tecnico.post("/api/v1/fichas-modelo/", cuerpo, format="json").status_code == 403
     assert tecnico.get("/api/v1/fichas-modelo/").status_code == 200
 
     ficha = FichaDeModelo.objects.de(pyme_a).get()
@@ -84,7 +83,7 @@ def test_ficha_no_aprobada_nunca_llega_al_asistente(pyme_a, maquina_a, crear_usu
 
 
 def test_ficha_aprobada_llega_con_fuente_y_sin_numero_de_serie(pyme_a, maquina_a, crear_usuario):
-    usuario = crear_usuario(Rol.ADMIN, pyme_a)
+    usuario = crear_usuario(Rol.TECNICO, pyme_a)
     FichaDeModelo.objects.create(pyme=pyme_a, marca="Haas", modelo="VF-2", nombre="VF-2",
                                  uso_previsto="Mecanizado de acero", mantenimiento=_mantenimiento(),
                                  fuente="Manual fabricante", url_oficial="https://fab.mx/manual",
@@ -106,7 +105,7 @@ def test_ficha_aprobada_llega_con_fuente_y_sin_numero_de_serie(pyme_a, maquina_a
 
 
 def test_alerta_expone_ficha_aprobada_a_la_app(pyme_a, maquina_a, crear_usuario, cliente_de):
-    usuario = crear_usuario(Rol.ADMIN, pyme_a)
+    usuario = crear_usuario(Rol.TECNICO, pyme_a)
     FichaDeModelo.objects.create(pyme=pyme_a, marca="Haas", modelo="VF-2", nombre="VF-2",
                                  uso_previsto="Mecanizado", mantenimiento=_mantenimiento(),
                                  fuente="Manual", url_oficial="https://fab.mx",
@@ -115,7 +114,7 @@ def test_alerta_expone_ficha_aprobada_a_la_app(pyme_a, maquina_a, crear_usuario,
     maquina_a.save()
     alerta = Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=0.85, umbral=0.70)
 
-    r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a, email="dueno-ficha@prueba.mx")).get(f"/api/v1/alertas/{alerta.pk}/")
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="dueno-ficha@prueba.mx")).get(f"/api/v1/alertas/{alerta.pk}/")
 
     assert r.status_code == 200
     ficha = r.json()["ficha"]

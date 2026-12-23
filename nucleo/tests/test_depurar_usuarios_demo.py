@@ -17,7 +17,7 @@ def _crear(correo, rol=Rol.TECNICO):
 
 def test_la_limpieza_guarda_la_lista_blanca_y_borra_el_resto(db):
     for correo in CORREOS:
-        _crear(correo, rol=Rol.OPERADOR_PLATAFORMA if "vigilante" in correo else Rol.ADMIN if "admin" in correo else Rol.TECNICO)
+        _crear(correo, rol=Rol.OPERADOR_PLATAFORMA if "vigilante" in correo else Rol.TECNICO if "admin" in correo else Rol.TECNICO)
     _crear("extra@demo.fabpilot.mx")
 
     call_command("depurar_usuarios_demo")

@@ -1,4 +1,4 @@
-"""Configuración de máquinas y umbrales para el Administrador (R-01) (Plan, HU-02; ADR 0010). Siempre filtrada por PYME."""
+"""Configuración de máquinas y umbrales para el Técnico (R-04) (Plan, HU-02; ADR 0010). Siempre filtrada por PYME."""
 from django.contrib import admin
 
 from nucleo_comun.roles import Rol
@@ -6,7 +6,7 @@ from nucleo_comun.roles import Rol
 from .models import Maquina
 
 
-ROLES_QUE_CONFIGURAN = {Rol.ADMIN}   # Matriz §6.1: «Registrar máquinas y umbrales por API (RF-03, ADR 0038)»
+ROLES_QUE_CONFIGURAN = {Rol.TECNICO}   # Matriz §6.1: «Registrar máquinas y umbrales por API (RF-03, ADR 0038)»
 
 
 @admin.register(Maquina)

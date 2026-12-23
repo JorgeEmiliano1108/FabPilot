@@ -185,9 +185,9 @@ void main() {
     expect(find.text('Ruido'), findsOneWidget);
   });
 
-  testWidgets('el Administrador confirma un paro que llegó con el reloj desfasado', (t) async {
+  testWidgets('el Técnico confirma un paro que llegó con el reloj desfasado', (t) async {
     final repo = RepoParos(abierto: false, porRevisar: true);
-    await montar(t, Rol.r01, repositorio: repo);
+    await montar(t, Rol.r04, repositorio: repo);
     await t.tap(find.text('Paros').last);
     await t.pumpAndSettle();
     expect(find.text('Por revisar'), findsOneWidget);
@@ -197,9 +197,4 @@ void main() {
     expect(repo.revisados, [1]);
   });
 
-  testWidgets('el Técnico ve la marca pero no puede confirmarla', (t) async {
-    await montar(t, Rol.r04, repositorio: RepoParos(abierto: false, porRevisar: true));
-    expect(find.text('Por revisar'), findsOneWidget);
-    expect(find.text('Confirmar paro'), findsNothing);
-  });
 }

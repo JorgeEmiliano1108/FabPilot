@@ -87,7 +87,7 @@ void main() {
   testWidgets(
     'sin alertas ni paro abierto: «Todo en orden», no una pantalla vacía',
     (t) async {
-      await montar(t, Rol.r01, repositorio: RepoHub(conParos: false));
+      await montar(t, Rol.r04, repositorio: RepoHub(conParos: false));
       GoRouterAyuda.de(t).go('/maquinas/7');
       await t.pumpAndSettle();
 
@@ -105,7 +105,7 @@ void main() {
   testWidgets('una alerta existente sí se muestra, con su diagnóstico', (
     t,
   ) async {
-    await montar(t, Rol.r01, repositorio: _RepoConAlerta());
+    await montar(t, Rol.r04, repositorio: _RepoConAlerta());
     GoRouterAyuda.de(t).go('/maquinas/7');
     await t.pumpAndSettle();
 
@@ -114,7 +114,7 @@ void main() {
   });
 
   testWidgets('sección Paros por ruta: paro abierto y tipo legible', (t) async {
-    await montar(t, Rol.r01, repositorio: RepoHub());
+    await montar(t, Rol.r04, repositorio: RepoHub());
     GoRouterAyuda.de(t).go('/maquinas/7/paros');
     await t.pumpAndSettle();
 
@@ -124,7 +124,7 @@ void main() {
   });
 
   testWidgets('sección Informe por ruta profunda', (t) async {
-    await montar(t, Rol.r01, repositorio: _RepoConAlerta());
+    await montar(t, Rol.r04, repositorio: _RepoConAlerta());
     GoRouterAyuda.de(t).go('/maquinas/7/informe');
     await t.pumpAndSettle();
     expect(find.text('# Informe técnico'), findsOneWidget);
@@ -133,7 +133,7 @@ void main() {
   testWidgets('una máquina que no existe no deja al usuario atrapado', (
     t,
   ) async {
-    await montar(t, Rol.r01, repositorio: RepoHub());
+    await montar(t, Rol.r04, repositorio: RepoHub());
     GoRouterAyuda.de(t).go('/maquinas/999');
     await t.pumpAndSettle();
 
@@ -146,7 +146,7 @@ void main() {
     (t) async {
       await montar(
         t,
-        Rol.r01,
+        Rol.r04,
         repositorio: RepoHub(),
         tam: const Size(900, 800),
       );

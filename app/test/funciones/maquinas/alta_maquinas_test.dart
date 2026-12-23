@@ -1,4 +1,4 @@
-// RF-04: solo R-01 registra máquinas. El formulario valida en cliente y muestra el `detail` del servidor (RFC 9457).
+// RF-04: solo R-04 registra máquinas. El formulario valida en cliente y muestra el `detail` del servidor (RFC 9457).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,9 +94,9 @@ Future<void> llenarFormulario(WidgetTester t, {String umbral = '0.8', String fec
 }
 
 void main() {
-  testWidgets('R-01 registra una máquina y la lista se recarga con la nueva', (t) async {
+  testWidgets('R-04 registra una máquina y la lista se recarga con la nueva', (t) async {
     final repo = RepoMaquinasFalso();
-    await montarMaquinas(t, Rol.r01, repo);
+    await montarMaquinas(t, Rol.r04, repo);
     expect(find.text('Registrar máquina'), findsOneWidget);
     await t.tap(find.text('Registrar máquina'));
     await t.pumpAndSettle();
@@ -115,14 +115,8 @@ void main() {
     expect(find.text('Registrar máquina'), findsOneWidget);
   });
 
-  testWidgets('R-04 ve Máquinas pero no el botón de registro', (t) async {
-    await montarMaquinas(t, Rol.r04, RepoMaquinasFalso());
-    expect(find.text('Torno CNC 03'), findsOneWidget);
-    expect(find.text('Registrar máquina'), findsNothing);
-  });
-
   testWidgets('el formulario explica fecha y umbral en lenguaje de planta', (t) async {
-    await montarMaquinas(t, Rol.r01, RepoMaquinasFalso());
+    await montarMaquinas(t, Rol.r04, RepoMaquinasFalso());
     await t.tap(find.text('Registrar máquina'));
     await t.pumpAndSettle();
     expect(find.text('Ej. 2026-10-25'), findsOneWidget);
@@ -131,7 +125,7 @@ void main() {
 
   testWidgets('en Modo Básico se registra sin umbral y el servidor lo fija', (t) async {
     final repo = RepoMaquinasFalso();
-    await montarMaquinas(t, Rol.r01, repo);
+    await montarMaquinas(t, Rol.r04, repo);
     await t.tap(find.text('Registrar máquina'));
     await t.pumpAndSettle();
     await llenarFormulario(t, umbral: '');
@@ -143,7 +137,7 @@ void main() {
   });
 
   testWidgets('una máquina sin sensores se muestra como Modo Básico, no como error', (t) async {
-    await montarMaquinas(t, Rol.r01, RepoModoBasico());
+    await montarMaquinas(t, Rol.r04, RepoModoBasico());
 
     expect(find.text('Modo Básico'), findsWidgets);
     expect(find.widgetWithText(ChipDeEstado, 'Sin dato'), findsNothing);
@@ -155,7 +149,7 @@ void main() {
 
   testWidgets('un 400 del servidor muestra su detail en lenguaje humano', (t) async {
     final repo = RepoMaquinasFalso(errorCrear: ErrorDelServidor(400, 'El número de serie ya está registrado.'));
-    await montarMaquinas(t, Rol.r01, repo);
+    await montarMaquinas(t, Rol.r04, repo);
     await t.tap(find.text('Registrar máquina'));
     await t.pumpAndSettle();
     await llenarFormulario(t);
@@ -167,7 +161,7 @@ void main() {
 
   testWidgets('el formulario valida en cliente antes de llamar al repositorio', (t) async {
     final repo = RepoMaquinasFalso();
-    await montarMaquinas(t, Rol.r01, repo);
+    await montarMaquinas(t, Rol.r04, repo);
     await t.tap(find.text('Registrar máquina'));
     await t.pumpAndSettle();
     await t.tap(find.text('Registrar máquina'));

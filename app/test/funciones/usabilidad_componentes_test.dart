@@ -144,14 +144,14 @@ Future<void> elegirMaquina(WidgetTester t, String nombre) async {
 void main() {
   group('Usabilidad básica · estados de pantalla', () {
     testWidgets('sin máquinas muestra un mensaje y una acción, no una lista vacía muda', (t) async {
-      await montar(t, Rol.r01, RepoUsabilidad(maquinas: const []));
+      await montar(t, Rol.r04, RepoUsabilidad(maquinas: const []));
       await ir(t, '/maquinas');
       expect(find.text('No hay máquinas registradas en tu PYME.'), findsOneWidget);
       expect(find.text('Actualizar'), findsOneWidget);
     });
 
     testWidgets('P-23 busca por nombre y filtra por nivel de riesgo', (t) async {
-      await montar(t, Rol.r01, RepoUsabilidad());
+      await montar(t, Rol.r04, RepoUsabilidad());
       await ir(t, '/maquinas');
       expect(find.text('Torno CNC 03'), findsOneWidget);
       expect(find.text('Prensa 200T'), findsOneWidget);
@@ -180,7 +180,7 @@ void main() {
     });
 
     testWidgets('un error se explica con lenguaje humano y permite reintentar', (t) async {
-      await montar(t, Rol.r01, RepoUsabilidad(fallaPanel: true));
+      await montar(t, Rol.r04, RepoUsabilidad(fallaPanel: true));
       await ir(t, '/maquinas');
       expect(find.textContaining('No pudimos cargar la información.'), findsOneWidget);
       expect(find.text('Reintentar'), findsOneWidget);
@@ -193,14 +193,14 @@ void main() {
           diagnostico: const DiagnosticoItem(id: 1, estado: 'sin_evidencia_suficiente', causaProbable: '', idsCitados: []),
         ),
       ]);
-      await montar(t, Rol.r01, repo);
+      await montar(t, Rol.r04, repo);
       await ir(t, '/alertas/42');
       expect(find.text('Sin evidencia suficiente'), findsWidgets);
       expect(find.text('El Asistente de IA no encontró suficiente evidencia para explicar esta alerta.'), findsOneWidget);
     });
 
     testWidgets('una Alerta se abre por su ID y un ID inexistente se explica', (t) async {
-      await montar(t, Rol.r01, RepoUsabilidad(alertas: [
+      await montar(t, Rol.r04, RepoUsabilidad(alertas: [
         AlertaItem(
           id: 42, maquinaId: 9, puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
           diagnostico: const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste',
@@ -215,7 +215,7 @@ void main() {
     });
 
     testWidgets('el Diagnóstico cita la ficha del agente de conocimiento (AG-05)', (t) async {
-      await montar(t, Rol.r01, RepoUsabilidad(alertas: [
+      await montar(t, Rol.r04, RepoUsabilidad(alertas: [
         AlertaItem(
           id: 42, maquinaId: 7, puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
           diagnostico: const DiagnosticoItem(id: 1, estado: 'completo', causaProbable: 'Desgaste en husillo',
@@ -228,9 +228,9 @@ void main() {
   });
 
   group('Usabilidad básica · componentes y bitácora', () {
-    testWidgets('R-01 crea un Componente desde el formulario', (t) async {
+    testWidgets('R-04 crea un Componente desde el formulario', (t) async {
       final repo = RepoUsabilidad();
-      await montar(t, Rol.r01, repo);
+      await montar(t, Rol.r04, repo);
       await ir(t, '/componentes');
       await t.tap(find.text('Nuevo componente').first);
       await t.pumpAndSettle();
@@ -244,9 +244,9 @@ void main() {
       expect(repo.creados, [('Rodamiento 6205', 'repuesto', 'Catálogo semilla')]);
     });
 
-    testWidgets('R-01 desactiva un Componente solo tras confirmar', (t) async {
+    testWidgets('R-04 desactiva un Componente solo tras confirmar', (t) async {
       final repo = RepoUsabilidad();
-      await montar(t, Rol.r01, repo);
+      await montar(t, Rol.r04, repo);
       await ir(t, '/componentes');
 
       await t.tap(find.text('Desactivar'));
@@ -265,7 +265,7 @@ void main() {
 
     testWidgets('si falla la desactivación se explica y el componente sigue en la lista', (t) async {
       final repo = RepoUsabilidad(fallaDesactivar: true);
-      await montar(t, Rol.r01, repo);
+      await montar(t, Rol.r04, repo);
       await ir(t, '/componentes');
       await t.tap(find.text('Desactivar'));
       await t.pumpAndSettle();
@@ -289,7 +289,7 @@ void main() {
       expect(repo.escrituras, [(7, 'Revisión de husillo')]);
     });
 
-    testWidgets('R-04 lee la bitácora de la máquina elegida, no la de otra', (t) async {
+    testWidgets('al elegir máquina se lee su bitácora, no la de otra', (t) async {
       final repo = RepoUsabilidad(entradas: [
         EntradaBitacoraItem(id: 1, maquinaId: 7, maquinaNombre: 'Torno CNC 03', tipo: 'nota_tecnica',
             accion: 'Nota del torno', actorNombre: 'Marco Díaz', creado: DateTime.utc(2026, 11, 25, 11)),
@@ -298,8 +298,6 @@ void main() {
       ]);
       await montar(t, Rol.r04, repo);
       await ir(t, '/bitacora');
-      expect(find.text('Elige una máquina para ver y escribir su bitácora.'), findsOneWidget);
-
       await elegirMaquina(t, 'Torno CNC 03');
 
       expect(find.text('Nota del torno'), findsOneWidget);
@@ -308,14 +306,14 @@ void main() {
       expect(repo.lecturas.last.$2, isNull);
     });
 
-    testWidgets('R-01 filtra la Bitácora por tipo', (t) async {
+    testWidgets('R-04 filtra la Bitácora por tipo', (t) async {
       final repo = RepoUsabilidad(entradas: [
         EntradaBitacoraItem(id: 1, maquinaId: 7, tipo: 'nota_tecnica', accion: 'Nota del torno',
             creado: DateTime.utc(2026, 11, 25, 11)),
         EntradaBitacoraItem(id: 2, maquinaId: 7, tipo: 'cierre_paro', accion: 'Cierre del torno',
             creado: DateTime.utc(2026, 11, 25, 12)),
       ]);
-      await montar(t, Rol.r01, repo);
+      await montar(t, Rol.r04, repo);
       await ir(t, '/bitacora');
 
       await t.tap(find.widgetWithText(ChoiceChip, 'Nota técnica'));

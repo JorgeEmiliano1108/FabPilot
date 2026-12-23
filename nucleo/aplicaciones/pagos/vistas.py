@@ -31,7 +31,7 @@ class PagoSerializador(serializers.Serializer[Any]):
 class PagoVista(APIView):
     permission_classes = [RolPermitido]
     action = "create"
-    roles_por_accion = {"create": {Rol.ADMIN}}
+    roles_por_accion = {"create": {Rol.TECNICO}}
 
     @extend_schema(request=None, responses={201: PagoSerializador, 409: None, 503: None},
                    summary="Preparar pago de prueba")
@@ -54,7 +54,7 @@ class PagoVista(APIView):
 class EstadoDePagoVista(APIView):
     permission_classes = [RolPermitido]
     action = "retrieve"
-    roles_por_accion = {"retrieve": {Rol.ADMIN}}
+    roles_por_accion = {"retrieve": {Rol.TECNICO}}
 
     @extend_schema(responses={200: None}, summary="Estado del Pago de prueba")
     def get(self, request: Request, pago_id: int) -> Response:

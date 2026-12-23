@@ -246,24 +246,6 @@ abstract class Textos {
   /// **'{n, plural, =1{Queda 1 paro sin enviar en este teléfono. Se conservará y se enviará cuando vuelvas a entrar con esta cuenta.} other{Quedan {n} paros sin enviar en este teléfono. Se conservarán y se enviarán cuando vuelvas a entrar con esta cuenta.}}'**
   String cerrarSesionConPendientes(num n);
 
-  /// No description provided for @rolR01.
-  ///
-  /// In es, this message translates to:
-  /// **'Administrador'**
-  String get rolR01;
-
-  /// No description provided for @rolR02.
-  ///
-  /// In es, this message translates to:
-  /// **'Jefe de mantenimiento'**
-  String get rolR02;
-
-  /// No description provided for @rolR03.
-  ///
-  /// In es, this message translates to:
-  /// **'Compras'**
-  String get rolR03;
-
   /// No description provided for @rolR04.
   ///
   /// In es, this message translates to:
@@ -693,7 +675,7 @@ abstract class Textos {
   /// No description provided for @appSinConfigurar.
   ///
   /// In es, this message translates to:
-  /// **'La app no está configurada para este servidor. Contacta a tu administrador.'**
+  /// **'La app no está configurada para este servidor. Contacta al administrador de la aplicación.'**
   String get appSinConfigurar;
 
   /// No description provided for @accesoFallido.
@@ -747,7 +729,7 @@ abstract class Textos {
   /// No description provided for @ayudaPasoAdministrador.
   ///
   /// In es, this message translates to:
-  /// **'Si sigue fallando, contacta a tu administrador.'**
+  /// **'Si sigue fallando, contacta al administrador de la aplicación.'**
   String get ayudaPasoAdministrador;
 
   /// No description provided for @diagnosticoApp.
@@ -1434,12 +1416,6 @@ abstract class Textos {
   /// **'Nota guardada. No pudimos actualizar el informe.'**
   String get notaGuardadaSinActualizar;
 
-  /// No description provided for @eligeMaquinaBitacora.
-  ///
-  /// In es, this message translates to:
-  /// **'Elige una máquina para ver y escribir su bitácora.'**
-  String get eligeMaquinaBitacora;
-
   /// No description provided for @todasLasEntradas.
   ///
   /// In es, this message translates to:
@@ -1611,7 +1587,7 @@ abstract class Textos {
   /// No description provided for @evidenciaManualAprobado.
   ///
   /// In es, this message translates to:
-  /// **'Manual aprobado por el Administrador · solo lectura.'**
+  /// **'Manual aprobado por un Técnico · solo lectura.'**
   String get evidenciaManualAprobado;
 
   /// No description provided for @horaInicio.
@@ -2373,7 +2349,7 @@ abstract class Textos {
   /// No description provided for @conocimientoAprobado.
   ///
   /// In es, this message translates to:
-  /// **'Revisado por el Administrador · Fuente citada'**
+  /// **'Revisado por un Técnico · Fuente citada'**
   String get conocimientoAprobado;
 
   /// No description provided for @tableroHorasParo.

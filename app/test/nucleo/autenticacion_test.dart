@@ -18,7 +18,7 @@ h.Response respuesta(String cuerpo, int estado, {Map<String, String> cabeceras =
 
 /// PL-22, PL-23, PL-24, DT-50, DT-51, RF-01, MASVS-AUTH: acceso, reautenticación y cierre de sesión contra el servidor (simulado).
 class Servidor {
-  Servidor({this.contrasena = 'correcta', this.rol = 'R-02', this.bloqueado = false, this.sinRed = false, this.tiempoAgotado = false});
+  Servidor({this.contrasena = 'correcta', this.rol = 'R-04', this.bloqueado = false, this.sinRed = false, this.tiempoAgotado = false});
   final String contrasena;
   final String rol;
   final bool bloqueado;
@@ -80,7 +80,7 @@ void main() {
       nuevo();
       await b.servicio.iniciar('laura@pyme.mx', 'correcta');
       expect(b.sesion.estado, EstadoSesion.activa);
-      expect((b.sesion.rol, b.sesion.nombre, b.sesion.nombrePyme), (Rol.r02, 'Laura Ríos', 'Metalmecánica del Bajío S.A. de C.V.'));
+      expect((b.sesion.rol, b.sesion.nombre, b.sesion.nombrePyme), (Rol.r04, 'Laura Ríos', 'Metalmecánica del Bajío S.A. de C.V.'));
       expect(await b.almacen.leerAcceso(), 'acceso-1');
       expect(await b.almacen.leerRefresco(), 'refresco-1');
       final yo = b.servidor.peticiones.last;
@@ -133,24 +133,24 @@ void main() {
 
     test('sin correo en la sesión no se puede verificar: false, sin llamar al servidor', () async {
       nuevo();
-      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y');
+      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'x', nombrePyme: 'y');
       expect(await b.servicio.reautenticar('correcta'), isFalse);
       expect(b.servidor.peticiones, isEmpty);
     });
 
     test('cuenta bloqueada o sin red: false, nunca true', () async {
       nuevo(Servidor(bloqueado: true));
-      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
+      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
       expect(await b.servicio.reautenticar('correcta'), isFalse);
       nuevo();
-      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
+      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
       b.servidor.sinRed = true;
       expect(await b.servicio.reautenticar('correcta'), isFalse);
     });
 
     test('servidor que no responde o TLS no confiable: false, nunca true', () async {
       nuevo();
-      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
+      b.c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'x', nombrePyme: 'y', correo: 'laura@pyme.mx');
       b.servidor.tiempoAgotado = true;
       expect(await b.servicio.reautenticar('correcta'), isFalse);
     });
@@ -184,7 +184,7 @@ void main() {
       final casiTodo = Banco(s);
       addTearDown(casiTodo.c.dispose);
       await casiTodo.almacen.guardar(acceso: 'a', refresco: 'r');
-      casiTodo.c.read(sesionProvider.notifier).iniciar(rol: Rol.r02, nombre: 'x', nombrePyme: 'y');
+      casiTodo.c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'x', nombrePyme: 'y');
       final c = ClienteApi(
         base: 'https://proxy:8443',
         tokens: casiTodo.almacen,

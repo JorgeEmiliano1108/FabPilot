@@ -48,7 +48,7 @@ def test_con_alerta_la_maquina_esta_en_modo_predictivo(crear_usuario, cliente_de
 
 def test_el_nivel_de_riesgo_viene_de_la_ultima_alerta(crear_usuario, cliente_de, pyme_a, maquina_a):
     Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.85"), umbral=Decimal("0.70"))
-    cliente = cliente_de(crear_usuario(Rol.ADMIN, pyme_a))
+    cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
     fila = cliente.get("/api/v1/maquinas/panel/").json()["maquinas"][0]
     assert fila["nivel_de_riesgo"] == "alto"
     # DESIGN §5: la tarjeta de máquina muestra el puntaje contra el umbral, no solo el nivel.
@@ -64,5 +64,5 @@ def test_el_panel_expone_la_calidad_del_dia_por_maquina(crear_usuario, cliente_d
         maquina_a.pk: {"aceptadas": 96, "rechazadas": 4,
                        "motivos": [{"motivo": "marca futura", "conteo": 4}]},
     })
-    fila = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get("/api/v1/maquinas/panel/").json()["maquinas"][0]
+    fila = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get("/api/v1/maquinas/panel/").json()["maquinas"][0]
     assert fila["calidad"] == {"aceptadas": 96, "rechazadas": 4, "motivos": [{"motivo": "marca futura", "conteo": 4}]}

@@ -73,7 +73,7 @@ def test_los_fallos_viejos_no_se_acumulan(crear_usuario, pyme_a, reloj):
 
 
 def test_el_bloqueo_es_por_cuenta_y_no_afecta_a_otra(crear_usuario, pyme_a):
-    a, b = crear_usuario(Rol.TECNICO, pyme_a, "a@prueba.mx"), crear_usuario(Rol.ADMIN, pyme_a, "b@prueba.mx")
+    a, b = crear_usuario(Rol.TECNICO, pyme_a, "a@prueba.mx"), crear_usuario(Rol.TECNICO, pyme_a, "b@prueba.mx")
     for _ in range(5):
         entrar(a.email)
     assert entrar(a.email).status_code == 429 and entrar(b.email, CLAVE).status_code == 200

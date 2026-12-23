@@ -18,7 +18,7 @@ from . import plantilla
 class InformeTecnicoVista(APIView):
     permission_classes = [RolPermitido]
     action = "get"  # RolPermitido lee `view.action`; una APIView no lo define por sí sola
-    roles_por_accion = {"get": {Rol.ADMIN, Rol.TECNICO}}
+    roles_por_accion = {"get": {Rol.TECNICO}}
 
     def get(self, request):
         maquina_id = request.query_params.get("maquina_id", "")

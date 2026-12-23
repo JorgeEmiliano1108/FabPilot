@@ -16,7 +16,7 @@ def _cliente(pyme_id, cuenta="SA-02", alcance="personas:leer"):
 
 def test_sa02_lee_solo_los_nombres_de_su_pyme_y_nunca_los_correos(pyme_a, pyme_b):
     Usuario.objects.create_user(email="marco@prueba.mx", password="x", nombre="Marco Díaz", rol="R-04", pyme=pyme_a)
-    Usuario.objects.create_user(email="ana@prueba.mx", password="x", nombre="Ana López", rol="R-01", pyme=pyme_a)
+    Usuario.objects.create_user(email="ana@prueba.mx", password="x", nombre="Ana López", rol="R-04", pyme=pyme_a)
     Usuario.objects.create_user(email="ajena@prueba.mx", password="x", nombre="Ajena Pérez", rol="R-04", pyme=pyme_b)
 
     r = _cliente(pyme_a.pk).get("/api/interno/v1/personas/")

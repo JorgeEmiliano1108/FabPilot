@@ -93,7 +93,7 @@ class CatalogoRepuestosVista(APIView):
 
 
 class BuscadorFichasVista(APIView):
-    """T-06 (ADR 0030): ficha de la Máquina, con componentes aprobados por R-01.
+    """T-06 (ADR 0030): ficha de la Máquina, con componentes aprobados por R-04.
 
     Solo se devuelven componentes con `aprobado=True`: una ficha sin aprobación
     humana no puede entrar al Diagnóstico. Sin coincidencia, 404 (no se inventa ficha).

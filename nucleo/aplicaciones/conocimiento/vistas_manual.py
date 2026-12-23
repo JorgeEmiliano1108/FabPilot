@@ -1,4 +1,4 @@
-"""F2.4 · Ciclo de aprobación de un Manual. Solo R-01 puede crear, aprobar o rechazar."""
+"""F2.4 · Ciclo de aprobación de un Manual. Solo R-04 puede crear, aprobar o rechazar."""
 from typing import Any
 
 from django.db import transaction
@@ -36,8 +36,8 @@ class ManualSerializador(serializers.Serializer[Any]):
 class ManualVista(viewsets.GenericViewSet[Any]):
     permission_classes = [RolPermitido]
     roles_por_accion = {
-        "list": {Rol.ADMIN}, "retrieve": {Rol.ADMIN}, "create": {Rol.ADMIN},
-        "aprobar": {Rol.ADMIN}, "rechazar": {Rol.ADMIN},
+        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO}, "create": {Rol.TECNICO},
+        "aprobar": {Rol.TECNICO}, "rechazar": {Rol.TECNICO},
     }
 
     def _bitacora(self, request: Request, accion: str, documento_id: int) -> None:
@@ -75,7 +75,7 @@ class ManualVista(viewsets.GenericViewSet[Any]):
     def aprobar(self, request: Request, pk: str | None = None) -> Response:
         documento_id = _documento_id(pk)
         self._bitacora(request, "aprobar", documento_id)
-        # S3: un Manual que viene de una Ingesta solo inyecta las tareas que R-01 confirmó.
+        # S3: un Manual que viene de una Ingesta solo inyecta las tareas que R-04 confirmó.
         ingesta = (IngestaDeManual.objects.de(pyme_del_usuario(request))
                    .filter(documento_id=documento_id, estado=IngestaDeManual.Estado.PENDIENTE).first())
         if ingesta is not None:

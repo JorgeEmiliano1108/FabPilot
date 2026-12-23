@@ -20,7 +20,7 @@ class Paro(models.Model):
     uuid_cliente = models.UUIDField(default=uuid.uuid4, unique=True)
     captured_at = models.DateTimeField()
     received_at = models.DateTimeField(auto_now_add=True)
-    # Matriz §3.3 (DT-121): llegó con el reloj del dispositivo desfasado; fuera del análisis hasta que R-01 lo confirme.
+    # Matriz §3.3 (DT-121): llegó con el reloj del dispositivo desfasado; fuera del análisis hasta que R-04 lo confirme.
     requiere_revision = models.BooleanField(default=False)
     registrado_por = models.ForeignKey("cuentas.Usuario", on_delete=models.PROTECT, related_name="+")
 

@@ -39,7 +39,7 @@ def falso_responder(contexto, traza_id):
 
 def test_conversacion_deshabilitada_es_503_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta, settings):
     settings.CONVERSACION_HABILITADA = False
-    r = cliente_de(crear_usuario("R-01", pyme_a)).post(
+    r = cliente_de(crear_usuario("R-04", pyme_a)).post(
         URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}, format="json")
     assert r.status_code == 503
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
@@ -47,7 +47,7 @@ def test_conversacion_deshabilitada_es_503_en_problem_json(cliente_de, crear_usu
 
 def test_continuar_con_otro_contexto_es_400_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
     monkeypatch.setattr(servicio, "_responder_por_http", falso_responder)
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     creada = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"},
                           format="json").json()
     r = cliente.post(f"{URL}{creada['id']}/mensajes/",
@@ -58,7 +58,7 @@ def test_continuar_con_otro_contexto_es_400_en_problem_json(cliente_de, crear_us
 
 def test_r01_encola_y_el_servicio_guarda_la_respuesta(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
     monkeypatch.setattr(servicio, "_responder_por_http", falso_responder)
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     r = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
                            "pregunta": "¿cada cuánto cambiar el aceite?"}, format="json")
     assert r.status_code == status.HTTP_202_ACCEPTED, r.content
@@ -91,15 +91,15 @@ def test_r04_puede_conversar_y_r05_no(cliente_de, crear_usuario, pyme_a, alerta)
 
 
 def test_otra_pyme_no_ve_la_conversacion(cliente_de, crear_usuario, pyme_a, pyme_b, alerta):
-    admin = cliente_de(crear_usuario("R-01", pyme_a))
+    admin = cliente_de(crear_usuario("R-04", pyme_a))
     conversacion_id = admin.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
                                        "pregunta": "aceite"}, format="json").json()["id"]
-    otra = cliente_de(crear_usuario("R-01", pyme_b, email="otra-s5@prueba.mx"))
+    otra = cliente_de(crear_usuario("R-04", pyme_b, email="otra-s5@prueba.mx"))
     assert otra.get(f"{URL}{conversacion_id}/").status_code == 404
 
 
 def test_se_reutiliza_la_conversacion_abierta(cliente_de, crear_usuario, pyme_a, alerta):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     cuerpo = {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}
     primera = cliente.post(URL, cuerpo, format="json").json()
     segunda = cliente.post(URL, {**cuerpo, "pregunta": "filtro"}, format="json").json()
@@ -110,7 +110,7 @@ def test_se_reutiliza_la_conversacion_abierta(cliente_de, crear_usuario, pyme_a,
 
 def test_una_pregunta_invalida_no_consume_cuota(cliente_de, crear_usuario, pyme_a, alerta):
     """DT-98: se valida antes de descontar; un 404 no gasta cupo de la hora."""
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     for _ in range(25):
         r = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": 999999, "pregunta": "x"}, format="json")
         assert r.status_code == 404
@@ -121,7 +121,7 @@ def test_una_pregunta_invalida_no_consume_cuota(cliente_de, crear_usuario, pyme_
 def test_el_turno_once_de_una_conversacion_es_429(cliente_de, crear_usuario, pyme_a, alerta, monkeypatch):
     """DT-98: el tope de 10 turnos también se cuenta antes de crear el mensaje."""
     monkeypatch.setattr(servicio, "lanzar", lambda fn: None)
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     creada = cliente.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "0"},
                           format="json").json()
     for n in range(1, 10):
@@ -133,7 +133,7 @@ def test_el_turno_once_de_una_conversacion_es_429(cliente_de, crear_usuario, pym
 
 
 def test_limite_de_ritmo_por_usuario(cliente_de, crear_usuario, pyme_a, alerta):
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     cuerpo = {"contexto_tipo": "alerta", "contexto_id": alerta.pk, "pregunta": "aceite"}
     for _ in range(20):
         assert cliente.post(URL, {**cuerpo, "pregunta": "aceite"}, format="json").status_code == 202
@@ -148,7 +148,7 @@ def test_contexto_de_mantenimiento_lleva_la_maquina(cliente_de, crear_usuario, p
         return RESPUESTA
 
     monkeypatch.setattr(servicio, "_responder_por_http", responder)
-    cliente = cliente_de(crear_usuario("R-01", pyme_a))
+    cliente = cliente_de(crear_usuario("R-04", pyme_a))
     r = cliente.post(URL, {"contexto_tipo": "mantenimiento", "contexto_id": maquina_a.pk,
                            "pregunta": "¿qué mantenimiento toca?"}, format="json")
     assert r.status_code == 202
@@ -169,7 +169,7 @@ def test_el_trabajo_del_hilo_abre_y_cierra_su_conexion(monkeypatch):
 
 def test_un_mensaje_en_proceso_abandonado_se_recupera(crear_usuario, pyme_a, alerta):
     """DT-101: si el proceso muere, el mensaje no queda en_proceso para siempre."""
-    usuario = crear_usuario("R-01", pyme_a)
+    usuario = crear_usuario("R-04", pyme_a)
     conversacion = Conversacion.objects.create(pyme=pyme_a, usuario=usuario,
                                                contexto_tipo="alerta", contexto_id=alerta.pk)
     viejo = servicio.enviar_mensaje(conversacion, "primera")

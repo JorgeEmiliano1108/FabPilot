@@ -22,7 +22,7 @@ def crear_paro(pyme, maquina, usuario, horas, tipo=Paro.Tipo.NO_PLANIFICADO, dia
 
 
 def test_los_indicadores_coinciden_con_el_calculo_manual(crear_usuario, cliente_de, pyme_a, maquina_a):
-    u = crear_usuario(Rol.ADMIN, pyme_a)
+    u = crear_usuario(Rol.TECNICO, pyme_a)
     crear_paro(pyme_a, maquina_a, u, 3)
     crear_paro(pyme_a, maquina_a, u, 4, tipo=Paro.Tipo.PLANIFICADO)
 
@@ -39,7 +39,7 @@ def test_los_indicadores_coinciden_con_el_calculo_manual(crear_usuario, cliente_
 
 
 def test_sin_datos_devuelve_null_no_ceros(crear_usuario, cliente_de, pyme_a):
-    datos = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get(URL).json()
+    datos = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(URL).json()
     assert datos["sin_datos"] is True
     assert datos["horas_paro_no_planificado"] is None
     assert datos["disponibilidad_pct"] is None
@@ -47,14 +47,10 @@ def test_sin_datos_devuelve_null_no_ceros(crear_usuario, cliente_de, pyme_a):
 
 
 def test_un_filtro_de_maquina_ajena_es_404(crear_usuario, cliente_de, pyme_a, maquina_b):
-    r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get(f"{URL}?maquina={maquina_b.pk}")
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(f"{URL}?maquina={maquina_b.pk}")
     assert r.status_code == 404
 
 
 def test_un_mes_invalido_usa_el_actual_en_lugar_de_fallar(crear_usuario, cliente_de, pyme_a):
-    r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).get(f"{URL}?mes=no-es-un-mes")
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(f"{URL}?mes=no-es-un-mes")
     assert r.status_code == 200 and "mes" in r.json()
-
-
-def test_solo_el_administrador_ve_el_tablero(crear_usuario, cliente_de, pyme_a):
-    assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(URL).status_code == 403

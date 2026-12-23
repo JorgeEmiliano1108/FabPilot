@@ -1,5 +1,5 @@
 // Bitácora por rol desde la interfaz (S3–S4 del plan de pruebas por rol).
-// R-04 solo ve y escribe en la bitácora de la Máquina que elige; R-01 lee la de toda
+// R-04 escribe en la bitácora de la Máquina que elige y lee la de toda
 // su PYME, filtra por tipo y también necesita Máquina para escribir. La pantalla no
 // inventa filas ni llama al servidor cuando el rol no puede leer.
 import 'package:flutter/material.dart';
@@ -67,22 +67,13 @@ Future<void> elegirMaquina(WidgetTester t, String nombre) async {
 }
 
 void main() {
-  testWidgets('R-04 sin Máquina: no pide la bitácora y pide elegir una', (t) async {
-    final repo = RepoBitacora();
-    await montar(t, Rol.r04, repositorio: repo);
-    await abrirBitacora(t);
-
-    expect(repo.llamadas, isEmpty);
-    expect(find.text('Elige una máquina para ver y escribir su bitácora.'), findsOneWidget);
-  });
-
-  testWidgets('R-04 con Máquina: solo pide y muestra la de esa Máquina', (t) async {
+  testWidgets('al elegir Máquina pide y muestra la de esa Máquina', (t) async {
     final repo = RepoBitacora();
     await montar(t, Rol.r04, repositorio: repo);
     await abrirBitacora(t);
     await elegirMaquina(t, 'Torno CNC 03');
 
-    expect(repo.llamadas, [(maquinaId: 7, tipo: null)]);
+    expect(repo.llamadas.last, (maquinaId: 7, tipo: null));
     expect(find.text('Ruido en husillo'), findsOneWidget);
     expect(find.text('Fuga de aceite'), findsNothing, reason: 'la bitácora de otra Máquina no se muestra');
   });
@@ -112,9 +103,9 @@ void main() {
     expect(find.text('Ruido en husillo'), findsNothing);
   });
 
-  testWidgets('R-01 lee toda su PYME al abrir', (t) async {
+  testWidgets('R-04 lee toda su PYME al abrir', (t) async {
     final repo = RepoBitacora();
-    await montar(t, Rol.r01, repositorio: repo);
+    await montar(t, Rol.r04, repositorio: repo);
     await abrirBitacora(t);
 
     expect(repo.llamadas.first, (maquinaId: null, tipo: null));
@@ -122,9 +113,9 @@ void main() {
     expect(find.text('Fuga de aceite'), findsOneWidget);
   });
 
-  testWidgets('R-01 filtra por tipo y el filtro lo resuelve el servidor', (t) async {
+  testWidgets('R-04 filtra por tipo y el filtro lo resuelve el servidor', (t) async {
     final repo = RepoBitacora();
-    await montar(t, Rol.r01, repositorio: repo);
+    await montar(t, Rol.r04, repositorio: repo);
     await abrirBitacora(t);
 
     await t.tap(find.widgetWithText(ChoiceChip, 'Nota técnica'));
@@ -133,9 +124,9 @@ void main() {
     expect(repo.llamadas.last, (maquinaId: null, tipo: 'nota_tecnica'));
   });
 
-  testWidgets('R-01 no escribe sin Máquina aunque haya texto', (t) async {
+  testWidgets('R-04 no escribe sin Máquina aunque haya texto', (t) async {
     final repo = RepoBitacora();
-    await montar(t, Rol.r01, repositorio: repo);
+    await montar(t, Rol.r04, repositorio: repo);
     await abrirBitacora(t);
 
     await t.enterText(find.byType(TextField).last, 'Revisar guardas');

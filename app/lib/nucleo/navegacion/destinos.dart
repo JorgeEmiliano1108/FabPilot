@@ -4,9 +4,9 @@ import '../../l10n/textos.dart';
 import '../sesion/rol.dart';
 
 /// Destinos principales y pantalla inicial por rol (DESIGN §3.2, ADR 0033). Lo que el rol no puede hacer NO se muestra.
-/// D-33 / ADR 0021: el servidor solo emite R-01 (Administrador), R-04 (Técnico) y R-05. Los valores r02/r03 siguen en el enum
+/// D-33 / ADR 0021: el servidor solo emite R-04 (Administrador), R-04 (Técnico) y R-05. Los valores r02/r03 siguen en el enum
 /// solo para no romper pruebas viejas; se comportan como r01. RF-10 se reabrió en la Ola 4: el tablero
-/// de indicadores es un destino secundario de R-01 (los O-01…O-04 originales siguen fuera).
+/// de indicadores es un destino secundario de R-04 (los O-01…O-04 originales siguen fuera).
 enum Destino {
   hoy('/hoy', Icons.today_outlined, Icons.today),
   maquinas('/maquinas', Icons.precision_manufacturing_outlined, Icons.precision_manufacturing),
@@ -56,63 +56,53 @@ enum Destino {
       };
 }
 
-/// Barra inferior / riel: objetivo de DESIGN §3.2 (5 para R-01, 3 para R-04). El resto vive en el cajón.
-const _admin = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borradores, Destino.bitacora];
-const _tecnico = [Destino.paros, Destino.historial, Destino.informe];
+/// Barra inferior / riel: 5 destinos (DESIGN §3.2). El resto vive en el cajón.
+const _tecnico = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borradores, Destino.bitacora];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
 /// Nunca se repite un destino principal en el cajón.
-const _secundariosAdmin = [Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
-const _secundariosTecnico = [Destino.maquinas, Destino.bitacora, Destino.buzon];
+const _secundariosTecnico = [Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
 
 const _vigilante = [Destino.panel];
 
 const destinosPorRol = <Rol, List<Destino>>{
-  Rol.r01: _admin,
-  Rol.r02: _admin,
-  Rol.r03: _admin,
   Rol.r04: _tecnico,
   Rol.r05: _vigilante,
 };
 
 const destinosSecundariosPorRol = <Rol, List<Destino>>{
-  Rol.r01: _secundariosAdmin,
-  Rol.r02: _secundariosAdmin,
-  Rol.r03: _secundariosAdmin,
   Rol.r04: _secundariosTecnico,
   Rol.r05: [],
 };
 
+/// El Técnico arranca en Paros: registrar un paro funciona sin conexión (RF-13); Hoy necesita red.
 const pantallaInicialPorRol = <Rol, String>{
-  Rol.r01: '/hoy',
-  Rol.r02: '/hoy',
-  Rol.r03: '/hoy',
   Rol.r04: '/paros',
   Rol.r05: '/panel',
 };
 
-/// La campana (P7) la ve el Administrador (RF-12), fuera del corte pero sin romper la navegación.
-bool tieneCampana(Rol r) => r == Rol.r01 || r == Rol.r02 || r == Rol.r03;
+/// La campana (P7) la ve el Técnico (RF-12).
+bool tieneCampana(Rol r) => r == Rol.r04;
 
 /// Rutas permitidas por rol. Es solo ocultar: el servidor vuelve a decidir (RNF-03).
 const rolesPorPrefijo = <String, Set<Rol>>{
-  '/hoy': {Rol.r01, Rol.r02, Rol.r03},
-  '/maquinas': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  '/paros': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  '/borradores': {Rol.r01, Rol.r02, Rol.r03},
-  '/alertas': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  '/plan-mantenimiento': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  '/componentes': {Rol.r01, Rol.r02, Rol.r03},
-  '/bitacora': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  '/historial': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  '/informe': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
+  '/hoy': {Rol.r04},
+  '/maquinas': {Rol.r04},
+  '/paros': {Rol.r04},
+  '/borradores': {Rol.r04},
+  '/alertas': {Rol.r04},
+  '/plan-mantenimiento': {Rol.r04},
+  '/componentes': {Rol.r04},
+  '/bitacora': {Rol.r04},
+  '/historial': {Rol.r04},
+  '/informe': {Rol.r04},
   '/panel': {Rol.r05},
   // RF-35: escriben quienes usan la app en una PYME; R-05 lee desde su panel.
-  '/buzon': {Rol.r01, Rol.r02, Rol.r03, Rol.r04},
-  // RF-10 (Ola 4): destino secundario del Administrador en el cajón; sin esta entrada la guarda
+  '/buzon': {Rol.r04},
+  // RF-10 (Ola 4): destino secundario del Técnico en el cajón; sin esta entrada la guarda
   // rebota el toque a /maquinas aunque el cajón lo muestre.
-  '/tablero': {Rol.r01, Rol.r02, Rol.r03},
-  '/notificaciones': {Rol.r01, Rol.r02, Rol.r03},
+  '/tablero': {Rol.r04},
+  '/notificaciones': {Rol.r04},
 };
 
 bool rutaPermitida(Rol rol, String ruta) {

@@ -114,7 +114,7 @@ class DiagnosticoItem {
       );
 }
 
-/// S3: tarea candidata de mantenimiento, revisable por R-01 antes de inyectarla.
+/// S3: tarea candidata de mantenimiento, revisable por R-04 antes de inyectarla.
 class TareaExtraidaItem {
   const TareaExtraidaItem({required this.tarea, required this.cadaCuanto, this.como = '', this.unidad = '',
       this.pagina, this.confianza = 0, this.confirmada = false, this.texto = ''});
@@ -252,7 +252,7 @@ class PlanDeMantenimientoItem {
       );
 }
 
-/// S1: fuente web pedida por R-01. El worker extrae el Markdown y lo deja pendiente de aprobación.
+/// S1: fuente web pedida por R-04. El worker extrae el Markdown y lo deja pendiente de aprobación.
 class IngestaItem {
   const IngestaItem({required this.id, required this.url, required this.marca, required this.modelo,
       required this.estado, this.fuente = '', this.markdown = '', this.hashContenido = ''});
@@ -273,7 +273,7 @@ class IngestaItem {
       );
 }
 
-/// F3: Manual pendiente de revisión por R-01; el Markdown se muestra antes de decidir.
+/// F3: Manual pendiente de revisión por R-04; el Markdown se muestra antes de decidir.
 class ManualItem {
   const ManualItem({required this.id, required this.fuente, required this.marca, required this.modelo,
       required this.url, required this.aprobado, this.markdown = '', this.fechaVerificacion = ''});
@@ -344,7 +344,7 @@ class AlertaItem {
   final double umbral;
   final DateTime creadaEn;
   final DiagnosticoItem? diagnostico;
-  /// Ficha de modelo aprobada por R-01; null si aún no hay conocimiento curado.
+  /// Ficha de modelo aprobada por R-04; null si aún no hay conocimiento curado.
   final FichaTecnicaItem? ficha;
 
   factory AlertaItem.fromJson(Map<String, dynamic> j) => AlertaItem(

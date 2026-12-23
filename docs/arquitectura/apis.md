@@ -14,29 +14,29 @@ Límites (API4:2023, `[meta propuesta]`): `/api` 20 req/s (ráfaga 40), `/ingest
 
 ## 2. C-03 Núcleo (Django + DRF)
 
-Roles humanos vigentes: **R-01 Administrador** (reúne los antiguos R-01, R-02 y R-03) y **R-04 Técnico**; R-05 es el Operador de plataforma, fuera de la PYME (D-33, ADR 0021). No existen R-02 ni R-03.
+Rol humano vigente en una PYME: **R-04 Técnico**; R-05 es el Operador de plataforma, fuera de la PYME (ADR 0065). No existen R-04, R-02 ni R-03.
 
 ### 2.1 Superficie de usuario — `/api/v1`
 
 | Método y ruta | Rol | Estado |
 |---|---|---|
 | `POST /auth/token/`, `POST /auth/refresh/` (rota el refresh), `POST /auth/logout/` (lista negra), `GET /auth/yo/` | todos | implementado |
-| `GET /maquinas/`, `GET /maquinas/{id}/` | R-01, R-04 | implementado (lectura) |
-| `GET /hoy/` | solo R-01 | implementado: cola priorizada en el servidor (decisión, operación, mantenimiento, análisis) con error por grupo. `mantenimiento` son las Notificaciones no leídas del Modo Básico (ADR 0062) |
-| `POST /maquinas/` | solo R-01 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; `umbral` opcional (0.70 si se omite, ADR 0062); el admin Django sigue deshabilitado |
-| `GET /paros/`, `GET /paros/{id}/`, `POST /paros/` | R-01, R-04 | implementado (RF-05) |
-| `GET /paros/?maquina_id=&limite=&offset=` | R-01, R-04 | implementado: historial paginado por máquina (RF-21), máx. 100 por página |
-| `POST /paros/importar/` | R-01 | implementado (RF-18): CSV con vista previa y una entrada de bitácora |
+| `GET /maquinas/`, `GET /maquinas/{id}/` | R-04 | implementado (lectura) |
+| `GET /hoy/` | solo R-04 | implementado: cola priorizada en el servidor (decisión, operación, mantenimiento, análisis) con error por grupo. `mantenimiento` son las Notificaciones no leídas del Modo Básico (ADR 0062) |
+| `POST /maquinas/` | solo R-04 | implementado (Matriz §9.5, ADR 0038): alta con serie única por PYME; `umbral` opcional (0.70 si se omite, ADR 0062); el admin Django sigue deshabilitado |
+| `GET /paros/`, `GET /paros/{id}/`, `POST /paros/` | R-04 | implementado (RF-05) |
+| `GET /paros/?maquina_id=&limite=&offset=` | R-04 | implementado: historial paginado por máquina (RF-21), máx. 100 por página |
+| `POST /paros/importar/` | R-04 | implementado (RF-18): CSV con vista previa y una entrada de bitácora |
 | `POST /paros/sincronizar/` | R-04 (solo Android) | implementado: lote idempotente por UUID, dos tiempos, servidor prevalece; la app muestra la cola offline y envía al reconectar |
-| `GET /alertas/`, `GET /diagnosticos/` | R-01, R-04 | implementado: listados filtrados por PYME (ADR 0033) |
-| `GET /bitacora/` | R-01 | implementado: bitácora de solo inserción (RF-11) |
-| `POST /bitacora/` | R-01, R-04 | implementado: bitácora técnica por máquina (RF-20) |
-| `GET /componentes/`, `GET /repuestos/` (detalle incluido) | R-01, R-04 | implementado: panel de componentes por PYME (ADR 0033) |
-| `POST /componentes/`, `POST /repuestos/`, `PATCH/{id}`, `POST /{id}/desactivar` | solo R-01 | implementado: CRUD con baja lógica (RF-23, ADR 0034); 404 si es ajeno |
-| `GET /informes/tecnico/?maquina_id=` | R-01, R-04 | implementado: Markdown (RF-22) con nota técnica de la bitácora; 404 si la máquina es ajena |
-| `POST /borradores/{id}/aprobar/`, `POST /borradores/{id}/rechazar/` | solo R-01 | implementado: una decisión por borrador, 409 si ya se decidió, 404 si es de otra PYME; un token de servicio recibe 401 |
+| `GET /alertas/`, `GET /diagnosticos/` | R-04 | implementado: listados filtrados por PYME (ADR 0033) |
+| `GET /bitacora/` | R-04 | implementado: bitácora de solo inserción (RF-11) |
+| `POST /bitacora/` | R-04 | implementado: bitácora técnica por máquina (RF-20) |
+| `GET /componentes/`, `GET /repuestos/` (detalle incluido) | R-04 | implementado: panel de componentes por PYME (ADR 0033) |
+| `POST /componentes/`, `POST /repuestos/`, `PATCH/{id}`, `POST /{id}/desactivar` | solo R-04 | implementado: CRUD con baja lógica (RF-23, ADR 0034); 404 si es ajeno |
+| `GET /informes/tecnico/?maquina_id=` | R-04 | implementado: Markdown (RF-22) con nota técnica de la bitácora; 404 si la máquina es ajena |
+| `POST /borradores/{id}/aprobar/`, `POST /borradores/{id}/rechazar/` | solo R-04 | implementado: una decisión por borrador, 409 si ya se decidió, 404 si es de otra PYME; un token de servicio recibe 401 |
 | `GET /salud` | — | implementado |
-| `GET /notificaciones/`, `GET /notificaciones/sin-leer/`, `POST /notificaciones/{id}/leer/` | R-01, R-04 | implementado (RF-12 in-app, ADR 0036): sin push |
+| `GET /notificaciones/`, `GET /notificaciones/sin-leer/`, `POST /notificaciones/{id}/leer/` | R-04 | implementado (RF-12 in-app, ADR 0036): sin push |
 | Tablero O-01…O-04 (RF-25) | — | fuera del alcance (Matriz §9.2) |
 
 Reglas comunes: permisos por rol en cada vista (`roles_por_accion`, denegar por defecto); recurso de otra PYME → 404; serializadores con campos explícitos (API3:2023). El admin Django sigue deshabilitado por defecto; el alta de máquinas se hace por `/api/v1/maquinas/` (ADR 0038).
@@ -80,7 +80,7 @@ El cálculo usa `ModeloRedNeuronal` (`riesgo-v1`, versionado y con `sin_evidenci
 | `POST /v1/diagnosticos` | solo SA-01 con alcance `diagnosticos:iniciar` y `pyme` del token | Inicia el grafo para una alerta; devuelve `ResultadoDeEjecucion` (`completo` / `incompleto`) |
 | `GET /v1/salud` | — | Salud |
 
-Herramientas hacia otros servicios (únicas vías de acción, Matriz §6.3): T-01 → C-06, T-02 → C-05, y T-03 a T-06 → C-03 (implementadas en §2.2). AG-05 «Conocimiento de máquina» solo consulta la ficha aprobada por R-01 (ADR 0030/0031); `numero_serie` se enmascara antes de NIM (ADR 0032).
+Herramientas hacia otros servicios (únicas vías de acción, Matriz §6.3): T-01 → C-06, T-02 → C-05, y T-03 a T-06 → C-03 (implementadas en §2.2). AG-05 «Conocimiento de máquina» solo consulta la ficha aprobada por R-04 (ADR 0030/0031); `numero_serie` se enmascara antes de NIM (ADR 0032).
 
 E-01 es NVIDIA NIM con cadena de fallback y API key leída del Podman secret `nim_api_key` (ADR 0028). RNF-06 se cumple con `TrazadorEnLog` y enmascarado previo; LangSmith es opcional y no se usa en producción.
 

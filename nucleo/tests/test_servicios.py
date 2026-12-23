@@ -84,7 +84,7 @@ def test_token_de_servicio_mal_formado_o_falsificado_es_401(db, caso):
 
 def test_un_token_de_usuario_no_sirve_en_la_api_interna(crear_usuario, cliente_de, pyme_a):
     from nucleo_comun.roles import Rol
-    r = cliente_de(crear_usuario(Rol.ADMIN, pyme_a)).post(URL, {}, format="json")
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).post(URL, {}, format="json")
     assert r.status_code == 401
 
 

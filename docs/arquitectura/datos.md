@@ -2,7 +2,7 @@
 
 Fuente de verdad del esquema: `nucleo/aplicaciones/*/models.py` (C-07) y `servicios/ms-telemetria/src/ms_telemetria/adaptadores/salida/tablas.py` (C-08, migración `migraciones/versiones/0001_inicial.py`). Si este documento y el código difieren, manda el código y se corrige el documento. Vocabulario: `CONTEXT.md`. Requisitos: `docs/MATRIZ_TRAZABILIDAD.md`.
 
-**Estado del esquema (30-nov-2026).** En C-07: PYME, Usuario (R-01, R-04 y R-05; los códigos R-02 y R-03 se retiraron, D-33), Máquina con metadatos de ficha (ADR 0032), Paro, Alerta, Diagnóstico, Evidencia, Componente y Repuesto con aprobación y ficha técnica (ADR 0030/0034), Entrada de bitácora (con `maquina` y `referencia`, D-26), Borrador con FK a Alerta y Repuesto (ADR 0029) y Aprobación, Intento de acceso y lista negra de tokens.
+**Estado del esquema (30-nov-2026).** En C-07: PYME, Usuario (R-04 y R-05; los códigos R-01, R-02 y R-03 se retiraron, ADR 0065), Máquina con metadatos de ficha (ADR 0032), Paro, Alerta, Diagnóstico, Evidencia, Componente y Repuesto con aprobación y ficha técnica (ADR 0030/0034), Entrada de bitácora (con `maquina` y `referencia`, D-26), Borrador con FK a Alerta y Repuesto (ADR 0029) y Aprobación, Intento de acceso y lista negra de tokens.
 
 **Modelo añadido en la ampliación:** `Notificacion` en C-07 (RF-12 in-app, ADR 0036; Matriz §9.5). El informe técnico (RF-22) sigue siendo Markdown generado en C-03, con la nota técnica de la bitácora. C-08 guarda Dispositivo, Lectura y Rechazo.
 
@@ -19,7 +19,7 @@ C-05 mantiene el último puntaje en `pg-riesgo` y lo expone por `/v1/riesgo` a S
 
 ```mermaid
 erDiagram
-  PYME ||--o{ USUARIO : "tiene (R-01, R-04; R-05 fuera de la PYME)"
+  PYME ||--o{ USUARIO : "tiene (R-04; R-05 fuera de la PYME)"
   PYME ||--o{ MAQUINA : posee
   PYME ||--o{ PARO : "aísla por PYME"
   PYME ||--o{ BITACORA_ENTRADA : "aísla por PYME"
@@ -69,13 +69,13 @@ erDiagram
 | `pymes_pyme` | nombre | varchar(200) | único | RF-02 |
 | | limite_monto | decimal(12,2) | tope por borrador (MXN) | RF-08 |
 | `cuentas_usuario` | email | email | único; identifica la sesión | RF-01 |
-| | rol | varchar(4) | R-01 Administrador, R-04 Técnico, R-05 Operador; R-02 y R-03 retirados (D-33) | §6.1 Matriz |
+| | rol | varchar(4) | R-04 Técnico, R-05 Operador; R-04, R-02 y R-03 retirados (ADR 0065) | §6.1 Matriz |
 | | pyme | FK nula | `CHECK`: R-05 sin PYME; los demás con PYME | RF-02 |
 | `activos_maquina` | umbral | decimal(3,2) | `CHECK` 0 ≤ umbral ≤ 1 | RF-03 |
 | | (pyme, nombre) | único | nombre único por PYME | RF-03 |
 | | marca, modelo, fecha_compra, numero_serie | varchar / date | metadatos de ficha; `numero_serie` único por PYME y enmascarado antes de NIM | RF-07, ADR 0032 |
 | `componentes_componente` | nombre, tipo, activo | varchar / bool | único por PYME; `activo=false` es baja lógica | RF-15, RF-23 |
-| | fuente, url_oficial, fecha_verificacion, aprobado | varchar / date / bool | ficha aprobada solo con los tres primeros; la aprueba R-01 | RF-15, ADR 0030 |
+| | fuente, url_oficial, fecha_verificacion, aprobado | varchar / date / bool | ficha aprobada solo con los tres primeros; la aprueba R-04 | RF-15, ADR 0030 |
 | `componentes_repuesto` | nombre, precio, activo | varchar / decimal / bool | único por PYME; precio en MXN; baja lógica | RF-08, RF-23 |
 | `alertas_alerta` | puntaje, umbral, maquina | decimal / FK | `CHECK` 0 ≤ valor ≤ 1; creada por SA-03 si puntaje > umbral | RF-06 |
 | `alertas_diagnostico` | estado, causa_probable, traza_id | varchar | uno por Alerta; `sin_evidencia_suficiente` es válido | RF-07 |
@@ -86,7 +86,7 @@ erDiagram
 | | uuid_cliente | uuid | único: idempotencia de la sincronización | RF-13 |
 | | captured_at / received_at | timestamptz | el downtime usa `captured_at` | RF-13 |
 | `bitacora_entrada` | actor_tipo, usuario, cuenta_servicio, accion, traza_id, creado | | solo inserción (`save` y `delete` lanzan `InmutableError`; P-S08 lo verifica en BD) | RF-11 |
-| | maquina, referencia | FK nula / varchar | bitácora técnica por máquina (R-01 y R-04) y objeto afectado (`borrador:12`) | RF-20, D-26 |
+| | maquina, referencia | FK nula / varchar | bitácora técnica por máquina (R-04) y objeto afectado (`borrador:12`) | RF-20, D-26 |
 | `ordenes_borrador` | alerta, repuesto | FK `PROTECT` | `alerta` única por borrador; el repuesto debe ser de la misma PYME | RF-08, ADR 0029 |
 | | monto | decimal(12,2) | no mayor que `limite_monto` de la PYME al crear el borrador | RF-08 |
 | `dispositivo` | token_hash | varchar(64) | solo el hash del token; único | RF-04 |
@@ -101,11 +101,11 @@ Aislamiento: cada tabla de negocio lleva `pyme`; el acceso pasa por `PymeManager
 |---|---|---|---|---|
 | Lectura de condición | Simulador C-09, CSV, dispositivo | `POST /ingesta` → ms-telemetría `/v1/ingesta/lecturas` | `LecturaEntrante` (Pydantic, `extra="forbid"`): id de dispositivo, marca con zona horaria y no futura (+5 min), 1–32 valores finitos | 422 + registro agregado en `rechazo_agregado`; token de otro dispositivo → 403. El Administrador ve el agregado por Máquina en el panel (`GET /v1/rechazos/resumen`, ND-03) |
 | Paro (en línea) | App | `/api` → Django | Serializador; `CHECK` de BD | 400 |
-| Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | Lote de hasta 100; UUID idempotente; rol R-04 y filtro PYME; resultado por UUID (`creado`, `duplicado`, `error`); `captured_at`, `received_at` y `enviado_en` (§3.3) | Por UUID: el servidor prevalece; con reloj desfasado el paro se guarda con `requiere_revision` y queda fuera del análisis hasta que R-01 lo confirme; la app conserva los que dan `error` |
+| Paro (sin conexión, Android) | App, base local cifrada | `POST /api/v1/paros/sincronizar/` | Lote de hasta 100; UUID idempotente; rol R-04 y filtro PYME; resultado por UUID (`creado`, `duplicado`, `error`); `captured_at`, `received_at` y `enviado_en` (§3.3) | Por UUID: el servidor prevalece; con reloj desfasado el paro se guarda con `requiere_revision` y queda fuera del análisis hasta que R-04 lo confirme; la app conserva los que dan `error` |
 | Credenciales | App | `/api/v1/auth/token/` | simplejwt (ADR 0008) | 401; bloqueo tras 5 intentos |
-| Catálogo, umbrales, máquinas | R-01 | `/api/v1/componentes/`, `/api/v1/repuestos/` y Admin de Django (deshabilitado por defecto) | Serializadores con campos por rol | 404 si es de otra PYME |
-| Ficha técnica del catálogo semilla | R-01 | CRUD de componentes y repuestos | `aprobado` exige fuente, URL oficial y fecha de verificación | Sin aprobación, AG-05 no propone ficha |
-| Bitácora técnica e informe | R-01, R-04 | `POST /api/v1/bitacora/`, `GET /api/v1/informes/tecnico/` | Filtro por PYME y máquina; 404 si es ajena | 403 si el rol no puede |
+| Catálogo, umbrales, máquinas | R-04 | `/api/v1/componentes/`, `/api/v1/repuestos/` y Admin de Django (deshabilitado por defecto) | Serializadores con campos por rol | 404 si es de otra PYME |
+| Ficha técnica del catálogo semilla | R-04 | CRUD de componentes y repuestos | `aprobado` exige fuente, URL oficial y fecha de verificación | Sin aprobación, AG-05 no propone ficha |
+| Bitácora técnica e informe | R-04 | `POST /api/v1/bitacora/`, `GET /api/v1/informes/tecnico/` | Filtro por PYME y máquina; 404 si es ajena | 403 si el rol no puede |
 | Texto libre (causa del paro, nombre de repuesto) | Personas | — | Tratado como dato no confiable para el LLM | P-S05 |
 
 RF-13 (paros sin conexión) entró en la Ola 4: `POST /api/v1/paros/sincronizar/` acepta el lote con UUID idempotente y un resultado por UUID (`nucleo/aplicaciones/paros/vistas.py:209-260`, `nucleo/tests/test_sincronizacion_de_paros.py`; Matriz §9.3 y §12).
