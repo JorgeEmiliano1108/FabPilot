@@ -29,6 +29,21 @@ class TarjetaDestacada extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     final texto = Theme.of(context).textTheme;
     final radio = BorderRadius.circular(Tokens.rRadioDestacada);
+    final grande = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
+    final resto = <Widget>[
+      if (detalle.isNotEmpty) ...[
+        const SizedBox(height: Tokens.e1),
+        Text(detalle, style: texto.bodyLarge),
+      ],
+      const SizedBox(height: Tokens.e3),
+      Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, crossAxisAlignment: WrapCrossAlignment.center, children: pie),
+    ];
+    final boton = <Widget>[
+      if (accion != null) ...[
+        const SizedBox(height: Tokens.e4),
+        BotonPrincipal(texto: accion!, alPulsar: alPulsar, planta: true),
+      ],
+    ];
     return Material(
       color: esquema.surfaceContainerLowest,
       shape: RoundedRectangleBorder(borderRadius: radio, side: BorderSide(color: esquema.primary, width: 2)),
@@ -40,17 +55,9 @@ class TarjetaDestacada extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(alignment: Alignment.centerLeft, child: origen),
             const SizedBox(height: Tokens.e3),
-            Text(titulo, style: texto.headlineSmall),
-            if (detalle.isNotEmpty) ...[
-              const SizedBox(height: Tokens.e1),
-              Text(detalle, style: texto.bodyLarge),
-            ],
-            const SizedBox(height: Tokens.e3),
-            Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, crossAxisAlignment: WrapCrossAlignment.center, children: pie),
-            if (accion != null) ...[
-              const SizedBox(height: Tokens.e4),
-              BotonPrincipal(texto: accion!, alPulsar: alPulsar, planta: true),
-            ],
+            Text(titulo, style: grande ? texto.titleMedium : texto.headlineSmall),
+            // Con letra grande la acción va antes que el detalle: si no, queda fuera de la pantalla.
+            if (grande) ...[...boton, ...resto] else ...[...resto, ...boton],
           ]),
         ),
       ),

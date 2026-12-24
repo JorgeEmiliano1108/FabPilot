@@ -97,6 +97,7 @@ void main() {
       ),
       tam: const Size(412, 600),
     );
+    expect(find.text('Atasco'), findsOneWidget, reason: 'de un vistazo, por qué está parada');
     expect(find.text('00:00:05'), findsOneWidget);
     ahora = ahora.add(const Duration(seconds: 3));
     await t.pump(const Duration(seconds: 1));

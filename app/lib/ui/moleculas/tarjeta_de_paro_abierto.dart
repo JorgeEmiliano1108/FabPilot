@@ -107,6 +107,9 @@ class _EstadoParoAbierto extends State<TarjetaDeParoAbierto> {
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(color: esquema.onPrimaryContainer),
           ),
+          if (widget.paro.causa.isNotEmpty)
+            Text(widget.paro.causa,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: esquema.onPrimaryContainer)),
           const SizedBox(height: Tokens.e1),
           Semantics(
             label: '${t.hubParoAbierto}: ${widget.maquina}, $duracion',

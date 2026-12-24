@@ -1,5 +1,6 @@
 // Defectos vistos al usar la app en un teléfono (ADR 0066, etapa 10).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 import 'package:mantenimiento_predictivo/ui/moleculas/moleculas.dart';
@@ -9,6 +10,17 @@ import '../ayudas.dart';
 class _Repo extends RepositorioVacio {
   _Repo([this.cuantas = 2]);
   final int cuantas;
+
+  @override
+  Future<ColaDeHoy> hoy() async => ColaDeHoy(
+        decision: GrupoDeHoy(items: [
+          ItemDeHoy(tipo: 'borrador', id: 1, maquinaId: 1, maquinaNombre: 'Torno CNC 03',
+              titulo: 'Sustituir rodamiento de husillo (simulación)', detalle: '1 · \$1850.00 MXN', estado: 'pendiente',
+              creado: '2026-12-23T09:00:00Z'),
+        ]),
+        operacion: const GrupoDeHoy(items: []),
+        analisis: const GrupoDeHoy(items: []),
+      );
 
   @override
   Future<List<MaquinaPanel>> panel() async => [
@@ -37,5 +49,12 @@ void main() {
   testWidgets('en Máquinas, las máquinas van antes que el aviso de Modo Básico', (t) async {
     await montar(t, Rol.r04, repositorio: _Repo(), ruta: '/maquinas');
     expect(t.getTopLeft(find.byType(TarjetaDeMaquina).first).dy, lessThan(t.getTopLeft(find.byType(BannerDeEstado)).dy));
+  });
+
+  testWidgets('con la letra al máximo, la acción de «Lo primero» se ve sin desplazar', (t) async {
+    await montar(t, Rol.r04, repositorio: _Repo(), escala: 2);
+    final revisar = t.getRect(find.widgetWithText(BotonPrincipal, 'Revisar borrador'));
+    final registrar = t.getRect(find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'));
+    expect(revisar.bottom, lessThan(registrar.top));
   });
 }
