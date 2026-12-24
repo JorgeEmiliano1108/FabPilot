@@ -331,7 +331,7 @@ Estado propio: vacío «No hay máquinas registradas en tu PYME.»
 ### P3 · Paros (registrar y cerrar)
 Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Destino de la barra inferior «Paros».
 
-**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
+**Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con su causa y con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
 **Formulario «Registrar paro»** (pantalla de detalle `/paros/nuevo`, título «Nuevo paro»: flecha atrás y sin barra inferior). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
 
@@ -423,7 +423,7 @@ Roles: R-04 · RF-06, RF-08, RF-09, RF-12 · Destino de la barra inferior «Hoy�
 
 1. Fecha completa del día.
 2. Si quedan paros en el teléfono, «Paros por enviar: N» con acceso a Paros.
-3. **Lo primero:** el primer elemento que entrega el servidor, en una tarjeta destacada (radio 28 dp, borde `primary`) con una sola acción de 64 dp: «Revisar alerta», «Revisar borrador», «Ver paros» o «Ver plan».
+3. **Lo primero:** el primer elemento que entrega el servidor, en una tarjeta destacada (radio 28 dp, borde `primary`) con una sola acción de 64 dp: «Revisar alerta», «Revisar borrador», «Ver paros» o «Ver plan». Con letra por encima de 130 %, la acción va justo bajo el título para no quedar fuera de la pantalla.
 4. **Después:** el resto, en los grupos **Requiere tu decisión**, **En operación**, **Mantenimiento por fecha de compra** y **En análisis**, como filas compactas. Cada grupo muestra hasta cinco; «Ver todo (N)» lo despliega ahí mismo.
 5. Cada elemento dice su origen (sistema, asistente o registrado), su estado y la máquina. La app no reordena la cola.
 6. **Registrar paro** fijo al pie, con o sin conexión.
