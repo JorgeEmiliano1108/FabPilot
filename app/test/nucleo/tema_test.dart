@@ -28,6 +28,13 @@ void main() {
     }
   });
 
+  test('las tarjetas de lista usan el radio de 16 dp del ADR 0066', () {
+    for (final brillo in Brightness.values) {
+      final forma = construirTema(brillo).cardTheme.shape! as RoundedRectangleBorder;
+      expect(forma.borderRadius, BorderRadius.circular(16));
+    }
+  });
+
   test('el control segmentado del tema conserva el objetivo táctil mínimo (56 dp para guantes)', () {
     for (final brillo in Brightness.values) {
       final estilo = construirTema(brillo).segmentedButtonTheme.style;

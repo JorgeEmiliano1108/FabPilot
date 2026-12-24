@@ -439,7 +439,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
           );
     final fijos = [...encabezados, ...avisos];
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, 0, Tokens.margenLateral, Tokens.e4),
+      padding: const EdgeInsets.all(Tokens.margenLateral),
       itemCount: fijos.length + filas.length + (pie == null ? 0 : 1),
       itemBuilder: (context, i) {
         if (i < fijos.length) return fijos[i];

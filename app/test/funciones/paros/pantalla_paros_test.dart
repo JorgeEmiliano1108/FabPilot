@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
+import 'package:mantenimiento_predictivo/nucleo/tema/tokens.dart';
 import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
 import 'package:mantenimiento_predictivo/ui/moleculas/moleculas.dart';
 
@@ -100,6 +101,13 @@ void main() {
     ahora = ahora.add(const Duration(seconds: 3));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('00:00:08'), findsOneWidget);
+  });
+
+  testWidgets('el paro abierto no queda pegado a la barra superior', (t) async {
+    await montar(t, Rol.r04, repositorio: RepoParos());
+    final bajoDeLaBarra = t.getBottomLeft(find.byType(AppBar)).dy;
+    final tarjeta = t.getTopLeft(find.byType(TarjetaDeParoAbierto)).dy;
+    expect(tarjeta - bajoDeLaBarra, greaterThanOrEqualTo(Tokens.e4));
   });
 
   testWidgets('la acción de registrar vive en una barra fija de 56 dp', (

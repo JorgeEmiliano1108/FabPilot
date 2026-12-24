@@ -179,7 +179,7 @@ Nada por debajo de 14 sp. El texto escala hasta 200 % sin truncar acciones: las 
 | Lienzo de referencia | Android 412 × 915 dp |
 | Márgenes laterales | 16 dp |
 | Objetivo táctil | Mínimo **56 × 56 dp en toda la app**; **64 dp en acciones de planta** (guantes: un dedo con guante contacta 0-7 mm) y 80 dp en las críticas; separación mínima de 8 dp entre objetivos |
-| Radios | Tarjetas 12 dp · chips 8 dp · campos 4 dp · botones forma de píldora · diálogos 28 dp |
+| Radios | Tarjetas 16 dp · chips 8 dp · campos 4 dp · botones forma de píldora · diálogos 28 dp |
 | Elevación | Tarjetas con borde `outline` de 1 dp y sin sombra; diálogo y cajón con sombra de nivel 3; botón flotante nivel 3 |
 
 ### 4.6. Iconografía
@@ -547,7 +547,7 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 |---|---|---|
 | 1 | Tres propuestas y elección | Hecha (23-dic) |
 | 2 | ADR 0066 y este documento | Hecha (23-dic) |
-| 3 | Base visual: forma, tipografía, movimiento, detalles de Paros | Pendiente |
+| 3 | Base visual: radio de tarjetas y aire sobre el paro abierto | Hecha (23-dic) |
 | 4 | Navegación adaptable, bordes del sistema y retroceso | Pendiente |
 | 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Pendiente |
 | 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Pendiente |
