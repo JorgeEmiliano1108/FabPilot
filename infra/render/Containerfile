@@ -19,6 +19,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 FROM base AS agentes_deps
 RUN pip install --no-cache-dir uv==0.13.6
 COPY servicios/ms-agentes/pyproject.toml servicios/ms-agentes/uv.lock /app/servicios/ms-agentes/
+# El lock fija orjson a `vendor/orjson`: sin el paquete local `uv sync` no resuelve.
+COPY servicios/ms-agentes/vendor /app/servicios/ms-agentes/vendor
 WORKDIR /app/servicios/ms-agentes
 RUN uv sync --frozen --no-dev --no-install-project
 

@@ -101,6 +101,8 @@ jobs:
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --redact
       - name: Construir imágenes
         run: infra/scripts/construir.sh
+      - name: La imagen de la demo en Render construye (ADR 0040)
+        run: docker build -f infra/render/Containerfile -t fabpilot-render:ci .
       - name: La puerta de Trivy rechaza lo que no analizó (DT-119)
         run: pruebas/seguridad/trivy_detecta.sh
       - name: Trivy sobre las imágenes propias
