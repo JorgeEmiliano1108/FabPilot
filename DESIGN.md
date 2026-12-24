@@ -82,9 +82,9 @@ Reglas:
 
 | Rol | Pantalla inicial | Barra inferior (objetivo) | Barra superior | Cajón (hamburguesa) |
 |---|---|---|---|---|
-| R-04 | P-06 Paros | Hoy (P-28) · Máquinas (P-23) · Paros (P-06) · Borradores (P-11) · Bitácora (P-19) | ☰ · título · 🔔 campana (P-20) | Sí |
+| R-04 | P-28 Hoy | Hoy (P-28) · Máquinas (P-23) · Paros (P-06) · Borradores (P-11) | ☰ · título · 🔔 campana (P-20) | Sí |
 
-- **Navegación vigente desde el 22-dic (ADR 0065):** la barra del Técnico tiene cinco destinos (rango 3–5 de Material 3) y arranca en Paros, que funciona sin conexión. El cajón contiene Componentes, Historial, Informe, Tablero y Buzón de recomendaciones; los destinos principales no se repiten en él. En la barra compacta se usan **etiquetas cortas** (`Componente`, `Bitácora`, `Historial`, `Informe`) porque los nombres oficiales partían palabras a 1080 px; el riel y el cajón conservan la denominación completa.
+- **Navegación vigente desde el 23-dic (ADR 0066):** la barra del Técnico tiene cuatro destinos y arranca en Hoy, que ofrece «Registrar paro» con o sin conexión. El cajón contiene Bitácora, Componentes, Historial, Informe, Tablero y Buzón de recomendaciones; los destinos principales no se repiten en él. En la barra compacta se usan etiquetas cortas; el riel y el cajón conservan la denominación completa.
 - **Notificaciones (P-20)** se abren con la campana, con una insignia numérica de no leídas; la ve el Técnico (RF-12).
 - La alerta y su diagnóstico se ven en **P-10**; se abre desde **P-28 (Hoy)**, P-23 o una notificación, no desde la barra. Matriz §9.2: P-04 quedó fundido en P-10. Se accede también desde Máquinas (Matriz §9.5).
 - Con la barra inferior, el destino activo muestra icono relleno + etiqueta; los inactivos, icono con contorno + etiqueta. Etiquetas siempre visibles.
@@ -309,7 +309,7 @@ Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
 | Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
 | Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
 
-Salida: R-04 a P3 (pasará a Hoy: §14, etapa 6).
+Salida: R-04 a Hoy (P-28).
 
 ### P2 · Máquinas y nivel de riesgo
 Roles: R-04 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
@@ -323,7 +323,7 @@ Acciones: tarjeta con alerta abre P5/Alerta; sin alerta, detalle simple (puntaje
 Estado propio: vacío «No hay máquinas registradas en tu PYME.»
 
 ### P3 · Paros (registrar y cerrar)
-Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Pantalla inicial de R-04.
+Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Destino de la barra inferior «Paros».
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
@@ -358,7 +358,9 @@ Rol: R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
 3. Tarjeta **Ficha del modelo** (solo si R-04 aprobó una ficha): uso previsto y tabla de mantenimiento recomendado con tarea, cada cuánto y próxima fecha calculada. Texto fijo: «Revisado por el Técnico · Fuente citada». Si no hay ficha aprobada, no se muestra la tarjeta ni se inventa contenido.
 4. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
-5. Tarjeta **Repuesto sugerido**: repuesto del catálogo y monto, con botón «Ver borrador de orden» (abre directo el detalle del borrador en P5). Si el monto supera el límite: «El monto supera el límite de tu empresa. Gestiona la compra manualmente.» y no hay borrador.
+5. Tarjeta **Repuesto sugerido**, **pendiente**: la pantalla no la tiene y el borrador no publica de qué alerta nace (haría falta un cambio en el servidor). Diseño: repuesto del catálogo y monto, con «Ver borrador de orden»; si el monto supera el límite, «El monto supera el límite de tu empresa. Gestiona la compra manualmente.».
+
+Se lee causa → evidencia → ficha → opinión. Desde 840 dp de ancho disponible la evidencia va en una segunda columna, al lado de la causa.
 
 | Estado propio | Comportamiento |
 |---|---|
@@ -373,7 +375,7 @@ Roles: R-04 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 
 **Lista.** Tarjetas con repuesto, cantidad, monto, máquina y estado; las pendientes traen **Aprobar** y **Rechazar**. Los filtros por estado están **pendientes**.
 
-**Detalle** (flecha atrás, **pendiente**: hoy se decide en la tarjeta de la lista):
+**Detalle.** Desde 840 dp de ancho disponible: lista a la izquierda (400 dp) y el borrador elegido a la derecha, que es donde se decide; tras decidir, sigue a la vista con su resultado. En teléfono se decide en la tarjeta de la lista. De la lista siguiente, la alerta de origen y «Editar» están **pendientes**:
 1. Etiqueta fija: «Propuesto por el asistente de IA · Aún no se ha comprado nada».
 2. Repuesto del catálogo, cantidad **[Supuesto: editable]**, monto en MXN.
 3. Enlace a la alerta de origen (P5/Alerta) y bitácora: «Creado por el asistente el 25 oct, 14:05».
@@ -414,16 +416,19 @@ Estado propio: vacío «No tienes notificaciones».
 Roles: R-04 · RF-06, RF-08, RF-09, RF-12 · Destino de la barra inferior «Hoy»; barra superior con campana (P-20) y barra inferior. La cola la prioriza el servidor; la pantalla solo pinta.
 
 1. Fecha completa del día.
-2. Tres grupos en este orden: **Requiere tu decisión**, **En operación** y **En análisis**. Cada grupo muestra hasta cinco tarjetas.
-3. Tarjeta: etiqueta de origen (sistema en una alerta, asistente en un borrador, registrado en un paro), título, detalle, chip de estado y nombre de la máquina. Tocar una alerta abre P-10, un borrador abre P-11 y un paro abre P-06.
-4. Si el grupo tiene más elementos, ofrece ampliar; el número entre paréntesis es el total pendiente.
+2. Si quedan paros en el teléfono, «Paros por enviar: N» con acceso a Paros.
+3. **Lo primero:** el primer elemento que entrega el servidor, en una tarjeta destacada (radio 28 dp, borde `primary`) con una sola acción de 64 dp: «Revisar alerta», «Revisar borrador», «Ver paros» o «Ver plan».
+4. **Después:** el resto, en los grupos **Requiere tu decisión**, **En operación**, **Mantenimiento por fecha de compra** y **En análisis**, como filas compactas. Cada grupo muestra hasta cinco; «Ver todo (N)» lo despliega ahí mismo.
+5. Cada elemento dice su origen (sistema, asistente o registrado), su estado y la máquina. La app no reordena la cola.
+6. **Registrar paro** fijo al pie, con o sin conexión.
+7. Desde 840 dp de ancho disponible: la cola a la izquierda (400 dp) y la alerta elegida a la derecha (la primera, mientras no se elija otra). Sin alertas, una sola columna de hasta 720 dp.
 
 | Estado propio | Comportamiento |
 |---|---|
 | Vacío | «Todo en orden. Sin alertas ni paros abiertos.» con acción a Máquinas |
 | Carga parcial | Banner «Algunas secciones no se actualizaron» y cada grupo con error ofrece «Reintentar» sin tocar los demás |
-| Sin conexión | Banner de datos guardados con su antigüedad y la última cola; sin copia, «Sin datos guardados» |
-| Deslizar hacia abajo | Actualiza los tres grupos |
+| Sin conexión | Con una lectura de esta sesión: esa cola con su antigüedad. Recién abierta la app: «No hay conexión» |
+| Deslizar hacia abajo | Actualiza los grupos |
 
 ### P29 · Hub de Máquina
 Roles: R-04 · RF-03, RF-06, RF-07, RF-21, RF-22 · Ruta de detalle `/maquinas/:id`, con flecha atrás y sin barra inferior (DESIGN §3.1).
@@ -471,7 +476,7 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 
 **Letra grande (desde el 23-dic, DT-134).** Dos componentes se adaptan en lugar de partir palabras o tapar el contenido:
 
-- **Barra inferior:** sus etiquetas crecen con el texto del sistema solo mientras quepan en una línea. En un teléfono de 387 dp con cinco destinos quedan casi a tamaño normal; la pulsación larga muestra el nombre. Es la única excepción al 200 %.
+- **Barra inferior:** sus etiquetas crecen con el texto del sistema solo mientras quepan en una línea. Con cuatro destinos crecen más que con cinco; la pulsación larga muestra el nombre. Es la única excepción al 200 %.
 - **Bitácora:** por encima de 130 % el formulario fijo se sustituye por el botón «Escribir en bitácora», que lo abre en una hoja.
 
 **Pruebas sugeridas tras el diseño:** revisión de contraste, simulación de daltonismo, recorrido de P3 y P5 con TalkBack, y una prueba con tres técnicos para medir CQ-04 (P-E01 y la Sprint Review).
@@ -549,8 +554,8 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 3 | Base visual: radio de tarjetas y aire sobre el paro abierto | Hecha (23-dic) |
 | 4 | Un solo módulo de navegación, bordes del sistema y retroceso (los dos paneles llegan en 6–8) | Hecha (23-dic); falta verla en un teléfono |
 | 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Hecha (23-dic); falta verla en un teléfono |
-| 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Pendiente |
-| 7 | Alerta y Borradores en dos paneles | Pendiente |
+| 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Hecha (23-dic); falta verla en un teléfono |
+| 7 | Alerta y Borradores en dos paneles, también desde Hoy | Hecha (23-dic); junto a la decisión faltan causa y evidencia, que piden un cambio en el servidor |
 | 8 | Cuadrícula de Máquinas y Hub partido en organismos | Pendiente |
 | 9 | Resto de pantallas | Pendiente |
 | 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | Pendiente |

@@ -19,4 +19,4 @@ Estado: aceptada (2026-12-23). Cambia el punto 3 del ADR 0065 (barra de cinco de
 7. El botón atrás del sistema, desde un destino principal distinto de Hoy, vuelve a Hoy; desde Hoy sale **sin pedir confirmación**, para no anular el retroceso predictivo de Android.
 8. No se ofrece «Deshacer» un paro guardado: el servidor no borra paros. Un paro equivocado se cierra y se corrige, y ambas acciones quedan en la Bitácora.
 
-**Consecuencias.** No cambian el servidor, los contratos ni los permisos. Sin conexión, Hoy muestra la última cola guardada y lo dice. Cambian las imágenes de referencia de las pruebas. Las APK ya instaladas conservan la interfaz anterior hasta reconstruirlas.
+**Consecuencias.** No cambian el servidor, los contratos ni los permisos. Sin conexión, Hoy muestra la última cola leída en la sesión y lo dice; la copia vive en memoria, así que al abrir la app sin red solo puede avisar y ofrecer registrar. Como la app ya no arranca en Paros, el envío de la cola del teléfono al reconectar dejó de depender de esa pantalla. Cambian las imágenes de referencia de las pruebas. Las APK ya instaladas conservan la interfaz anterior hasta reconstruirlas.
