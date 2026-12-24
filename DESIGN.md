@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.3 |
-| Fecha | 28 nov 2026 |
+| Versión | 0.4 |
+| Fecha | 23 dic 2026 |
 | Autor | Emiliano |
 | Alcance | App Flutter (C-01), Android como plataforma principal; web como adaptación (HU-15, prioridad «Could») |
 | Fuentes | `MATRIZ_TRAZABILIDAD.md` §9.5 (autoridad para alcance y estado), Plan de desarrollo (requisitos), este documento y `tokens.dart` (UI), ADR-0041 (jerarquía), guía UI/UX de J. P. Henderson (2024) |
@@ -11,11 +11,9 @@
 
 Este documento dice **cómo se ve y cómo se comporta** la app. Qué hace el sistema vive en la Matriz y no se repite aquí: cada pantalla cita sus requisitos por ID.
 
-> **Estado entrega (Matriz §9.5, actualizado el 28-nov; Hoy y Hub añadidos el 09-dic).** P-01 a P-29 del alcance: acceso, Hoy (P-28), máquinas, Hub de Máquina (P-29), paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana implementados. P-14 sigue fuera (RF-25); P-20 es campana in-app real, no push. Ver `docs/seguridad/evidencia-mvp-entrega.md`.
+> **Estado.** Las pantallas descritas en §1–§13 son las que la app tiene hoy; lo marcado como **pendiente** aún no existe. El rediseño decidido en el ADR 0066 y su avance están en §14. Los recuentos de pruebas viven en la Matriz y en `docs/calidad/`.
 
-> Flutter 3.47.4 / Dart 3.13.3: `flutter analyze` limpio y `flutter test` 196 en verde (11 de usabilidad básica), ejecutados el 28-nov. APK release firmado con keystore de desarrollo verificado el 26-nov. El recuento final se consolida el 30-nov en la Matriz §9.5; este documento no define otro número.
-
-> **Nomenclatura (ADR-0041).** Los identificadores oficiales son P-01 a P-29. Los nombres P1…P7 de este documento y las rutas del código son **alias**; la correspondencia completa está en §8.1. No se renombran archivos, clases ni rutas antes del 30-nov.
+> **Nomenclatura (ADR-0041).** Los identificadores oficiales son P-01 a P-29. Los nombres P1…P7 de este documento y las rutas del código son **alias**; la correspondencia completa está en §8.1. No se renombran archivos, clases ni rutas solo por el alias.
 
 ---
 
@@ -68,7 +66,7 @@ La app combina tres elementos, cada uno con una sola función:
 
 | Elemento | Función | Cuándo aparece |
 |---|---|---|
-| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene entre 3 y 5 destinos (Material 3); el objetivo es 5 para R-04 |
+| **Barra inferior** (navigation bar) | Destinos **principales** de la tarea del rol | Solo si el rol tiene entre 3 y 5 destinos (Material 3) |
 | **Menú hamburguesa** (cajón lateral, navigation drawer) | Contenido **secundario**: perfil, ayuda, preferencias, cerrar sesión | En pantallas de nivel superior, icono a la izquierda de la barra superior |
 | **Barra superior** (top app bar) | Título de la pantalla, hamburguesa o flecha atrás, acciones de contexto (campana, búsqueda) | Siempre |
 
@@ -77,7 +75,8 @@ La app combina tres elementos, cada uno con una sola función:
 Reglas:
 - Los destinos principales **no se repiten** en el cajón.
 - En pantallas de detalle y formularios, la hamburguesa se reemplaza por la **flecha atrás** y la barra inferior se oculta.
-- El botón atrás del sistema siempre vuelve a la pantalla anterior; desde un destino principal sale a la pantalla inicial del rol y, desde ella, pide confirmar la salida.
+- El botón atrás del sistema vuelve a la pantalla anterior desde una pantalla de detalle; desde un destino principal sale de la app sin pedir confirmación. (Cambio pendiente: §14, etapa 4.)
+- El formulario «Registrar paro» todavía se abre dentro de Paros y conserva la barra inferior (pendiente: §14, etapa 5).
 - El icono de hamburguesa mide 56 × 56 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
 
 ### 3.2. Navegación por rol
@@ -145,7 +144,7 @@ Los tokens se definen una sola vez y toda pantalla los reutiliza. Material Desig
 
 Los tres iconos difieren en **forma**, no solo en color, para personas con daltonismo. Antes de la entrega, revisar las pantallas con una simulación de daltonismo.
 
-### 4.3. Color — tema oscuro (variante opcional de P5 y P6)
+### 4.3. Color — tema oscuro (toda la app; claro, oscuro o el del sistema)
 
 | Token | Valor | Contraste |
 |---|---|---|
@@ -261,7 +260,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 
 **Alias** es el nombre que aparece en el código o en versiones anteriores de este documento; el identificador de la primera columna es el único oficial en documentos (ADR-0041). Estado: **Impl.** implementado y ruteado · **Parcial** existe pero incompleto · **No impl.** no existe · **Retirado** fuera del MVP · **Fusionado** absorbido por otro ID.
 
-| ID oficial | Nombre | RF | Alias en código / DESIGN | Estado 28-nov | Decisión |
+| ID oficial | Nombre | RF | Alias en código / DESIGN | Estado | Decisión |
 |---|---|---|---|---|---|
 | P-01 | Iniciar sesión | RF-01, RF-02 | `/inicio-sesion` · P1 | Impl. | Se queda |
 | P-02 | Selección de turno y celda | — | — | No impl. | Aspiracional; sin RF, no MVP |
@@ -272,11 +271,11 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | P-07 | Cola offline | RF-13 | — | Implementada en P3 (sección «Pendientes de envío») | — |
 | P-08 | Cola de decisiones | RF-06, RF-08, RF-12 | `/hoy` · P2 | Impl. | Se funde en P-28 |
 | P-09 | Lista de alertas | RF-06, RF-07, RF-12 | — | No impl. | Post-MVP |
-| P-10 | Detalle de alerta | RF-07, RF-08 | `/alerta/:id` · P4/P5-Alerta | Impl. | Se queda; corregir estados |
+| P-10 | Detalle de alerta | RF-07, RF-08 | `/alertas/:alertaId` · P4/P5-Alerta | Impl. | Se queda; corregir estados |
 | P-11 | Lista de borradores | RF-08, RF-09 | `/borradores` · P5 | Impl. | Se queda |
 | P-12 | Decisión de borrador | RF-09, RF-11 | `/borradores` · P5 | Impl. | Confirmación conectada |
 | P-13 | Editar borrador | RF-09 | — | No impl. | Post-MVP; backend sí |
-| P-14 | Tablero KPI | RF-25 | `pantalla_tablero` · P6 | Retirado | Código muerto, no ruteado |
+| P-14 | Tablero KPI | RF-10 | `/tablero` · P6 | Impl. | Indicadores de RF-10; O-01…O-04 (RF-25) fuera |
 | P-15 | Configurar máquinas | RF-03, RF-14 | `/maquinas` · P2 | Impl. | Se parte en P-23/P-24 |
 | P-16 | Fichas técnicas | RF-15 | catálogo semilla | Sin UI | Post-MVP |
 | P-17 | Catálogo y límite | RF-03, RF-08 | `/componentes` | Parcial | Fusionado en P-27 |
@@ -311,7 +310,7 @@ Roles: todos · RF-01, RF-02 · Sin barra superior ni inferior ni cajón.
 | Cuenta bloqueada | «Tu cuenta está bloqueada por 15 minutos. Intenta de nuevo a las 14:45.» |
 | Validación | Correo con formato inválido: «Escribe un correo válido, como nombre@empresa.com» |
 
-Salida: R-04 a P3.
+Salida: R-04 a P3 (pasará a Hoy: §14, etapa 6).
 
 ### P2 · Máquinas y nivel de riesgo
 Roles: R-04 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
@@ -322,31 +321,31 @@ Roles: R-04 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Má
 4. Lista de **tarjetas de máquina** ordenada por riesgo descendente.
 
 Acciones: tarjeta con alerta abre P5/Alerta; sin alerta, detalle simple (puntaje y últimos paros).
-Estado propio: vacío «Aún no hay máquinas registradas. Pide a tu administrador que las agregue.»
+Estado propio: vacío «No hay máquinas registradas en tu PYME.»
 
 ### P3 · Paros (registrar y cerrar)
 Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Pantalla inicial de R-04.
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
-**Formulario «Registrar paro»** (pantalla de detalle: flecha atrás, sin barra inferior). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
+**Formulario «Registrar paro»** (diseño: pantalla de detalle, flecha atrás y sin barra inferior; hoy se abre dentro de Paros). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
 
 | Campo | Comportamiento |
 |---|---|
-| Máquina | Selector con búsqueda; sugiere la última usada; obligatorio |
+| Máquina | Selector; obligatorio. Sugerir la última usada está **pendiente** |
 | Tipo | Control segmentado «No planificado» (preseleccionado) / «Planificado» |
-| Causa | Texto corto con sugerencias recientes; obligatoria **[Supuesto]** |
-| Inicio | Fecha y hora; por defecto, ahora |
-| Fin | Opcional; vacío = paro abierto |
+| Causa | Texto corto, obligatorio **[Supuesto]**. Las sugerencias recientes están **pendientes** |
+| Inicio | Ahora, fijado al guardar. Elegir fecha y hora está **pendiente** |
+| Fin | No se captura al registrar: el paro queda abierto hasta cerrarlo |
 
-Botones: **Guardar paro** (principal) y **Cancelar**. Validación junto al campo: «El fin debe ser posterior al inicio».
+Botones: **Registrar paro** (principal) y **Cancelar**. Los errores se muestran junto al campo y el formulario conserva lo capturado.
 
 **Cerrar paro.** Diálogo con el fin precargado (ahora) y botón «Cerrar paro».
 
 | Estado propio | Comportamiento |
 |---|---|
 | Vacío | «Sin paros registrados» |
-| Guardado | Snackbar con «Deshacer» durante 5 s |
+| Guardado | El formulario se cierra y el paro aparece arriba como abierto. No hay «Deshacer»: el servidor no borra paros (ADR 0066) |
 | Sin conexión (RF-13) | Banner «Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar»; chip «Pendiente de envío» en cada paro sin enviar |
 | Al reconectar | Progreso «Enviando 2 de 3»; luego «Sincronizado» |
 | Error de envío | Chip «Error de envío» con «Reintentar» |
@@ -373,9 +372,9 @@ Sin botones de aprobación en esta pantalla.
 ### P5 · Borradores de orden
 Roles: R-04 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borradores».
 
-**Lista.** Filtros: Pendientes · Aprobados · Rechazados. Tarjetas con repuesto, monto, máquina, antigüedad y chip «Borrador».
+**Lista.** Tarjetas con repuesto, cantidad, monto, máquina y estado; las pendientes traen **Aprobar** y **Rechazar**. Los filtros por estado están **pendientes**.
 
-**Detalle** (flecha atrás):
+**Detalle** (flecha atrás, **pendiente**: hoy se decide en la tarjeta de la lista):
 1. Etiqueta fija: «Propuesto por el asistente de IA · Aún no se ha comprado nada».
 2. Repuesto del catálogo, cantidad **[Supuesto: editable]**, monto en MXN.
 3. Enlace a la alerta de origen (P5/Alerta) y bitácora: «Creado por el asistente el 25 oct, 14:05».
@@ -394,10 +393,10 @@ Roles: R-04 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 | Sin conexión | Decisiones desactivadas: «Necesitas conexión para aprobar o rechazar» |
 | Sesión vencida al decidir | Reautenticar y conservar el borrador abierto |
 
-R-04 nunca ve acciones de decisión. Aprobar y Rechazar tienen el mismo tamaño y fácil acceso.
+Decide el Técnico (ADR 0065). Aprobar y Rechazar tienen el mismo tamaño y fácil acceso. Editar el borrador en la app está **pendiente** (P-13).
 
 ### P6 · Tablero de indicadores
-Roles: R-04 (solo lectura) · RF-10, RNF-08 · Destino de la barra inferior «Tablero». Fuera del alcance del MVP 30-nov: RF-25 queda recortado (Matriz §9.2, ADR 0033) y se entrega el panel de componentes por PYME.
+Roles: R-04 (solo lectura) · RF-10, RNF-08 · Destino del cajón «Tablero» (`/tablero`). RF-10 se reabrió en la Ola 4; RF-25 (O-01…O-04) sigue fuera. La lista siguiente es el diseño completo; la pantalla actual muestra los indicadores que entrega `GET /api/v1/tablero/`.
 
 1. Filtros: máquina (incluye «Todas») y mes.
 2. Tarjeta destacada: **Horas de paro no planificado** (métrica primaria del estudio).
@@ -523,7 +522,7 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 
 | # | Supuesto | Dónde afecta |
 |---|---|---|
-| S-1 | (corregido el 28-nov) R-04 tenía un solo destino y sin barra inferior; el código tiene cinco y el objetivo es tres: Paros, Historial e Informe | 3.2; ADR-0041 |
+| S-1 | (retirado el 23-dic) El número de destinos quedó decidido en el ADR 0066 | 3.2, 14 |
 | S-2 | Causa del paro obligatoria | P3 |
 | S-3 | Cantidad del borrador editable | P5 |
 | S-4 | «Apariencia» (claro, oscuro, sistema) en el cajón | 3.3, 11 |
@@ -532,3 +531,27 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | S-7 | Transiciones de 200 a 300 ms | 9 |
 
 Los pendientes de la Matriz (P7 = HU-12 de prioridad «Should») también aplican a este diseño.
+---
+
+## 14. Rediseño «Turno» (ADR 0066)
+
+Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y marca su fila.
+
+**Forma de la pantalla inicial.** Hoy: fecha; **Lo primero** (una tarjeta grande con una sola acción); **Después** (lista compacta: forma + color + texto); «Registrar paro» fijo abajo.
+
+**Navegación.** Cuatro destinos (Hoy · Máquinas · Paros · Borradores); Bitácora y el resto en el cajón. Compacto: barra; mediano: riel; expandido: cajón permanente y, en Hoy, Máquinas y Borradores, lista y detalle.
+
+**Forma y movimiento.** Lo principal se distingue por tamaño y contenedor, no por más color: radio 28 dp en la tarjeta destacada, 16 dp en listas; sin sombras. Se respetan «reducir animaciones», los bordes del sistema (edge-to-edge) y el retroceso predictivo. No hay color dinámico.
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| 1 | Tres propuestas y elección | Hecha (23-dic) |
+| 2 | ADR 0066 y este documento | Hecha (23-dic) |
+| 3 | Base visual: forma, tipografía, movimiento, detalles de Paros | Pendiente |
+| 4 | Navegación adaptable, bordes del sistema y retroceso | Pendiente |
+| 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Pendiente |
+| 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Pendiente |
+| 7 | Alerta y Borradores en dos paneles | Pendiente |
+| 8 | Cuadrícula de Máquinas y Hub partido en organismos | Pendiente |
+| 9 | Resto de pantallas | Pendiente |
+| 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | Pendiente |

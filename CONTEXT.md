@@ -64,6 +64,16 @@ _Avoid_: cargando, esperando, pendiente
 Resultado válido del diagnóstico cuando los datos no alcanzan para explicar la alerta.
 _Avoid_: error, fallo del diagnóstico
 
+### Turno
+
+**Hoy**:
+Cola de lo que el Técnico tiene que atender, en el orden que decide el sistema.
+_Avoid_: inicio, tablero, dashboard
+
+**Lo primero**:
+El elemento que encabeza Hoy: lo que conviene atender antes que el resto.
+_Avoid_: urgente, crítico, alarma
+
 ### Paros
 
 **Paro**:
