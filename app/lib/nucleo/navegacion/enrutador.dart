@@ -32,7 +32,8 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
 
   Widget detalle(BuildContext c, Widget cuerpo, String titulo) => Scaffold(
         appBar: AppBar(leading: BackButton(onPressed: () => c.pop()), title: Text(titulo)),
-        body: cuerpo,
+        // Edge-to-edge: el contenido no queda bajo la barra de gestos (la barra superior cubre la de estado).
+        body: SafeArea(top: false, child: cuerpo),
       );
 
   return GoRouter(

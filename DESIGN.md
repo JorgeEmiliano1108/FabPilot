@@ -75,7 +75,7 @@ La app combina tres elementos, cada uno con una sola función:
 Reglas:
 - Los destinos principales **no se repiten** en el cajón.
 - En pantallas de detalle y formularios, la hamburguesa se reemplaza por la **flecha atrás** y la barra inferior se oculta.
-- El botón atrás del sistema vuelve a la pantalla anterior desde una pantalla de detalle; desde un destino principal sale de la app sin pedir confirmación. (Cambio pendiente: §14, etapa 4.)
+- El botón atrás del sistema vuelve a la pantalla anterior desde una pantalla de detalle; desde otro destino vuelve a la pantalla inicial del rol y, desde ella, sale de la app sin pedir confirmación (ADR 0066, retroceso predictivo).
 - El formulario «Registrar paro» todavía se abre dentro de Paros y conserva la barra inferior (pendiente: §14, etapa 5).
 - El icono de hamburguesa mide 56 × 56 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
 
@@ -548,7 +548,7 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 1 | Tres propuestas y elección | Hecha (23-dic) |
 | 2 | ADR 0066 y este documento | Hecha (23-dic) |
 | 3 | Base visual: radio de tarjetas y aire sobre el paro abierto | Hecha (23-dic) |
-| 4 | Navegación adaptable, bordes del sistema y retroceso | Pendiente |
+| 4 | Un solo módulo de navegación, bordes del sistema y retroceso (los dos paneles llegan en 6–8) | Hecha (23-dic); falta verla en un teléfono |
 | 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Pendiente |
 | 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Pendiente |
 | 7 | Alerta y Borradores en dos paneles | Pendiente |

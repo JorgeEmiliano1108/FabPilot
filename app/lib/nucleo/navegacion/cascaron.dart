@@ -14,6 +14,7 @@ import '../sesion/sesion.dart';
 import '../tema/modo_de_tema.dart';
 import '../tema/tokens.dart';
 import 'destinos.dart';
+import 'disposicion.dart';
 
 /// Notificaciones sin leer (RF-12): el número lo decide el servidor; la UI solo lo muestra.
 /// Los fallos no borran el último conteo conocido: no se inventa un 0 cuando la red falla.
@@ -51,6 +52,8 @@ class Cascaron extends ConsumerStatefulWidget {
 }
 
 class _EstadoCascaron extends ConsumerState<Cascaron> {
+  bool _cajonAbierto = false;
+
   @override
   void initState() {
     super.initState();
@@ -73,13 +76,12 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
     final indice = destinos.indexWhere((d) => ruta.startsWith(d.ruta));
     final tamano = MediaQuery.sizeOf(context);
     final ancho = tamano.width;
-    // Un teléfono en horizontal no es «expandido»: la altura también decide (DESIGN §3.4).
-    final compacto = ancho < 600 || tamano.height < 480;
-    final expandido = ancho >= 840 && !compacto;
-    final mediano = !compacto && ancho >= 600 && !expandido;
+    final disposicion = Disposicion.de(tamano);
+    final expandido = disposicion == Disposicion.expandida;
+    final mediano = disposicion == Disposicion.mediana;
     final seleccion = indice < 0 ? null : indice;
     // En pantallas muy anchas el contenido se centra en vez de estirarse sin límite.
-    final disponible = ancho - (expandido ? 360 : mediano ? 80 : 0);
+    final disponible = ancho - disposicion.anchoDeNavegacion;
     final relleno = disponible > 1200 ? (disponible - 1200) / 2 : 0.0;
     final sinLeer = ref.watch(notificacionesSinLeerProvider);
 
@@ -109,7 +111,17 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
 
     final contenido = Column(children: [
       const BannerSinConexion(),
-      Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: relleno), child: widget.child)),
+      Expanded(
+        // Atrás desde otro destino principal o secundario vuelve al inicial; desde el inicial, Android
+        // cierra la app (ADR 0066). Envuelve solo el contenido para que el cajón abierto se cierre antes.
+        child: PopScope(
+          canPop: _cajonAbierto || ruta == pantallaInicialPorRol[rol],
+          onPopInvokedWithResult: (salio, _) {
+            if (!salio) context.go(pantallaInicialPorRol[rol]!);
+          },
+          child: Padding(padding: EdgeInsets.symmetric(horizontal: relleno), child: widget.child),
+        ),
+      ),
     ]);
 
     Widget cuerpo = contenido;
@@ -134,6 +146,7 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
     return Scaffold(
       appBar: barra,
       // El cajón modal solo muestra los secundarios: los principales ya están en la barra o el riel (DESIGN §3.1).
+      onDrawerChanged: (abierto) => setState(() => _cajonAbierto = abierto),
       drawer: expandido ? null : Drawer(width: _anchoDeCajon(ancho), child: _ContenidoDelCajon(destinos: secundarios, indice: -1)),
       body: SafeArea(child: cuerpo),
       // Con un solo destino (R-04) no hay barra inferior; los destinos principales no se repiten en el cajón (DESIGN §3.1).
