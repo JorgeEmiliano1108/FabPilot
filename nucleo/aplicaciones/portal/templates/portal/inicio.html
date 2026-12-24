@@ -1,0 +1,91 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FabPilot: mantenimiento predictivo para talleres manufactureros. El sistema propone, el técnico decide.">
+  <title>FabPilot · Mantenimiento predictivo</title>
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header>
+  <div class="ancho">
+    <span class="marca">FabPilot</span>
+    <nav aria-label="Secciones">
+      <a href="#mision">Misión</a>
+      <a href="#vision">Visión</a>
+      <a href="#objetivos">Objetivos</a>
+      <a href="#descarga">Descarga</a>
+      <a href="#quienes-somos">Quiénes somos</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="portada">
+    <div class="ancho">
+      <h1>El sistema propone, el técnico decide.</h1>
+      <p>Mantenimiento predictivo para talleres manufactureros: avisa del riesgo de falla, explica la causa probable y prepara el pedido del repuesto.</p>
+      <a class="boton" href="#descarga">Descargar para Android</a>
+      <p class="nota">Es una app de prueba. Las lecturas vienen de un simulador o de archivos, no de sensores instalados en planta.</p>
+    </div>
+  </section>
+
+  <div class="ancho rejilla">
+    <section id="mision" class="tarjeta">
+      <h2>Misión</h2>
+      <p>Ayudar a las pequeñas y medianas empresas manufactureras a anticiparse a las fallas de sus máquinas, con una herramienta sencilla que explica sus alertas con evidencia y deja cada decisión en manos de la persona.</p>
+    </section>
+    <section id="vision" class="tarjeta">
+      <h2>Visión</h2>
+      <p>Que cualquier taller, sin un área de ingeniería propia, pueda planear su mantenimiento con información clara y no descubrir una falla cuando la línea ya está detenida.</p>
+    </section>
+  </div>
+
+  <section id="objetivos" class="ancho">
+    <h2>Objetivos</h2>
+    <p><strong>General.</strong> Reducir los paros no planificados en talleres manufactureros con un sistema que detecta el riesgo, explica la causa probable y prepara la compra del repuesto para que el técnico la apruebe.</p>
+    <ol>
+      <li>Avisar a tiempo cuando una máquina muestra riesgo de falla.</li>
+      <li>Explicar la causa probable citando los datos en que se basa.</li>
+      <li>Preparar el borrador de compra del repuesto, sin aprobarlo ni pagarlo nunca por su cuenta.</li>
+      <li>Permitir registrar paros desde el teléfono, también sin conexión.</li>
+      <li>Conservar la bitácora de lo que se hizo, cuándo y quién lo decidió.</li>
+      <li>Medir el efecto en paros, disponibilidad y tiempo de reparación.</li>
+    </ol>
+  </section>
+
+  <section id="descarga" class="ancho tarjeta">
+    <h2>Descarga</h2>
+    <a class="boton" href="https://github.com/JorgeEmiliano1108/FabPilot/releases/download/v{{ apk.version }}/fabpilot.apk">Descargar FabPilot (APK)</a>
+    <p class="nota">Versión {{ apk.version }} · {{ apk.tamano }} · {{ apk.fecha }} · Android</p>
+    <ol>
+      <li>Abre esta página en el teléfono y pulsa <strong>Descargar FabPilot</strong>.</li>
+      <li>Si el navegador lo pide, permite instalar apps de esa fuente.</li>
+      <li>Abre el archivo descargado y toca <strong>Instalar</strong>.</li>
+      <li>Las cuentas de prueba te las da quien administra la demostración.</li>
+    </ol>
+    <p>Si quieres comprobar el archivo, su huella SHA-256 es:</p>
+    <p><code>{{ apk.sha256 }}</code></p>
+  </section>
+
+  <section id="quienes-somos" class="ancho">
+    <h2>Quiénes somos</h2>
+    <p>FabPilot es un proyecto de software de mantenimiento predictivo pensado para pequeñas y medianas empresas manufactureras. Lo diseñamos alrededor del trabajo del técnico de mantenimiento: pocas pantallas, textos claros y ninguna decisión automática.</p>
+  </section>
+
+  <section id="contacto" class="ancho">
+    <h2>Contacto</h2>
+    <p>Para dudas, fallas o sugerencias, <a href="https://github.com/JorgeEmiliano1108/FabPilot/issues">abre un reporte en GitHub</a>. Es público: no escribas contraseñas ni datos personales.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="ancho">
+    <a href="https://github.com/JorgeEmiliano1108/FabPilot">Código del proyecto</a>
+  </div>
+</footer>
+</body>
+</html>

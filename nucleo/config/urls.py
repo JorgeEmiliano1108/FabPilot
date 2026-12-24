@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
+from aplicaciones.portal.vistas import portal
 from aplicaciones.activos.vistas import MaquinaVista, TableroVista
 from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
 from aplicaciones.bitacora.vistas import BitacoraVista
@@ -50,6 +51,7 @@ router.register("ingestas", IngestaVista, basename="ingesta")
 router.register("conversaciones", ConversacionVista, basename="conversacion")
 
 urlpatterns = [
+    path("", portal),
     path("api/v1/salud", salud),
     path("api/v1/auth/token/", AccesoConBloqueo.as_view()),
     path("api/v1/auth/refresh/", RefrescoConLimite.as_view()),

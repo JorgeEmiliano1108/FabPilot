@@ -156,6 +156,7 @@ files = [
     "aplicaciones/observacion/servicio.py",
     "aplicaciones/ordenes/estados.py",
     "aplicaciones/paros/importacion.py",
+    "aplicaciones/portal/vistas.py",
     "aplicaciones/reportes/plantilla.py",
     "aplicaciones/activos/cliente_telemetria.py",
     "aplicaciones/conocimiento/cliente_ingesta.py",

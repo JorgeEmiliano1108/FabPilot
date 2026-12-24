@@ -1,0 +1,40 @@
+/* Colores de DESIGN.md (tema claro y oscuro de la app). */
+:root {
+  --fondo: #f7f9fc; --tarjeta: #ffffff; --texto: #1b1f24; --apoyo: #444b55;
+  --primario: #1f5fa8; --sobre-primario: #ffffff; --contenedor: #d6e6f8; --sobre-contenedor: #0d3a6b; --borde: #6b7480;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #12161b; --tarjeta: #1b2027; --texto: #e3e7ec; --apoyo: #b4bcc7;
+    --primario: #9cc4f2; --sobre-primario: #08305a; --contenedor: #08305a; --sobre-contenedor: #e3e7ec; --borde: #8a94a0;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 1.0625rem/1.6 system-ui, Roboto, "Segoe UI", sans-serif; overflow-wrap: break-word; }
+.ancho { width: min(100% - 2rem, 56rem); margin-inline: auto; }
+a { color: var(--primario); }
+a:focus-visible { outline: 3px solid var(--primario); outline-offset: 3px; }
+.saltar { position: absolute; left: -999rem; }
+.saltar:focus { left: 1rem; top: 1rem; z-index: 1; background: var(--tarjeta); padding: .75rem; }
+header { background: var(--tarjeta); border-bottom: 1px solid var(--borde); padding-block: .5rem; }
+header .ancho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
+.marca { font-weight: 800; font-size: 1.35rem; color: var(--primario); }
+nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+nav a, footer a { display: inline-flex; align-items: center; min-height: 3rem; }
+.portada { background: var(--contenedor); color: var(--sobre-contenedor); padding-block: 3rem; }
+h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.15; }
+h2 { margin: 0 0 .5rem; font-size: 1.4rem; }
+section[id] { scroll-margin-top: 1rem; }
+section.ancho, .rejilla { margin-block: 2rem; }
+.rejilla { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 1rem; padding: 1.25rem; }
+.boton { display: inline-flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: .75rem 1.5rem; border-radius: .75rem;
+         background: var(--primario); color: var(--sobre-primario); font-weight: 700; text-decoration: none; }
+.nota { color: var(--apoyo); }
+.portada .nota { color: inherit; }
+li { margin-bottom: .5rem; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .9rem; word-break: break-all; }
+footer { border-top: 1px solid var(--borde); padding-block: 1rem; }

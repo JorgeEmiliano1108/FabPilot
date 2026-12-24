@@ -18,6 +18,8 @@ Una PYME manufacturera (20–200 empleados, 5–50 máquinas) tiene poca redunda
 
 **Principio rector:** el agente propone, la persona decide. Ninguna herramienta de agente aprueba, envía ni paga una orden.
 
+**Portal público.** La raíz del host de la demo presenta el proyecto y ofrece el APK (`nucleo/aplicaciones/portal`, [ADR 0067](docs/adr/0067-portal-publico-en-la-raiz.md)).
+
 ## 2. Alcance del MVP
 
 | Dentro | Fuera |

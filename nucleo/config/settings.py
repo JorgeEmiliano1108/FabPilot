@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "aplicaciones.reportes",
     "aplicaciones.notificaciones",
     "aplicaciones.mantenimiento",
+    "aplicaciones.portal",
 ]
 AUTH_USER_MODEL = "cuentas.Usuario"
 

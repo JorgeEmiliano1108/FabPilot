@@ -29,6 +29,8 @@ IMPORTAR_PAROS = ACCIONES["Importar el historial de paros desde un archivo CSV [
 DECIDIR_BORRADORES = ACCIONES["Aprobar, editar o rechazar un borrador"]      # «editar» queda fuera de v0.1.0 (D-27): solo hay aprobar y rechazar
 
 RUTAS: dict[str, dict] = {
+    # Portal público del proyecto (ADR 0067): página fija, sin sesión ni datos de negocio.
+    "": {"tipo": PUBLICA, "metodo": "GET", "url": "/"},
     "api/v1/salud": {"tipo": PUBLICA, "metodo": "GET", "url": "/api/v1/salud"},
     # Acceso, refresco y cierre de sesión son públicos por diseño: el control es el bloqueo por intentos y el límite de ritmo (ADR 0008).
     "api/v1/auth/token/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/token/", "cuerpo": {}},
