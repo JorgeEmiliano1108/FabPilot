@@ -1,4 +1,4 @@
-"""Entradas del panel del Vigilante. Validación en servidor, nunca solo en la app."""
+"""Entradas del panel del Administrador. Validación en servidor, nunca solo en la app."""
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -23,7 +23,7 @@ class UsuarioSerializador(serializers.Serializer[Any]):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
     nombre = serializers.CharField(max_length=150)
-    rol = serializers.ChoiceField(choices=[Rol.TECNICO, Rol.OPERADOR_PLATAFORMA])
+    rol = serializers.ChoiceField(choices=[Rol.TECNICO, Rol.ADMINISTRADOR])
     pyme = serializers.PrimaryKeyRelatedField(queryset=Pyme.objects.all(), allow_null=True, required=False)
 
     def validate_password(self, valor: Any) -> Any:
@@ -31,11 +31,11 @@ class UsuarioSerializador(serializers.Serializer[Any]):
         return valor
 
     def validate(self, datos: dict[str, Any]) -> dict[str, Any]:
-        """La misma regla del CheckConstraint, pero como 400: el operador de plataforma no tiene PYME
+        """La misma regla del CheckConstraint, pero como 400: el administrador de la aplicación no tiene PYME
         y cualquier otro rol no existe sin ella (DT-100)."""
-        if datos["rol"] == Rol.OPERADOR_PLATAFORMA and datos.get("pyme") is not None:
-            raise serializers.ValidationError({"pyme": "El operador de plataforma no pertenece a una PYME."})
-        if datos["rol"] != Rol.OPERADOR_PLATAFORMA and datos.get("pyme") is None:
+        if datos["rol"] == Rol.ADMINISTRADOR and datos.get("pyme") is not None:
+            raise serializers.ValidationError({"pyme": "El administrador de la aplicación no pertenece a una PYME."})
+        if datos["rol"] != Rol.ADMINISTRADOR and datos.get("pyme") is None:
             raise serializers.ValidationError({"pyme": "Este rol necesita una PYME."})
         return datos
 

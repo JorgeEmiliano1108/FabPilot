@@ -1,7 +1,7 @@
 """Comprueba la frescura del pipeline de predicción (ND-04, rebanada 09).
 
 Sale con código distinto de 0 si alguna Máquina activa tiene el Puntaje atrasado o no tiene
-Puntaje, para que el timer deje el aviso en el panel del Vigilante y el fallo sea visible.
+Puntaje, para que el timer deje el aviso en el panel del Administrador y el fallo sea visible.
 """
 import json
 

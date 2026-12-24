@@ -426,12 +426,13 @@ La regla es denegar por defecto: todo lo que no aparece como «Sí» en estas ta
 
 ### 6.1. Roles humanos
 
-El Administrador de la PYME (R-01) se retiró el 2026-12-22 (ADR 0065): todo lo que hacía lo hace el Técnico.
+El Administrador de la PYME (R-01) se retiró el 2026-12-22 (ADR 0065): su trabajo lo hace el Técnico, salvo dar de alta usuarios, que es del
+Administrador de la aplicación (R-05, antes «Vigilante»; ADR 0068).
 
-| Acción | R-04 Técnico | R-05 Vigilante de la aplicación |
+| Acción | R-04 Técnico | R-05 Administrador de la aplicación |
 | --- | --- | --- |
 | Crear una PYME (empresa) | No | Sí |
-| Gestionar usuarios de su PYME | Sí | No |
+| Gestionar usuarios de su PYME | No | Sí |
 | Registrar máquinas y umbrales por API (RF-03, ADR 0038) | Sí | No |
 | Registrar catálogo (componentes y repuestos) | Sí | No |
 | Registrar un paro | Sí | No |
@@ -453,7 +454,7 @@ El Administrador de la PYME (R-01) se retiró el 2026-12-22 (ADR 0065): todo lo 
 | Ver datos de negocio de cualquier PYME | No | No |
 | Ver el panel operativo de la aplicación | No | Sí |
 | Crear usuarios y PYMES de la plataforma | No | Sí |
-| Registrar máquinas de cualquier PYME (alta del Vigilante) | No | Sí |
+| Registrar máquinas de cualquier PYME (alta del Administrador) | No | Sí |
 | Leer la bitácora de la plataforma | No | Sí |
 | Ver la interfaz del técnico en modo solo lectura | No | Sí |
 | Enviar una recomendación al Buzón (RF-35) | Sí | No |

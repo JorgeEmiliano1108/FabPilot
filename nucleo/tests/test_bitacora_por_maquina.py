@@ -78,10 +78,10 @@ def test_r01_lee_la_auditoria_con_actor_tipo_y_maquina(crear_usuario, cliente_de
 
 
 def test_r05_no_entra_a_la_bitacora_de_negocio(crear_usuario, cliente_de, pyme_a, maquina_a):
-    vigilante = cliente_de(crear_usuario(Rol.OPERADOR_PLATAFORMA, None))
+    administrador = cliente_de(crear_usuario(Rol.ADMINISTRADOR, None))
 
-    assert vigilante.get(URL).status_code == 403
-    assert vigilante.post(URL, {"maquina": maquina_a.pk, "accion": "No permitido"}, format="json").status_code == 403
+    assert administrador.get(URL).status_code == 403
+    assert administrador.post(URL, {"maquina": maquina_a.pk, "accion": "No permitido"}, format="json").status_code == 403
 
 
 def test_la_nota_del_informe_ignora_un_cierre_de_paro_posterior(crear_usuario, cliente_de, pyme_a, maquina_a):

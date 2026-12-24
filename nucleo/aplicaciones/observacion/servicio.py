@@ -1,4 +1,4 @@
-"""Salud de los componentes para el panel del Vigilante.
+"""Salud de los componentes para el panel del Administrador.
 
 Sin secretos ni datos de negocio: solo nombre, estado y un detalle corto.
 Un componente que no responde se marca «caido»: fallar cerrado, nunca suponer que está bien.

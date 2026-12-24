@@ -1,40 +1,39 @@
-"""R-05: la limpieza deja solo tres cuentas y falla cerrado si hay una cuenta no demo."""
+"""La demo conserva dos cuentas, Técnico y Administrador (ADR 0068), y falla cerrado si hay una cuenta no demo."""
+import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from aplicaciones.cuentas.models import Usuario
-from aplicaciones.pymes.models import Pyme
+from aplicaciones.observacion.models import EntradaDePlataforma
 from nucleo_comun.roles import Rol
 
-CORREOS = ["tecnico@demo.fabpilot.mx", "admin@demo.fabpilot.mx", "vigilante@demo.fabpilot.mx"]
+TECNICO, ADMINISTRADOR = "tecnico@demo.fabpilot.mx", "admin@demo.fabpilot.mx"
 
 
-def _crear(correo, rol=Rol.TECNICO):
-    pyme = None if rol == Rol.OPERADOR_PLATAFORMA else Pyme.objects.get_or_create(
-        nombre="PYME demo de prueba", defaults={"limite_monto": "1000.00"})[0]
-    return Usuario.objects.create_user(email=correo, password="x", nombre="Prueba", rol=rol, pyme=pyme)
+@pytest.fixture(autouse=True)
+def cuentas_de_la_demo(crear_usuario, pyme_a):
+    crear_usuario(Rol.TECNICO, pyme_a, email=TECNICO)
+    crear_usuario(Rol.ADMINISTRADOR, None, email=ADMINISTRADOR)
 
 
-def test_la_limpieza_guarda_la_lista_blanca_y_borra_el_resto(db):
-    for correo in CORREOS:
-        _crear(correo, rol=Rol.OPERADOR_PLATAFORMA if "vigilante" in correo else Rol.TECNICO if "admin" in correo else Rol.TECNICO)
-    _crear("extra@demo.fabpilot.mx")
-
+def test_solo_quedan_las_dos_cuentas(crear_usuario, pyme_a):
+    crear_usuario(Rol.TECNICO, pyme_a, email="extra@demo.fabpilot.mx")
     call_command("depurar_usuarios_demo")
+    assert set(Usuario.objects.values_list("email", flat=True)) == {TECNICO, ADMINISTRADOR}
 
-    assert set(Usuario.objects.values_list("email", flat=True)) == set(CORREOS)
+
+def test_una_cuenta_sobrante_con_bitacora_queda_sin_acceso(crear_usuario):
+    """La bitácora no se borra: la antigua cuenta del vigilante se desactiva en vez de impedir la limpieza."""
+    antigua = crear_usuario(Rol.ADMINISTRADOR, None, email="vigilante@demo.fabpilot.mx")
+    EntradaDePlataforma.objects.create(actor=antigua, accion="listar usuarios", referencia="usuarios")
+    call_command("depurar_usuarios_demo")
+    antigua.refresh_from_db()
+    assert not antigua.is_active
+    assert set(Usuario.objects.filter(is_active=True).values_list("email", flat=True)) == {TECNICO, ADMINISTRADOR}
 
 
-def test_una_cuenta_no_demo_detiene_la_limpieza(db):
-    for correo in CORREOS:
-        _crear(correo)
-    _crear("persona@empresa.mx")
-
-    try:
+def test_una_cuenta_no_demo_detiene_la_limpieza(crear_usuario, pyme_a):
+    crear_usuario(Rol.TECNICO, pyme_a, email="persona@empresa.mx")
+    with pytest.raises(CommandError):
         call_command("depurar_usuarios_demo")
-    except CommandError:
-        pass
-    else:
-        raise AssertionError("debía fallar cerrado")
-
-    assert "persona@empresa.mx" in Usuario.objects.values_list("email", flat=True)
+    assert Usuario.objects.filter(email="persona@empresa.mx").exists()

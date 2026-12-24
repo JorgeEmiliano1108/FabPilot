@@ -37,7 +37,7 @@ Una PYME manufacturera (20–200 empleados, 5–50 máquinas) tiene poca redunda
 | Rol | Quién | Puede |
 |---|---|---|
 | R-04 | Técnico | Todo en su PYME: máquinas, catálogo, paros (también sin conexión en Android), aprobar o rechazar borradores, tablero y bitácora (ADR 0065) |
-| R-05 | Operador de plataforma | Operación de la plataforma, sin acceso a datos de negocio |
+| R-05 | Administrador de la aplicación | Salud, logs y bitácora de la plataforma, Buzón y altas de PYMES, usuarios y máquinas; sin acceso a datos de negocio (ADR 0068) |
 
 Cada servicio usa su propia cuenta de servicio con permisos mínimos. Todo lo no permitido está denegado por defecto.
 

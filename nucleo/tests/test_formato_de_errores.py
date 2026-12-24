@@ -66,7 +66,7 @@ def test_informe_sin_maquina_es_422_en_problem_json(cliente_de, crear_usuario, p
 
 
 def test_informe_solo_para_roles_de_la_pyme(cliente_de, crear_usuario, pyme_a):
-    r = cliente_de(crear_usuario(Rol.OPERADOR_PLATAFORMA, None)).get("/api/v1/informes/tecnico/?maquina_id=1")
+    r = cliente_de(crear_usuario(Rol.ADMINISTRADOR, None)).get("/api/v1/informes/tecnico/?maquina_id=1")
     assert r.status_code == 403
     assert r["Content-Type"].startswith("application/problem+json"), r["Content-Type"]
 

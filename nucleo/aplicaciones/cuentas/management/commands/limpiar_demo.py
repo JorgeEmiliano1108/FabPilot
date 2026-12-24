@@ -21,7 +21,7 @@ from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
 
 from ...models import Usuario
-from .sembrar_demo import EMAIL_ADMIN, PYME_NOMBRE
+from .sembrar_demo import EMAIL_TECNICO, PYME_NOMBRE
 
 
 class Command(BaseCommand):
@@ -40,6 +40,9 @@ class Command(BaseCommand):
         solo_si_crecio = bool(opciones.get("si_crecio"))
         if not solo_si_crecio and os.environ.get("SIMULAR_DEMO") != "true":
             raise CommandError("limpiar_demo: requiere SIMULAR_DEMO=true para un restablecimiento explícito.")
+        if solo_si_crecio and not Pyme.objects.exists():
+            call_command("sembrar_demo")  # base recién creada: no hay nada que limpiar
+            return
         pyme = Pyme.objects.filter(pk=1, nombre=PYME_NOMBRE).first()
         if pyme is None:
             raise CommandError("limpiar_demo: la PYME 1 no es la demo; no se borra nada.")
@@ -70,11 +73,11 @@ class Command(BaseCommand):
                 else modelo.objects.filter(pyme=pyme).delete()[0]
 
         call_command("sembrar_demo")
-        admin = Usuario.objects.get(email=EMAIL_ADMIN)
+        tecnico = Usuario.objects.get(email=EMAIL_TECNICO)
         maquina = Maquina.objects.de(pyme).get(pk=7)
         Entrada.objects.de(pyme).get_or_create(
             accion="Demo restablecida (simulación)",
             defaults={"pyme": pyme, "actor_tipo": Entrada.ActorTipo.PERSONA,
-                      "usuario": admin, "maquina": maquina, "referencia": "demo:restablecida"},
+                      "usuario": tecnico, "maquina": maquina, "referencia": "demo:restablecida"},
         )
         self.stdout.write(json.dumps({"evento": "demo_restablecida", "pyme_id": pyme.pk, "borrado": conteos}, sort_keys=True))

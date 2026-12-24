@@ -106,7 +106,7 @@ class RepositorioApi {
         }) as Map),
       );
 
-  /// Matriz §3.3: el Administrador confirma un paro marcado por reloj desfasado.
+  /// Matriz §3.3: el Técnico confirma un paro marcado por reloj desfasado.
   Future<ParoItem> revisarParo(int id) async => ParoItem.fromJson(
         Map<String, dynamic>.from(await _api.patch('/api/v1/paros/$id/revisar/', {}) as Map),
       );
@@ -260,6 +260,10 @@ class RepositorioApi {
 
   Future<List<EntradaPlataforma>> bitacoraDeLaPlataforma() async => _lista(
         (await _api.get('/api/observacion/v1/bitacora/'))['entradas'], EntradaPlataforma.fromJson);
+
+  /// Para elegir la empresa al dar de alta un usuario o una máquina.
+  Future<List<PymeItem>> pymes() async => _lista(
+        (await _api.get('/api/observacion/v1/pymes/?page_size=100'))['results'], PymeItem.fromJson);
 
   Future<int> crearPyme({required String nombre, required String limiteMonto}) async => int.tryParse(
         (await _api.post('/api/observacion/v1/pymes/', {'nombre': nombre, 'limite_monto': limiteMonto}))['id'].toString()) ?? 0;

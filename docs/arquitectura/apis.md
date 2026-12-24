@@ -14,7 +14,7 @@ Límites (API4:2023, `[meta propuesta]`): `/api` 20 req/s (ráfaga 40), `/ingest
 
 ## 2. C-03 Núcleo (Django + DRF)
 
-Rol humano vigente en una PYME: **R-04 Técnico**; R-05 es el Operador de plataforma, fuera de la PYME (ADR 0065). No existen R-04, R-02 ni R-03.
+Rol humano vigente en una PYME: **R-04 Técnico**; R-05 es el Administrador de la aplicación, fuera de la PYME (ADR 0068). No existen R-01, R-02 ni R-03.
 
 ### 2.1 Superficie de usuario — `/api/v1`
 

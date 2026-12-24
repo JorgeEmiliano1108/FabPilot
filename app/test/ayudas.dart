@@ -40,6 +40,7 @@ class RepositorioVacio extends RepositorioApi {
         const ComponenteSalud(nombre: 'Núcleo Django', estado: 'operativo', detalle: 'HTTP 200'),
       ];
   @override Future<List<EntradaPlataforma>> bitacoraDeLaPlataforma() async => const [];
+  @override Future<List<PymeItem>> pymes() async => const [PymeItem(id: 7, nombre: 'Taller Norte')];
   @override Future<Map<String, dynamic>> trazasDelAsistente() async => {'trazas': const [], 'resumen': {}};
   @override Future<List<EventoDeComponente>> eventosDeLaPlataforma({String? componente}) async => const [];
   @override Future<List<LogDeSistema>> logsDelSistema({String? nivel, String? componente, String? solicitud,

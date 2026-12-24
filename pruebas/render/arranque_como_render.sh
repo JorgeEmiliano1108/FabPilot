@@ -50,4 +50,6 @@ echo "OK     las entradas anteriores quedaron clasificadas"
 [ "$(sql "SELECT has_table_privilege('svc_django','bitacora_entrada','UPDATE, DELETE, TRUNCATE')")" = f ] || falla "svc_django puede alterar la bitácora"
 [ "$(sql "SELECT string_agg(DISTINCT tgenabled::text, '') FROM pg_trigger WHERE tgname LIKE 'bitacora_sin_%'")" = O ] || falla "un disparador de la bitácora quedó inactivo"
 echo "OK     la bitácora sigue siendo de solo inserción"
+[ "$(sql "SELECT string_agg(email || ' ' || rol, ', ' ORDER BY rol) FROM cuentas_usuario WHERE is_active AND rol = 'R-05'")" = "admin@demo.fabpilot.mx R-05" ] || falla "el Administrador de la demo no es la única cuenta R-05"
+echo "OK     admin@demo.fabpilot.mx es el único Administrador (ADR 0068)"
 podman logs "$app" 2>&1 | grep -E '^(AVISO|CommandError)' || true

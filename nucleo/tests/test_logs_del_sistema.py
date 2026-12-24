@@ -26,8 +26,8 @@ def _token(scope="logs:escribir", cuenta="SA-02"):
 
 def test_r05_lee_los_logs_y_los_demas_roles_no(cliente_de, crear_usuario, pyme_a):
     _log()
-    vigilante = cliente_de(crear_usuario("R-05", None))
-    r = vigilante.get(URL)
+    administrador = cliente_de(crear_usuario("R-05", None))
+    r = administrador.get(URL)
     assert r.status_code == 200
     assert r.json()["logs"][0]["componente"] == "ms-agentes"
 
@@ -38,24 +38,24 @@ def test_r05_lee_los_logs_y_los_demas_roles_no(cliente_de, crear_usuario, pyme_a
 def test_filtra_por_nivel_componente_solicitud_y_texto(cliente_de, crear_usuario):
     _log(nivel="error", componente="ms-prediccion", mensaje="Fallo de lote", solicitud="req-2")
     _log(nivel="info", componente="ms-agentes", mensaje="Respuesta generada", solicitud="req-1")
-    vigilante = cliente_de(crear_usuario("R-05", None))
+    administrador = cliente_de(crear_usuario("R-05", None))
 
-    assert [x["mensaje"] for x in vigilante.get(URL, {"nivel": "error"}).json()["logs"]] == ["Fallo de lote"]
-    assert [x["componente"] for x in vigilante.get(URL, {"componente": "ms-agentes"}).json()["logs"]] == ["ms-agentes"]
-    assert [x["solicitud"] for x in vigilante.get(URL, {"solicitud": "req-2"}).json()["logs"]] == ["req-2"]
-    assert [x["mensaje"] for x in vigilante.get(URL, {"q": "lote"}).json()["logs"]] == ["Fallo de lote"]
+    assert [x["mensaje"] for x in administrador.get(URL, {"nivel": "error"}).json()["logs"]] == ["Fallo de lote"]
+    assert [x["componente"] for x in administrador.get(URL, {"componente": "ms-agentes"}).json()["logs"]] == ["ms-agentes"]
+    assert [x["solicitud"] for x in administrador.get(URL, {"solicitud": "req-2"}).json()["logs"]] == ["req-2"]
+    assert [x["mensaje"] for x in administrador.get(URL, {"q": "lote"}).json()["logs"]] == ["Fallo de lote"]
 
 
 def test_un_limite_invalido_es_400_no_500(cliente_de, crear_usuario):
-    vigilante = cliente_de(crear_usuario("R-05", None))
+    administrador = cliente_de(crear_usuario("R-05", None))
     for valor in ("abc", "-5", "0", "101"):
-        assert vigilante.get(URL, {"limite": valor}).status_code == 400, valor
+        assert administrador.get(URL, {"limite": valor}).status_code == 400, valor
 
 
 def test_el_mensaje_se_enmascara_al_leer(cliente_de, crear_usuario):
     _log(mensaje="Fallo con juan@ejemplo.mx y token abcdefghijklmnopqrstuvwxyz012345")
-    vigilante = cliente_de(crear_usuario("R-05", None))
-    texto = str(vigilante.get(URL).json())
+    administrador = cliente_de(crear_usuario("R-05", None))
+    texto = str(administrador.get(URL).json())
     assert "juan@ejemplo.mx" not in texto
     assert "abcdefghijklmnopqrstuvwxyz012345" not in texto
 

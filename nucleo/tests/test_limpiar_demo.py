@@ -94,3 +94,21 @@ def test_restablecer_dos_veces_no_duplica(demo):
     assert Alerta.objects.de(demo).count() == 1
     assert Borrador.objects.de(demo).count() == 1
     assert Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").count() == 1
+
+
+@pytest.mark.django_db
+def test_el_arranque_siembra_la_demo_en_una_base_nueva(monkeypatch):
+    """La base gratuita de Render caduca: al recrearla, el arranque debe dejar la demo lista, no solo avisar."""
+    monkeypatch.setenv("DEMO_CLAVE", "clave-demo-solo-pruebas")
+    call_command("limpiar_demo", "--si-crecio", verbosity=0)
+    assert Usuario.objects.filter(email="tecnico@demo.fabpilot.mx").exists()
+    assert Pyme.objects.get(pk=1).nombre == "PYME Demo"
+
+
+@pytest.mark.django_db
+def test_el_arranque_no_siembra_junto_a_una_pyme_real(monkeypatch):
+    monkeypatch.setenv("DEMO_CLAVE", "clave-demo-solo-pruebas")
+    Pyme.objects.create(pk=1, nombre="Taller real", limite_monto="1000.00")
+    with pytest.raises(CommandError):
+        call_command("limpiar_demo", "--si-crecio", verbosity=0)
+    assert not Usuario.objects.exists()

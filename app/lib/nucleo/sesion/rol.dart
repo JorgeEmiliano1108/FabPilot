@@ -1,4 +1,4 @@
-/// Roles humanos (Matriz §6.1, ADR 0065): Técnico en una PYME y operador de la plataforma. La app solo MUESTRA según el rol; Django decide los permisos en cada petición (MASVS-AUTH).
+/// Roles humanos (Matriz §6.1, ADR 0065 y 0068): Técnico en una PYME y Administrador de la aplicación. La app solo MUESTRA según el rol; Django decide los permisos en cada petición (MASVS-AUTH).
 enum Rol {
   r04('R-04'), r05('R-05');
 

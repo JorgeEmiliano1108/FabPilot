@@ -106,7 +106,7 @@ class TextosEs extends Textos {
   String get rolR04 => 'Técnico';
 
   @override
-  String get rolR05 => 'Operador de plataforma';
+  String get rolR05 => 'Administrador';
 
   @override
   String get estadoCargando => 'Cargando';
@@ -1238,6 +1238,28 @@ class TextosEs extends Textos {
 
   @override
   String get altas => 'Altas';
+
+  @override
+  String get rol => 'Rol';
+
+  @override
+  String get empresa => 'Empresa';
+
+  @override
+  String get eligeEmpresa => 'Elige una empresa';
+
+  @override
+  String get eligeEmpresaParaContinuar => 'Elige una empresa para continuar.';
+
+  @override
+  String get errorCargarEmpresas =>
+      'No pudimos cargar las empresas. Vuelve a abrir esta sección.';
+
+  @override
+  String get limiteDeMonto => 'Límite de monto';
+
+  @override
+  String get umbralEntreCeroYUno => 'Entre 0 y 1 (ej. 0.70).';
 
   @override
   String get nuevaPyme => 'Nueva PYME';

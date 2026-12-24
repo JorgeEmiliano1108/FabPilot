@@ -16,7 +16,7 @@ import '../../../nucleo/navegacion/disposicion.dart';
 import '../../alerta/presentacion/porque_de_alerta.dart';
 import '../datos/borradores_providers.dart';
 
-/// P5 · Borradores de orden: el Asistente de IA propone, el Administrador R-04 decide
+/// P5 · Borradores de orden: el Asistente de IA propone, el Técnico decide
 /// (principio rector). La propuesta se pinta con borde discontinuo y la decisión en un
 /// bloque sólido aparte (`TarjetaDePropuesta`): nunca se confunden.
 class PantallaBorradores extends ConsumerStatefulWidget {

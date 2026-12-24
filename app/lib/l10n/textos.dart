@@ -255,7 +255,7 @@ abstract class Textos {
   /// No description provided for @rolR05.
   ///
   /// In es, this message translates to:
-  /// **'Operador de plataforma'**
+  /// **'Administrador'**
   String get rolR05;
 
   /// No description provided for @estadoCargando.
@@ -2315,6 +2315,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Altas'**
   String get altas;
+
+  /// No description provided for @rol.
+  ///
+  /// In es, this message translates to:
+  /// **'Rol'**
+  String get rol;
+
+  /// No description provided for @empresa.
+  ///
+  /// In es, this message translates to:
+  /// **'Empresa'**
+  String get empresa;
+
+  /// No description provided for @eligeEmpresa.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una empresa'**
+  String get eligeEmpresa;
+
+  /// No description provided for @eligeEmpresaParaContinuar.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una empresa para continuar.'**
+  String get eligeEmpresaParaContinuar;
+
+  /// No description provided for @errorCargarEmpresas.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar las empresas. Vuelve a abrir esta sección.'**
+  String get errorCargarEmpresas;
+
+  /// No description provided for @limiteDeMonto.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite de monto'**
+  String get limiteDeMonto;
+
+  /// No description provided for @umbralEntreCeroYUno.
+  ///
+  /// In es, this message translates to:
+  /// **'Entre 0 y 1 (ej. 0.70).'**
+  String get umbralEntreCeroYUno;
 
   /// No description provided for @nuevaPyme.
   ///
