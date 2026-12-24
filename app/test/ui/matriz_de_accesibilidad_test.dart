@@ -39,6 +39,7 @@ const _rutas = <(Rol, String)>[
 /// se conservan las pautas de objetivo táctil y de etiqueta, y el contraste se mide con los colores reales (`contrasteReal`).
 const _contrasteMedidoPorColor = <String, String>{
   'R-04 /paros · 700 claro': 'Mostrando 0 de 0',
+  'R-04 /bitacora · 320 claro': 'Sin entradas registradas.',
 };
 
 void main() {

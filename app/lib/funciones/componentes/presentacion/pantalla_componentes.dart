@@ -498,7 +498,6 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _FormularioDeIngesta(),
           const _BandejaDeIngestas(),
           const _BandejaDeManuales(),
           Padding(
@@ -546,6 +545,8 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
                 ),
               ),
             ),
+          // Pedir un manual es ocasional: va después de lo que se viene a consultar.
+          const _FormularioDeIngesta(),
         ],
       ),
     );

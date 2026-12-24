@@ -102,7 +102,7 @@ class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
       Expanded(
         child: ListaPerezosa<ParoItem>(
           estado: estado,
-          mensajeVacio: t.sinParos,
+          mensajeVacio: _maquinaId == null ? t.sinParosRegistrados : t.sinParos,
           iconoVacio: Icons.history_outlined,
           alReintentar: () => ref.invalidate(parosDeMaquinaProvider(_maquinaId)),
           padding: const EdgeInsets.symmetric(horizontal: Tokens.margenLateral),

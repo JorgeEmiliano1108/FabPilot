@@ -43,7 +43,7 @@ void main() {
   testWidgets('con letra normal la Bitácora conserva el formulario fijo', (t) async {
     await _bitacora(t, 1);
 
-    expect(find.widgetWithText(CampoDeTexto, 'Acción'), findsOneWidget);
+    expect(find.widgetWithText(CampoDeTexto, '¿Qué hiciste?'), findsOneWidget);
   });
 
   testWidgets('a 200 % la Bitácora escribe desde una hoja y deja sitio al historial', (t) async {

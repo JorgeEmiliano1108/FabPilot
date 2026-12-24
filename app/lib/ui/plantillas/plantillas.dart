@@ -182,3 +182,20 @@ class PlantillaDeFormulario extends StatelessWidget {
     ]);
   }
 }
+
+/// DESIGN §3.4: en ventanas anchas, las pantallas de una columna no estiran campos ni botones.
+class AnchoDeLectura extends StatelessWidget {
+  const AnchoDeLectura({super.key, required this.child});
+  final Widget child;
+
+  static const clave = Key('ancho-de-lectura');
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: SizedBox(key: clave, width: double.infinity, child: child),
+        ),
+      );
+}

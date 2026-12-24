@@ -111,6 +111,10 @@ Según las clases de tamaño de ventana de Material Design 3:
 | 600 a 839 dp (mediano) | Riel de navegación a la izquierda + cajón modal |
 | 840 dp o más (expandido) | Cajón permanente a la izquierda con destinos principales y secundarios |
 
+**Contenido.** Las pantallas de una columna (Paros, Registrar paro, Bitácora, Componentes, Historial, Informe, Tablero, Buzón, Notificaciones y Plan) se limitan a 720 dp; el acceso, a 480 dp. Hoy, Alerta, Borradores y el Hub usan dos paneles desde 840 dp disponibles; Máquinas, más columnas.
+
+**Orden y lenguaje.** Lo que se viene a consultar va primero (en Componentes, el catálogo antes que pedir un manual); ningún valor interno se muestra en crudo, las fechas usan el formato local y un botón apagado dice por qué.
+
 La web solo garantiza P5 y P6 (HU-15, «Could»). No guarda datos operativos (D-09).
 
 ---
@@ -558,5 +562,5 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Hecha (23-dic); falta verla en un teléfono |
 | 7 | Alerta y Borradores en dos paneles, también desde Hoy | Hecha (23-dic), con causa y evidencia junto a la decisión |
 | 8 | Cuadrícula de Máquinas y Hub partido en archivos (`presentacion/hub/`) | Hecha (23-dic); falta verla en un teléfono |
-| 9 | Resto de pantallas | Pendiente |
+| 9 | Resto de pantallas | Hecha (23-dic): notificaciones, componentes, bitácora, historial y ancho en tableta; falta verlas en un teléfono |
 | 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | Pendiente |

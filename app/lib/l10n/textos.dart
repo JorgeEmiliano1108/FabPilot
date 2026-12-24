@@ -1593,8 +1593,20 @@ abstract class Textos {
   /// No description provided for @accion.
   ///
   /// In es, this message translates to:
-  /// **'Acción'**
+  /// **'¿Qué hiciste?'**
   String get accion;
+
+  /// No description provided for @bitacoraElegirMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una máquina para escribir.'**
+  String get bitacoraElegirMaquina;
+
+  /// No description provided for @tipoAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Aviso'**
+  String get tipoAviso;
 
   /// No description provided for @sinInforme.
   ///
@@ -1673,6 +1685,30 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Ver alerta'**
   String get verAlerta;
+
+  /// No description provided for @sinParosRegistrados.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay paros registrados.'**
+  String get sinParosRegistrados;
+
+  /// No description provided for @notificacionDeAlerta.
+  ///
+  /// In es, this message translates to:
+  /// **'Alerta'**
+  String get notificacionDeAlerta;
+
+  /// No description provided for @notificacionDeMantenimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento'**
+  String get notificacionDeMantenimiento;
+
+  /// No description provided for @notificacionDeBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrador de compra'**
+  String get notificacionDeBorrador;
 
   /// No description provided for @maquinaDetenida.
   ///

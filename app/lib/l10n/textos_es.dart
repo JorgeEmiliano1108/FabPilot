@@ -851,7 +851,13 @@ class TextosEs extends Textos {
   String get fuente => 'Fuente';
 
   @override
-  String get accion => 'Acción';
+  String get accion => '¿Qué hiciste?';
+
+  @override
+  String get bitacoraElegirMaquina => 'Elige una máquina para escribir.';
+
+  @override
+  String get tipoAviso => 'Aviso';
 
   @override
   String get sinInforme => 'Elige una máquina y descarga el informe técnico.';
@@ -897,6 +903,18 @@ class TextosEs extends Textos {
 
   @override
   String get verAlerta => 'Ver alerta';
+
+  @override
+  String get sinParosRegistrados => 'No hay paros registrados.';
+
+  @override
+  String get notificacionDeAlerta => 'Alerta';
+
+  @override
+  String get notificacionDeMantenimiento => 'Mantenimiento';
+
+  @override
+  String get notificacionDeBorrador => 'Borrador de compra';
 
   @override
   String get maquinaDetenida => 'Detenida';

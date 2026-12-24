@@ -123,10 +123,10 @@ void main() {
   testWidgets('con notificaciones: muestra tipo, título, cuerpo y fecha', (t) async {
     await montarConNotificaciones(t, RepoNotificacionesFalso(notificaciones: [notificacion()], cantidad: 1));
     await irANotificaciones(t);
-    expect(find.text('alerta'), findsOneWidget);
+    expect(find.text('Alerta'), findsOneWidget);
     expect(find.text('Riesgo alto detectado'), findsOneWidget);
     expect(find.text('Revisa el husillo del Torno CNC 03.'), findsOneWidget);
-    expect(find.textContaining('2026-11-25'), findsOneWidget);
+    expect(find.textContaining('25 nov 2026'), findsOneWidget);
     expect(find.text('Marcar como leída'), findsOneWidget);
   });
 

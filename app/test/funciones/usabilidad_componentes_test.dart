@@ -280,7 +280,7 @@ void main() {
       await montar(t, Rol.r04, repo);
       await ir(t, '/bitacora');
       await elegirMaquina(t, 'Torno CNC 03');
-      final campo = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Acción');
+      final campo = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == '¿Qué hiciste?');
       await t.enterText(campo, 'Revisión de husillo');
       await t.pump();
       expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Escribir en bitácora')).onPressed, isNotNull);

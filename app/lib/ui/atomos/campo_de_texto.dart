@@ -56,6 +56,8 @@ class _EstadoCampo extends State<CampoDeTexto> {
         floatingLabelBehavior: FloatingLabelBehavior.always,
         helperText: widget.ayuda,
         helperMaxLines: 3,
+        // La ayuda explica por qué algo está apagado: color pleno (el atenuado daba 4.32:1).
+        helperStyle: TextStyle(color: esquema.onSurface),
         error: error == null
             ? null
             : Semantics(

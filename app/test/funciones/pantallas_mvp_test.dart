@@ -436,10 +436,14 @@ void main() {
     await t.enterText(campos.at(0), 'https://manuales.ejemplo.mx/haas/vf2');
     await t.enterText(campos.at(1), 'Haas');
     await t.enterText(campos.at(2), 'VF-2');
+    await t.ensureVisible(find.text('Solicitar manual'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Solicitar manual'));
     await t.pumpAndSettle();
     expect(repo.ingestasCreadas, [('https://manuales.ejemplo.mx/haas/vf2', 'Haas', 'VF-2')]);
 
+    await t.ensureVisible(find.byTooltip('Ver contenido extraído'));
+    await t.pumpAndSettle();
     await t.tap(find.byTooltip('Ver contenido extraído'));
     await t.pumpAndSettle();
     expect(find.textContaining('Cambiar aceite cada 500 h'), findsOneWidget);

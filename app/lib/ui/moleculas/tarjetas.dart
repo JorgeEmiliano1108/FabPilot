@@ -376,6 +376,16 @@ class TarjetaDeNotificacion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final material = MaterialLocalizations.of(context);
+    final local = notificacion.creado.toLocal();
+    final fecha = '${material.formatShortDate(local)} · '
+        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
+    final tipo = switch (notificacion.tipo) {
+      'alerta' => t.notificacionDeAlerta,
+      'mantenimiento' => t.notificacionDeMantenimiento,
+      'borrador' => t.notificacionDeBorrador,
+      _ => t.tipoAviso,
+    };
     return Container(
       decoration: _borde(context),
       padding: const EdgeInsets.all(Tokens.e4),
@@ -383,9 +393,11 @@ class TarjetaDeNotificacion extends StatelessWidget {
         Row(children: [
           Icon(notificacion.leida ? Icons.notifications_none_outlined : Icons.notifications_active_outlined),
           const SizedBox(width: Tokens.e3),
-          Text(notificacion.tipo, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(width: Tokens.e2),
-          Expanded(child: Text(notificacion.creado.toLocal().toString().substring(0, 16), style: Theme.of(context).textTheme.bodyMedium)),
+          // Se parte en dos líneas antes que desbordar con la letra grande.
+          Expanded(child: Wrap(spacing: Tokens.e2, children: [
+            Text(tipo, style: Theme.of(context).textTheme.labelLarge),
+            Text(fecha, style: Theme.of(context).textTheme.bodyMedium),
+          ])),
           if (notificacion.leida) Chip(label: Text(t.notificacionLeida)),
         ]),
         const SizedBox(height: Tokens.e2),

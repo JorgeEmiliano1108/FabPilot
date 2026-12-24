@@ -191,6 +191,7 @@ class _EstadoCompositor extends State<_Compositor> {
           maxCaracteres: 500,
           maxLineas: 3,
           habilitado: !_enviando,
+          ayuda: widget.hayMaquina ? null : t.bitacoraElegirMaquina,
         ),
         const SizedBox(height: Tokens.e4),
         BotonPrincipal(

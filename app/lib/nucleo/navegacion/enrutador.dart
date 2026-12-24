@@ -20,6 +20,7 @@ import '../../funciones/paros/presentacion/pantalla_paros.dart';
 import '../../funciones/paros/presentacion/pantalla_registrar_paro.dart';
 import '../../funciones/tablero/presentacion/pantalla_tablero.dart';
 import '../../l10n/textos.dart';
+import '../../ui/plantillas/plantillas.dart';
 import '../sesion/sesion.dart';
 import 'cascaron.dart';
 import 'destinos.dart';
@@ -55,15 +56,15 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/hoy', builder: (_, _) => const PantallaHoy()),
           GoRoute(path: '/maquinas', builder: (_, _) => const PantallaMaquinas()),
-          GoRoute(path: '/paros', builder: (_, _) => const PantallaParos()),
+          GoRoute(path: '/paros', builder: (_, _) => const AnchoDeLectura(child: PantallaParos())),
           GoRoute(path: '/borradores', builder: (_, _) => const PantallaBorradores()),
-          GoRoute(path: '/componentes', builder: (_, _) => const PantallaComponentes()),
-          GoRoute(path: '/bitacora', builder: (_, _) => const PantallaBitacora()),
-          GoRoute(path: '/historial', builder: (_, _) => const PantallaHistorial()),
-          GoRoute(path: '/informe', builder: (_, _) => const PantallaInforme()),
+          GoRoute(path: '/componentes', builder: (_, _) => const AnchoDeLectura(child: PantallaComponentes())),
+          GoRoute(path: '/bitacora', builder: (_, _) => const AnchoDeLectura(child: PantallaBitacora())),
+          GoRoute(path: '/historial', builder: (_, _) => const AnchoDeLectura(child: PantallaHistorial())),
+          GoRoute(path: '/informe', builder: (_, _) => const AnchoDeLectura(child: PantallaInforme())),
           GoRoute(path: '/panel', builder: (_, _) => const PantallaPanel()),
-          GoRoute(path: '/tablero', builder: (_, _) => const PantallaTablero()),
-          GoRoute(path: '/buzon', builder: (_, _) => const PantallaBuzon()),
+          GoRoute(path: '/tablero', builder: (_, _) => const AnchoDeLectura(child: PantallaTablero())),
+          GoRoute(path: '/buzon', builder: (_, _) => const AnchoDeLectura(child: PantallaBuzon())),
         ],
       ),
       // Pantallas de detalle: flecha atrás, sin barra inferior (DESIGN §3.1)
@@ -75,11 +76,11 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
           GoRoute(path: ':seccion', builder: (c, _) => detalle(c, const PantallaHubMaquina(), Textos.of(c).tituloMaquinas)),
         ],
       ),
-      GoRoute(path: '/paros/nuevo', builder: (c, _) => detalle(c, const PantallaRegistrarParo(), Textos.of(c).nuevoParo)),
+      GoRoute(path: '/paros/nuevo', builder: (c, _) => detalle(c, const AnchoDeLectura(child: PantallaRegistrarParo()), Textos.of(c).nuevoParo)),
       GoRoute(path: '/alertas/:alertaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
       GoRoute(path: '/plan-mantenimiento/:maquinaId',
-          builder: (c, e) => detalle(c, const PantallaPlanDeMantenimiento(), Textos.of(c).planDeMantenimiento)),
-      GoRoute(path: '/notificaciones', builder: (c, _) => detalle(c, const PantallaNotificaciones(), Textos.of(c).tituloNotificaciones)),
+          builder: (c, e) => detalle(c, const AnchoDeLectura(child: PantallaPlanDeMantenimiento()), Textos.of(c).planDeMantenimiento)),
+      GoRoute(path: '/notificaciones', builder: (c, _) => detalle(c, const AnchoDeLectura(child: PantallaNotificaciones()), Textos.of(c).tituloNotificaciones)),
     ],
   );
 });
