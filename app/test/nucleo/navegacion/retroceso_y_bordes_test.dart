@@ -14,7 +14,7 @@ void main() {
     await t.pumpAndSettle();
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(_ruta(t), '/paros');
+    expect(_ruta(t), '/hoy');
   });
 
   testWidgets('atrás con el cajón abierto solo cierra el cajón', (t) async {

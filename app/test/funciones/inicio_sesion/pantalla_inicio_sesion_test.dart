@@ -87,13 +87,13 @@ void main() {
     await acceder(t, correo: '  laura@pyme.mx  ');
     expect(s.intentos.single, ('laura@pyme.mx', 'secreta'));
     expect(c.read(sesionProvider).estado, EstadoSesion.activa);
-    expect(rutaActual(t), '/paros');
+    expect(rutaActual(t), '/hoy');
   });
 
   testWidgets('el Técnico entra a Paros', (t) async {
     await montarSinSesion(t, servicio: ServicioFalso(), rolAlEntrar: Rol.r04);
     await acceder(t);
-    expect(rutaActual(t), '/paros');
+    expect(rutaActual(t), '/hoy');
   });
 
   testWidgets('credenciales incorrectas: mensaje sin contar intentos, borra la contraseña y conserva el correo', (t) async {

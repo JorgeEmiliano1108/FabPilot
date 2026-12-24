@@ -49,7 +49,7 @@ Future<void> _hastaElPie(WidgetTester t) =>
 void main() {
   testWidgets('la primera página dice cuántos se ven del total y ofrece cargar más', (t) async {
     final repo = RepoPaginado();
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
 
     expect(repo.pedidos, [0], reason: 'pide una página, no la tabla entera');
     expect(find.text('Causa 1'), findsOneWidget);
@@ -63,7 +63,7 @@ void main() {
 
   testWidgets('cargar más acumula sin duplicar hasta el total y entonces desaparece', (t) async {
     final repo = RepoPaginado();
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
 
     await _hastaElPie(t);
     await t.tap(find.text('Cargar más'));
@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('si falla la página 2 se conserva la 1 y se puede reintentar', (t) async {
     final repo = RepoPaginado()..fallaEnOffset = 100;
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
 
     await _hastaElPie(t);
     await t.tap(find.text('Cargar más'));

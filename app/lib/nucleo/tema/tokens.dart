@@ -77,7 +77,7 @@ class Tokens {
   // Un dedo con guante contacta 0-7 mm (un dedo desnudo, ~9 mm): 56 dp se queda corto en planta.
   // 64 es el mínimo de la evidencia para acciones de alta frecuencia del técnico; 80 para las críticas.
   static const double objetivoPlanta = 64;
-  static const double rRadioTarjeta = 16, rRadioChip = 8, rRadioCampo = 4, rRadioDialogo = 28;
+  static const double rRadioTarjeta = 16, rRadioDestacada = 28, rRadioChip = 8, rRadioCampo = 4, rRadioDialogo = 28;
 }
 
 /// Estados de riesgo: color + icono + texto, siempre los tres (DESIGN §4.2). Los iconos difieren en FORMA (DT-53, DU-1): Bajo círculo con

@@ -9,15 +9,25 @@ import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
+import '../../paros/datos/cola_offline_providers.dart';
 import '../datos/hoy_providers.dart';
 
-/// Cola «Hoy» (Dirección A): inicio exclusivo del Técnico (R-04).
-/// El servidor prioriza; la pantalla solo pinta los tres grupos y conserva
-/// los estados independientes que vienen en el payload (carga parcial).
-class PantallaHoy extends ConsumerWidget {
+/// Hoy (P-28), pantalla inicial del Técnico (ADR 0066): «Lo primero», «Después» y «Registrar paro» fijo.
+/// El orden es el del servidor; la pantalla no reordena. Cada grupo conserva su propio error (carga parcial).
+class PantallaHoy extends ConsumerStatefulWidget {
   const PantallaHoy({super.key});
 
-  Future<void> _refrescar(WidgetRef ref) async {
+  @override
+  ConsumerState<PantallaHoy> createState() => _EstadoHoy();
+}
+
+class _EstadoHoy extends ConsumerState<PantallaHoy> {
+  static const _visibles = 5;
+
+  /// Grupos que la persona desplegó con «Ver todo».
+  final _abiertos = <String>{};
+
+  Future<void> _refrescar() async {
     ref.invalidate(hoyProvider);
     try {
       await ref.read(hoyProvider.future);
@@ -27,12 +37,13 @@ class PantallaHoy extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final porEnviar = ref.watch(parosPendientesProvider).value?.length ?? 0;
     final estado = estadoDesdeAsync(ref.watch(hoyProvider));
 
-    return RefreshIndicator(
-      onRefresh: () => _refrescar(ref),
+    final lista = RefreshIndicator(
+      onRefresh: _refrescar,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, Tokens.e6),
@@ -42,6 +53,11 @@ class PantallaHoy extends ConsumerWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: Tokens.e4),
+          if (porEnviar > 0) ...[
+            BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.hoyPorEnviar(porEnviar)),
+            TextButton(onPressed: () => context.go('/paros'), child: Text(t.hubIrAParos)),
+            const SizedBox(height: Tokens.e2),
+          ],
           ...switch (estado) {
             Cargando() => const [
                 BloqueEsqueleto(alto: 96),
@@ -57,17 +73,24 @@ class PantallaHoy extends ConsumerWidget {
             SinConexion(:final guardados, :final actualizadoEn) => [
                 BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
                 const SizedBox(height: Tokens.e2),
-                if (guardados != null) ..._contenido(context, t, ref, guardados) else Text(t.sinDatosGuardados),
+                if (guardados != null) ..._contenido(t, guardados) else Text(t.sinDatosGuardados),
               ],
-            Vacio() => _contenido(context, t, ref, ColaDeHoy.vacia),
-            ConDatos(:final datos) => _contenido(context, t, ref, datos),
+            Vacio() => _contenido(t, ColaDeHoy.vacia),
+            ConDatos(:final datos) => _contenido(t, datos),
           },
         ],
       ),
     );
+    // En pantallas anchas la cola no se estira: una columna legible (los dos paneles llegan en la etapa 7).
+    return Column(children: [
+      Expanded(child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: lista))),
+      BarraDeAccion(
+        child: BotonPrincipal(texto: t.registrarParo, planta: true, alPulsar: () => context.push('/paros/nuevo')),
+      ),
+    ]);
   }
 
-  List<Widget> _contenido(BuildContext context, Textos t, WidgetRef ref, ColaDeHoy cola) {
+  List<Widget> _contenido(Textos t, ColaDeHoy cola) {
     if (cola.todoVacio && !cola.hayError) {
       return [
         EstadoVacio(
@@ -78,63 +101,96 @@ class PantallaHoy extends ConsumerWidget {
         ),
       ];
     }
+    final grupos = [
+      (t.hoyRequiereDecision, cola.decision),
+      (t.hoyEnOperacion, cola.operacion),
+      (t.hoyMantenimiento, cola.mantenimiento),
+      (t.hoyEnAnalisis, cola.analisis),
+    ];
+    final primero = grupos.expand((g) => g.$2.items).firstOrNull;
+    final hayDespues = grupos.any((g) => g.$2.error != null || g.$2.items.any((x) => x != primero));
+    final titulo = Theme.of(context).textTheme.titleMedium;
     return [
       if (cola.hayError) ...[
         BannerDeEstado(tipo: TipoDeBanner.advertencia, mensaje: t.hoyCargaParcial),
         const SizedBox(height: Tokens.e4),
       ],
-      _GrupoDeHoy(titulo: t.hoyRequiereDecision, grupo: cola.decision, alReintentar: () => ref.invalidate(hoyProvider)),
-      _GrupoDeHoy(titulo: t.hoyEnOperacion, grupo: cola.operacion, alReintentar: () => ref.invalidate(hoyProvider)),
-      _GrupoDeHoy(titulo: t.hoyMantenimiento, grupo: cola.mantenimiento, alReintentar: () => ref.invalidate(hoyProvider)),
-      _GrupoDeHoy(titulo: t.hoyEnAnalisis, grupo: cola.analisis, alReintentar: () => ref.invalidate(hoyProvider)),
+      if (primero != null) ...[
+        Text(t.hoyLoPrimero, style: titulo),
+        const SizedBox(height: Tokens.e2),
+        TarjetaDestacada(
+          origen: EtiquetaDeOrigen(origen: _origen(primero)),
+          titulo: primero.titulo,
+          detalle: primero.detalle,
+          pie: _pie(primero),
+          accion: _accion(t, primero),
+          alPulsar: () => _abrir(primero),
+        ),
+        const SizedBox(height: Tokens.e6),
+      ],
+      if (hayDespues) ...[
+        Text(t.hoyDespues, style: titulo),
+        const SizedBox(height: Tokens.e3),
+        for (final (nombre, grupo) in grupos) ..._grupo(t, nombre, grupo, primero),
+      ],
     ];
   }
-}
 
-/// Un grupo del payload: si el servidor lo marcó con error, se explica y se
-/// reintenta solo; los otros grupos no se tocan.
-class _GrupoDeHoy extends StatelessWidget {
-  const _GrupoDeHoy({required this.titulo, required this.grupo, required this.alReintentar});
-  final String titulo;
-  final GrupoDeHoy grupo;
-  final VoidCallback alReintentar;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Textos.of(context);
-    if (grupo.error == null && grupo.items.isEmpty) return const SizedBox.shrink();
-    final visibles = grupo.items.take(5).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+  /// Un grupo del payload: si el servidor lo marcó con error, se explica y se
+  /// reintenta solo; los otros grupos no se tocan.
+  List<Widget> _grupo(Textos t, String nombre, GrupoDeHoy grupo, ItemDeHoy? primero) {
+    final items = grupo.items.where((x) => x != primero).toList();
+    if (grupo.error == null && items.isEmpty) return const [];
+    final esquema = Theme.of(context).colorScheme;
+    final visibles = _abiertos.contains(nombre) ? items : items.take(_visibles).toList();
+    return [
+      Text(nombre, style: Theme.of(context).textTheme.titleSmall),
       const SizedBox(height: Tokens.e2),
       if (grupo.error != null)
         Row(children: [
           const Icon(Icons.error_outline, size: 18),
           const SizedBox(width: Tokens.e1),
           Expanded(child: Text(grupo.error!, style: Theme.of(context).textTheme.bodyMedium)),
-          TextButton(onPressed: alReintentar, child: Text(t.reintentar)),
+          TextButton(onPressed: () => ref.invalidate(hoyProvider), child: Text(t.reintentar)),
         ])
-      else ...[
-        for (final item in visibles) _TarjetaDeHoy(item: item),
-        if (grupo.items.length > visibles.length)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => context.go('/maquinas'),
-              child: Text('${t.tituloMaquinas} (${grupo.items.length})'),
-            ),
+      else
+        Material(
+          color: esquema.surfaceContainerLowest,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta), side: BorderSide(color: esquema.outlineVariant)),
+          child: Column(children: [
+            for (var i = 0; i < visibles.length; i++) ...[
+              if (i > 0) const Divider(height: 1),
+              FilaDeCola(
+                origen: EtiquetaDeOrigen(origen: _origen(visibles[i])),
+                titulo: visibles[i].titulo,
+                detalle: visibles[i].detalle,
+                pie: _pie(visibles[i]),
+                alPulsar: () => _abrir(visibles[i]),
+              ),
+            ],
+          ]),
+        ),
+      if (items.length > visibles.length)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() => _abiertos.add(nombre)),
+            child: Text(t.hoyVerTodo(grupo.items.length)),
           ),
-      ],
+        ),
       const SizedBox(height: Tokens.e4),
-    ]);
+    ];
   }
-}
 
-class _TarjetaDeHoy extends StatelessWidget {
-  const _TarjetaDeHoy({required this.item});
-  final ItemDeHoy item;
+  List<Widget> _pie(ItemDeHoy item) => [
+        ChipDeEstado(estado: _chip(item)),
+        if (item.maquinaNombre.isNotEmpty && item.maquinaNombre != item.titulo)
+          Text(item.maquinaNombre, style: Theme.of(context).textTheme.bodyMedium),
+      ];
 
-  EstadoDeDominio get _chip => switch (item.tipo) {
+  EstadoDeDominio _chip(ItemDeHoy item) => switch (item.tipo) {
         'borrador' => EstadoDeDominio.borrador,
         'paro' => item.estado == 'abierto' ? EstadoDeDominio.abierto : EstadoDeDominio.cerrado,
         'mantenimiento' => EstadoDeDominio.mantenimiento,
@@ -142,13 +198,21 @@ class _TarjetaDeHoy extends StatelessWidget {
       };
 
   /// Una alerta la dispara una regla por umbral (sistema); solo el borrador es del asistente.
-  OrigenDelContenido get _origen => switch (item.tipo) {
+  OrigenDelContenido _origen(ItemDeHoy item) => switch (item.tipo) {
         'alerta' => OrigenDelContenido.sistema,
         'borrador' => OrigenDelContenido.sugerenciaIA,
         _ => OrigenDelContenido.datoRegistrado,
       };
 
-  void _abrir(BuildContext context) => switch (item.tipo) {
+  String _accion(Textos t, ItemDeHoy item) => switch (item.tipo) {
+        'alerta' => t.hoyRevisarAlerta,
+        'borrador' => t.hoyRevisarBorrador,
+        'mantenimiento' when item.maquinaId > 0 => t.hoyVerPlan,
+        'mantenimiento' => t.tituloMaquinas,
+        _ => t.hubIrAParos,
+      };
+
+  void _abrir(ItemDeHoy item) => switch (item.tipo) {
         'alerta' => context.push('/alertas/${item.id}'),
         'borrador' => context.go('/borradores'),
         // ADR 0062: el aviso de mantenimiento abre el Plan de la Máquina cuando lo conoce.
@@ -156,37 +220,4 @@ class _TarjetaDeHoy extends StatelessWidget {
         'mantenimiento' => context.go('/maquinas'),
         _ => context.go('/paros'),
       };
-
-  @override
-  Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Tokens.e2),
-      child: InkWell(
-        onTap: () => _abrir(context),
-        child: Container(
-          padding: const EdgeInsets.all(Tokens.e4),
-          decoration: BoxDecoration(
-            color: esquema.surfaceContainerLowest,
-            border: Border.all(color: esquema.outline),
-            borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            EtiquetaDeOrigen(origen: _origen),
-            const SizedBox(height: Tokens.e2),
-            Text(item.titulo, style: Theme.of(context).textTheme.titleMedium),
-            if (item.detalle.isNotEmpty) ...[
-              const SizedBox(height: Tokens.e1),
-              Text(item.detalle, style: Theme.of(context).textTheme.bodyMedium),
-            ],
-            const SizedBox(height: Tokens.e2),
-            Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              ChipDeEstado(estado: _chip),
-              if (item.maquinaNombre.isNotEmpty) Text(item.maquinaNombre, style: Theme.of(context).textTheme.bodyMedium),
-            ]),
-          ]),
-        ),
-      ),
-    );
-  }
 }

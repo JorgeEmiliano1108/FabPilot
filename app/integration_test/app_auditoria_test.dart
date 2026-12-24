@@ -195,7 +195,7 @@ void main() {
     await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/panel');
     await t.pumpAndSettle();
-    expect(GoRouterAyuda.de(t).state.uri.path, '/paros', reason: 'vuelve a su pantalla inicial');
+    expect(GoRouterAyuda.de(t).state.uri.path, '/hoy', reason: 'vuelve a su pantalla inicial');
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
     expect(find.text('Ficha del modelo'), findsOneWidget);

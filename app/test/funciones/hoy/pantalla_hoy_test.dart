@@ -8,15 +8,31 @@ import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/red/cliente_api.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 
+import 'package:flutter/material.dart' show TextField;
+import 'package:mantenimiento_predictivo/nucleo/tema/tokens.dart';
+import 'package:mantenimiento_predictivo/ui/atomos/atomos.dart';
+import 'package:mantenimiento_predictivo/ui/moleculas/moleculas.dart';
+
 import '../../ayudas.dart';
 
 class RepoHoy extends RepositorioVacio {
   RepoHoy({this.cola = ColaDeHoy.vacia});
   ColaDeHoy cola;
   bool falla = false;
+  int lecturas = 0;
+
+  @override
+  Future<List<MaquinaPanel>> panel() async => [
+        MaquinaPanel(id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7, nivelDeRiesgo: 'medio', puntaje: 0.5),
+      ];
+
+  @override
+  Future<void> crearParo({required int maquina, required DateTime inicio, DateTime? fin,
+      required String tipo, required String causa, String? uuidCliente}) async {}
 
   @override
   Future<ColaDeHoy> hoy() async {
+    lecturas++;
     if (falla) throw SinConexion();
     return cola;
   }
@@ -49,13 +65,8 @@ const _conDatos = ColaDeHoy(
   analisis: GrupoDeHoy(items: []),
 );
 
-/// La app arranca en Paros; la cola se abre desde la barra.
-Future<ProviderContainer> montarEnHoy(WidgetTester t, RepositorioVacio repo, {Size tam = const Size(412, 915)}) async {
-  final c = await montar(t, Rol.r04, repositorio: repo, tam: tam);
-  GoRouterAyuda.de(t).go('/hoy');
-  await t.pumpAndSettle();
-  return c;
-}
+Future<ProviderContainer> montarEnHoy(WidgetTester t, RepositorioVacio repo, {Size tam = const Size(412, 915)}) =>
+    montar(t, Rol.r04, repositorio: repo, tam: tam);
 
 void main() {
   testWidgets('el Técnico abre la Cola «Hoy»', (t) async {
@@ -87,7 +98,7 @@ void main() {
     );
     await montarEnHoy(t, RepoHoy(cola: cola));
 
-    expect(find.text('Mantenimiento por fecha de compra'), findsOneWidget);
+    expect(find.text('Lo primero'), findsOneWidget, reason: 'es lo único pendiente');
     expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget);
 
     await t.tap(find.text('Mantenimiento sugerido para Taladro 01'));
@@ -136,5 +147,67 @@ void main() {
 
     expect(find.text('Rodamiento 6205'), findsOneWidget);
     expect(find.textContaining('Mostrando datos de hace'), findsOneWidget);
+  });
+  testWidgets('«Lo primero» destaca el primer elemento del servidor y ofrece una sola acción', (t) async {
+    await montarEnHoy(t, RepoHoy(cola: _conDatos));
+    final destacada = find.byType(TarjetaDestacada);
+    expect(find.text('Lo primero'), findsOneWidget);
+    expect(find.text('Después'), findsOneWidget);
+    expect(find.descendant(of: destacada, matching: find.text('Rodamiento 6205')), findsOneWidget);
+    expect(find.text('Rodamiento 6205'), findsOneWidget, reason: 'no se repite en la lista');
+    final accion = find.descendant(of: destacada, matching: find.widgetWithText(BotonPrincipal, 'Revisar borrador'));
+    expect(t.getSize(accion).height, greaterThanOrEqualTo(Tokens.objetivoPlanta));
+    await t.tap(accion);
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/borradores');
+  });
+
+  testWidgets('un grupo largo enseña cinco y «Ver todo» los muestra ahí mismo', (t) async {
+    final cola = ColaDeHoy(
+      decision: const GrupoDeHoy(items: [_borrador]),
+      operacion: GrupoDeHoy(items: [
+        for (var i = 1; i <= 7; i++)
+          ItemDeHoy(tipo: 'paro', id: i, maquinaId: i, maquinaNombre: 'Máquina $i', titulo: 'Máquina $i',
+              detalle: 'Causa $i', estado: 'abierto', creado: '2026-12-08T07:00:00Z'),
+      ]),
+      analisis: const GrupoDeHoy(items: []),
+    );
+    await montarEnHoy(t, RepoHoy(cola: cola), tam: const Size(412, 2400));
+    expect(find.text('Causa 6'), findsNothing);
+    await t.tap(find.text('Ver todo (7)'));
+    await t.pumpAndSettle();
+    expect(find.text('Causa 7'), findsOneWidget);
+    expect(GoRouterAyuda.de(t).state.uri.path, '/hoy');
+  });
+
+  testWidgets('«Registrar paro» está fijo en Hoy, también sin conexión y sin copia', (t) async {
+    await montarEnHoy(t, RepoHoy()..falla = true);
+    expect(find.text('No hay conexión. Revisa tu red e inténtalo de nuevo.'), findsOneWidget);
+    await t.tap(find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/paros/nuevo');
+  });
+
+  testWidgets('al registrar un paro desde Hoy, la cola se vuelve a pedir', (t) async {
+    final repo = RepoHoy();
+    await montarEnHoy(t, repo);
+    final antes = repo.lecturas;
+    await t.tap(find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(SelectorDeMaquina));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Torno CNC 03').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Atasco');
+    await t.tap(find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/hoy');
+    expect(repo.lecturas, greaterThan(antes));
+  });
+
+  testWidgets('la barra de registrar ocupa todo el ancho, no una caja flotante', (t) async {
+    await montarEnHoy(t, RepoHoy(cola: _conDatos));
+    expect(t.getSize(find.byType(BarraDeAccion)).width, 412);
+    expect(t.getSize(find.widgetWithText(BotonPrincipal, 'Registrar paro de línea')).width, 412 - 2 * Tokens.margenLateral);
   });
 }

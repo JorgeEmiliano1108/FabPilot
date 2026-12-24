@@ -13,11 +13,11 @@ void main() {
 
 
 
-    testWidgets('R-04: inicia en Paros, con cinco destinos y campana', (t) async {
+    testWidgets('R-04: inicia en Hoy, con cuatro destinos y campana', (t) async {
       await montar(t, Rol.r04);
-      expect(etiquetasDeBarra(t), ['Hoy', 'Máquinas', 'Paros', 'Borradores', 'Bitácora']);
+      expect(etiquetasDeBarra(t), ['Hoy', 'Máquinas', 'Paros', 'Borradores']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
-      expect(GoRouterAyuda.de(t).state.uri.path, '/paros');
+      expect(GoRouterAyuda.de(t).state.uri.path, '/hoy');
     });
 
     testWidgets('el nombre de la PYME está siempre visible en la barra superior (RF-02)', (t) async {
@@ -67,7 +67,7 @@ void main() {
       final router = GoRouterAyuda.de(t);
       router.go('/admin');
       await t.pumpAndSettle();
-      expect(router.state.uri.path, '/paros');
+      expect(router.state.uri.path, '/hoy');
     });
   });
 
@@ -131,6 +131,7 @@ void main() {
       await t.tap(find.byTooltip('Abrir menú'));
       await t.pumpAndSettle();
       expect(find.text('Historial de la máquina'), findsOneWidget);
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('Bitácora técnica')), findsOneWidget);
       expect(find.text('Informe técnico'), findsOneWidget);
       // Los destinos principales están en la barra, no se repiten dentro del cajón.
       expect(find.descendant(of: find.byType(Drawer), matching: find.text('Borradores')), findsNothing);

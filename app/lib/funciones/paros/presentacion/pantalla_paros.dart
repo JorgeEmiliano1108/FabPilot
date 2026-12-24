@@ -138,20 +138,8 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
           nombres: nombres,
         ),
       ),
-      Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
-          border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
-        ),
-        padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.e2, Tokens.margenLateral, Tokens.e2),
-        child: SafeArea(
-          top: false,
-          child: BotonPrincipal(
-            texto: t.registrarParo,
-            planta: true,
-            alPulsar: () => context.push('/paros/nuevo'),
-          ),
-        ),
+      BarraDeAccion(
+        child: BotonPrincipal(texto: t.registrarParo, planta: true, alPulsar: () => context.push('/paros/nuevo')),
       ),
     ]);
   }

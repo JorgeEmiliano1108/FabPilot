@@ -33,6 +33,8 @@ void main() {
   testWidgets('el Historial muestra el Paro cerrado sin recargar manualmente', (t) async {
     final repo = _RepoQueCambia();
     await montarConRepo(t, Rol.r04, repo);
+    GoRouterAyuda.de(t).go('/paros');
+    await t.pumpAndSettle();
 
     await t.tap(find.text('Cerrar paro'));
     await t.pumpAndSettle();
@@ -51,6 +53,8 @@ void main() {
   testWidgets('P3 quita el Paro cerrado sin salir de la pantalla', (t) async {
     final repo = _RepoQueCambia();
     await montarConRepo(t, Rol.r04, repo);
+    GoRouterAyuda.de(t).go('/paros');
+    await t.pumpAndSettle();
 
     await t.tap(find.text('Cerrar paro'));
     await t.pumpAndSettle();

@@ -501,6 +501,31 @@ class TextosEs extends Textos {
   String get hubIrAParos => 'Ver paros';
 
   @override
+  String get hoyLoPrimero => 'Lo primero';
+
+  @override
+  String get hoyDespues => 'Después';
+
+  @override
+  String get hoyRevisarAlerta => 'Revisar alerta';
+
+  @override
+  String get hoyRevisarBorrador => 'Revisar borrador';
+
+  @override
+  String get hoyVerPlan => 'Ver plan';
+
+  @override
+  String hoyVerTodo(int total) {
+    return 'Ver todo ($total)';
+  }
+
+  @override
+  String hoyPorEnviar(int total) {
+    return 'Paros por enviar: $total';
+  }
+
+  @override
   String get hoyRequiereDecision => 'Requiere tu decisión';
 
   @override

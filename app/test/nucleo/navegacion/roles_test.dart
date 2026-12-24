@@ -3,6 +3,7 @@
 // cada rol a su pantalla inicial: ocultar no basta si una ruta se puede forzar.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/funciones/hoy/presentacion/pantalla_hoy.dart';
 import 'package:mantenimiento_predictivo/funciones/panel/presentacion/pantalla_panel.dart';
 import 'package:mantenimiento_predictivo/funciones/paros/presentacion/pantalla_paros.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
@@ -13,29 +14,29 @@ void main() {
   Finder enBarra(String texto) => find.descendant(of: find.byType(NavigationBar), matching: find.text(texto));
   Finder enCajon(String texto) => find.descendant(of: find.byType(Drawer), matching: find.text(texto));
 
-  testWidgets('R-04: barra de cinco destinos, secundarios en el cajón y campana', (t) async {
+  testWidgets('R-04: barra de cuatro destinos, secundarios en el cajón y campana', (t) async {
     await montar(t, Rol.r04);
 
-    for (final etiqueta in ['Hoy', 'Máquinas', 'Paros', 'Borradores', 'Bitácora']) {
+    for (final etiqueta in ['Hoy', 'Máquinas', 'Paros', 'Borradores']) {
       expect(enBarra(etiqueta), findsOneWidget, reason: 'falta $etiqueta en la barra');
     }
     expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
 
     await t.tap(find.byTooltip('Abrir menú'));
     await t.pumpAndSettle();
-    for (final etiqueta in ['Componentes', 'Historial de la máquina', 'Informe técnico', 'Tablero']) {
+    for (final etiqueta in ['Bitácora técnica', 'Componentes', 'Historial de la máquina', 'Informe técnico', 'Tablero']) {
       expect(enCajon(etiqueta), findsOneWidget, reason: 'falta $etiqueta en el cajón');
     }
   });
 
-  testWidgets('el Técnico fuera de Paros no puede montar el panel del operador forzando la ruta', (t) async {
+  testWidgets('el Técnico no puede montar el panel del operador forzando la ruta', (t) async {
     await montar(t, Rol.r04);
 
     GoRouterAyuda.de(t).go('/panel');
     await t.pumpAndSettle();
 
     expect(find.byType(PantallaPanel), findsNothing);
-    expect(find.byType(PantallaParos), findsOneWidget, reason: 'vuelve a su pantalla inicial');
+    expect(find.byType(PantallaHoy), findsOneWidget, reason: 'vuelve a su pantalla inicial');
   });
 
   testWidgets('R-05: solo el panel; forzar otra ruta lo devuelve al panel', (t) async {

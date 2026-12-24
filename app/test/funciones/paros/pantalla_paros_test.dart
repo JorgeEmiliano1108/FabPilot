@@ -104,7 +104,7 @@ void main() {
   });
 
   testWidgets('el paro abierto no queda pegado a la barra superior', (t) async {
-    await montar(t, Rol.r04, repositorio: RepoParos());
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: RepoParos());
     final bajoDeLaBarra = t.getBottomLeft(find.byType(AppBar)).dy;
     final tarjeta = t.getTopLeft(find.byType(TarjetaDeParoAbierto)).dy;
     expect(tarjeta - bajoDeLaBarra, greaterThanOrEqualTo(Tokens.e4));
@@ -113,7 +113,7 @@ void main() {
   testWidgets('la acción de registrar vive en una barra fija de 56 dp', (
     t,
   ) async {
-    await montar(t, Rol.r04, repositorio: RepoParos());
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: RepoParos());
     final boton = t.getSize(
       find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'),
     );
@@ -128,7 +128,7 @@ void main() {
   });
 
   testWidgets('registrar un paro es una pantalla propia, sin barra inferior, y atrás la cierra', (t) async {
-    await montar(t, Rol.r04, repositorio: RepoParos(abierto: false));
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: RepoParos(abierto: false));
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
     expect(find.byType(BackButton), findsOneWidget);
@@ -141,7 +141,7 @@ void main() {
 
   testWidgets('propone la máquina del último paro y las causas recientes, y con eso basta para registrar', (t) async {
     final repo = RepoParos(abierto: false);
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
     expect(find.descendant(of: find.byType(SelectorDeMaquina), matching: find.text('Torno CNC 03')), findsOneWidget);
@@ -156,7 +156,7 @@ void main() {
   });
 
   testWidgets('no propone una máquina que ya tiene un paro abierto', (t) async {
-    await montar(t, Rol.r04, repositorio: RepoParos());
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: RepoParos());
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
     expect(find.descendant(of: find.byType(SelectorDeMaquina), matching: find.text('Torno CNC 03')), findsNothing);
@@ -166,7 +166,7 @@ void main() {
     t,
   ) async {
     final repo = RepoParos();
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
 
@@ -190,7 +190,7 @@ void main() {
   ) async {
     // nucleo.openapi.yaml: causa maxLength 200. El campo lo aplica para no
     // descubrir el límite con un 400 del servidor después de escribir.
-    await montar(t, Rol.r04, repositorio: RepoParos());
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: RepoParos());
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
 
@@ -212,7 +212,7 @@ void main() {
           'causa': ['La causa es demasiado corta.'],
         },
       );
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
     await t.tap(find.text('Registrar paro de línea'));
     await t.pumpAndSettle();
 
@@ -230,7 +230,7 @@ void main() {
 
   testWidgets('el Técnico confirma un paro que llegó con el reloj desfasado', (t) async {
     final repo = RepoParos(abierto: false, porRevisar: true);
-    await montar(t, Rol.r04, repositorio: repo);
+    await montar(t, Rol.r04, ruta: '/paros', repositorio: repo);
     await t.tap(find.text('Paros').last);
     await t.pumpAndSettle();
     expect(find.text('Por revisar'), findsOneWidget);

@@ -4,8 +4,8 @@
 // pantalla muestra lo que el servidor manda y no añade datos de negocio.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mantenimiento_predictivo/funciones/hoy/presentacion/pantalla_hoy.dart';
 import 'package:mantenimiento_predictivo/funciones/panel/presentacion/pantalla_panel.dart';
-import 'package:mantenimiento_predictivo/funciones/paros/presentacion/pantalla_paros.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
 
@@ -101,6 +101,6 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.byType(PantallaPanel), findsNothing);
-    expect(find.byType(PantallaParos), findsOneWidget, reason: 'vuelve a su pantalla inicial');
+    expect(find.byType(PantallaHoy), findsOneWidget, reason: 'vuelve a su pantalla inicial');
   });
 }

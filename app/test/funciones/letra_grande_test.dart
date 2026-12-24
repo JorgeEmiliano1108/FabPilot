@@ -34,7 +34,7 @@ void main() {
   testWidgets('a 200 % ninguna etiqueta de la barra inferior se parte', (t) async {
     await montar(t, Rol.r04, tam: _telefono, escala: 2);
 
-    for (final etiqueta in ['Hoy', 'Máquinas', 'Paros', 'Borradores', 'Bitácora']) {
+    for (final etiqueta in ['Hoy', 'Máquinas', 'Paros', 'Borradores']) {
       final texto = find.descendant(of: find.byType(NavigationBar), matching: find.text(etiqueta));
       expect(t.getSize(texto).height, lessThan(30), reason: '«$etiqueta» cabe en una línea');
     }

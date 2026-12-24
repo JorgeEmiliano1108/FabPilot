@@ -91,7 +91,7 @@ void main() {
   });
 
   testWidgets('los roles de PYME no pueden abrir el panel', (t) async {
-    for (final (rol, inicio) in [(Rol.r04, '/paros')]) {
+    for (final (rol, inicio) in [(Rol.r04, '/hoy')]) {
       await montar(t, rol);
       GoRouterAyuda.de(t).go('/panel');
       await t.pumpAndSettle();

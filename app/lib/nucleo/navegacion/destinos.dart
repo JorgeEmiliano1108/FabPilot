@@ -56,12 +56,12 @@ enum Destino {
       };
 }
 
-/// Barra inferior / riel: 5 destinos (DESIGN §3.2). El resto vive en el cajón.
-const _tecnico = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borradores, Destino.bitacora];
+/// Barra inferior / riel: 4 destinos (DESIGN §3.2, ADR 0066). El resto vive en el cajón.
+const _tecnico = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borradores];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
 /// Nunca se repite un destino principal en el cajón.
-const _secundariosTecnico = [Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
+const _secundariosTecnico = [Destino.bitacora, Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
 
 const _vigilante = [Destino.panel];
 
@@ -75,9 +75,9 @@ const destinosSecundariosPorRol = <Rol, List<Destino>>{
   Rol.r05: [],
 };
 
-/// El Técnico arranca en Paros: registrar un paro funciona sin conexión (RF-13); Hoy necesita red.
+/// El Técnico arranca en Hoy (ADR 0066), que ofrece «Registrar paro» con o sin conexión (RF-13).
 const pantallaInicialPorRol = <Rol, String>{
-  Rol.r04: '/paros',
+  Rol.r04: '/hoy',
   Rol.r05: '/panel',
 };
 

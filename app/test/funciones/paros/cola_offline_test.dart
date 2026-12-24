@@ -89,6 +89,8 @@ Future<ProviderContainer> montarOffline(
   c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'Marco Díaz', nombrePyme: pyme);
   await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
   await t.pumpAndSettle();
+  GoRouterAyuda.de(t).go('/paros');
+  await t.pumpAndSettle();
   return c;
 }
 
@@ -184,6 +186,18 @@ void main() {
     expect(enviador.enviados, hasLength(1));
     expect(find.text('Paro enviado.'), findsOneWidget);
     expect(await local.porEnviar(), isEmpty);
+  });
+
+  testWidgets('Hoy avisa de los paros que siguen en el teléfono y lleva a Paros', (t) async {
+    await montarOffline(t, local: local, servidor: servidor, enviador: enviador);
+    await capturarSinRed(t);
+    GoRouterAyuda.de(t).go('/hoy');
+    await t.pumpAndSettle();
+
+    expect(find.text('Paros por enviar: 1'), findsOneWidget);
+    await t.tap(find.text('Ver paros'));
+    await t.pumpAndSettle();
+    expect(GoRouterAyuda.de(t).state.uri.path, '/paros');
   });
 
   testWidgets('si el servidor pide revisión: «Error de envío» y el motivo, sin perder el paro', (t) async {

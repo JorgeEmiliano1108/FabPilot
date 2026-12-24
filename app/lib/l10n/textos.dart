@@ -960,6 +960,48 @@ abstract class Textos {
   /// **'Ver paros'**
   String get hubIrAParos;
 
+  /// No description provided for @hoyLoPrimero.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo primero'**
+  String get hoyLoPrimero;
+
+  /// No description provided for @hoyDespues.
+  ///
+  /// In es, this message translates to:
+  /// **'Después'**
+  String get hoyDespues;
+
+  /// No description provided for @hoyRevisarAlerta.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar alerta'**
+  String get hoyRevisarAlerta;
+
+  /// No description provided for @hoyRevisarBorrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar borrador'**
+  String get hoyRevisarBorrador;
+
+  /// No description provided for @hoyVerPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver plan'**
+  String get hoyVerPlan;
+
+  /// No description provided for @hoyVerTodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todo ({total})'**
+  String hoyVerTodo(int total);
+
+  /// No description provided for @hoyPorEnviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Paros por enviar: {total}'**
+  String hoyPorEnviar(int total);
+
   /// No description provided for @hoyRequiereDecision.
   ///
   /// In es, this message translates to:
