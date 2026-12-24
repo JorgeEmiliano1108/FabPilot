@@ -76,7 +76,6 @@ Reglas:
 - Los destinos principales **no se repiten** en el cajón.
 - En pantallas de detalle y formularios, la hamburguesa se reemplaza por la **flecha atrás** y la barra inferior se oculta.
 - El botón atrás del sistema vuelve a la pantalla anterior desde una pantalla de detalle; desde otro destino vuelve a la pantalla inicial del rol y, desde ella, sale de la app sin pedir confirmación (ADR 0066, retroceso predictivo).
-- El formulario «Registrar paro» todavía se abre dentro de Paros y conserva la barra inferior (pendiente: §14, etapa 5).
 - El icono de hamburguesa mide 56 × 56 dp, lleva la etiqueta de lectura «Abrir menú» y el cajón se cierra con tocar fuera, deslizar o el botón atrás.
 
 ### 3.2. Navegación por rol
@@ -328,13 +327,13 @@ Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Pantalla inicial d
 
 **Lista.** Barra superior ☰ · «Paros» · PYME. El paro **abierto** va arriba y destacado, con botón grande «Cerrar paro» (64 dp). Luego los paros recientes con chip de estado, máquina, tipo, inicio y duración. Botón fijo inferior **Registrar paro**.
 
-**Formulario «Registrar paro»** (diseño: pantalla de detalle, flecha atrás y sin barra inferior; hoy se abre dentro de Paros). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
+**Formulario «Registrar paro»** (pantalla de detalle `/paros/nuevo`, título «Nuevo paro»: flecha atrás y sin barra inferior). Una sola pantalla, sin pasos, cada paso extra va contra CQ-04:
 
 | Campo | Comportamiento |
 |---|---|
-| Máquina | Selector; obligatorio. Sugerir la última usada está **pendiente** |
+| Máquina | Selector con búsqueda; obligatorio. Viene elegida la del último paro, con el aviso «La del último paro», salvo que esa máquina siga detenida |
 | Tipo | Control segmentado «No planificado» (preseleccionado) / «Planificado» |
-| Causa | Texto corto, obligatorio **[Supuesto]**. Las sugerencias recientes están **pendientes** |
+| Causa | Texto corto, obligatorio **[Supuesto]**; debajo, hasta cuatro causas recientes que lo rellenan de un toque |
 | Inicio | Ahora, fijado al guardar. Elegir fecha y hora está **pendiente** |
 | Fin | No se captura al registrar: el paro queda abierto hasta cerrarlo |
 
@@ -549,7 +548,7 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 2 | ADR 0066 y este documento | Hecha (23-dic) |
 | 3 | Base visual: radio de tarjetas y aire sobre el paro abierto | Hecha (23-dic) |
 | 4 | Un solo módulo de navegación, bordes del sistema y retroceso (los dos paneles llegan en 6–8) | Hecha (23-dic); falta verla en un teléfono |
-| 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Pendiente |
+| 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Hecha (23-dic); falta verla en un teléfono |
 | 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Pendiente |
 | 7 | Alerta y Borradores en dos paneles | Pendiente |
 | 8 | Cuadrícula de Máquinas y Hub partido en organismos | Pendiente |

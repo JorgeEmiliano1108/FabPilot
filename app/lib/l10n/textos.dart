@@ -1356,6 +1356,18 @@ abstract class Textos {
   /// **'Registrar paro de línea'**
   String get registrarParo;
 
+  /// No description provided for @nuevoParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo paro'**
+  String get nuevoParo;
+
+  /// No description provided for @maquinaDelUltimoParo.
+  ///
+  /// In es, this message translates to:
+  /// **'La del último paro. Cámbiala si no es esta.'**
+  String get maquinaDelUltimoParo;
+
   /// No description provided for @cerrarParo.
   ///
   /// In es, this message translates to:

@@ -352,6 +352,8 @@
   "propuestaEnviando": "Enviando la decisión…",
   "descargarInforme": "Descargar informe",
   "registrarParo": "Registrar paro de línea",
+  "nuevoParo": "Nuevo paro",
+  "maquinaDelUltimoParo": "La del último paro. Cámbiala si no es esta.",
   "cerrarParo": "Cerrar paro",
   "confirmarParo": "Confirmar paro",
   "estadoPorRevisar": "Por revisar",

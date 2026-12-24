@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
 import '../../../nucleo/red/cliente_api.dart' hide SinConexion;
-import '../../../nucleo/reloj.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
-import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
+import '../datos/aviso_de_paro_local.dart';
 import '../datos/cola_offline_providers.dart';
 import '../datos/paros_notifier.dart';
 import '../datos/repositorio_local_provider.dart';
@@ -31,134 +30,14 @@ class PantallaParos extends ConsumerStatefulWidget {
 }
 
 class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
-  bool _formulario = false;
-  int? _maquinaId;
-  String? _maquinaNombre;
-  String _tipo = 'no_planificado';
-  String? _errorMaquina, _errorCausa, _errorGeneral;
-  bool _enviando = false;
   int? _cerrando;
-  String? _bannerLocal;
   bool _sincronizando = false;
   String? _progreso;
-  /// UUID del paro en captura: el mismo viaja al servidor o a la cola local,
-  /// así un timeout con reintento no duplica (el servidor es idempotente por UUID).
-  String? _uuid;
-  final _causa = TextEditingController();
-
-  @override
-  void dispose() {
-    _causa.dispose();
-    super.dispose();
-  }
-
-  List<ParoItem> get _abiertos =>
-      (ref.read(parosProvider).value?.items ?? const <ParoItem>[]).where((p) => p.fin == null).toList();
-
-  List<ParoLocal> get _abiertosLocales =>
-      (ref.read(parosPendientesProvider).value ?? const <ParoLocal>[]).where((p) => p.abierto).toList();
-
   String _nombreDe(Map<int, String> nombres, Textos t, int id) => nombres[id] ?? '${t.maquina} $id';
 
   String _fecha(DateTime d, MaterialLocalizations m) {
     final local = d.toLocal();
     return '${m.formatShortDate(local)} · ${m.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
-  }
-
-  Future<void> _guardar() async {
-    final t = Textos.of(context);
-    final causa = _causa.text.trim();
-    if (_maquinaId == null || causa.isEmpty) {
-      setState(() {
-        _errorMaquina = _maquinaId == null ? t.elegirMaquina : null;
-        _errorCausa = causa.isEmpty ? t.causaObligatoria : null;
-      });
-      return;
-    }
-    final nombre = _maquinaNombre ?? '${t.maquina} $_maquinaId';
-    if (_abiertos.any((p) => p.maquinaId == _maquinaId) || _abiertosLocales.any((p) => p.maquinaId == _maquinaId)) {
-      setState(() => _errorMaquina = t.yaHayParoAbierto(nombre));
-      return;
-    }
-
-    setState(() => _enviando = true);
-    // Una sola hora para el intento en línea y para la cola local: si la red falla a mitad,
-    // el paro no se guarda con un inicio posterior al momento en que se capturó.
-    final ahora = ref.read(relojProvider)();
-    try {
-      await ref.read(parosProvider.notifier).crear(
-            maquina: _maquinaId!,
-            inicio: ahora,
-            tipo: _tipo,
-            causa: causa,
-            uuidCliente: _uuid,
-          );
-      if (!mounted) return;
-      setState(() {
-        _formulario = false;
-        _uuid = null;
-        _causa.clear();
-        _maquinaId = null;
-        _maquinaNombre = null;
-        _enviando = false;
-        _errorCausa = null;
-        _errorGeneral = null;
-      });
-    } on ErrorDelServidor catch (e) {
-      if (!mounted) return;
-      // El formulario NO se limpia: se conserva lo capturado y se marca el campo.
-      setState(() {
-        _enviando = false;
-        _errorMaquina = e.mensajeDeCampo('maquina') ?? _errorMaquina;
-        _errorCausa = e.mensajeDeCampo('causa');
-        _errorGeneral = e.mensajeDeCampo('fin') ?? e.mensajeDeCampo('inicio');
-      });
-      if (e.detalle.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.detalle)));
-      }
-    } on FalloDeRed {
-      // Sin red (o timeout): no se pierde el paro; se guarda en el teléfono con la misma hora y UUID.
-      await _guardarEnElTelefono(t, ahora);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
-    }
-  }
-
-  Future<void> _guardarEnElTelefono(Textos t, DateTime ahora) async {
-    final repo = await ref.read(repositorioLocalProvider.future);
-    if (!mounted) return;
-    if (repo == null) {
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.colaOfflineNoDisponibleEnWeb)));
-      return;
-    }
-    try {
-      await RegistrarParo(repo, ahora: () => ahora, generarUuid: () => _uuid ?? const Uuid().v4())(
-        maquinaId: _maquinaId,
-        tipo: _tipo == 'planificado' ? TipoDeParo.planificado : TipoDeParo.noPlanificado,
-        causa: _causa.text.trim(),
-        inicio: ahora,
-      );
-      ref.invalidate(parosPendientesProvider);
-      if (!mounted) return;
-      setState(() {
-        _enviando = false;
-        _formulario = false;
-        _uuid = null;
-        _bannerLocal = t.paroGuardadoLocal;
-        _causa.clear();
-        _maquinaId = null;
-        _maquinaNombre = null;
-        _errorMaquina = null;
-        _errorCausa = null;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _enviando = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
-    }
   }
 
   Future<void> _sincronizar() async {
@@ -179,7 +58,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
       ref.invalidate(parosPendientesProvider);
       ref.invalidate(parosProvider);
       if (resumen.enviados > 0) {
-        setState(() => _bannerLocal = null);
+        ref.read(avisoDeParoLocalProvider.notifier).quitar();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.paroEnviado)));
       } else if (resumen.conError > 0) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
@@ -269,59 +148,11 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
       }
     });
 
-    if (_formulario) {
-      final maquinasAsync = ref.watch(panelProvider);
-      final nombresLista = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
-      return PlantillaDeFormulario(
-        planta: true,
-        enviando: _enviando,
-        error: _errorGeneral,
-        accion: t.registrarParo,
-        alEnviar: _guardar,
-        alCancelar: () => setState(() => _formulario = false),
-        campos: [
-          SelectorDeMaquina(
-            maquinas: nombresLista,
-            seleccion: _maquinaNombre,
-            error: _errorMaquina,
-            alElegir: (nombre) {
-              final elegida = maquinasAsync.value?.where((m) => m.nombre == nombre).firstOrNull;
-              final yaAbierto = elegida != null &&
-                  (_abiertos.any((p) => p.maquinaId == elegida.id) ||
-                      _abiertosLocales.any((p) => p.maquinaId == elegida.id));
-              setState(() {
-                _maquinaNombre = nombre;
-                _maquinaId = elegida?.id;
-                _errorMaquina = yaAbierto ? t.yaHayParoAbierto(nombre) : null;
-              });
-            },
-          ),
-          ControlSegmentado<String>(
-            opciones: [
-              OpcionSegmentada('no_planificado', t.noPlanificado),
-              OpcionSegmentada('planificado', t.planificado),
-            ],
-            seleccion: _tipo,
-            alCambiar: (v) => setState(() => _tipo = v),
-          ),
-          CampoDeTexto(
-            etiqueta: t.causa,
-            controlador: _causa,
-            habilitado: !_enviando,
-            error: _errorCausa,
-            maxCaracteres: maxCausaDeParo,
-            alCambiar: (_) {
-              if (_errorCausa != null) setState(() => _errorCausa = null);
-            },
-          ),
-        ],
-      );
-    }
-
     final parosAsync = ref.watch(parosProvider);
     final pendientes = ref.watch(parosPendientesProvider).value ?? const <ParoLocal>[];
     final abierto = (parosAsync.value?.items ?? const <ParoItem>[]).where((p) => p.fin == null).firstOrNull;
     final material = MaterialLocalizations.of(context);
+    final aviso = ref.watch(avisoDeParoLocalProvider);
     final delServidor = _listaDelServidor(t, parosAsync, abierto, pendientes.isNotEmpty, nombres);
 
     return Column(children: [
@@ -341,10 +172,10 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
                   alCerrar: _cerrando == null ? () => _cerrar(abierto) : null,
                 ),
               ),
-            if (_bannerLocal != null && pendientes.isNotEmpty)
+            if (aviso != null && pendientes.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: Tokens.e2),
-                child: BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: _bannerLocal!),
+                child: BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: aviso),
               ),
             if (pendientes.isNotEmpty) _seccionPendientes(t, pendientes, nombres, material),
           ],
@@ -364,10 +195,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
           child: BotonPrincipal(
             texto: t.registrarParo,
             planta: true,
-            alPulsar: () => setState(() {
-              _uuid = const Uuid().v4();
-              _formulario = true;
-            }),
+            alPulsar: () => context.push('/paros/nuevo'),
           ),
         ),
       ),

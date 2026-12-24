@@ -724,6 +724,13 @@ class TextosEs extends Textos {
   String get registrarParo => 'Registrar paro de línea';
 
   @override
+  String get nuevoParo => 'Nuevo paro';
+
+  @override
+  String get maquinaDelUltimoParo =>
+      'La del último paro. Cámbiala si no es esta.';
+
+  @override
   String get cerrarParo => 'Cerrar paro';
 
   @override

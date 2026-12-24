@@ -127,6 +127,41 @@ void main() {
     );
   });
 
+  testWidgets('registrar un paro es una pantalla propia, sin barra inferior, y atrás la cierra', (t) async {
+    await montar(t, Rol.r04, repositorio: RepoParos(abierto: false));
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(CampoDeTexto), findsNothing);
+  });
+
+  testWidgets('propone la máquina del último paro y las causas recientes, y con eso basta para registrar', (t) async {
+    final repo = RepoParos(abierto: false);
+    await montar(t, Rol.r04, repositorio: repo);
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byType(SelectorDeMaquina), matching: find.text('Torno CNC 03')), findsOneWidget);
+    expect(find.text('La del último paro. Cámbiala si no es esta.'), findsOneWidget);
+    final sugerencia = find.widgetWithText(OutlinedButton, 'Atasco en husillo');
+    expect(t.getSize(sugerencia).height, greaterThanOrEqualTo(Tokens.objetivoMinimo));
+    await t.tap(sugerencia);
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(repo.creados, ['Atasco en husillo']);
+    expect(find.byType(NavigationBar), findsOneWidget, reason: 'vuelve a la lista');
+  });
+
+  testWidgets('no propone una máquina que ya tiene un paro abierto', (t) async {
+    await montar(t, Rol.r04, repositorio: RepoParos());
+    await t.tap(find.text('Registrar paro de línea'));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byType(SelectorDeMaquina), matching: find.text('Torno CNC 03')), findsNothing);
+  });
+
   testWidgets('no permite un segundo paro abierto en la misma máquina', (
     t,
   ) async {

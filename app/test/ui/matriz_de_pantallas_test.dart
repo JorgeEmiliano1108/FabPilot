@@ -19,6 +19,7 @@ const _rutas = <(Rol, String)>[
   (Rol.r04, '/hoy'),
   (Rol.r04, '/maquinas'),
   (Rol.r04, '/paros'),
+  (Rol.r04, '/paros/nuevo'),
   (Rol.r04, '/borradores'),
   (Rol.r04, '/componentes'),
   (Rol.r04, '/bitacora'),

@@ -41,7 +41,7 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  for (final ruta in ['/maquinas/1', '/alertas/1', '/plan-mantenimiento/1', '/notificaciones']) {
+  for (final ruta in ['/maquinas/1', '/alertas/1', '/plan-mantenimiento/1', '/notificaciones', '/paros/nuevo']) {
     testWidgets('$ruta deja libre la barra de gestos del sistema', (t) async {
       t.view.padding = const FakeViewPadding(top: 24, bottom: 48);
       t.view.viewPadding = const FakeViewPadding(top: 24, bottom: 48);

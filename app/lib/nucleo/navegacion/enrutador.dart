@@ -17,6 +17,7 @@ import '../../funciones/maquinas/presentacion/pantalla_maquinas.dart';
 import '../../funciones/notificaciones/presentacion/pantalla_notificaciones.dart';
 import '../../funciones/panel/presentacion/pantalla_panel.dart';
 import '../../funciones/paros/presentacion/pantalla_paros.dart';
+import '../../funciones/paros/presentacion/pantalla_registrar_paro.dart';
 import '../../funciones/tablero/presentacion/pantalla_tablero.dart';
 import '../../l10n/textos.dart';
 import '../sesion/sesion.dart';
@@ -74,6 +75,7 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
           GoRoute(path: ':seccion', builder: (c, _) => detalle(c, const PantallaHubMaquina(), Textos.of(c).tituloMaquinas)),
         ],
       ),
+      GoRoute(path: '/paros/nuevo', builder: (c, _) => detalle(c, const PantallaRegistrarParo(), Textos.of(c).nuevoParo)),
       GoRoute(path: '/alertas/:alertaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
       GoRoute(path: '/plan-mantenimiento/:maquinaId',
           builder: (c, e) => detalle(c, const PantallaPlanDeMantenimiento(), Textos.of(c).planDeMantenimiento)),
