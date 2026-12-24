@@ -14,10 +14,10 @@ import '../../maquinas/datos/maquinas_providers.dart';
 import '../datos/aviso_de_paro_local.dart';
 import '../datos/cola_offline_providers.dart';
 import '../datos/paros_notifier.dart';
+import '../datos/sincronizacion.dart';
 import '../datos/repositorio_local_provider.dart';
 import '../dominio/paro_local.dart';
 import '../dominio/registrar_paro.dart';
-import '../dominio/sincronizador.dart';
 
 /// P3 · Paros: historial en línea y cola offline visible (RF-13).
 /// La acción de planta vive en una barra fija inferior de 56 dp; lo que no se pudo
@@ -31,49 +31,11 @@ class PantallaParos extends ConsumerStatefulWidget {
 
 class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
   int? _cerrando;
-  bool _sincronizando = false;
-  String? _progreso;
   String _nombreDe(Map<int, String> nombres, Textos t, int id) => nombres[id] ?? '${t.maquina} $id';
 
   String _fecha(DateTime d, MaterialLocalizations m) {
     final local = d.toLocal();
     return '${m.formatShortDate(local)} · ${m.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
-  }
-
-  Future<void> _sincronizar() async {
-    if (_sincronizando) return;
-    final t = Textos.of(context);
-    final repo = await ref.read(repositorioLocalProvider.future);
-    if (!mounted || repo == null) return;
-    setState(() {
-      _sincronizando = true;
-      _progreso = null;
-    });
-    try {
-      final resumen = await Sincronizador(repo, ref.read(enviadorDeParosProvider))
-          .sincronizar(alAvanzar: (p) {
-        if (mounted) setState(() => _progreso = t.enviandoNDeM(p.actual, p.total));
-      });
-      if (!mounted) return;
-      ref.invalidate(parosPendientesProvider);
-      ref.invalidate(parosProvider);
-      if (resumen.enviados > 0) {
-        ref.read(avisoDeParoLocalProvider.notifier).quitar();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.paroEnviado)));
-      } else if (resumen.conError > 0) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
-      }
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errorGuardar)));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _sincronizando = false;
-          _progreso = null;
-        });
-      }
-    }
   }
 
   Future<void> _cerrarLocal(ParoLocal p) async {
@@ -139,20 +101,12 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     final nombres = {
       for (final m in ref.watch(panelProvider).value ?? const <MaquinaPanel>[]) m.id: m.nombre,
     };
-    // Al volver la conexión, lo pendiente se envía solo (una vez por transición).
-    ref.listen<bool>(conexionProvider, (antes, ahora) {
-      if (ahora && antes == false) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _sincronizar();
-        });
-      }
-    });
-
     final parosAsync = ref.watch(parosProvider);
     final pendientes = ref.watch(parosPendientesProvider).value ?? const <ParoLocal>[];
     final abierto = (parosAsync.value?.items ?? const <ParoItem>[]).where((p) => p.fin == null).firstOrNull;
     final material = MaterialLocalizations.of(context);
     final aviso = ref.watch(avisoDeParoLocalProvider);
+    final envio = ref.watch(sincronizacionProvider);
     final delServidor = _listaDelServidor(t, parosAsync, abierto, pendientes.isNotEmpty, nombres);
 
     return Column(children: [
@@ -177,7 +131,7 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
                 padding: const EdgeInsets.only(bottom: Tokens.e2),
                 child: BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: aviso),
               ),
-            if (pendientes.isNotEmpty) _seccionPendientes(t, pendientes, nombres, material),
+            if (pendientes.isNotEmpty) _seccionPendientes(t, pendientes, nombres, material, envio),
           ],
           avisos: delServidor.avisos,
           filas: delServidor.filas,
@@ -202,7 +156,8 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
     ]);
   }
 
-  Widget _seccionPendientes(Textos t, List<ParoLocal> pendientes, Map<int, String> nombres, MaterialLocalizations m) {
+  Widget _seccionPendientes(Textos t, List<ParoLocal> pendientes, Map<int, String> nombres,
+      MaterialLocalizations m, EstadoDeSincronizacion envio) {
     final esquema = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: Tokens.e3),
@@ -217,10 +172,10 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
           const Icon(Icons.schedule, size: 18),
           const SizedBox(width: Tokens.e1),
           Expanded(child: Text(t.pendientesDeEnvioTitulo, style: Theme.of(context).textTheme.titleSmall)),
-          if (_sincronizando)
-            Text(_progreso ?? t.pendientesDeEnvioTitulo, style: Theme.of(context).textTheme.bodyMedium)
+          if (envio.enCurso)
+            Text(envio.progreso == null ? t.pendientesDeEnvioTitulo : t.enviandoNDeM(envio.progreso!.actual, envio.progreso!.total), style: Theme.of(context).textTheme.bodyMedium)
           else
-            TextButton(onPressed: _sincronizar, child: Text(t.enviarAhora)),
+            TextButton(onPressed: () => ref.read(sincronizacionProvider.notifier).sincronizar(), child: Text(t.enviarAhora)),
         ]),
         for (final p in pendientes) ...[
           const Divider(),

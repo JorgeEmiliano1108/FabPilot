@@ -4,6 +4,7 @@ import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/estados/estado_de_pantalla.dart';
+import '../../hoy/datos/hoy_providers.dart';
 
 /// Lo que la pantalla de Paros tiene cargado: una o más páginas de 100 y el total del servidor.
 /// Es inmutable a propósito: cada cambio produce una lista nueva que Riverpod compara.
@@ -95,6 +96,7 @@ class ParosNotifier extends AsyncNotifier<ListaDeParos> {
   void _invalidar() {
     ref.invalidateSelf(); // `ref.invalidate(parosProvider)` falla aquí: un provider no puede depender de sí mismo
     ref.invalidate(parosDeMaquinaProvider);
+    ref.invalidate(hoyProvider);
   }
 }
 

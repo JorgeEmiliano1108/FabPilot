@@ -170,6 +170,22 @@ void main() {
     expect(find.text('Pendientes de envío'), findsNothing);
   });
 
+  testWidgets('al reconectar, la cola se envía aunque se esté en otra pantalla', (t) async {
+    final c = await montarOffline(t, local: local, servidor: servidor, enviador: enviador);
+    await capturarSinRed(t);
+    GoRouterAyuda.de(t).go('/maquinas');
+    await t.pumpAndSettle();
+
+    c.read(conexionProvider.notifier).fijar(false);
+    await t.pump();
+    c.read(conexionProvider.notifier).fijar(true);
+    await t.pumpAndSettle();
+
+    expect(enviador.enviados, hasLength(1));
+    expect(find.text('Paro enviado.'), findsOneWidget);
+    expect(await local.porEnviar(), isEmpty);
+  });
+
   testWidgets('si el servidor pide revisión: «Error de envío» y el motivo, sin perder el paro', (t) async {
     enviador.revision = true;
     await montarOffline(t, local: local, servidor: servidor, enviador: enviador);
