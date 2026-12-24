@@ -17,6 +17,7 @@ Estado: aceptada (2026-12-23). El código está listo; falta desplegarlo en Rend
 
 **Consecuencias.**
 - En el plan gratuito de Render el servicio se duerme: la primera visita puede tardar cerca de un minuto. Si el servicio cae, cae el portal.
-- Los despliegues en Render fallaban porque la imagen no copiaba `vendor/orjson`; el CI ahora la construye.
+- Los despliegues en Render fallaban por dos causas: la imagen no copiaba `vendor/orjson` y `bitacora.0006` no podía rellenar el tipo,
+  porque en Render el usuario que migra es `svc_django`, al que `0003` le quita UPDATE. El CI ahora arranca la imagen con ese mismo usuario.
 - `sitio-pruebas/` se mantiene hasta comprobar el portal desplegado; después se redirige o se retira.
 - La ruta es pública y está clasificada como tal en la matriz de denegación. No cambia el contrato OpenAPI.
