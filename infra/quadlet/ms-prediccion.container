@@ -34,6 +34,8 @@ Environment=LOTE_CLAVE_FILE=/run/secrets/lote_clave
 HealthCmd=python -c "import ssl,urllib.request,sys; ctx=ssl.create_default_context(cafile='/run/secrets/ca.crt'); sys.exit(0 if urllib.request.urlopen('https://127.0.0.1:8000/v1/salud',context=ctx,timeout=3).status==200 else 1)"
 HealthInterval=15s
 HealthStartPeriod=15s
+# Las tareas programadas esperan a que esté sano, no solo iniciado.
+Notify=healthy
 
 [Service]
 MemoryMax=1G

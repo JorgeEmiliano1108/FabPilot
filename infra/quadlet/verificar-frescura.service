@@ -1,6 +1,6 @@
 [Unit]
 Description=Frescura del pipeline de predicción (ND-04, rebanada 09)
-After=ms-prediccion.service postgres-nucleo.service
+After=ms-prediccion.service ms-telemetria.service postgres-nucleo.service
 
 [Service]
 Type=oneshot

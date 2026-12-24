@@ -24,6 +24,8 @@ Environment=MIG_ROLE=migraciones_telemetria
 HealthCmd=pg_isready -U postgres -d telemetria -h 127.0.0.1
 HealthInterval=10s
 HealthStartPeriod=20s
+# Las tareas programadas esperan a que esté sano, no solo iniciado.
+Notify=healthy
 
 [Service]
 MemoryMax=1G

@@ -137,6 +137,8 @@ jobs:
         run: pruebas/estado_del_backlog.sh
       - name: Temporizador externo del lote (WP-04)
         run: pruebas/seguridad/temporizador.sh
+      - name: Las tareas programadas esperan a servicios sanos (DT-39)
+        run: pruebas/seguridad/orden_de_arranque.sh
       - name: Unidades instaladas y redes declaradas (DT-126, DT-128)
         run: pruebas/seguridad/unidades_instaladas.sh
       - name: Respaldo programado y retención por días (DT-127)

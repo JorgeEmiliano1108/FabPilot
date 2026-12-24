@@ -1,7 +1,5 @@
 [Unit]
 Description=Evaluación de riesgo cada 15 minutos (RF-06, ADR 0014)
-Requires=ms-prediccion-lote.service
-After=ms-prediccion.service
 
 [Timer]
 OnCalendar=*:0/15

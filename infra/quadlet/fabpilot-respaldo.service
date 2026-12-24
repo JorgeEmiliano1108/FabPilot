@@ -1,5 +1,6 @@
 [Unit]
 Description=Respaldo cifrado diario de FabPilot (RPO 24 h, D-30)
+After=postgres-nucleo.service postgres-telemetria.service postgres-riesgo.service postgres-conocimiento.service
 
 [Service]
 Type=oneshot

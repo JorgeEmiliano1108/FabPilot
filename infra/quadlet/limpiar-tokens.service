@@ -1,5 +1,6 @@
 [Unit]
 Description=Limpieza diaria de refresh caducados (DT-73, ADR 0008)
+After=postgres-nucleo.service
 
 [Service]
 Type=oneshot
