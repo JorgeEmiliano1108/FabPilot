@@ -42,12 +42,12 @@ def test_el_tecnico_ve_el_plan_con_fuente(cliente_de, crear_usuario, pyme_a, con
 
 
 def test_r05_y_otra_pyme_no_ven_el_plan(cliente_de, crear_usuario, pyme_a, pyme_b, contexto):
-    vigilante_usuario = Usuario.objects.create_user(
-        email="vigilante@prueba.mx", password="contrasena-solo-para-pruebas-1",
-        nombre="Vigilante", rol="R-05", pyme=None,
+    administrador_usuario = Usuario.objects.create_user(
+        email="administrador@prueba.mx", password="contrasena-solo-para-pruebas-1",
+        nombre="Administrador", rol="R-05", pyme=None,
     )
-    vigilante = cliente_de(vigilante_usuario)
-    assert vigilante.get(URL.format(contexto.pk)).status_code == 403
+    administrador = cliente_de(administrador_usuario)
+    assert administrador.get(URL.format(contexto.pk)).status_code == 403
     otra = cliente_de(crear_usuario("R-04", pyme_b, email="otra@prueba.mx"))
     assert otra.get(URL.format(contexto.pk)).status_code == 404
 

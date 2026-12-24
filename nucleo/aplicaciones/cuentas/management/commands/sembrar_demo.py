@@ -26,7 +26,6 @@ from ...models import Usuario
 
 PYME_NOMBRE = "PYME Demo"
 EMAIL_TECNICO = "tecnico@demo.fabpilot.mx"
-EMAIL_ADMIN = "admin@demo.fabpilot.mx"
 MAQUINAS = ((7, "Torno CNC 03", "Haas", "VF-2", "0.70"),
             (9, "Prensa 200T", "Haas", "VF-2", "0.70"))
 
@@ -44,7 +43,6 @@ class Command(BaseCommand):
         pyme, _ = Pyme.objects.get_or_create(
             pk=1, defaults={"nombre": PYME_NOMBRE, "limite_monto": "20000.00"})
         tecnico = self._usuario(EMAIL_TECNICO, "Técnico Demo", Rol.TECNICO, pyme, clave)
-        admin = self._usuario(EMAIL_ADMIN, "Técnico Demo 2", Rol.TECNICO, pyme, clave)
 
         maquinas = []
         for pk, nombre, marca, modelo, umbral in MAQUINAS:
@@ -58,12 +56,12 @@ class Command(BaseCommand):
             nombre="Husillo",
             defaults={"pyme": pyme, "tipo": "mecanico", "fuente": "Catálogo semilla",
                       "url_oficial": "https://www.haascnc.com/", "fecha_verificacion": hoy,
-                      "aprobado": True, "aprobado_por": admin, "aprobado_en": timezone.now()})
+                      "aprobado": True, "aprobado_por": tecnico, "aprobado_en": timezone.now()})
         repuesto, _ = Repuesto.objects.de(pyme).get_or_create(
             nombre="Rodamiento de husillo",
             defaults={"pyme": pyme, "precio": "1850.00", "fuente": "Catálogo semilla",
                       "url_oficial": "https://www.haascnc.com/", "fecha_verificacion": hoy,
-                      "aprobado": True, "aprobado_por": admin, "aprobado_en": timezone.now()})
+                      "aprobado": True, "aprobado_por": tecnico, "aprobado_en": timezone.now()})
 
         inicio = timezone.now() - timedelta(hours=2)
         paro, _ = Paro.objects.de(pyme).get_or_create(
@@ -94,7 +92,7 @@ class Command(BaseCommand):
             descripcion="Sustituir rodamiento de husillo (simulación)",
             defaults={"pyme": pyme, "maquina": maquinas[0], "repuesto": repuesto,
                       "cantidad": 1, "monto": "1850.00", "creado_por_tipo": "persona",
-                      "creado_por": str(admin.pk)})
+                      "creado_por": str(tecnico.pk)})
         # Dataset curado (2026-11-29): una notificación por tipo para que la campana
         # muestre tanto una Alerta como un Mantenimiento sugerido (RF-12 y RF-19).
         if not Notificacion.objects.de(pyme).filter(tipo=Notificacion.Tipo.ALERTA).exists():
@@ -113,7 +111,7 @@ class Command(BaseCommand):
             defaults={"pyme": pyme, "actor_tipo": Entrada.ActorTipo.PERSONA, "usuario": tecnico,
                       "maquina": maquinas[0], "referencia": "maquina:7"})
         self.stdout.write(self.style.SUCCESS(
-            f"sembrar_demo: PYME {pyme.pk}, máquinas 7/9, usuarios {EMAIL_TECNICO} y {EMAIL_ADMIN} listos."))
+            f"sembrar_demo: PYME {pyme.pk}, máquinas 7/9, {EMAIL_TECNICO} listo."))
 
     def _usuario(self, email, nombre, rol, pyme, clave):
         usuario, creado = Usuario.objects.get_or_create(

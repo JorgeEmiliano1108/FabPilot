@@ -93,10 +93,10 @@ def test_metricas_aggregan_y_se_acotan_a_la_pyme(cliente_de, crear_usuario, pyme
 
 
 def test_el_operador_de_la_plataforma_no_ve_metricas(cliente_de, crear_usuario, pyme_a):
-    vigilante = modelo("cuentas.Usuario").objects.create_user(
-        email="s7-vigilante@prueba.mx", password="contrasena-solo-para-pruebas-1",
-        nombre="Vigilante", rol="R-05", pyme=None)
-    assert cliente_de(vigilante).get(METRICAS).status_code == 403
+    administrador = modelo("cuentas.Usuario").objects.create_user(
+        email="s7-administrador@prueba.mx", password="contrasena-solo-para-pruebas-1",
+        nombre="Administrador", rol="R-05", pyme=None)
+    assert cliente_de(administrador).get(METRICAS).status_code == 403
 
 
 def test_export_anonimizado_no_fuga_pii(pyme_a, alerta):

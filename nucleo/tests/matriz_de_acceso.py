@@ -6,7 +6,7 @@ ROLES = ('R-04', 'R-05')
 # Acción de §6.1 -> roles que pueden hacerla.
 ACCIONES = {
     'Crear una PYME (empresa)': frozenset(['R-05']),
-    'Gestionar usuarios de su PYME': frozenset(['R-04']),
+    'Gestionar usuarios de su PYME': frozenset(['R-05']),
     'Registrar máquinas y umbrales por API (RF-03, ADR 0038)': frozenset(['R-04']),
     'Registrar catálogo (componentes y repuestos)': frozenset(['R-04']),
     'Registrar un paro': frozenset(['R-04']),
@@ -28,7 +28,7 @@ ACCIONES = {
     'Ver datos de negocio de cualquier PYME': frozenset([]),
     'Ver el panel operativo de la aplicación': frozenset(['R-05']),
     'Crear usuarios y PYMES de la plataforma': frozenset(['R-05']),
-    'Registrar máquinas de cualquier PYME (alta del Vigilante)': frozenset(['R-05']),
+    'Registrar máquinas de cualquier PYME (alta del Administrador)': frozenset(['R-05']),
     'Leer la bitácora de la plataforma': frozenset(['R-05']),
     'Ver la interfaz del técnico en modo solo lectura': frozenset(['R-05']),
     'Enviar una recomendación al Buzón (RF-35)': frozenset(['R-04']),

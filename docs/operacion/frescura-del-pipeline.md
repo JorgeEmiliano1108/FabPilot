@@ -29,5 +29,5 @@ Los identificadores son de máquina, no nombres: el aviso no lleva datos de nego
 4. Si es una Máquina muda de verdad, su Puntaje no se actualizará; la regla solo alarma cuando hay
    Lecturas recientes, así que un aviso sostenido significa que sí llegan datos y C-05 no los procesa.
 
-**A quién se avisa.** Al Vigilante de la aplicación (R-05), que ve el evento en el panel. No hay
+**A quién se avisa.** Al Administrador de la aplicación (R-05), que ve el evento en el panel. No hay
 correo ni push: el panel es el canal que existe (mismo criterio que las demás alertas operativas).

@@ -30,10 +30,10 @@ class RolPermitido(BasePermission):
         return usuario.rol in permitidos
 
 
-class SoloVigilante(BasePermission):
+class SoloAdministrador(BasePermission):
     """Solo R-05 ve el panel de plataforma. Los roles de PYME quedan fuera aunque estén autenticados."""
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         usuario: Any = request.user
         return bool(usuario and usuario.is_authenticated and usuario.is_active
-                    and usuario.rol == Rol.OPERADOR_PLATAFORMA)
+                    and usuario.rol == Rol.ADMINISTRADOR)

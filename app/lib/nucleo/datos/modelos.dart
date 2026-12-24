@@ -365,7 +365,7 @@ class ParoItem {
   final DateTime? fin;
   final String tipo;
   final String causa;
-  /// Matriz §3.3: llegó con el reloj desfasado y no cuenta hasta que el Administrador lo confirme.
+  /// Matriz §3.3: llegó con el reloj desfasado y no cuenta hasta que el Técnico lo confirme.
   final bool requiereRevision;
 
   factory ParoItem.fromJson(Map<String, dynamic> j) => ParoItem(
@@ -476,21 +476,30 @@ class MaquinaCreada {
       );
 }
 
-/// R-05: ejecución del Asistente de IA, con su identificador y estado.
+/// Empresa que el Administrador elige al dar de alta usuarios y máquinas.
+class PymeItem {
+  const PymeItem({required this.id, required this.nombre});
+  final int id;
+  final String nombre;
+
+  factory PymeItem.fromJson(Map<String, dynamic> j) =>
+      PymeItem(id: int.tryParse((j['id'] ?? '').toString()) ?? 0, nombre: (j['nombre'] ?? '').toString());
+}
+
+/// R-05: ejecución del Asistente de IA. Sin la causa: es dato de negocio de la PYME.
 class TrazaAsistente {
-  const TrazaAsistente({required this.id, required this.estado, required this.traza, required this.causa,
+  const TrazaAsistente({required this.id, required this.estado, required this.traza,
     required this.evidencias, required this.creado});
   final int id;
   final String estado;
   final String traza;
-  final String causa;
   final int evidencias;
   final String creado;
 
   factory TrazaAsistente.fromJson(Map<String, dynamic> j) => TrazaAsistente(
         id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
         estado: (j['estado'] ?? '').toString(), traza: (j['traza'] ?? '').toString(),
-        causa: (j['causa'] ?? '').toString(), evidencias: int.tryParse((j['evidencias'] ?? '0').toString()) ?? 0,
+        evidencias: int.tryParse((j['evidencias'] ?? '0').toString()) ?? 0,
         creado: (j['creado'] ?? '').toString(),
       );
 }

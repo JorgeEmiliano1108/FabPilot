@@ -236,7 +236,7 @@ class TarjetaDeParo extends StatelessWidget {
   final String nombreDeMaquina;
   /// RF-05: acción para cerrar un paro abierto; ausente cuando el paro ya tiene fin.
   final VoidCallback? alCerrar;
-  /// Matriz §3.3: solo el Administrador recibe esta acción en un paro por revisar.
+  /// Matriz §3.3: solo el Técnico recibe esta acción en un paro por revisar.
   final VoidCallback? alRevisar;
 
   @override

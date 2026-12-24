@@ -10,7 +10,7 @@ import '../datos/buzon_providers.dart';
 /// El mismo tope que valida el servidor.
 const _largoMaximo = 1000;
 
-/// RF-35: donde el Administrador y el Técnico escriben una recomendación sobre la app.
+/// RF-35: donde el Técnico escribe una recomendación sobre la app.
 class PantallaBuzon extends ConsumerStatefulWidget {
   const PantallaBuzon({super.key});
 

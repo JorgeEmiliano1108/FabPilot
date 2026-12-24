@@ -73,7 +73,7 @@ RUTAS: dict[str, dict] = {
     "api/interno/v1/personas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/personas/"},
     "api/interno/v1/logs/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/logs/",
                              "cuerpo": {"eventos": []}},
-    # Panel del Vigilante (R-05): fuera de la PYME, con denegación explícita para los otros roles.
+    # Panel del Administrador (R-05): fuera de la PYME, con denegación explícita para los otros roles.
     "api/observacion/v1/componentes/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/componentes/",
                                         "roles": frozenset({"R-05"})},
     "api/observacion/v1/bitacora/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/bitacora/",
@@ -222,7 +222,7 @@ ACCIONES_CON_RUTA = {
                                                "api/v1/^borradores/(?P<pk>[^/.]+)/rechazar/$"],
     "Ver el tablero de indicadores": ["api/v1/tablero/"],
     "Ver la cola Hoy (priorización)": ["api/v1/hoy/"],
-    "Leer la bitácora de auditoría": None,
+    "Leer la bitácora de auditoría": ["api/v1/^bitacora/$"],
     "Escribir bitácora técnica por máquina (RF-20)": ["api/v1/^bitacora/$"],
     "Consultar historial de una máquina (RF-21)": ["api/v1/^paros/$"],
     "Generar y descargar informe técnico (RF-22)": ["api/v1/informes/tecnico/"],
@@ -237,7 +237,7 @@ ACCIONES_CON_RUTA = {
     "Ver el panel operativo de la aplicación": ["api/observacion/v1/comprobar/", "api/observacion/v1/eventos/",
                                                "api/observacion/v1/logs/"],
     "Crear usuarios y PYMES de la plataforma": ["api/observacion/v1/pymes/", "api/observacion/v1/usuarios/"],
-    "Registrar máquinas de cualquier PYME (alta del Vigilante)": ["api/observacion/v1/maquinas/"],
+    "Registrar máquinas de cualquier PYME (alta del Administrador)": ["api/observacion/v1/maquinas/"],
     "Leer la bitácora de la plataforma": ["api/observacion/v1/bitacora/"],
     "Ver la interfaz del técnico en modo solo lectura": None,
     "Enviar una recomendación al Buzón (RF-35)": ["api/v1/recomendaciones/"],
@@ -245,7 +245,6 @@ ACCIONES_CON_RUTA = {
 }
 
 FUERA_DE_ALCANCE = {
-    "Leer la bitácora de auditoría": "la API de bitácora es solo inserción (DT-49); la lectura es una capacidad del Vigilante",
     "Ver datos de negocio de cualquier PYME": "ningún rol lo permite: la denegación es la prueba, no un endpoint",
     "Ver la interfaz del técnico en modo solo lectura": "capacidad de la app, no un endpoint de la API",
 }
@@ -301,7 +300,7 @@ def llamar(cliente, ruta, maquina, metodo=None):
 
 def con_rol(rol, crear_usuario, cliente_de, pyme):
     """R-05 no pertenece a ninguna PYME (Matriz §6.1)."""
-    return cliente_de(crear_usuario(rol, None if rol == Rol.OPERADOR_PLATAFORMA else pyme))
+    return cliente_de(crear_usuario(rol, None if rol == Rol.ADMINISTRADOR else pyme))
 
 
 POR_ROL = [k for k, v in RUTAS.items() if v["tipo"] == ROL]

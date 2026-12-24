@@ -2,12 +2,9 @@
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import ProtectedError
 
-PERMITIDOS = {
-    "tecnico@demo.fabpilot.mx",
-    "admin@demo.fabpilot.mx",
-    "vigilante@demo.fabpilot.mx",
-}
+PERMITIDOS = {"tecnico@demo.fabpilot.mx", "admin@demo.fabpilot.mx"}
 
 
 class Command(BaseCommand):
@@ -21,5 +18,9 @@ class Command(BaseCommand):
             raise CommandError(f"hay cuentas no demo; no se borra nada: {', '.join(sorted(externos))}")
         sobrantes = [u for u in usuarios if u.email not in PERMITIDOS]
         for usuario in sobrantes:
-            usuario.delete()
-        self.stdout.write(f"cuentas eliminadas: {len(sobrantes)}; restantes: {len(PERMITIDOS)}")
+            try:
+                usuario.delete()
+            except ProtectedError:  # la bitácora la cita y no se borra: se queda sin acceso
+                usuario.is_active = False
+                usuario.save(update_fields=["is_active"])
+        self.stdout.write(f"cuentas retiradas: {len(sobrantes)}")

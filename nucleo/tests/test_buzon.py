@@ -12,8 +12,8 @@ def tecnico(crear_usuario, pyme_a, cliente_de):
 
 
 @pytest.fixture
-def vigilante(crear_usuario, cliente_de):
-    return cliente_de(crear_usuario(Rol.OPERADOR_PLATAFORMA, None))
+def administrador(crear_usuario, cliente_de):
+    return cliente_de(crear_usuario(Rol.ADMINISTRADOR, None))
 
 
 def enviar(cliente, texto, **extra):
@@ -21,39 +21,39 @@ def enviar(cliente, texto, **extra):
 
 
 @pytest.mark.parametrize("rol", [Rol.TECNICO])
-def test_quien_usa_la_app_envia_y_el_administrador_de_la_aplicacion_lo_lee(crear_usuario, pyme_a, cliente_de, vigilante, rol):
+def test_quien_usa_la_app_envia_y_el_administrador_de_la_aplicacion_lo_lee(crear_usuario, pyme_a, cliente_de, administrador, rol):
     r = enviar(cliente_de(crear_usuario(rol, pyme_a)), "Quisiera exportar el Historial a Excel.")
     assert r.status_code == 201, r.content
 
-    [fila] = vigilante.get(LEER).json()["results"]
+    [fila] = administrador.get(LEER).json()["results"]
     assert fila["texto"] == "Quisiera exportar el Historial a Excel."
     assert (fila["pyme"], fila["rol"]) == (pyme_a.nombre, rol)
     assert set(fila) == {"id", "texto", "pyme", "rol", "creado"}  # sin nombre ni correo de la persona
 
 
-def test_la_pyme_sale_de_la_sesion_y_no_del_cuerpo(tecnico, vigilante, pyme_a, pyme_b):
+def test_la_pyme_sale_de_la_sesion_y_no_del_cuerpo(tecnico, administrador, pyme_a, pyme_b):
     assert enviar(tecnico, "Letra más grande en planta.", pyme=pyme_b.pk).status_code == 201
-    assert vigilante.get(LEER).json()["results"][0]["pyme"] == pyme_a.nombre
+    assert administrador.get(LEER).json()["results"][0]["pyme"] == pyme_a.nombre
 
 
-def test_la_mas_reciente_va_primero_y_la_lista_se_pagina(tecnico, vigilante):
+def test_la_mas_reciente_va_primero_y_la_lista_se_pagina(tecnico, administrador):
     for n in range(3):
         assert enviar(tecnico, f"Idea {n}").status_code == 201
-    cuerpo = vigilante.get(LEER + "?page_size=2").json()
+    cuerpo = administrador.get(LEER + "?page_size=2").json()
     assert cuerpo["count"] == 3 and [f["texto"] for f in cuerpo["results"]] == ["Idea 2", "Idea 1"]
 
 
-def test_no_guarda_correos_telefonos_ni_secretos(tecnico, vigilante):
+def test_no_guarda_correos_telefonos_ni_secretos(tecnico, administrador):
     enviar(tecnico, "Avísenme a ana.ruiz@taller.mx o al 442 123 4567, clave abcdefghijklmnopqrstuvwxyz0123456789.")
-    texto = vigilante.get(LEER).json()["results"][0]["texto"]
+    texto = administrador.get(LEER).json()["results"][0]["texto"]
     assert "ana.ruiz" not in texto and "4567" not in texto and "abcdefghij" not in texto
     assert texto.startswith("Avísenme a [correo]")
 
 
-def test_no_altera_los_nombres_de_pantallas(tecnico, vigilante):
+def test_no_altera_los_nombres_de_pantallas(tecnico, administrador):
     """El enmascarado del feedback toma dos palabras con mayúscula por un nombre: aquí dañaría la recomendación."""
     enviar(tecnico, "El Modo Básico no explica nada.")
-    assert vigilante.get(LEER).json()["results"][0]["texto"] == "El Modo Básico no explica nada."
+    assert administrador.get(LEER).json()["results"][0]["texto"] == "El Modo Básico no explica nada."
 
 
 @pytest.mark.parametrize("texto", ["", "   ", "x" * 1001])
@@ -68,13 +68,13 @@ def test_limita_los_envios_por_persona(tecnico, crear_usuario, pyme_a, cliente_d
     assert enviar(otra, "Otra persona sí puede.").status_code == 201
 
 
-def test_quien_escribe_no_lee_y_quien_lee_no_escribe(tecnico, vigilante, crear_usuario, pyme_a, cliente_de):
+def test_quien_escribe_no_lee_y_quien_lee_no_escribe(tecnico, administrador, crear_usuario, pyme_a, cliente_de):
     assert tecnico.get(LEER).status_code == 403
-    assert enviar(vigilante, "No soy de ninguna empresa.").status_code == 403
+    assert enviar(administrador, "No soy de ninguna empresa.").status_code == 403
 
 
-def test_leer_el_buzon_queda_en_la_bitacora_de_plataforma(vigilante):
+def test_leer_el_buzon_queda_en_la_bitacora_de_plataforma(administrador):
     from aplicaciones.observacion.models import EntradaDePlataforma
 
-    vigilante.get(LEER)
+    administrador.get(LEER)
     assert EntradaDePlataforma.objects.filter(accion="consultar buzón").count() == 1

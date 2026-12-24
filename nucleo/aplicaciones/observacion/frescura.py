@@ -1,6 +1,6 @@
 """Frescura del pipeline de predicción (ND-04, rebanada 09).
 
-El panel del Vigilante mostraba «operativo» porque `/salud` responde, no porque el pipeline
+El panel del Administrador mostraba «operativo» porque `/salud` responde, no porque el pipeline
 trabaje. Aquí se compara el último Puntaje de riesgo de cada Máquina activa (con Lecturas
 recientes) contra el plazo de dos intervalos del timer (30 min).
 

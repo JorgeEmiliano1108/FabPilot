@@ -23,11 +23,11 @@ def test_siembra_usuarios_roles_y_datos_minimos(monkeypatch):
     call_command("sembrar_demo")
 
     tecnico = Usuario.objects.get(email="tecnico@demo.fabpilot.mx")
-    admin = Usuario.objects.get(email="admin@demo.fabpilot.mx")
-    assert tecnico.rol == Rol.TECNICO and admin.rol == Rol.TECNICO
+    assert tecnico.rol == Rol.TECNICO
     assert tecnico.check_password("clave-larga-de-prueba-123")
     pyme = Pyme.objects.get(pk=1)
-    assert tecnico.pyme == admin.pyme == pyme
+    assert tecnico.pyme == pyme
+    assert Usuario.objects.count() == 1, "el Administrador no pertenece a la PYME: lo crea crear_administrador"
     assert set(Maquina.objects.de(pyme).values_list("pk", flat=True)) == {7, 9}
 
 

@@ -47,7 +47,7 @@ Leyenda de datos por flecha: 1 credenciales, paros, decisiones (personal + opera
 
 El disparo de la flecha 6 en producción lo hace `infra/quadlet/ms-prediccion.timer` cada 15 minutos contra `POST /v1/lote` (ADR 0014/0055); el sembrador `infra/scripts/sembrar-demo.sh` solo prepara la demo (ADR 0040). C-03 entrega las máquinas y sus umbrales por `GET /api/interno/v1/maquinas/` con SA-03. Tras crear la alerta, C-05 solicita el diagnóstico a C-04 con SA-01; si C-04 no responde, el lote continúa y queda evento de seguridad sin token.
 
-**7b y 7c · frescura (ND-04, rebanada 09).** `verificar-frescura.timer` corre cada 15 minutos, cinco minutos después del lote. C-03 pide a C-06 la última Lectura por Máquina (SA-01) y a C-05 el último Puntaje (SA-02); si una Máquina con Lecturas recientes tiene un Puntaje de más de 30 minutos, o tiene Lecturas y ningún Puntaje, escribe un `EventoDeComponente` de aviso que el panel del Vigilante ya muestra y el comando sale con código 1. No se consulta `/salud`: un servicio que responde pero no evalúa no demuestra frescura. Detalle y runbook: `docs/operacion/frescura-del-pipeline.md`.
+**7b y 7c · frescura (ND-04, rebanada 09).** `verificar-frescura.timer` corre cada 15 minutos, cinco minutos después del lote. C-03 pide a C-06 la última Lectura por Máquina (SA-01) y a C-05 el último Puntaje (SA-02); si una Máquina con Lecturas recientes tiene un Puntaje de más de 30 minutos, o tiene Lecturas y ningún Puntaje, escribe un `EventoDeComponente` de aviso que el panel del Administrador ya muestra y el comando sale con código 1. No se consulta `/salud`: un servicio que responde pero no evalúa no demuestra frescura. Detalle y runbook: `docs/operacion/frescura-del-pipeline.md`.
 
 ## 2. Fronteras de confianza y qué cruza cada una
 

@@ -4,9 +4,7 @@ import '../../l10n/textos.dart';
 import '../sesion/rol.dart';
 
 /// Destinos principales y pantalla inicial por rol (DESIGN §3.2, ADR 0033). Lo que el rol no puede hacer NO se muestra.
-/// D-33 / ADR 0021: el servidor solo emite R-04 (Administrador), R-04 (Técnico) y R-05. Los valores r02/r03 siguen en el enum
-/// solo para no romper pruebas viejas; se comportan como r01. RF-10 se reabrió en la Ola 4: el tablero
-/// de indicadores es un destino secundario de R-04 (los O-01…O-04 originales siguen fuera).
+/// El servidor solo emite R-04 (Técnico) y R-05 (Administrador de la aplicación), ADR 0068.
 enum Destino {
   hoy('/hoy', Icons.today_outlined, Icons.today),
   maquinas('/maquinas', Icons.precision_manufacturing_outlined, Icons.precision_manufacturing),
@@ -63,11 +61,11 @@ const _tecnico = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borrador
 /// Nunca se repite un destino principal en el cajón.
 const _secundariosTecnico = [Destino.bitacora, Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
 
-const _vigilante = [Destino.panel];
+const _administrador = [Destino.panel];
 
 const destinosPorRol = <Rol, List<Destino>>{
   Rol.r04: _tecnico,
-  Rol.r05: _vigilante,
+  Rol.r05: _administrador,
 };
 
 const destinosSecundariosPorRol = <Rol, List<Destino>>{

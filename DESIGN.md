@@ -522,7 +522,7 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 | RF-23 | P-27: crear, listar y desactivar implementados (R-04); editar sigue fuera en la app aunque el backend lo permite (ADR 0034) |
 | RNF-10 / RNF-11 / RNF-12 (`.docx`, nunca definidos) | Se retiran: RNF-10 → RF-08 (límite de monto); RNF-11 → INT-01 (objetivos táctiles); RNF-12 → INT-03/RF-13 (offline). ADR-0041 |
 | RF-13 | P3 (estados sin conexión y «Pendientes de envío»); un paro con reloj desfasado se muestra «Por revisar» y el Técnico lo confirma |
-| RNF-03 | Navegación por rol (3.2): Técnico (R-04) y operador (R-05), ADR 0065 |
+| RNF-03 | Navegación por rol (3.2): Técnico (R-04) y Administrador (R-05), ADR 0068 |
 | RNF-08 | Esqueletos de carga (apartados 5 y 7); no verificable en 30-nov (Matriz §9.3) |
 | MASVS | Sin contraseñas ni tokens visibles; sin datos sensibles en notificaciones (apartado 9) |
 | CQ-04 | P3: formulario de una sola pantalla; botones de 56 dp (64 dp en planta) |

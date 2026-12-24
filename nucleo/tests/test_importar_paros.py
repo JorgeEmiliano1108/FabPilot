@@ -150,9 +150,9 @@ def test_dos_pymes_con_una_maquina_del_mismo_nombre_importan_cada_una_lo_suyo(cl
     assert Paro.objects.de(pyme_a).count() == 1 and Paro.objects.de(pyme_b).count() == 1
 
 
-@pytest.mark.parametrize("rol", [Rol.OPERADOR_PLATAFORMA])
+@pytest.mark.parametrize("rol", [Rol.ADMINISTRADOR])
 def test_los_demas_roles_reciben_403_y_no_cambia_nada(rol, crear_usuario, cliente_de, pyme_a, maquina_a):
-    u = crear_usuario(rol, None if rol == Rol.OPERADOR_PLATAFORMA else pyme_a, "otro@prueba.mx")
+    u = crear_usuario(rol, None if rol == Rol.ADMINISTRADOR else pyme_a, "otro@prueba.mx")
     assert confirmar(cliente_de(u), F1).status_code == 403 and nada_escrito(pyme_a)
 
 

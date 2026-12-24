@@ -9,7 +9,7 @@ from tests.claves import token as firmar
 URL = "/api/v1/auth/yo/"
 
 
-@pytest.mark.parametrize("rol", [r for r in Rol if r != Rol.OPERADOR_PLATAFORMA], ids=lambda r: r.value)
+@pytest.mark.parametrize("rol", [r for r in Rol if r != Rol.ADMINISTRADOR], ids=lambda r: r.value)
 def test_cada_rol_de_una_pyme_ve_su_nombre_su_rol_y_su_pyme(rol, crear_usuario, cliente_de, pyme_a):
     u = crear_usuario(rol, pyme_a)
     r = cliente_de(u).get(URL)
@@ -18,7 +18,7 @@ def test_cada_rol_de_una_pyme_ve_su_nombre_su_rol_y_su_pyme(rol, crear_usuario, 
 
 
 def test_el_operador_de_plataforma_no_tiene_pyme(crear_usuario, cliente_de):
-    u = crear_usuario(Rol.OPERADOR_PLATAFORMA, None)
+    u = crear_usuario(Rol.ADMINISTRADOR, None)
     assert cliente_de(u).get(URL).json() == {"nombre": u.nombre, "rol": "R-05", "pyme": None}
 
 

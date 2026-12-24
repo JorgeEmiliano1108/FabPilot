@@ -81,12 +81,12 @@ def test_r04_puede_conversar_y_r05_no(cliente_de, crear_usuario, pyme_a, alerta)
     assert tecnico.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
                               "pregunta": "aceite"}, format="json").status_code == 202
     from aplicaciones.cuentas.models import Usuario
-    vigilante_usuario = Usuario.objects.create_user(
-        email="vigilante-s5@prueba.mx", password="contrasena-solo-para-pruebas-1",
-        nombre="Vigilante", rol="R-05", pyme=None,
+    administrador_usuario = Usuario.objects.create_user(
+        email="administrador-s5@prueba.mx", password="contrasena-solo-para-pruebas-1",
+        nombre="Administrador", rol="R-05", pyme=None,
     )
-    vigilante = cliente_de(vigilante_usuario)
-    assert vigilante.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
+    administrador = cliente_de(administrador_usuario)
+    assert administrador.post(URL, {"contexto_tipo": "alerta", "contexto_id": alerta.pk,
                                 "pregunta": "aceite"}, format="json").status_code == 403
 
 

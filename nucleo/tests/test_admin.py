@@ -23,7 +23,7 @@ def peticion(usuario):
 
 
 def usuario_de(rol, crear_usuario, pyme):
-    return crear_usuario(rol, None if rol == Rol.OPERADOR_PLATAFORMA else pyme)
+    return crear_usuario(rol, None if rol == Rol.ADMINISTRADOR else pyme)
 
 
 @pytest.mark.parametrize("rol", list(Rol), ids=lambda r: r.value)

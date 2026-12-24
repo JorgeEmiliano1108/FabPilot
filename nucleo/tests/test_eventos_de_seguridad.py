@@ -82,12 +82,12 @@ def test_el_cierre_de_sesion_se_registra(crear_usuario, pyme_a, eventos):
 
 
 def test_un_403_por_rol_se_registra_con_usuario_y_rol(crear_usuario, cliente_de, pyme_a, eventos):
-    u = crear_usuario(Rol.OPERADOR_PLATAFORMA, None)
+    u = crear_usuario(Rol.ADMINISTRADOR, None)
     cliente = cliente_de(u)
     eventos_antes = len(eventos())
     assert cliente.post("/api/v1/borradores/1/aprobar/", {}, format="json").status_code == 403
     e = eventos()[eventos_antes]
-    assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["usuario"] == u.pk and e["rol"] == Rol.OPERADOR_PLATAFORMA.value
+    assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["usuario"] == u.pk and e["rol"] == Rol.ADMINISTRADOR.value
     assert e["ruta"] == "/api/v1/borradores/1/aprobar/" and e["metodo"] == "POST"
 
 

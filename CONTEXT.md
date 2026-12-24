@@ -142,12 +142,12 @@ _Avoid_: historial, log, auditoría (en pantalla)
 Texto breve que el Técnico escribe en la Bitácora para acompañar el Informe técnico de una máquina.
 _Avoid_: reporte redactado, comentario, observación
 
-**Vigilante de la aplicación (R-05)**:
+**Administrador de la aplicación (R-05)**:
 Persona que cuida la plataforma: crea PYMES y usuarios, registra máquinas y ve el estado de cada componente y su bitácora. No es el dueño de una PYME.
-_Avoid_: administrador (sin calificar), operador de plataforma, superusuario
+_Avoid_: vigilante, operador de plataforma, superusuario, administrador de la PYME
 
 **Panel operativo**:
-Pantalla del Vigilante con el estado de los componentes, la bitácora de la plataforma y los formularios de alta. No muestra paros, causas ni montos de las PYMES.
+Pantalla del Administrador con el estado de los componentes, la bitácora de la plataforma y los formularios de alta. No muestra paros, causas ni montos de las PYMES.
 _Avoid_: tablero de indicadores, dashboard de negocio
 
 **Interfaz técnico**:
@@ -157,7 +157,7 @@ _Avoid_: suplantación, modo técnico, impersonación
 ### Recomendaciones
 
 **Buzón de recomendaciones**:
-Lugar donde el Técnico escribe qué mejorarían de la app. Lo lee solo el Vigilante de la aplicación.
+Lugar donde el Técnico escribe qué mejoraría de la app. Lo lee solo el Administrador de la aplicación.
 _Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, soporte
 
 ## Relationships

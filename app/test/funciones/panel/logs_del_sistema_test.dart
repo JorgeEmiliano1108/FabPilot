@@ -1,4 +1,4 @@
-// Logs del sistema desde el panel del Vigilante (S5 del plan de pruebas por rol).
+// Logs del sistema desde el panel del Administrador (S5 del plan de pruebas por rol).
 // R-05 es el único rol que ve los logs técnicos; consulta, filtra y abre el detalle.
 // El enmascarado lo hace C-03 antes de responder, así que aquí se comprueba que la
 // pantalla muestra lo que el servidor manda y no añade datos de negocio.

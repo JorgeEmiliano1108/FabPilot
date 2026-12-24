@@ -1,4 +1,4 @@
-"""API del panel operativo del Vigilante (R-05). Sin datos de negocio de las PYMES."""
+"""API del panel operativo del Administrador (R-05). Sin datos de negocio de las PYMES."""
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -15,11 +15,12 @@ from drf_spectacular.utils import extend_schema
 
 from nucleo_comun.paginacion import PaginacionDelNucleo
 from nucleo_comun.enmascarado import enmascarar as _enmascarar
-from nucleo_comun.permisos import SoloVigilante
+from nucleo_comun.permisos import SoloAdministrador
 
 from aplicaciones.alertas.models import Diagnostico
 from aplicaciones.buzon.models import Recomendacion
 from aplicaciones.internos.autenticacion import PermisoDeServicio, TokenDeServicio
+from aplicaciones.pymes.models import Pyme
 
 from .models import EntradaDePlataforma, EventoDeComponente, RegistroDeSistema
 from .serializadores import MaquinaSerializador, PymeSerializador, UsuarioSerializador
@@ -40,11 +41,11 @@ def _registrar(estado: dict) -> None:
     )
 
 
-class _VistaDelVigilante(APIView):
-    permission_classes = [IsAuthenticated, SoloVigilante]
+class _VistaDelAdministrador(APIView):
+    permission_classes = [IsAuthenticated, SoloAdministrador]
 
 
-class ComponentesVista(_VistaDelVigilante):
+class ComponentesVista(_VistaDelAdministrador):
     @extend_schema(responses={200: None}, summary="Estado de los componentes de la plataforma")
     def get(self, request):
         estados = estado_de_la_aplicacion(request.headers.get("X-Request-ID", ""))
@@ -53,15 +54,15 @@ class ComponentesVista(_VistaDelVigilante):
         return Response({"componentes": estados})
 
 
-class BitacoraVista(_VistaDelVigilante):
-    @extend_schema(responses={200: None}, summary="Bitácora de acciones del Vigilante")
+class BitacoraVista(_VistaDelAdministrador):
+    @extend_schema(responses={200: None}, summary="Bitácora de acciones del Administrador")
     def get(self, request):
         entradas = EntradaDePlataforma.objects.select_related("actor")[:50]
         return Response({"entradas": [{"accion": e.accion, "referencia": e.referencia,
                                        "actor": e.actor.nombre[:40], "creado": e.creado.isoformat()} for e in entradas]})
 
 
-class EventosVista(_VistaDelVigilante):
+class EventosVista(_VistaDelAdministrador):
     @extend_schema(responses={200: None}, summary="Últimos eventos de los componentes")
     def get(self, request):
         consulta = EventoDeComponente.objects.all()
@@ -80,7 +81,7 @@ class EventosVista(_VistaDelVigilante):
         } for e in consulta[:limite]]})
 
 
-class LogsVista(_VistaDelVigilante):
+class LogsVista(_VistaDelAdministrador):
     @extend_schema(responses={200: None}, summary="Logs técnicos del sistema (enmascarados)")
     def get(self, request):
         consulta = RegistroDeSistema.objects.all()
@@ -154,7 +155,7 @@ class RegistrarLogsVista(APIView):
         return Response({"guardados": len(filas)}, status=201)
 
 
-class ComprobarVista(_VistaDelVigilante):
+class ComprobarVista(_VistaDelAdministrador):
     @extend_schema(request=None, responses={200: None}, summary="Comprobar un componente (solo lectura)")
     def post(self, request):
         nombre = str(request.data.get("componente", ""))[:40]
@@ -163,14 +164,14 @@ class ComprobarVista(_VistaDelVigilante):
         return Response(estado)
 
 
-class TrazasVista(_VistaDelVigilante):
+class TrazasVista(_VistaDelAdministrador):
     @extend_schema(responses={200: None}, summary="Últimas ejecuciones del Asistente y conteo por estado")
     def get(self, request):
         # R-05 no pertenece a ninguna PYME: la lectura global es explícita y se registra abajo.
         diagnosticos = Diagnostico.objects.sin_filtro_de_pyme().order_by("-creado_en")[:20]
         items = [{
             "id": d.pk, "estado": d.estado, "traza": d.traza_id,
-            "causa": _enmascarar(d.causa_probable or ""), "evidencias": d.evidencia_set.sin_filtro_de_pyme().count(),
+            "evidencias": d.evidencia_set.sin_filtro_de_pyme().count(),
             "creado": d.creado_en.isoformat(),
         } for d in diagnosticos]
         resumen = {estado: Diagnostico.objects.sin_filtro_de_pyme().filter(estado=estado).count()
@@ -179,7 +180,7 @@ class TrazasVista(_VistaDelVigilante):
         return Response({"trazas": items, "resumen": resumen})
 
 
-class UsuariosVista(_VistaDelVigilante):
+class UsuariosVista(_VistaDelAdministrador):
     @extend_schema(responses={200: None}, summary="Listar usuarios de la plataforma (solo R-05)")
     def get(self, request):
         usuarios = get_user_model().objects.select_related("pyme").order_by("email")
@@ -192,7 +193,7 @@ class UsuariosVista(_VistaDelVigilante):
         } for u in pagina])
 
 
-class BuzonVista(_VistaDelVigilante):
+class BuzonVista(_VistaDelAdministrador):
     @extend_schema(responses={200: None}, summary="Buzón de recomendaciones de todas las PYMES (solo R-05)")
     def get(self, request):
         # ADR 0064: la única lectura de R-05 que cruza PYMES con texto escrito por sus personas.
@@ -205,7 +206,7 @@ class BuzonVista(_VistaDelVigilante):
         } for r in pagina])
 
 
-class _AltaVista(_VistaDelVigilante):
+class _AltaVista(_VistaDelAdministrador):
     serializador = None
     accion = ""
 
@@ -223,6 +224,12 @@ class _AltaVista(_VistaDelVigilante):
 class PymeVista(_AltaVista):
     serializador = PymeSerializador
     accion = "crear pyme"
+
+    @extend_schema(responses={200: None}, summary="PYMES para elegir al dar de alta usuarios y máquinas (solo R-05)")
+    def get(self, request):
+        paginador = PaginacionDelNucleo()
+        pagina = paginador.paginate_queryset(Pyme.objects.order_by("nombre"), request, view=self)
+        return paginador.get_paginated_response([{"id": p.pk, "nombre": p.nombre} for p in pagina])
 
 
 class UsuarioVista(_AltaVista):

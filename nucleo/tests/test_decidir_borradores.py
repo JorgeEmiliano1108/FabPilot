@@ -11,7 +11,7 @@ from aplicaciones.ordenes.models import Aprobacion, Borrador
 from nucleo_comun.roles import Rol
 from tests.claves import token as firmar
 
-MAL_ROLES = [Rol.OPERADOR_PLATAFORMA]
+MAL_ROLES = [Rol.ADMINISTRADOR]
 
 
 def url(borrador_id, accion):
@@ -51,7 +51,7 @@ def test_el_administrador_decide_y_queda_la_decision_y_la_bitacora(accion, estad
 @pytest.mark.parametrize("rol", MAL_ROLES, ids=lambda r: r.value)
 def test_p_s07_los_demas_roles_reciben_403_y_no_cambia_nada(rol, accion, crear_usuario, cliente_de, crear_borrador, pyme_a, maquina_a):
     b = crear_borrador(pyme_a, maquina_a)
-    u = crear_usuario(rol, None if rol == Rol.OPERADOR_PLATAFORMA else pyme_a, "otro@prueba.mx")
+    u = crear_usuario(rol, None if rol == Rol.ADMINISTRADOR else pyme_a, "otro@prueba.mx")
     assert cliente_de(u).post(url(b.pk, accion), {}, format="json").status_code == 403
     assert sin_efectos(pyme_a, b)
 

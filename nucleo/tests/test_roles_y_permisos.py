@@ -16,14 +16,14 @@ def test_sin_token_es_401(db):
     assert APIClient().get("/api/v1/maquinas/").status_code == 401
 
 
-@pytest.mark.parametrize("rol", [r for r in Rol if r != Rol.OPERADOR_PLATAFORMA])
+@pytest.mark.parametrize("rol", [r for r in Rol if r != Rol.ADMINISTRADOR])
 def test_lectura_de_maquinas_segun_rol(rol, crear_usuario, cliente_de, pyme_a, maquina_a):
     r = cliente_de(crear_usuario(rol, pyme_a)).get("/api/v1/maquinas/")
     assert r.status_code == (200 if rol in LEEN_MAQUINAS else 403)
 
 
 def test_operador_de_plataforma_no_ve_datos_de_negocio(crear_usuario, cliente_de, maquina_a):
-    r = cliente_de(crear_usuario(Rol.OPERADOR_PLATAFORMA, None)).get("/api/v1/maquinas/")
+    r = cliente_de(crear_usuario(Rol.ADMINISTRADOR, None)).get("/api/v1/maquinas/")
     assert r.status_code == 403
 
 

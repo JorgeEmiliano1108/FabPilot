@@ -19,7 +19,7 @@ class GestorUsuarios(BaseUserManager["Usuario"]):
     def create_superuser(self, email: str, password: str | None, **extra: Any) -> "Usuario":
         extra.setdefault("is_staff", True)
         extra.setdefault("is_superuser", True)
-        extra.setdefault("rol", Rol.OPERADOR_PLATAFORMA)
+        extra.setdefault("rol", Rol.ADMINISTRADOR)
         return self.create_user(email, password, **extra)
 
 

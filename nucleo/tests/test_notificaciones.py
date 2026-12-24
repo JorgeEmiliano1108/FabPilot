@@ -109,10 +109,10 @@ def test_no_hay_patch_ni_delete_y_el_rol_ajeno_se_deniega(crear_usuario, cliente
     assert cliente.patch(f"/api/v1/notificaciones/{nota.pk}/", {"leida": True}).status_code == 404
     assert cliente.delete(f"/api/v1/notificaciones/{nota.pk}/").status_code == 404
 
-    operador = cliente_de(crear_usuario(Rol.OPERADOR_PLATAFORMA, None))
-    assert operador.get(URL).status_code == 403
-    assert operador.get("/api/v1/notificaciones/sin-leer/").status_code == 403
-    assert operador.post(f"/api/v1/notificaciones/{nota.pk}/leer/").status_code == 403
+    administrador = cliente_de(crear_usuario(Rol.ADMINISTRADOR, None))
+    assert administrador.get(URL).status_code == 403
+    assert administrador.get("/api/v1/notificaciones/sin-leer/").status_code == 403
+    assert administrador.post(f"/api/v1/notificaciones/{nota.pk}/leer/").status_code == 403
 
 
 def test_crear_alerta_crea_tambien_su_notificacion(db, pyme_a, maquina_a):

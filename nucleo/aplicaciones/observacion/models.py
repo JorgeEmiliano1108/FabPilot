@@ -1,4 +1,4 @@
-"""Bitácora del Vigilante de la aplicación (R-05). No pertenece a ninguna PYME."""
+"""Bitácora del Administrador de la aplicación (R-05). No pertenece a ninguna PYME."""
 from typing import Any, NoReturn
 
 from django.conf import settings

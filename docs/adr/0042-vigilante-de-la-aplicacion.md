@@ -1,6 +1,6 @@
 # R-05 es el Vigilante de la aplicación, no el dueño de una PYME
 
-Estado: aceptada (2026-11-30).
+Estado: aceptada (2026-11-30). El nombre «Vigilante» lo sustituye el ADR 0068 (2026-12-24): Administrador de la aplicación.
 
 **Contexto.** El código y la Matriz llamaban "Operador de plataforma" a R-05 y le prohibían ver datos de negocio. El producto necesita una persona que vigile la aplicación: crear PYMES y usuarios, registrar maquinaria y ver el estado y las bitácoras de cada componente. R-01 es el Administrador **de su PYME** y no debe confundirse con ese vigilante.
 
