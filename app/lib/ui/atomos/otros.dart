@@ -19,6 +19,8 @@ class ControlSegmentado<T> extends StatelessWidget {
   Widget build(BuildContext context) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Tokens.objetivoMinimo),
         child: SegmentedButton<T>(
+          // Con letra grande, dos opciones lado a lado recortan el texto: se apilan.
+          direction: MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3 ? Axis.vertical : Axis.horizontal,
           segments: [for (final o in opciones) ButtonSegment<T>(value: o.valor, label: Text(o.etiqueta))],
           selected: {seleccion},
           showSelectedIcon: false,

@@ -213,10 +213,6 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
             return Padding(
               padding: const EdgeInsets.all(Tokens.margenLateral),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (visibles.any((m) => m.esModoBasico)) ...[
-                  BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.modoBasicoBanner),
-                  const SizedBox(height: Tokens.e3),
-                ],
                 LayoutBuilder(builder: (context, limites) {
                   // Con la letra grande caben menos columnas, nunca texto cortado.
                   final escala = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -240,6 +236,11 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
                       ),
                   ]);
                 }),
+                // La explicación va después: primero las máquinas.
+                if (visibles.any((m) => m.esModoBasico)) ...[
+                  const SizedBox(height: Tokens.e3),
+                  BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.modoBasicoBanner),
+                ],
               ]),
             );
           },

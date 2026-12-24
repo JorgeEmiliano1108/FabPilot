@@ -322,7 +322,8 @@ Roles: R-04 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Má
 2. Búsqueda, actualizar y chips de filtro: Todos · Alto · Medio · Bajo · Sin dato.
 3. **Cuadrícula** de casillas: de 1 a 4 columnas según el ancho y el tamaño de letra. Orden: detenidas, riesgo alto, medio, sin dato, bajo y Modo Básico.
 4. Casilla: chip de riesgo (forma, color y texto), nombre, marca y modelo, **«Detenida» o «Con alerta»** (de la cola de Hoy), antigüedad de la lectura y rechazos del día si los hay. Marco de 2 dp: rojo si está detenida; del color del riesgo si es alto o medio.
-5. **Registrar máquina** fijo al pie.
+5. El aviso de Modo Básico va **después** de las casillas.
+6. **Registrar máquina** fijo al pie.
 
 Acciones: tocar la casilla abre el Hub (P-29), donde están el puntaje con su barra y «Sin rechazos hoy»; en Modo Básico, «Ver plan».
 Estado propio: vacío «No hay máquinas registradas en tu PYME.»
@@ -336,7 +337,7 @@ Roles: R-04 (crea y corrige) · RF-05, RF-11, RF-13, CQ-04 · Destino de la barr
 
 | Campo | Comportamiento |
 |---|---|
-| Máquina | Selector con búsqueda; obligatorio. Viene elegida la del último paro, con el aviso «La del último paro», salvo que esa máquina siga detenida |
+| Máquina | Selector con búsqueda (el teclado se abre solo con más de 6 máquinas); obligatorio. Viene elegida la del último paro, con el aviso «La del último paro», salvo que esa máquina siga detenida |
 | Tipo | Control segmentado «No planificado» (preseleccionado) / «Planificado» |
 | Causa | Texto corto, obligatorio **[Supuesto]**; debajo, hasta cuatro causas recientes que lo rellenan de un toque |
 | Inicio | Ahora, fijado al guardar. Elegir fecha y hora está **pendiente** |
@@ -482,6 +483,7 @@ Secciones por chips: **Resumen**, **Alertas**, **Paros**, **Plan de mantenimient
 **Letra grande (desde el 23-dic, DT-134).** Dos componentes se adaptan en lugar de partir palabras o tapar el contenido:
 
 - **Barra inferior:** sus etiquetas crecen con el texto del sistema solo mientras quepan en una línea. Con cuatro destinos crecen más que con cinco; la pulsación larga muestra el nombre. Es la única excepción al 200 %.
+- **Control segmentado:** por encima de 130 % las opciones se apilan.
 - **Bitácora:** por encima de 130 % el formulario fijo se sustituye por el botón «Escribir en bitácora», que lo abre en una hoja.
 
 **Pruebas sugeridas tras el diseño:** revisión de contraste, simulación de daltonismo, recorrido de P3 y P5 con TalkBack, y una prueba con tres técnicos para medir CQ-04 (P-E01 y la Sprint Review).
@@ -563,4 +565,4 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 7 | Alerta y Borradores en dos paneles, también desde Hoy | Hecha (23-dic), con causa y evidencia junto a la decisión |
 | 8 | Cuadrícula de Máquinas y Hub partido en archivos (`presentacion/hub/`) | Hecha (23-dic); falta verla en un teléfono |
 | 9 | Resto de pantallas | Hecha (23-dic): notificaciones, componentes, bitácora, historial y ancho en tableta; falta verlas en un teléfono |
-| 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | Pendiente |
+| 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | En curso (23-dic): recorrido en un teléfono (moto g52, Android 13) hecho; faltan TalkBack, tableta o plegable, daltonismo y tres Técnicos |

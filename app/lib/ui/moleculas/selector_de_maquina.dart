@@ -70,7 +70,8 @@ class _EstadoLista extends State<_Lista> {
           Padding(
             padding: const EdgeInsets.all(Tokens.margenLateral),
             child: TextField(
-              autofocus: true,
+              // Con pocas máquinas se tocan directo; el teclado solo tapaba la lista.
+              autofocus: widget.maquinas.length > 6,
               decoration: InputDecoration(labelText: t.buscarMaquina, prefixIcon: const Icon(Icons.search)),
               onChanged: (v) => setState(() => _filtro = v),
             ),
