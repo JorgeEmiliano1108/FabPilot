@@ -899,6 +899,12 @@ class TextosEs extends Textos {
   String get verAlerta => 'Ver alerta';
 
   @override
+  String get maquinaDetenida => 'Detenida';
+
+  @override
+  String get maquinaConAlerta => 'Con alerta';
+
+  @override
   String get porQueSePropone => 'Por qué se propone';
 
   @override

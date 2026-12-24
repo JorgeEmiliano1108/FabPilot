@@ -1674,6 +1674,18 @@ abstract class Textos {
   /// **'Ver alerta'**
   String get verAlerta;
 
+  /// No description provided for @maquinaDetenida.
+  ///
+  /// In es, this message translates to:
+  /// **'Detenida'**
+  String get maquinaDetenida;
+
+  /// No description provided for @maquinaConAlerta.
+  ///
+  /// In es, this message translates to:
+  /// **'Con alerta'**
+  String get maquinaConAlerta;
+
   /// No description provided for @porQueSePropone.
   ///
   /// In es, this message translates to:

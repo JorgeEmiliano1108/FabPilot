@@ -9,6 +9,8 @@ import '../../../nucleo/red/cliente_api.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
+import '../../hoy/datos/hoy_providers.dart';
+import '../../../nucleo/datos/modelos.dart';
 import '../datos/maquinas_providers.dart';
 
 /// P2 · Máquinas y nivel de riesgo (DESIGN §8). Cada fila es una tarjeta con el chip único del glosario.
@@ -113,6 +115,14 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     final consulta = _busqueda.text.trim().toLowerCase();
+    // La cola de Hoy ya dice qué máquina está detenida o con alerta.
+    final cola = ref.watch(hoyProvider).value;
+    final pendientes = [
+      if (cola != null)
+        for (final g in [cola.decision, cola.operacion, cola.mantenimiento, cola.analisis]) ...g.items,
+    ];
+    final detenidas = {for (final x in pendientes) if (x.tipo == 'paro' && x.estado == 'abierto') x.maquinaId};
+    final conAlerta = {for (final x in pendientes) if (x.tipo == 'alerta') x.maquinaId};
     if (_formulario) {
       return PlantillaDeFormulario(
         enviando: _enviando,
@@ -193,34 +203,51 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
                 }),
               );
             }
+            // Primero lo detenido, luego el riesgo; sin dato va antes que bajo: no se sabe.
+            int urgencia(MaquinaPanel m) => detenidas.contains(m.id)
+                ? 0
+                : m.esModoBasico
+                    ? 5
+                    : switch (m.nivelDeRiesgo) { 'alto' => 1, 'medio' => 2, 'bajo' => 4, _ => 3 };
+            visibles.sort((a, b) => urgencia(a) != urgencia(b) ? urgencia(a) - urgencia(b) : a.nombre.compareTo(b.nombre));
             return Padding(
               padding: const EdgeInsets.all(Tokens.margenLateral),
-              child: Column(children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (visibles.any((m) => m.esModoBasico)) ...[
                   BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.modoBasicoBanner),
                   const SizedBox(height: Tokens.e3),
                 ],
-                for (final maquina in visibles)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Tokens.e3),
-                    child: TarjetaDeMaquina(
-                      maquina: maquina,
-                      alTocar: () => context.push('/maquinas/${maquina.id}'),
-                      alVerPlan: () => context.push('/plan-mantenimiento/${maquina.id}'),
-                    ),
-                  ),
+                LayoutBuilder(builder: (context, limites) {
+                  // Con la letra grande caben menos columnas, nunca texto cortado.
+                  final escala = MediaQuery.textScalerOf(context).scale(16) / 16;
+                  final columnas = (limites.maxWidth / (170 * escala)).floor().clamp(1, 4);
+                  final ancho = (limites.maxWidth - (columnas - 1) * Tokens.e3) / columnas;
+                  return Wrap(spacing: Tokens.e3, runSpacing: Tokens.e3, children: [
+                    for (final maquina in visibles)
+                      SizedBox(
+                        width: ancho,
+                        child: TarjetaDeMaquina(
+                          maquina: maquina,
+                          pendiente: detenidas.contains(maquina.id)
+                              ? t.maquinaDetenida
+                              : conAlerta.contains(maquina.id)
+                                  ? t.maquinaConAlerta
+                                  : '',
+                          detenida: detenidas.contains(maquina.id),
+                          alTocar: () => context.push('/maquinas/${maquina.id}'),
+                          alVerPlan: maquina.esModoBasico ? () => context.push('/plan-mantenimiento/${maquina.id}') : null,
+                        ),
+                      ),
+                  ]);
+                }),
               ]),
             );
           },
         ),
       ),
-      SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: BotonPrincipal(texto: t.registrarMaquina, alPulsar: () => setState(() => _formulario = true)),
-          ),
-        ),
+      BarraDeAccion(
+        child: BotonPrincipal(texto: t.registrarMaquina, alPulsar: () => setState(() => _formulario = true)),
+      ),
     ]);
   }
 }

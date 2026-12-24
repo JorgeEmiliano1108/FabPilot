@@ -46,12 +46,12 @@ void _calidad() {
     expect(find.text('4 % rechazado · marca futura'), findsOneWidget);
   });
 
-  testWidgets('sin rechazos lo dice; no deja un cero ambiguo', (t) async {
+  testWidgets('sin rechazos la casilla no añade ruido (lo dice el Hub)', (t) async {
     await montarComponente(t, TarjetaDeMaquina(maquina: MaquinaPanel(
       id: 7, nombre: 'Torno CNC 03', marca: 'Haas', modelo: 'VF-2', umbral: 0.7,
       nivelDeRiesgo: 'alto', puntaje: 0.82,
       calidad: const CalidadDeMaquina(aceptadas: 96, rechazadas: 0),
     )), tam: const Size(412, 400));
-    expect(find.text('Sin rechazos hoy'), findsOneWidget);
+    expect(find.textContaining('rechaz'), findsNothing);
   });
 }

@@ -5,7 +5,6 @@ import '../../nucleo/datos/modelos.dart';
 import '../../nucleo/tema/tokens.dart';
 import '../atomos/atomos.dart';
 import 'antiguedad_de_lectura.dart';
-import 'barra_de_riesgo.dart';
 
 /// Tarjetas de lista (moléculas): solo átomos + datos. Sin providers, red ni base local (ADR 0022).
 /// El borde de 1.5 dp y el riel de 6 dp son los del sistema visual (DESIGN §5).
@@ -16,64 +15,71 @@ BoxDecoration _borde(BuildContext c) => BoxDecoration(
       borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta),
     );
 
+/// Casilla de la cuadrícula de Máquinas (ADR 0066): riesgo con forma, color y texto, y qué le pasa.
+/// El puntaje, su barra y la calidad sin novedad viven en el Hub.
 class TarjetaDeMaquina extends StatelessWidget {
-  const TarjetaDeMaquina({super.key, required this.maquina, this.alTocar, this.alVerPlan});
+  const TarjetaDeMaquina({super.key, required this.maquina, this.pendiente = '', this.detenida = false, this.alTocar, this.alVerPlan});
   final MaquinaPanel maquina;
+
+  /// «Detenida» o «Con alerta»; vacío si no hay nada que atender.
+  final String pendiente;
+
+  /// Con paro abierto: manda sobre el riesgo en el marco y el icono.
+  final bool detenida;
   final VoidCallback? alTocar;
+
+  /// Solo en Modo Básico, donde el plan por fecha es lo principal.
   final VoidCallback? alVerPlan;
 
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final texto = Theme.of(context).textTheme;
     final nivel = nivelDeRiesgoDesde(maquina.nivelDeRiesgo);
     final basico = maquina.esModoBasico;
+    final conRiesgo = !basico && (nivel == NivelDeRiesgo.alto || nivel == NivelDeRiesgo.medio);
+    final calidad = maquina.calidad;
     return InkWell(
       onTap: alTocar,
       child: Container(
-        decoration: _borde(context),
-        padding: const EdgeInsets.all(Tokens.e4),
-        child: Row(children: [
-          // ADR 0062: en Modo Básico no hay «riesgo sin dato»; hay un calendario de mantenimiento.
-          if (basico)
-            Icon(Icons.event_repeat, semanticLabel: t.modoBasico)
-          else
-            IconoDeRiesgo(nivel: nivel),
-          const SizedBox(width: Tokens.e3),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(maquina.nombre, style: Theme.of(context).textTheme.titleMedium),
-            if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
-              Text('${maquina.marca} ${maquina.modelo}'.trim(), style: Theme.of(context).textTheme.bodyMedium),
+        constraints: const BoxConstraints(minHeight: Tokens.objetivoPlanta * 2),
+        decoration: detenida || conRiesgo
+            ? _borde(context).copyWith(border: Border.all(
+                color: detenida ? Theme.of(context).colorScheme.error : estiloDeRiesgo(context, nivel).borde, width: 2))
+            : _borde(context),
+        padding: const EdgeInsets.all(Tokens.e3),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ChipDeEstado(estado: basico
+              ? EstadoDeDominio.modoBasico
+              : maquina.esMuda
+                  ? EstadoDeDominio.maquinaMuda
+                  : estadoDeRiesgo(nivel)),
+          const SizedBox(height: Tokens.e2),
+          Text(maquina.nombre, style: texto.titleMedium),
+          if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
+            Text('${maquina.marca} ${maquina.modelo}'.trim(), style: texto.bodyMedium),
+          if (pendiente.isNotEmpty) ...[
             const SizedBox(height: Tokens.e2),
-            ChipDeEstado(estado: basico
-                ? EstadoDeDominio.modoBasico
-                : maquina.esMuda
-                    ? EstadoDeDominio.maquinaMuda
-                    : estadoDeRiesgo(nivel)),
-            // DT-86: en Predictivo se informa la antigüedad real; en Básico no hay lecturas que mostrar.
-            if (!basico && maquina.ultimaLectura != null) ...[
-              const SizedBox(height: Tokens.e1),
-              AntiguedadDeLectura(marca: maquina.ultimaLectura!),
-            ],
-            // ND-03: cifras neutras. Sin rechazos se dice, no se deja un cero ambiguo.
-            if (maquina.calidad != null) ...[
-              const SizedBox(height: Tokens.e1),
-              Text(maquina.calidad!.rechazadas == 0
-                  ? t.sinRechazos
-                  : t.rechazoDelDia((maquina.calidad!.porcentajeRechazo * 100).round(),
-                      maquina.calidad!.motivos.isEmpty ? '' : maquina.calidad!.motivos.first.motivo)),
-            ],
-            if (!basico && maquina.puntaje != null) ...[
-              const SizedBox(height: Tokens.e2),
-              BarraDeRiesgo(puntaje: maquina.puntaje!, umbral: maquina.umbral, nivel: nivel),
-            ],
-          ])),
+            Row(children: [
+              Icon(detenida ? Icons.pause_circle : Icons.notification_important_outlined,
+                  size: 20, color: detenida ? Theme.of(context).colorScheme.error : null),
+              const SizedBox(width: Tokens.e1),
+              Flexible(child: Text(pendiente, style: texto.titleSmall)),
+            ]),
+          ],
+          // DT-86: en Predictivo se informa la antigüedad real; en Básico no hay lecturas que mostrar.
+          if (!basico && maquina.ultimaLectura != null) ...[
+            const SizedBox(height: Tokens.e1),
+            AntiguedadDeLectura(marca: maquina.ultimaLectura!),
+          ],
+          // ND-03: aquí solo cuando hay rechazos; el «sin rechazos» explícito está en el Hub.
+          if (calidad != null && calidad.rechazadas > 0) ...[
+            const SizedBox(height: Tokens.e1),
+            Text(t.rechazoDelDia((calidad.porcentajeRechazo * 100).round(),
+                calidad.motivos.isEmpty ? '' : calidad.motivos.first.motivo)),
+          ],
           if (alVerPlan != null)
-            IconButton(
-              icon: const Icon(Icons.event_available_outlined),
-              tooltip: t.verPlan,
-              onPressed: alVerPlan,
-            ),
-          const Icon(Icons.chevron_right),
+            TextButton(onPressed: alVerPlan, child: Text(t.hoyVerPlan)),
         ]),
       ),
     );

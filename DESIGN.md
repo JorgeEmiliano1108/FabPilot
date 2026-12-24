@@ -315,11 +315,12 @@ Salida: R-04 a Hoy (P-28).
 Roles: R-04 · RF-02, RF-03, RF-06, RNF-08 · Destino de la barra inferior «Máquinas».
 
 1. Barra superior: ☰ · «Máquinas» · PYME · campana (R-04).
-2. Línea «Actualizado hace 4 min».
-3. Búsqueda y chips de filtro: Todos · Alto · Medio · Bajo.
-4. Lista de **tarjetas de máquina** ordenada por riesgo descendente.
+2. Búsqueda, actualizar y chips de filtro: Todos · Alto · Medio · Bajo · Sin dato.
+3. **Cuadrícula** de casillas: de 1 a 4 columnas según el ancho y el tamaño de letra. Orden: detenidas, riesgo alto, medio, sin dato, bajo y Modo Básico.
+4. Casilla: chip de riesgo (forma, color y texto), nombre, marca y modelo, **«Detenida» o «Con alerta»** (de la cola de Hoy), antigüedad de la lectura y rechazos del día si los hay. Marco de 2 dp: rojo si está detenida; del color del riesgo si es alto o medio.
+5. **Registrar máquina** fijo al pie.
 
-Acciones: tarjeta con alerta abre P5/Alerta; sin alerta, detalle simple (puntaje y últimos paros).
+Acciones: tocar la casilla abre el Hub (P-29), donde están el puntaje con su barra y «Sin rechazos hoy»; en Modo Básico, «Ver plan».
 Estado propio: vacío «No hay máquinas registradas en tu PYME.»
 
 ### P3 · Paros (registrar y cerrar)

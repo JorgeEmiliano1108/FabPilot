@@ -428,6 +428,8 @@
   "marcarLeida": "Marcar como leída",
   "marcarTodas": "Marcar todo como leído",
   "verAlerta": "Ver alerta",
+  "maquinaDetenida": "Detenida",
+  "maquinaConAlerta": "Con alerta",
   "porQueSePropone": "Por qué se propone",
   "cargandoCausa": "Cargando la causa…",
   "causaNoDisponible": "No pudimos cargar la causa.",

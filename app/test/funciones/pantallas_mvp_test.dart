@@ -258,12 +258,12 @@ void main() {
     expect(GoRouterAyuda.de(t).state.uri.path, '/maquinas/7');
   });
 
-  testWidgets('P2 muestra el puntaje contra el umbral cuando el servidor lo envía', (t) async {
+  testWidgets('el Hub muestra el puntaje contra el umbral cuando el servidor lo envía', (t) async {
     await montarConRepo(t, Rol.r04, RepoFalso()..puntajePanel = 0.85);
-    GoRouterAyuda.de(t).go('/maquinas');
+    GoRouterAyuda.de(t).go('/maquinas/7');
     await t.pumpAndSettle();
     expect(find.byType(BarraDeRiesgo), findsOneWidget);
-    expect(find.textContaining('0.85'), findsOneWidget);
+    expect(find.textContaining('0.85'), findsWidgets);
   });
 
   testWidgets('P4 cita la causa probable del Diagnóstico', (t) async {
@@ -272,7 +272,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Desgaste en husillo'), findsOneWidget);
     expect(find.byType(TarjetaDeAlerta), findsOneWidget);
-    expect(find.textContaining('0.85'), findsOneWidget); // puntaje contra umbral
+    expect(find.textContaining('0.85'), findsWidgets); // puntaje contra umbral
     expect(c.read(sesionProvider).rol, Rol.r04);
   });
 
@@ -479,7 +479,10 @@ void main() {
     GoRouterAyuda.de(t).go('/maquinas');
     await t.pumpAndSettle();
 
-    await t.tap(find.byTooltip('Ver plan de mantenimiento'));
+    await t.tap(find.text('Torno CNC 03'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Plan de mantenimiento'), 200, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.text('Plan de mantenimiento').last);
     await t.pumpAndSettle();
     expect(find.text('Plan de mantenimiento'), findsWidgets);
     expect(find.textContaining('2026-07-01'), findsOneWidget);
