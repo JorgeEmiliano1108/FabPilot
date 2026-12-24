@@ -35,6 +35,12 @@
    ```
 7. Distribuir una sola APK. Cada tester usa su propio internet; sin hotspot, sin ADB.
 
+## Leer los registros de un despliegue
+
+`infra/render/registros.py` muestra el estado y las últimas 100 líneas del último despliegue, con los secretos ocultos. Necesita una clave
+de la API **de solo lectura** en `~/.config/fabpilot/render_api_key` (`chmod 600`), fuera del repositorio. No va en el CI: el repositorio es
+público. Sus pruebas: `python3 pruebas/render/registros_prueba.py`.
+
 ## Secretos
 
 Nunca meter llaves en el YAML. Render las inyecta como variables de entorno. Los pares Ed25519 se generan con el pipeline de seguridad del repo. C-05 necesita `JWT_SA_01_PRIVADA` para llamar a C-04.
