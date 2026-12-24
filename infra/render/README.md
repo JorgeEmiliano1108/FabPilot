@@ -35,6 +35,11 @@
    ```
 7. Distribuir una sola APK. Cada tester usa su propio internet; sin hotspot, sin ADB.
 
+## Probar el arranque antes de subir
+
+Render da un solo usuario de base, `svc_django`, que migra y además atiende. Una migración que modifique datos de una tabla a la que ese
+usuario renunció falla solo ahí. `pruebas/render/arranque_como_render.sh` lo reproduce y corre en el CI.
+
 ## Leer los registros de un despliegue
 
 `infra/render/registros.py` muestra el estado y las últimas 100 líneas del último despliegue, con los secretos ocultos. Necesita una clave
