@@ -1,5 +1,6 @@
 [Unit]
 Description=Retención de logs del sistema (ADR 0042)
+After=postgres-nucleo.service
 
 [Service]
 Type=oneshot

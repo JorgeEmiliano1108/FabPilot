@@ -65,6 +65,7 @@ etapa servicios    servicios
 etapa contratos    contratos
 etapa unidades    pruebas/seguridad/unidades_instaladas.sh
 etapa respaldo    pruebas/seguridad/respaldo_programado.sh
+etapa arranque    pruebas/seguridad/orden_de_arranque.sh
 etapa montajes     pruebas/seguridad/montajes_de_claves.sh
 etapa libs         pruebas/ejecutar_libs.sh
 etapa modo         pruebas/seguridad/modo_de_produccion.sh
