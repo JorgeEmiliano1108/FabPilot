@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'nucleo/sesion/restauracion.dart';
+import 'nucleo/tema/tema.dart';
 
 /// Resultado de restaurar la sesión al abrir la app (DT-105). Nunca falla: restaurar ya falla cerrado,
 /// y cualquier error inesperado deja la app sin sesión, en el inicio de sesión.
@@ -33,6 +34,9 @@ class _Cargando extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
+        // El mismo tema que la app: sin destello blanco en modo oscuro.
+        theme: construirTema(Brightness.light),
+        darkTheme: construirTema(Brightness.dark),
         home: Scaffold(
           body: Center(child: Semantics(label: 'Cargando', child: const CircularProgressIndicator())),
         ),

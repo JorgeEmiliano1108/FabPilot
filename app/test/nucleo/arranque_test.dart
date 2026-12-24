@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/arranque.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/restauracion.dart';
+import 'package:mantenimiento_predictivo/nucleo/tema/tema.dart';
 
 class _RestauracionManual implements RestauracionDeSesion {
   final completador = Completer<void>();
@@ -23,6 +24,19 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('app lista'), findsNothing);
+  });
+
+  testWidgets('en modo oscuro la carga no destella en blanco y usa el color de la marca', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [restauracionDeSesionProvider.overrideWithValue(_RestauracionManual())],
+      child: const Arranque(construirApp: _appDePrueba),
+    ));
+
+    final tema = Theme.of(tester.element(find.byType(CircularProgressIndicator)));
+    expect(tema.colorScheme.primary, construirTema(Brightness.dark).colorScheme.primary);
+    expect(tema.brightness, Brightness.dark);
   });
 
   testWidgets('al terminar la restauración entra la aplicación', (tester) async {
