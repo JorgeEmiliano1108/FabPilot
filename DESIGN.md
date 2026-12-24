@@ -207,7 +207,7 @@ Un solo icono por concepto en toda la app. Los iconos solos llevan etiqueta de l
 | **Barra superior** | 64 dp; título `titleLarge`; ☰ o flecha a la izquierda; acciones a la derecha. Segunda línea con el nombre de la PYME en `bodyMedium` | normal, con acción pendiente |
 | **Barra inferior** | 80 dp; 3 a 5 destinos con icono y texto; indicador de destino activo | activo, inactivo, con insignia |
 | **Cajón** | Ancho 360 dp o 85 % del ancho, el menor; cabecera, elementos de 56 dp, divisor, pie | abierto, cerrado |
-| **Tarjeta de máquina** | Nombre, chip de riesgo, «0.82 / umbral 0.70», barra con marca del umbral, indicador de alerta o paro abierto | normal, con alerta, con paro abierto, cargando (skeleton) |
+| **Tarjeta de máquina** | Nombre, chip de riesgo, «Riesgo 0.82 · avisa desde 0.70», barra con marca del umbral, indicador de alerta o paro abierto | normal, con alerta, con paro abierto, cargando (skeleton) |
 | **Tarjeta de borrador** | Repuesto, monto, máquina, antigüedad, chip «Borrador» (nunca «Orden») | pendiente, aprobado, rechazado |
 | **Tarjeta de indicador** | Valor `headlineSmall`, unidad, comparación con el mes anterior, icono de información | con datos, sin datos suficientes, cargando |
 | **Chip de estado** | Altura 32 dp; icono + texto; colores del apartado 4.2 o del 6 | Ver estados de dominio |
@@ -358,7 +358,7 @@ Rol: R-04 · RF-06, RF-07, RF-08, RNF-07 · Pantalla de detalle (flecha atrás).
 2. Tarjeta **Diagnóstico**: causa probable en una frase y chip de estado.
 3. Tarjeta **Ficha del modelo** (solo si R-04 aprobó una ficha): uso previsto y tabla de mantenimiento recomendado con tarea, cada cuánto y próxima fecha calculada. Texto fijo: «Revisado por el Técnico · Fuente citada». Si no hay ficha aprobada, no se muestra la tarjeta ni se inventa contenido.
 4. Sección **Evidencia usada**: elementos con ID («Lectura L-20481», «Paro P-318») que se expanden. Texto fijo: «Diagnóstico generado por un asistente de IA».
-5. Tarjeta **Repuesto sugerido**, **pendiente**: la pantalla no la tiene y el borrador no publica de qué alerta nace (haría falta un cambio en el servidor). Diseño: repuesto del catálogo y monto, con «Ver borrador de orden»; si el monto supera el límite, «El monto supera el límite de tu empresa. Gestiona la compra manualmente.».
+5. Tarjeta **Repuesto sugerido**, **pendiente**: la pantalla no la tiene. Diseño: repuesto del catálogo y monto, con «Ver borrador de orden»; si el monto supera el límite, «El monto supera el límite de tu empresa. Gestiona la compra manualmente.».
 
 Se lee causa → evidencia → ficha → opinión. Desde 840 dp de ancho disponible la evidencia va en una segunda columna, al lado de la causa.
 
@@ -375,10 +375,10 @@ Roles: R-04 · RF-08, RF-09, RF-11, RF-12 · Destino de la barra inferior «Borr
 
 **Lista.** Tarjetas con repuesto, cantidad, monto, máquina y estado; las pendientes traen **Aprobar** y **Rechazar**. Los filtros por estado están **pendientes**.
 
-**Detalle.** Desde 840 dp de ancho disponible: lista a la izquierda (400 dp) y el borrador elegido a la derecha, que es donde se decide; tras decidir, sigue a la vista con su resultado. En teléfono se decide en la tarjeta de la lista. De la lista siguiente, la alerta de origen y «Editar» están **pendientes**:
+**Detalle.** Desde 840 dp de ancho disponible: lista a la izquierda (400 dp) y el borrador elegido a la derecha, que es donde se decide; tras decidir, sigue a la vista con su resultado. En teléfono se decide en la tarjeta de la lista. De la lista siguiente, «Editar» está **pendiente**:
 1. Etiqueta fija: «Propuesto por el asistente de IA · Aún no se ha comprado nada».
 2. Repuesto del catálogo, cantidad **[Supuesto: editable]**, monto en MXN.
-3. Enlace a la alerta de origen (P5/Alerta) y bitácora: «Creado por el asistente el 25 oct, 14:05».
+3. **Por qué se propone**, antes de la decisión: causa de la alerta de origen y «Ver alerta»; en dos paneles, también la evidencia. El chip de estado no muestra «Completo»: solo se ve cuando el diagnóstico está en curso, sin evidencia o con error. Bitácora: «Creado por el asistente el 25 oct, 14:05».
 4. Acciones: **Aprobar** (principal), **Editar** y **Rechazar** (secundarias, separadas).
 
 | Acción | Comportamiento |
@@ -555,7 +555,7 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 4 | Un solo módulo de navegación, bordes del sistema y retroceso (los dos paneles llegan en 6–8) | Hecha (23-dic); falta verla en un teléfono |
 | 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Hecha (23-dic); falta verla en un teléfono |
 | 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Hecha (23-dic); falta verla en un teléfono |
-| 7 | Alerta y Borradores en dos paneles, también desde Hoy | Hecha (23-dic); junto a la decisión faltan causa y evidencia, que piden un cambio en el servidor |
+| 7 | Alerta y Borradores en dos paneles, también desde Hoy | Hecha (23-dic), con causa y evidencia junto a la decisión |
 | 8 | Cuadrícula de Máquinas y Hub partido en organismos | Pendiente |
 | 9 | Resto de pantallas | Pendiente |
 | 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | Pendiente |

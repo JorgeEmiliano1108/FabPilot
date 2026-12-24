@@ -63,3 +63,17 @@ def test_una_llamada_conforme_no_da_discrepancias(contrato):
 def test_cada_tipo_de_deriva_se_detecta(contrato, llamada, fragmento):
     problemas = contrato.verificar(*llamada)
     assert problemas and any(fragmento in p for p in problemas), problemas
+
+
+def test_un_allof_de_una_sola_parte_conserva_su_tipo(tmp_path):
+    """drf-spectacular envuelve así las referencias con `readOnly`, también las de un enumerado (texto, no objeto)."""
+    esquema = {"type": "object", "properties": {"estado": {"allOf": [{"$ref": "#/components/schemas/Estado"}], "readOnly": True}}}
+    ruta = tmp_path / "c.openapi.json"
+    ruta.write_text(json.dumps({
+        "paths": {"/v1/x": {"get": {"responses": {"200": {"content": {"application/json": {"schema": esquema}}}}}}},
+        "components": {"schemas": {"Estado": {"type": "string", "enum": ["pendiente", "aprobado"]}}},
+    }))
+    contrato = ContratoOpenApi(ruta)
+
+    assert contrato.verificar("GET", "/v1/x", {}, None, 200, {"estado": "pendiente"}) == []
+    assert contrato.verificar("GET", "/v1/x", {}, None, 200, {"estado": "anulado"}) != []

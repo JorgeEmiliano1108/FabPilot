@@ -13,6 +13,7 @@ import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
 import '../../../nucleo/navegacion/disposicion.dart';
+import '../../alerta/presentacion/porque_de_alerta.dart';
 import '../datos/borradores_providers.dart';
 
 /// P5 · Borradores de orden: el Asistente de IA propone, el Administrador R-04 decide
@@ -52,7 +53,7 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
     };
 
     final items = ref.watch(borradoresProvider).value ?? const <BorradorItem>[];
-    Widget tarjeta(BorradorItem b) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Widget propuesta(BorradorItem b) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TarjetaDePropuesta(
               propuesta: PropuestaDeAgente(
                 estado: _propuestaDe(_estadoDe(b)),
@@ -81,6 +82,17 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
               ),
             ],
           ]);
+
+    // Primero el porqué y después la decisión: con sitio, también la evidencia.
+    Widget tarjeta(BorradorItem b, {bool conEvidencia = false}) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (b.alertaId != null) PorQueDeAlerta(alertaId: b.alertaId!, conEvidencia: conEvidencia),
+            propuesta(b),
+            // Cierra el grupo: el porqué de abajo es del siguiente borrador.
+            if (!conEvidencia) const Divider(height: Tokens.e6),
+          ],
+        );
 
     return Column(children: [
       if (!enLinea)
@@ -116,7 +128,7 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
                 padding: const EdgeInsets.all(Tokens.margenLateral),
                 child: Align(
                   alignment: Alignment.topCenter,
-                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: tarjeta(elegido)),
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: tarjeta(elegido, conEvidencia: true)),
                 ),
               ),
             ),

@@ -119,7 +119,8 @@ class TarjetaDeAlerta extends StatelessWidget {
           ]),
           const SizedBox(height: Tokens.e2),
           Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, children: [
-            ChipDeEstado(estado: estado),
+            // «Completo» es el estado del diagnóstico, no de la máquina: al técnico no le dice nada.
+            if (estado != EstadoDeDominio.completo) ChipDeEstado(estado: estado),
             Text(fecha, style: Theme.of(context).textTheme.bodyMedium),
           ]),
           const SizedBox(height: Tokens.e2),

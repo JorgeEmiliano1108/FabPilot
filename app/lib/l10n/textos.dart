@@ -549,13 +549,13 @@ abstract class Textos {
   /// No description provided for @puntajeContraUmbral.
   ///
   /// In es, this message translates to:
-  /// **'{puntaje} / umbral {umbral}'**
+  /// **'Riesgo {puntaje} · avisa desde {umbral}'**
   String puntajeContraUmbral(String puntaje, String umbral);
 
   /// No description provided for @puntajeSemantica.
   ///
   /// In es, this message translates to:
-  /// **'Puntaje {puntaje}, umbral {umbral}'**
+  /// **'Riesgo {puntaje}, avisa desde {umbral}'**
   String puntajeSemantica(String puntaje, String umbral);
 
   /// No description provided for @verDetalle.
@@ -1673,6 +1673,24 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Ver alerta'**
   String get verAlerta;
+
+  /// No description provided for @porQueSePropone.
+  ///
+  /// In es, this message translates to:
+  /// **'Por qué se propone'**
+  String get porQueSePropone;
+
+  /// No description provided for @cargandoCausa.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando la causa…'**
+  String get cargandoCausa;
+
+  /// No description provided for @causaNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cargar la causa.'**
+  String get causaNoDisponible;
 
   /// No description provided for @notificacionLeida.
   ///

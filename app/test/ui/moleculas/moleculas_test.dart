@@ -38,12 +38,12 @@ void main() {
   group('BarraDeRiesgo', () {
     testWidgets('muestra «0.82 / umbral 0.70», la marca del umbral y lo anuncia en una frase', (t) async {
       await montarComponente(t, const SizedBox(width: 300, child: BarraDeRiesgo(puntaje: 0.82, umbral: 0.70, nivel: NivelDeRiesgo.alto)));
-      expect(find.text('0.82 / umbral 0.70'), findsOneWidget);
+      expect(find.text('Riesgo 0.82 · avisa desde 0.70'), findsOneWidget);
       expect(find.byKey(const Key('marca-del-umbral')), findsOneWidget);
       final ancho = t.getSize(find.byKey(const Key('pista'))).width;
       expect(t.getTopLeft(find.byKey(const Key('marca-del-umbral'))).dx - t.getTopLeft(find.byKey(const Key('pista'))).dx, closeTo(ancho * 0.70 - 1, 1.5));
       expect(t.getSize(find.byKey(const Key('relleno'))).width, closeTo(ancho * 0.82, 0.5));
-      expect(find.bySemanticsLabel('Puntaje 0.82, umbral 0.70'), findsOneWidget);
+      expect(find.bySemanticsLabel('Riesgo 0.82, avisa desde 0.70'), findsOneWidget);
     });
     testWidgets('fuera de 0 a 1 no se dibuja de más', (t) async {
       await montarComponente(t, const SizedBox(width: 300, child: BarraDeRiesgo(puntaje: 1.4, umbral: 0.5, nivel: NivelDeRiesgo.alto)));

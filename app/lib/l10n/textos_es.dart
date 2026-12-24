@@ -266,12 +266,12 @@ class TextosEs extends Textos {
 
   @override
   String puntajeContraUmbral(String puntaje, String umbral) {
-    return '$puntaje / umbral $umbral';
+    return 'Riesgo $puntaje · avisa desde $umbral';
   }
 
   @override
   String puntajeSemantica(String puntaje, String umbral) {
-    return 'Puntaje $puntaje, umbral $umbral';
+    return 'Riesgo $puntaje, avisa desde $umbral';
   }
 
   @override
@@ -897,6 +897,15 @@ class TextosEs extends Textos {
 
   @override
   String get verAlerta => 'Ver alerta';
+
+  @override
+  String get porQueSePropone => 'Por qué se propone';
+
+  @override
+  String get cargandoCausa => 'Cargando la causa…';
+
+  @override
+  String get causaNoDisponible => 'No pudimos cargar la causa.';
 
   @override
   String get notificacionLeida => 'Leída';

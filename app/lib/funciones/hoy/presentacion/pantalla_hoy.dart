@@ -210,7 +210,7 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
   }
 
   List<Widget> _pie(ItemDeHoy item) => [
-        ChipDeEstado(estado: _chip(item)),
+        if (_chip(item) != EstadoDeDominio.completo) ChipDeEstado(estado: _chip(item)),
         if (item.maquinaNombre.isNotEmpty && item.maquinaNombre != item.titulo)
           Text(item.maquinaNombre, style: Theme.of(context).textTheme.bodyMedium),
       ];

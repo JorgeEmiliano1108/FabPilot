@@ -70,6 +70,8 @@ class ContratoOpenApi:
             if clave in esquema:
                 variantes = [self._validar(v, valor, donde) for v in esquema[clave]]
                 return [] if any(not v for v in variantes) else [f"{donde}: no cumple ninguna variante ({'; '.join(variantes[0][:1])})"]
+        if "allOf" in esquema and len(esquema["allOf"]) == 1:   # la parte única puede ser un enumerado, no un objeto
+            return self._validar(esquema["allOf"][0], valor, donde)
         if "allOf" in esquema:
             combinado: dict[str, Any] = {"type": "object", "properties": {}, "required": []}
             for parte in esquema["allOf"]:

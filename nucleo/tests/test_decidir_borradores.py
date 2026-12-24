@@ -111,7 +111,7 @@ def test_la_respuesta_expone_solo_campos_explicitos_con_los_metadatos_del_adr_00
     """ADR 0016 (D-22): metadatos mínimos y claves enteras; nada de campos internos del modelo."""
     r = cliente_de(admin).post(url(crear_borrador(pyme_a, maquina_a).pk, "aprobar"), {}, format="json")
     datos = r.json()
-    assert set(datos) == {"id", "maquina", "descripcion", "cantidad", "monto", "estado",
+    assert set(datos) == {"id", "maquina", "alerta", "descripcion", "cantidad", "monto", "estado",
                           "pyme", "creado_por_tipo", "creado_por", "creado_en", "aprobacion"}
     assert all(isinstance(datos[k], int) for k in ("id", "maquina", "pyme"))          # claves enteras
     assert (datos["creado_por_tipo"], datos["creado_por"]) == ("cuenta_de_servicio", "SA-02")

@@ -398,9 +398,11 @@ class PaginaDeParos {
 }
 
 class BorradorItem {
-  const BorradorItem({required this.id, this.maquinaId, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
+  const BorradorItem({required this.id, this.maquinaId, this.alertaId, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
   final int id;
   final int? maquinaId;
+  /// La Alerta que originó la propuesta; falta en un servidor anterior.
+  final int? alertaId;
   final String descripcion;
   final int cantidad;
   final double monto;
@@ -408,6 +410,7 @@ class BorradorItem {
 
   factory BorradorItem.fromJson(Map<String, dynamic> j) => BorradorItem(
         id: j['id'] as int, maquinaId: int.tryParse((j['maquina'] ?? '').toString()),
+        alertaId: j['alerta'] as int?,
         descripcion: j['descripcion'] as String,
         cantidad: j['cantidad'] as int, monto: double.parse(j['monto'].toString()), estado: j['estado'] as String,
       );

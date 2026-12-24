@@ -51,26 +51,7 @@ class DetalleDeAlerta extends ConsumerWidget {
           ],
         ];
         final evidencia = <Widget>[
-          if (diag == null || diag.idsCitados.isEmpty)
-            Text(t.evidenciaVacia, style: Theme.of(context).textTheme.titleMedium),
-          if (diag != null && diag.idsCitados.isNotEmpty) ...[
-            Text(t.evidenciaCitada, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: Tokens.e2),
-            if (diag.evidenciaDetalle.isEmpty)
-              for (final id in diag.idsCitados)
-                FilaDeEvidencia(titulo: id, detalle: t.evidenciaCitadaDetalle)
-            else
-              for (final cita in diag.evidenciaDetalle)
-                FilaDeEvidencia(
-                  titulo: cita.resumen.isEmpty ? cita.referencia : cita.resumen,
-                  detalle: cita.fuente.isNotEmpty && cita.pagina != null
-                      ? '${cita.fuente} · p.${cita.pagina} · ${cita.referencia}'
-                      : cita.fecha.isEmpty
-                      ? '${cita.referencia} · ${t.evidenciaCitadaDetalle}'
-                      : '${cita.referencia} · ${cita.fecha}',
-                  alAbrir: destinoDeEvidencia(context, cita, alerta.maquinaId),
-                ),
-          ],
+          ...filasDeEvidencia(context, alerta),
         ];
         final demas = <Widget>[
           if (alerta.ficha != null) ...[
@@ -114,4 +95,30 @@ class DetalleDeAlerta extends ConsumerWidget {
         'persistiendo' => t.diagnosticoEtapaGuardando,
         _ => t.diagnosticoAnalizando,
       };
+}
+
+/// La evidencia que cita el diagnóstico, o que no la hay. La comparten la Alerta y el porqué de un borrador.
+List<Widget> filasDeEvidencia(BuildContext context, AlertaItem alerta) {
+  final t = Textos.of(context);
+  final diag = alerta.diagnostico;
+  if (diag == null || diag.idsCitados.isEmpty) {
+    return [Text(t.evidenciaVacia, style: Theme.of(context).textTheme.titleMedium)];
+  }
+  return [
+    Text(t.evidenciaCitada, style: Theme.of(context).textTheme.titleMedium),
+    const SizedBox(height: Tokens.e2),
+    if (diag.evidenciaDetalle.isEmpty)
+      for (final id in diag.idsCitados) FilaDeEvidencia(titulo: id, detalle: t.evidenciaCitadaDetalle)
+    else
+      for (final cita in diag.evidenciaDetalle)
+        FilaDeEvidencia(
+          titulo: cita.resumen.isEmpty ? cita.referencia : cita.resumen,
+          detalle: cita.fuente.isNotEmpty && cita.pagina != null
+              ? '${cita.fuente} · p.${cita.pagina} · ${cita.referencia}'
+              : cita.fecha.isEmpty
+                  ? '${cita.referencia} · ${t.evidenciaCitadaDetalle}'
+                  : '${cita.referencia} · ${cita.fecha}',
+          alAbrir: destinoDeEvidencia(context, cita, alerta.maquinaId),
+        ),
+  ];
 }

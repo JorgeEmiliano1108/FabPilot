@@ -24,6 +24,6 @@ class BorradorSerializador(serializers.ModelSerializer[Borrador]):
 
     class Meta:
         model = Borrador
-        fields = ("id", "maquina", "descripcion", "cantidad", "monto", "estado",
+        fields = ("id", "maquina", "alerta", "descripcion", "cantidad", "monto", "estado",
                   "pyme", "creado_por_tipo", "creado_por", "creado_en", "aprobacion")
         read_only_fields = fields
