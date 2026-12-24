@@ -557,6 +557,6 @@ Destino acordado. Cada etapa, al entregarse, pasa su contenido a §1–§13 y ma
 | 5 | Registrar paro como pantalla propia, última máquina y causas recientes | Hecha (23-dic); falta verla en un teléfono |
 | 6 | Hoy: Lo primero y Después; pantalla inicial; cuatro destinos | Hecha (23-dic); falta verla en un teléfono |
 | 7 | Alerta y Borradores en dos paneles, también desde Hoy | Hecha (23-dic), con causa y evidencia junto a la decisión |
-| 8 | Cuadrícula de Máquinas y Hub partido en organismos | Pendiente |
+| 8 | Cuadrícula de Máquinas y Hub partido en archivos (`presentacion/hub/`) | Hecha (23-dic); falta verla en un teléfono |
 | 9 | Resto de pantallas | Pendiente |
 | 10 | Validación: teléfono, tableta, plegable, TalkBack, daltonismo y tres Técnicos | Pendiente |

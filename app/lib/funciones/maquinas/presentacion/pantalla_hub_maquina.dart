@@ -17,6 +17,9 @@ import '../../informe/datos/informe_providers.dart';
 import '../../mantenimiento/datos/plan_providers.dart';
 import '../../paros/datos/paros_notifier.dart';
 import '../datos/maquinas_providers.dart';
+import 'hub/cabecera_de_maquina.dart';
+import 'hub/lista_maestra.dart';
+import 'hub/piezas_del_hub.dart';
 
 /// Secciones del Hub. La ruta usa el nombre de la sección (`/maquinas/7/paros`),
 /// salvo Resumen, que es `/maquinas/7`.
@@ -153,7 +156,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
         children: [
           SizedBox(
             width: 320,
-            child: _ListaMaestraDeMaquinas(
+            child: ListaMaestraDeMaquinas(
               maquinas: maquinas,
               seleccionada: id,
               alElegir: (m) => context.go('/maquinas/${m.id}'),
@@ -187,13 +190,13 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     };
 
     if (maquina == null && panel.hasValue) {
-      return _MaquinaNoEncontrada(alVolver: () => context.go('/maquinas'));
+      return MaquinaNoEncontrada(alVolver: () => context.go('/maquinas'));
     }
 
     return Column(
       children: [
         if (maquina != null)
-          _Cabecera(maquina: maquina, alActualizar: _refrescar)
+          CabeceraDeMaquina(maquina: maquina, alActualizar: _refrescar)
         else if (panel.hasError)
           Padding(
             padding: const EdgeInsets.all(Tokens.margenLateral),
@@ -259,20 +262,20 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
       ),
       children: [
         if (alertasAsync.hasError)
-          _FilaDeError(
+          FilaDeError(
             t: t,
             alReintentar: () => ref.invalidate(alertasProvider),
           ),
         if (parosAsync.hasError)
           Padding(
             padding: const EdgeInsets.only(bottom: Tokens.e2),
-            child: _FilaDeError(
+            child: FilaDeError(
               t: t,
               alReintentar: () => ref.invalidate(parosDeMaquinaProvider(id)),
             ),
           ),
         if (todoEnOrden)
-          _TodoEnOrden(t: t)
+          TodoEnOrden(t: t)
         else if (ultima != null) ...[
           TarjetaDeAlerta(
             alerta: ultima,
@@ -307,7 +310,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
         for (final s in _Seccion.values.where((s) => s != _Seccion.resumen))
           Padding(
             padding: const EdgeInsets.only(bottom: Tokens.e2),
-            child: _AccesoASeccion(
+            child: AccesoASeccion(
               icono: s.icono,
               titulo: s.etiqueta(t),
               detalle: switch (s) {
@@ -457,265 +460,4 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     constructor: (markdown) =>
         SelectableText(markdown, style: Theme.of(context).textTheme.bodyMedium),
   );
-}
-
-class _ListaMaestraDeMaquinas extends StatefulWidget {
-  const _ListaMaestraDeMaquinas({required this.maquinas, required this.seleccionada, required this.alElegir});
-  final List<MaquinaPanel> maquinas;
-  final int seleccionada;
-  final ValueChanged<MaquinaPanel> alElegir;
-
-  @override
-  State<_ListaMaestraDeMaquinas> createState() => _EstadoListaMaestra();
-}
-
-class _EstadoListaMaestra extends State<_ListaMaestraDeMaquinas> {
-  final _busqueda = TextEditingController();
-
-  @override
-  void dispose() {
-    _busqueda.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Textos.of(context);
-    final filtro = _busqueda.text.trim().toLowerCase();
-    final visibles = widget.maquinas.where((m) => m.nombre.toLowerCase().contains(filtro)).toList();
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, Tokens.e2),
-        child: TextField(
-          controller: _busqueda,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: t.buscarMaquina, prefixIcon: const Icon(Icons.search)),
-        ),
-      ),
-      Expanded(
-        child: visibles.isEmpty
-            ? EstadoVacio(icono: Icons.precision_manufacturing_outlined, mensaje: t.ningunaMaquina)
-            : ListView.builder(
-                itemCount: visibles.length,
-                itemBuilder: (_, i) {
-                  final m = visibles[i];
-                  return ListTile(
-                    selected: m.id == widget.seleccionada,
-                    leading: m.esModoBasico
-                        ? const Icon(Icons.event_repeat)
-                        : IconoDeRiesgo(nivel: nivelDeRiesgoDesde(m.nivelDeRiesgo)),
-                    title: Text(m.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text('${m.marca} ${m.modelo}'.trim(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => widget.alElegir(m),
-                  );
-                },
-              ),
-      ),
-    ]);
-  }
-}
-
-class _Cabecera extends StatelessWidget {
-  const _Cabecera({required this.maquina, required this.alActualizar});
-  final MaquinaPanel maquina;
-  final VoidCallback alActualizar;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Textos.of(context);
-    final tema = Theme.of(context);
-    final nivel = nivelDeRiesgoDesde(maquina.nivelDeRiesgo);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.margenLateral,
-        Tokens.margenLateral,
-        Tokens.margenLateral,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  maquina.nombre,
-                  style: tema.textTheme.headlineSmall,
-                ),
-              ),
-              IconButton(
-                tooltip: t.actualizar,
-                icon: const Icon(Icons.refresh_outlined),
-                onPressed: alActualizar,
-              ),
-            ],
-          ),
-          if (maquina.marca.isNotEmpty || maquina.modelo.isNotEmpty)
-            Text(
-              '${maquina.marca} ${maquina.modelo}'.trim(),
-              style: tema.textTheme.bodyMedium,
-            ),
-          const SizedBox(height: Tokens.e2),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Tokens.e2,
-            runSpacing: Tokens.e1,
-            children: [
-              ChipDeEstado(estado: maquina.esModoBasico
-                  ? EstadoDeDominio.modoBasico
-                  : maquina.esMuda
-                      ? EstadoDeDominio.maquinaMuda
-                      : estadoDeRiesgo(nivel)),
-              Text(
-                maquina.esModoBasico
-                    ? t.modoBasicoBanner
-                    : maquina.puntaje == null
-                        ? t.hubSinPuntaje
-                        : t.puntajeContraUmbral(
-                            maquina.puntaje!.toStringAsFixed(2),
-                            maquina.umbral.toStringAsFixed(2),
-                          ),
-                style: tema.textTheme.bodyMedium,
-              ),
-            ],
-          ),
-          // DT-86: la antigüedad real solo existe en Modo Predictivo; en Básico no hay lecturas.
-          if (!maquina.esModoBasico && maquina.ultimaLectura != null) ...[
-            const SizedBox(height: Tokens.e1),
-            AntiguedadDeLectura(marca: maquina.ultimaLectura!),
-          ],
-          // ND-03: la calidad del día es una cifra neutra; sin rechazos se dice.
-          if (maquina.calidad != null) ...[
-            const SizedBox(height: Tokens.e1),
-            Text(maquina.calidad!.rechazadas == 0
-                ? t.sinRechazos
-                : t.rechazoDelDia((maquina.calidad!.porcentajeRechazo * 100).round(),
-                    maquina.calidad!.motivos.isEmpty ? '' : maquina.calidad!.motivos.first.motivo)),
-          ],
-          if (!maquina.esModoBasico && maquina.puntaje != null) ...[
-            const SizedBox(height: Tokens.e2),
-            BarraDeRiesgo(
-              puntaje: maquina.puntaje!,
-              umbral: maquina.umbral,
-              nivel: nivel,
-            ),
-          ],
-          const SizedBox(height: Tokens.e2),
-          Text(
-            t.hubRiesgoExplicacion,
-            style: tema.textTheme.bodyMedium?.copyWith(
-              color: tema.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AccesoASeccion extends StatelessWidget {
-  const _AccesoASeccion({
-    required this.icono,
-    required this.titulo,
-    required this.detalle,
-    required this.alTocar,
-  });
-  final IconData icono;
-  final String titulo, detalle;
-  final VoidCallback alTocar;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: Icon(icono),
-      title: Text(titulo),
-      subtitle: detalle.isEmpty ? null : Text(detalle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: alTocar,
-    ),
-  );
-}
-
-class _TodoEnOrden extends StatelessWidget {
-  const _TodoEnOrden({required this.t});
-  final Textos t;
-
-  @override
-  Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(Tokens.e4),
-      decoration: BoxDecoration(
-        color: esquema.surfaceContainerLowest,
-        border: Border.all(color: esquema.outline),
-        borderRadius: BorderRadius.circular(Tokens.rRadioTarjeta),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.check_circle_outline, color: esquema.primary),
-              const SizedBox(width: Tokens.e2),
-              Expanded(
-                child: Text(
-                  t.hubTodoEnOrden,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Tokens.e2),
-          Text(
-            t.hubTodoEnOrdenDetalle,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilaDeError extends StatelessWidget {
-  const _FilaDeError({required this.t, required this.alReintentar});
-  final Textos t;
-  final VoidCallback alReintentar;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Tokens.e2),
-    child: Row(
-      children: [
-        const Icon(Icons.error_outline, size: 18),
-        const SizedBox(width: Tokens.e1),
-        Expanded(
-          child: Text(
-            t.errorGuardar,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-        TextButton(onPressed: alReintentar, child: Text(t.reintentar)),
-      ],
-    ),
-  );
-}
-
-class _MaquinaNoEncontrada extends StatelessWidget {
-  const _MaquinaNoEncontrada({required this.alVolver});
-  final VoidCallback alVolver;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Textos.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(Tokens.margenLateral),
-      child: EstadoVacio(
-        icono: Icons.precision_manufacturing_outlined,
-        mensaje: t.hubMaquinaNoEncontrada,
-        accion: t.volver,
-        alAccionar: alVolver,
-      ),
-    );
-  }
 }
