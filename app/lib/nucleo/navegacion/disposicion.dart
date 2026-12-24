@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+/// ¿Caben lista y detalle a la vez? Mide el ancho que queda para el contenido, no el de la ventana.
+bool cabenDosPaneles(double anchoDisponible) => anchoDisponible >= 840;
+
 /// Forma de la navegación según la ventana (DESIGN §3.4, ADR 0066). Es el único lugar que lo decide.
 /// Un teléfono en horizontal no es «expandido»: la altura también cuenta.
 enum Disposicion {

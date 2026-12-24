@@ -12,6 +12,7 @@ import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
+import '../../../nucleo/navegacion/disposicion.dart';
 import '../datos/borradores_providers.dart';
 
 /// P5 · Borradores de orden: el Asistente de IA propone, el Administrador R-04 decide
@@ -30,6 +31,9 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
   final _sello = <int, (String, String)>{};
   (int, bool)? _decidiendo;
 
+  /// Con dos paneles, el borrador que se ve a la derecha.
+  int? _elegido;
+
   String _estadoDe(BorradorItem b) => _decisionLocal[b.id] ?? b.estado;
 
   EstadoDePropuesta _propuestaDe(String estado) => switch (estado) {
@@ -47,17 +51,8 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
       for (final m in ref.watch(panelProvider).value ?? const <MaquinaPanel>[]) m.id: m.nombre,
     };
 
-    return Column(children: [
-      if (!enLinea)
-        BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.decisionSinConexion),
-      Expanded(
-        child: ListaPerezosa<BorradorItem>(
-          estado: estadoDesdeAsync(ref.watch(borradoresProvider)),
-          mensajeVacio: t.sinBorradores,
-          iconoVacio: Icons.description_outlined,
-          alReintentar: () => ref.invalidate(borradoresProvider),
-          padding: const EdgeInsets.all(Tokens.margenLateral),
-          itemBuilder: (context, b) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final items = ref.watch(borradoresProvider).value ?? const <BorradorItem>[];
+    Widget tarjeta(BorradorItem b) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TarjetaDePropuesta(
               propuesta: PropuestaDeAgente(
                 estado: _propuestaDe(_estadoDe(b)),
@@ -85,11 +80,68 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
                 alNo: () => _opinar(b.id, 'incorrecto'),
               ),
             ],
-          ]),
-        ),
+          ]);
+
+    return Column(children: [
+      if (!enLinea)
+        BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.decisionSinConexion),
+      Expanded(
+        child: LayoutBuilder(builder: (context, limites) {
+          if (!cabenDosPaneles(limites.maxWidth) || items.isEmpty) {
+            return ListaPerezosa<BorradorItem>(
+              estado: estadoDesdeAsync(ref.watch(borradoresProvider)),
+              mensajeVacio: t.sinBorradores,
+              iconoVacio: Icons.description_outlined,
+              alReintentar: () => ref.invalidate(borradoresProvider),
+              padding: const EdgeInsets.all(Tokens.margenLateral),
+              itemBuilder: (context, b) => tarjeta(b),
+            );
+          }
+          final elegido = items.where((b) => b.id == _elegido).firstOrNull ??
+              items.where((b) => _estadoDe(b) == 'pendiente').firstOrNull ??
+              items.first;
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              width: 400,
+              child: ListView.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, i) => _fila(items[i], elegido: items[i].id == elegido.id),
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(
+              child: SingleChildScrollView(
+                key: ValueKey(elegido.id),
+                padding: const EdgeInsets.all(Tokens.margenLateral),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: tarjeta(elegido)),
+                ),
+              ),
+            ),
+          ]);
+        }),
       ),
     ]);
   }
+
+  Widget _fila(BorradorItem b, {required bool elegido}) => FilaDeCola(
+        origen: EtiquetaDeOrigen(
+            origen: _estadoDe(b) == 'pendiente' ? OrigenDelContenido.sugerenciaIA : OrigenDelContenido.decisionHumana),
+        titulo: b.descripcion,
+        detalle: '${b.cantidad} · \$${b.monto.toStringAsFixed(2)} MXN',
+        pie: [
+          ChipDeEstado(
+              estado: switch (_estadoDe(b)) {
+            'aprobado' => EstadoDeDominio.aprobado,
+            'rechazado' => EstadoDeDominio.rechazado,
+            _ => EstadoDeDominio.borrador,
+          }),
+        ],
+        elegida: elegido,
+        alPulsar: () => setState(() => _elegido = b.id),
+      );
 
   Future<void> _pagar(BorradorItem b) async {
     final t = Textos.of(context);
@@ -142,7 +194,11 @@ class _EstadoBorradores extends ConsumerState<PantallaBorradores> {
     );
     if (!confirmado || !mounted) return;
 
-    setState(() => _decidiendo = (b.id, aprobar));
+    // Decidir fija lo que se está viendo: el resultado no puede saltar a otro borrador.
+    setState(() {
+      _elegido = b.id;
+      _decidiendo = (b.id, aprobar);
+    });
     try {
       await ref.read(accionesDeBorradoresProvider).decidir(b.id, aprobar: aprobar);
       if (!mounted) return;

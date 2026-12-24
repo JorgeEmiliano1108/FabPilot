@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/textos.dart';
+import '../../../nucleo/navegacion/disposicion.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/estados/async.dart';
 import '../../../nucleo/red/cliente_api.dart';
@@ -147,7 +148,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
 
       // Maestro-detalle real en web/tablet ancha: la lista queda a la izquierda y
       // elegir otra máquina cambia el panel derecho sin salir del Hub.
-      if (ancho < 840) return detalle;
+      if (!cabenDosPaneles(ancho)) return detalle;
       return Row(
         children: [
           SizedBox(

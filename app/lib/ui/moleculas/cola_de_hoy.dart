@@ -17,7 +17,10 @@ class TarjetaDestacada extends StatelessWidget {
   });
 
   final Widget origen;
-  final String titulo, detalle, accion;
+  final String titulo, detalle;
+
+  /// Sin texto no hay botón: la tarjeta sigue respondiendo al toque.
+  final String? accion;
   final List<Widget> pie;
   final VoidCallback alPulsar;
 
@@ -44,8 +47,10 @@ class TarjetaDestacada extends StatelessWidget {
             ],
             const SizedBox(height: Tokens.e3),
             Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, crossAxisAlignment: WrapCrossAlignment.center, children: pie),
-            const SizedBox(height: Tokens.e4),
-            BotonPrincipal(texto: accion, alPulsar: alPulsar, planta: true),
+            if (accion != null) ...[
+              const SizedBox(height: Tokens.e4),
+              BotonPrincipal(texto: accion!, alPulsar: alPulsar, planta: true),
+            ],
           ]),
         ),
       ),
@@ -55,19 +60,26 @@ class TarjetaDestacada extends StatelessWidget {
 
 /// Una fila compacta de «Después»: varias comparten contenedor y se separan con una línea.
 class FilaDeCola extends StatelessWidget {
-  const FilaDeCola({super.key, required this.origen, required this.titulo, required this.detalle, required this.pie, required this.alPulsar});
+  const FilaDeCola({super.key, required this.origen, required this.titulo, required this.detalle, required this.pie, required this.alPulsar, this.elegida = false});
 
   final Widget origen;
   final String titulo, detalle;
   final List<Widget> pie;
   final VoidCallback alPulsar;
 
+  /// En dos paneles, la fila cuyo detalle se está viendo.
+  final bool elegida;
+
   @override
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
-    return InkWell(
+    return Semantics(
+      selected: elegida,
+      child: InkWell(
       onTap: alPulsar,
-      child: ConstrainedBox(
+      child: Ink(
+        color: elegida ? Theme.of(context).colorScheme.secondaryContainer : null,
+        child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Tokens.objetivoPlanta, minWidth: double.infinity),
         child: Padding(
           padding: const EdgeInsets.all(Tokens.e3),
@@ -80,6 +92,8 @@ class FilaDeCola extends StatelessWidget {
             Wrap(spacing: Tokens.e2, runSpacing: Tokens.e1, crossAxisAlignment: WrapCrossAlignment.center, children: pie),
           ]),
         ),
+      ),
+      ),
       ),
     );
   }

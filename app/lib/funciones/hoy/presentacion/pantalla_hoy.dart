@@ -10,6 +10,8 @@ import '../../../nucleo/tema/tokens.dart';
 import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/moleculas.dart';
 import '../../paros/datos/cola_offline_providers.dart';
+import '../../../nucleo/navegacion/disposicion.dart';
+import '../../alerta/presentacion/detalle_de_alerta.dart';
 import '../datos/hoy_providers.dart';
 
 /// Hoy (P-28), pantalla inicial del Técnico (ADR 0066): «Lo primero», «Después» y «Registrar paro» fijo.
@@ -27,6 +29,11 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
   /// Grupos que la persona desplegó con «Ver todo».
   final _abiertos = <String>{};
 
+  /// Con dos paneles, la alerta que se ve a la derecha.
+  int? _alerta;
+  bool _dosPaneles = false;
+  int? _enPanel;
+
   Future<void> _refrescar() async {
     ref.invalidate(hoyProvider);
     try {
@@ -42,52 +49,68 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
     final porEnviar = ref.watch(parosPendientesProvider).value?.length ?? 0;
     final estado = estadoDesdeAsync(ref.watch(hoyProvider));
 
-    final lista = RefreshIndicator(
-      onRefresh: _refrescar,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, Tokens.e6),
-        children: [
-          Text(
-            MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: Tokens.e4),
-          if (porEnviar > 0) ...[
-            BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.hoyPorEnviar(porEnviar)),
-            TextButton(onPressed: () => context.go('/paros'), child: Text(t.hubIrAParos)),
-            const SizedBox(height: Tokens.e2),
+    final cola = ref.watch(hoyProvider).value;
+    final alertas = [
+      if (cola != null)
+        for (final g in [cola.decision, cola.operacion, cola.mantenimiento, cola.analisis])
+          for (final x in g.items)
+            if (x.tipo == 'alerta') x.id,
+    ];
+    return LayoutBuilder(builder: (context, limites) {
+      _dosPaneles = cabenDosPaneles(limites.maxWidth) && alertas.isNotEmpty;
+      _enPanel = _dosPaneles ? (alertas.contains(_alerta) ? _alerta : alertas.first) : null;
+      final lista = RefreshIndicator(
+        onRefresh: _refrescar,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(Tokens.margenLateral, Tokens.margenLateral, Tokens.margenLateral, Tokens.e6),
+          children: [
+            Text(
+              MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: Tokens.e4),
+            if (porEnviar > 0) ...[
+              BannerDeEstado(tipo: TipoDeBanner.informativo, mensaje: t.hoyPorEnviar(porEnviar)),
+              TextButton(onPressed: () => context.go('/paros'), child: Text(t.hubIrAParos)),
+              const SizedBox(height: Tokens.e2),
+            ],
+            ...switch (estado) {
+              Cargando() => const [
+                  BloqueEsqueleto(alto: 96),
+                  SizedBox(height: Tokens.e2),
+                  BloqueEsqueleto(alto: 96),
+                ],
+              ErrorDePantalla(:final mensaje) => [
+                  Row(children: [
+                    Expanded(child: Text(mensaje)),
+                    TextButton(onPressed: () => ref.invalidate(hoyProvider), child: Text(t.reintentar)),
+                  ]),
+                ],
+              SinConexion(:final guardados, :final actualizadoEn) => [
+                  BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
+                  const SizedBox(height: Tokens.e2),
+                  if (guardados != null) ..._contenido(t, guardados) else Text(t.sinDatosGuardados),
+                ],
+              Vacio() => _contenido(t, ColaDeHoy.vacia),
+              ConDatos(:final datos) => _contenido(t, datos),
+            },
           ],
-          ...switch (estado) {
-            Cargando() => const [
-                BloqueEsqueleto(alto: 96),
-                SizedBox(height: Tokens.e2),
-                BloqueEsqueleto(alto: 96),
-              ],
-            ErrorDePantalla(:final mensaje) => [
-                Row(children: [
-                  Expanded(child: Text(mensaje)),
-                  TextButton(onPressed: () => ref.invalidate(hoyProvider), child: Text(t.reintentar)),
-                ]),
-              ],
-            SinConexion(:final guardados, :final actualizadoEn) => [
-                BannerDeDatosGuardados(actualizadoEn: actualizadoEn),
-                const SizedBox(height: Tokens.e2),
-                if (guardados != null) ..._contenido(t, guardados) else Text(t.sinDatosGuardados),
-              ],
-            Vacio() => _contenido(t, ColaDeHoy.vacia),
-            ConDatos(:final datos) => _contenido(t, datos),
-          },
-        ],
-      ),
-    );
-    // En pantallas anchas la cola no se estira: una columna legible (los dos paneles llegan en la etapa 7).
-    return Column(children: [
-      Expanded(child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: lista))),
-      BarraDeAccion(
-        child: BotonPrincipal(texto: t.registrarParo, planta: true, alPulsar: () => context.push('/paros/nuevo')),
-      ),
-    ]);
+        ),
+      );
+      final columna = Column(children: [
+        Expanded(child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: lista))),
+        BarraDeAccion(
+          child: BotonPrincipal(texto: t.registrarParo, planta: true, alPulsar: () => context.push('/paros/nuevo')),
+        ),
+      ]);
+      if (!_dosPaneles) return columna;
+      return Row(children: [
+        SizedBox(width: 400, child: columna),
+        const VerticalDivider(width: 1),
+        Expanded(child: DetalleDeAlerta(alertaId: _enPanel!)),
+      ]);
+    });
   }
 
   List<Widget> _contenido(Textos t, ColaDeHoy cola) {
@@ -123,7 +146,8 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
           titulo: primero.titulo,
           detalle: primero.detalle,
           pie: _pie(primero),
-          accion: _accion(t, primero),
+          // Si esa alerta ya está abierta al lado, el botón no haría nada.
+          accion: primero.tipo == 'alerta' && primero.id == _enPanel ? null : _accion(t, primero),
           alPulsar: () => _abrir(primero),
         ),
         const SizedBox(height: Tokens.e6),
@@ -167,6 +191,7 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
                 titulo: visibles[i].titulo,
                 detalle: visibles[i].detalle,
                 pie: _pie(visibles[i]),
+                elegida: visibles[i].tipo == 'alerta' && visibles[i].id == _enPanel,
                 alPulsar: () => _abrir(visibles[i]),
               ),
             ],
@@ -213,6 +238,7 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
       };
 
   void _abrir(ItemDeHoy item) => switch (item.tipo) {
+        'alerta' when _dosPaneles => setState(() => _alerta = item.id),
         'alerta' => context.push('/alertas/${item.id}'),
         'borrador' => context.go('/borradores'),
         // ADR 0062: el aviso de mantenimiento abre el Plan de la Máquina cuando lo conoce.
