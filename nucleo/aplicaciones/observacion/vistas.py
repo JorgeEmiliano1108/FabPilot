@@ -114,7 +114,7 @@ class LogsVista(_VistaDelAdministrador):
             consulta = consulta.filter(**{campo: fecha})
         try:
             limite = int(request.query_params.get("limite", 50))
-            offset = int(request.query_params.get("offset", 0))
+            offset = min(int(request.query_params.get("offset", 0)), 2**31)
         except ValueError:
             raise ValidationError("limite y offset deben ser enteros.") from None
         if not 1 <= limite <= 100 or offset < 0:
