@@ -43,6 +43,10 @@ class UsuarioSerializador(serializers.Serializer[Any]):
         return get_user_model().objects.create_user(**datos)
 
 
+class EstadoDeCuentaSerializador(serializers.Serializer[Any]):
+    activo = serializers.BooleanField()
+
+
 class MaquinaSerializador(serializers.Serializer[Any]):
     pyme = serializers.PrimaryKeyRelatedField(queryset=Pyme.objects.all())
     nombre = serializers.CharField(max_length=150)

@@ -3,6 +3,8 @@ from typing import Any
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .sesiones import CLAVE_DE_VERSION
+
 
 class TokenConRol(TokenObtainPairSerializer):
     """El rol viaja en el token solo para que la app muestre u oculte; Django decide en cada petición (MASVS-AUTH)."""
@@ -11,6 +13,7 @@ class TokenConRol(TokenObtainPairSerializer):
     def get_token(cls, usuario: Any) -> Any:
         token = super().get_token(usuario)
         token["rol"] = usuario.rol
+        token[CLAVE_DE_VERSION] = usuario.version_de_sesion
         return token
 
 

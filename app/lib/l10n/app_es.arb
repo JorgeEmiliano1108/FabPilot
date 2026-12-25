@@ -618,5 +618,14 @@
   "recomendacionEnviada": "Gracias. Tu recomendación llegó.",
   "recomendacionNoEnviada": "No pudimos enviarla. Tu texto sigue aquí; inténtalo cuando tengas conexión.",
   "buzonVacio": "Todavía no hay recomendaciones.",
-  "errorCargar": "No pudimos cargar más. Inténtalo de nuevo."
+  "errorCargar": "No pudimos cargar más. Inténtalo de nuevo.",
+  "usuarios": "Usuarios",
+  "sinUsuarios": "Sin usuarios",
+  "cuentaDesactivada": "Desactivada",
+  "desactivarCuenta": "Desactivar cuenta",
+  "reactivarCuenta": "Reactivar cuenta",
+  "desactivar": "Desactivar",
+  "reactivar": "Reactivar",
+  "desactivarCuentaConsecuencia": "La persona perderá el acceso de inmediato. Podrás reactivar la cuenta después.",
+  "reactivarCuentaConsecuencia": "La persona podrá volver a iniciar sesión con su contraseña."
 }

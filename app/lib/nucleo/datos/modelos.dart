@@ -486,6 +486,21 @@ class PymeItem {
       PymeItem(id: int.tryParse((j['id'] ?? '').toString()) ?? 0, nombre: (j['nombre'] ?? '').toString());
 }
 
+/// R-05: una cuenta de la plataforma (DT-135). [propia] marca la de quien mira: esa no se toca desde aquí.
+class CuentaDePlataforma {
+  const CuentaDePlataforma({required this.id, required this.correo, required this.rol, required this.pyme,
+    required this.activa, required this.propia});
+  final int id;
+  final String correo, rol;
+  final String? pyme;
+  final bool activa, propia;
+
+  factory CuentaDePlataforma.fromJson(Map<String, dynamic> j) => CuentaDePlataforma(
+      id: int.tryParse((j['id'] ?? '').toString()) ?? 0, correo: (j['correo'] ?? '').toString(),
+      rol: (j['rol'] ?? '').toString(), pyme: j['pyme']?.toString(),
+      activa: j['activo'] == true, propia: j['propia'] == true);
+}
+
 /// R-05: ejecución del Asistente de IA. Sin la causa: es dato de negocio de la PYME.
 class TrazaAsistente {
   const TrazaAsistente({required this.id, required this.estado, required this.traza,

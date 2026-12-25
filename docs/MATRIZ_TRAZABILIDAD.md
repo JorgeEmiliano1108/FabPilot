@@ -454,6 +454,7 @@ Administrador de la aplicación (R-05, antes «Vigilante»; ADR 0068).
 | Ver datos de negocio de cualquier PYME | No | No |
 | Ver el panel operativo de la aplicación | No | Sí |
 | Crear usuarios y PYMES de la plataforma | No | Sí |
+| Desactivar, reactivar y restablecer cuentas | No | Sí |
 | Registrar máquinas de cualquier PYME (alta del Administrador) | No | Sí |
 | Leer la bitácora de la plataforma | No | Sí |
 | Ver la interfaz del técnico en modo solo lectura | No | Sí |

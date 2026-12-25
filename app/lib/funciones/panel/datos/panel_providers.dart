@@ -6,6 +6,7 @@ import '../../../nucleo/datos/repositorio_api.dart';
 /// Panel operativo del Administrador (R-05, ADR 0042). La página no habla con el repositorio de datos (DT-106).
 final componentesPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentesDeLaPlataforma());
 final bitacoraPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).bitacoraDeLaPlataforma());
+final cuentasPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).cuentasDeLaPlataforma());
 final pymesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).pymes());
 final eventosPlataformaProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).eventosDeLaPlataforma());
 final trazasAsistenteProvider = FutureProvider<List<TrazaAsistente>>(
@@ -17,6 +18,11 @@ class AccionesDelPanel {
   final Ref _ref;
 
   Future<void> comprobarComponente(String nombre) => _ref.read(repositorioApiProvider).comprobarComponente(nombre);
+
+  Future<void> cambiarEstadoDeCuenta(int id, {required bool activa}) async {
+    await _ref.read(repositorioApiProvider).cambiarEstadoDeCuenta(id, activa: activa);
+    _ref.invalidate(cuentasPlataformaProvider);
+  }
 
   Future<void> crearPyme({required String nombre, required String limiteMonto}) =>
       _ref.read(repositorioApiProvider).crearPyme(nombre: nombre, limiteMonto: limiteMonto);

@@ -7,7 +7,8 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,14 +17,16 @@ from drf_spectacular.utils import extend_schema
 from nucleo_comun.paginacion import PaginacionDelNucleo
 from nucleo_comun.enmascarado import enmascarar as _enmascarar
 from nucleo_comun.permisos import SoloAdministrador
+from nucleo_comun.roles import Rol
 
 from aplicaciones.alertas.models import Diagnostico
 from aplicaciones.buzon.models import Recomendacion
+from aplicaciones.cuentas.sesiones import cortar_sesiones
 from aplicaciones.internos.autenticacion import PermisoDeServicio, TokenDeServicio
 from aplicaciones.pymes.models import Pyme
 
 from .models import EntradaDePlataforma, EventoDeComponente, RegistroDeSistema
-from .serializadores import MaquinaSerializador, PymeSerializador, UsuarioSerializador
+from .serializadores import EstadoDeCuentaSerializador, MaquinaSerializador, PymeSerializador, UsuarioSerializador
 from .servicio import comprobar_componente, estado_de_la_aplicacion
 
 
@@ -188,7 +191,7 @@ class UsuariosVista(_VistaDelAdministrador):
         paginador = PaginacionDelNucleo()
         pagina = paginador.paginate_queryset(usuarios, request, view=self)
         return paginador.get_paginated_response([{
-            "correo": u.email, "rol": u.rol, "pyme": u.pyme.nombre if u.pyme else None,
+            "id": u.pk, "propia": u.pk == request.user.pk, "correo": u.email, "rol": u.rol, "pyme": u.pyme.nombre if u.pyme else None,
             "activo": u.is_active, "ultimo_acceso": u.last_login.isoformat() if u.last_login else None,
         } for u in pagina])
 
@@ -239,6 +242,37 @@ class UsuarioVista(_AltaVista):
     def get(self, request):
         """Mismo listado que UsuariosVista: GET consulta, POST da de alta."""
         return UsuariosVista().get(request)
+
+
+def _cuenta_ajena(actor_id: int, pk: int):
+    """La cuenta `pk`, bloqueada para escribir, si quien actúa sigue activo y no es ella misma. Bloquear antes a todos los
+    Administradores serializa dos desactivaciones cruzadas: siempre queda al menos uno. Va dentro de una transacción."""
+    usuarios = get_user_model().objects.select_for_update()
+    administradores = {u.pk: u for u in usuarios.filter(rol=Rol.ADMINISTRADOR).order_by("pk")}
+    if not administradores[actor_id].is_active:
+        raise PermissionDenied("Tu cuenta ya no está activa.")
+    if pk == actor_id:
+        raise ValidationError("No puedes hacer este cambio en tu propia cuenta.")
+    return get_object_or_404(usuarios, pk=pk)
+
+
+class EstadoDeUsuarioVista(_VistaDelAdministrador):
+    @extend_schema(request=EstadoDeCuentaSerializador, responses={200: None}, summary="Desactivar o reactivar una cuenta (solo R-05)")
+    def post(self, request, pk: int):
+        esquema = EstadoDeCuentaSerializador(data=request.data)
+        esquema.is_valid(raise_exception=True)
+        activo = esquema.validated_data["activo"]
+        with transaction.atomic():
+            cuenta = _cuenta_ajena(request.user.pk, pk)
+            if cuenta.is_active != activo:
+                cuenta.is_active = activo
+                cuenta.save(update_fields=["is_active"])
+                if not activo:
+                    cortar_sesiones(cuenta)
+                EntradaDePlataforma.objects.create(
+                    actor=request.user, accion="reactivar usuario" if activo else "desactivar usuario",
+                    referencia=f"usuario:{cuenta.pk}")
+        return Response({"id": cuenta.pk, "activo": activo})
 
 
 class MaquinaVista(_AltaVista):

@@ -262,6 +262,20 @@ class RepositorioApi {
         (await _api.get('/api/observacion/v1/bitacora/'))['entradas'], EntradaPlataforma.fromJson);
 
   /// Para elegir la empresa al dar de alta un usuario o una máquina.
+  /// Todas las cuentas, página a página: en la plataforma son pocas.
+  Future<List<CuentaDePlataforma>> cuentasDeLaPlataforma() async {
+    final cuentas = <CuentaDePlataforma>[];
+    for (var pagina = 1;; pagina++) {
+      final cuerpo = await _api.get('/api/observacion/v1/usuarios/listado/?page=$pagina');
+      cuentas.addAll(_lista(cuerpo['results'], CuentaDePlataforma.fromJson));
+      if (cuerpo['next'] == null) return cuentas;
+    }
+  }
+
+  Future<void> cambiarEstadoDeCuenta(int id, {required bool activa}) async {
+    await _api.post('/api/observacion/v1/usuarios/$id/estado/', {'activo': activa});
+  }
+
   Future<List<PymeItem>> pymes() async => _lista(
         (await _api.get('/api/observacion/v1/pymes/?page_size=100'))['results'], PymeItem.fromJson);
 

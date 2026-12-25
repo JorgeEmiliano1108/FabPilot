@@ -31,6 +31,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     pyme = models.ForeignKey("pymes.Pyme", null=True, blank=True, on_delete=models.PROTECT, related_name="usuarios")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    version_de_sesion = models.PositiveIntegerField(default=0)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["nombre", "rol"]

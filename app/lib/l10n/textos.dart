@@ -2633,6 +2633,60 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'No pudimos cargar más. Inténtalo de nuevo.'**
   String get errorCargar;
+
+  /// No description provided for @usuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios'**
+  String get usuarios;
+
+  /// No description provided for @sinUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin usuarios'**
+  String get sinUsuarios;
+
+  /// No description provided for @cuentaDesactivada.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivada'**
+  String get cuentaDesactivada;
+
+  /// No description provided for @desactivarCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar cuenta'**
+  String get desactivarCuenta;
+
+  /// No description provided for @reactivarCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Reactivar cuenta'**
+  String get reactivarCuenta;
+
+  /// No description provided for @desactivar.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar'**
+  String get desactivar;
+
+  /// No description provided for @reactivar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reactivar'**
+  String get reactivar;
+
+  /// No description provided for @desactivarCuentaConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'La persona perderá el acceso de inmediato. Podrás reactivar la cuenta después.'**
+  String get desactivarCuentaConsecuencia;
+
+  /// No description provided for @reactivarCuentaConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'La persona podrá volver a iniciar sesión con su contraseña.'**
+  String get reactivarCuentaConsecuencia;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

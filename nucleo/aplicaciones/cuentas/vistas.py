@@ -25,6 +25,7 @@ from nucleo_comun.registro import evento, ip_de, marcar
 from . import bloqueo
 from .autenticado import usuario_de
 from .serializadores import ParDeTokens, PerfilSerializador
+from .sesiones import sesion_vigente
 
 MENSAJE_DE_BLOQUEO = "Demasiados intentos fallidos. Inténtalo de nuevo más tarde."
 
@@ -80,7 +81,7 @@ class RefrescoRotatorio(TokenRefreshSerializer):
                 self._anotar_motivo("reutilizado" if self._ya_fue_usado(attrs["refresh"]) else "invalido")
                 raise
             usuario = get_user_model().objects.filter(**{api_settings.USER_ID_FIELD: refresh.payload.get(api_settings.USER_ID_CLAIM)}).first()
-            if usuario is None or not api_settings.USER_AUTHENTICATION_RULE(usuario):
+            if usuario is None or not api_settings.USER_AUTHENTICATION_RULE(usuario) or not sesion_vigente(usuario, refresh):
                 raise AuthenticationFailed(self.error_messages["no_active_account"], "no_active_account")
             # get_or_create: solo una petición lo crea. Los stubs de simplejwt declaran un BlacklistedToken; devuelve (objeto, creado).
             _, es_el_primer_uso = cast(tuple[Any, bool], refresh.blacklist())
