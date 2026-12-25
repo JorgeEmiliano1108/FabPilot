@@ -1,6 +1,6 @@
 # El modelo de lenguaje y las trazas corren en el servidor propio
 
-Estado: propuesta (por aprobar; decisión D-28 [propuesto]). Cierra D-05 si se aprueba.
+Estado: sustituida por el ADR 0028 (2026-11-23). Quedó como propuesta (D-28) y no llegó a aprobarse.
 
 **Contexto.** La Matriz (§2, E-01 y E-02, SA-02 «salir solo a E-01 y E-02», D-05) prevé un proveedor externo de modelo de lenguaje y LangSmith en la nube. Hoy el modelo desplegado es `ModeloNoConfigurado` (D-05 abierta) y las trazas no se verificaron (RNF-06). El producto atiende a PYMES con datos de planta; que el modelo y las trazas salgan del servidor propio amplía el riesgo de LLM02 (datos sensibles) y de cadena de suministro. Los puertos `ModeloDeLenguaje` y `Trazador` ya existen en C-04 (ADR 0011), así que solo cambian los adaptadores.
 
