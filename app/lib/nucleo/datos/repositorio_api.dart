@@ -276,6 +276,10 @@ class RepositorioApi {
     await _api.post('/api/observacion/v1/usuarios/$id/estado/', {'activo': activa});
   }
 
+  Future<void> restablecerClave(int id, String password) async {
+    await _api.post('/api/observacion/v1/usuarios/$id/clave/', {'password': password});
+  }
+
   Future<List<PymeItem>> pymes() async => _lista(
         (await _api.get('/api/observacion/v1/pymes/?page_size=100'))['results'], PymeItem.fromJson);
 

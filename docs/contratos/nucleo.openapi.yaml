@@ -957,6 +957,65 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemaSerializador'
           description: Internal Server Error
+  /api/observacion/v1/usuarios/{id}/clave/:
+    post:
+      operationId: api_observacion_v1_usuarios_clave_create
+      summary: Restablecer la contraseña de una cuenta (solo R-05)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaveDeCuentaSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClaveDeCuentaSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClaveDeCuentaSerializador'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Bad Request
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/observacion/v1/usuarios/{id}/estado/:
     post:
       operationId: api_observacion_v1_usuarios_estado_create
@@ -4800,6 +4859,16 @@ components:
       - consulta
       - marca
       - modelo
+    ClaveDeCuentaSerializador:
+      type: object
+      description: La contraseña temporal pasa por las mismas validaciones del alta;
+        la cuenta va en el contexto.
+      properties:
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - password
     ComponenteSerializador:
       type: object
       properties:

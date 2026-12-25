@@ -26,7 +26,7 @@ from aplicaciones.internos.autenticacion import PermisoDeServicio, TokenDeServic
 from aplicaciones.pymes.models import Pyme
 
 from .models import EntradaDePlataforma, EventoDeComponente, RegistroDeSistema
-from .serializadores import EstadoDeCuentaSerializador, MaquinaSerializador, PymeSerializador, UsuarioSerializador
+from .serializadores import ClaveDeCuentaSerializador, EstadoDeCuentaSerializador, MaquinaSerializador, PymeSerializador, UsuarioSerializador
 from .servicio import comprobar_componente, estado_de_la_aplicacion
 
 
@@ -273,6 +273,20 @@ class EstadoDeUsuarioVista(_VistaDelAdministrador):
                     actor=request.user, accion="reactivar usuario" if activo else "desactivar usuario",
                     referencia=f"usuario:{cuenta.pk}")
         return Response({"id": cuenta.pk, "activo": activo})
+
+
+class ClaveDeUsuarioVista(_VistaDelAdministrador):
+    @extend_schema(request=ClaveDeCuentaSerializador, responses={200: None}, summary="Restablecer la contraseña de una cuenta (solo R-05)")
+    def post(self, request, pk: int):
+        with transaction.atomic():
+            cuenta = _cuenta_ajena(request.user.pk, pk)
+            esquema = ClaveDeCuentaSerializador(data=request.data, context={"cuenta": cuenta})
+            esquema.is_valid(raise_exception=True)
+            cuenta.set_password(esquema.validated_data["password"])
+            cuenta.save(update_fields=["password"])
+            cortar_sesiones(cuenta)
+            EntradaDePlataforma.objects.create(actor=request.user, accion="restablecer contraseña", referencia=f"usuario:{cuenta.pk}")
+        return Response({"id": cuenta.pk})
 
 
 class MaquinaVista(_AltaVista):

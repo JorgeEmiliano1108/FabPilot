@@ -4,7 +4,7 @@ Los cuatro contratos de T0 y el de `ms-conocimiento` (DT-124, 2026-12-22) quedan
 
 | Archivo | SHA-256 |
 |---|---|
-| `docs/contratos/nucleo.openapi.yaml` | `339c71e48c3665f310d6bdd7f8a27ca0b2d38cce55ec73635260d0ab9a00d17a` |
+| `docs/contratos/nucleo.openapi.yaml` | `06a1a764cb5cec35a9c4cf0e2b552c81e8de15b7349c054f17eb092ef73b3eca` |
 | `docs/contratos/ms-agentes.openapi.json` | `03edc906522d6e2878f54837b371e7b04ad6adf513d410a7956af06890875fd4` |
 | `docs/contratos/ms-conocimiento.openapi.json` | `d26355bbeb68ba6d4fbce30832e7aa18f7a3cb971b5070dea1bac628d9d2a75d` |
 | `docs/contratos/ms-prediccion.openapi.json` | `e6cb55043a3b0ccc003c14482711b9e5766207b25f29b15c90f12198d4af591d` |

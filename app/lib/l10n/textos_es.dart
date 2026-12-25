@@ -1434,6 +1434,22 @@ class TextosEs extends Textos {
   @override
   String get reactivarCuentaConsecuencia =>
       'La persona podrá volver a iniciar sesión con su contraseña.';
+
+  @override
+  String get restablecerClave => 'Restablecer contraseña';
+
+  @override
+  String get restablecer => 'Restablecer';
+
+  @override
+  String get claveTemporal => 'Contraseña temporal';
+
+  @override
+  String get restablecerClaveConsecuencia =>
+      'La contraseña actual dejará de servir y se cerrarán sus sesiones. Entrégale la nueva en persona.';
+
+  @override
+  String get claveRestablecida => 'Contraseña restablecida';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
