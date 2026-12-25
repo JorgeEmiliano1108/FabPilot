@@ -24,6 +24,8 @@ class AccionesDelPanel {
     _ref.invalidate(cuentasPlataformaProvider);
   }
 
+  Future<void> restablecerClave(int id, String password) => _ref.read(repositorioApiProvider).restablecerClave(id, password);
+
   Future<void> crearPyme({required String nombre, required String limiteMonto}) =>
       _ref.read(repositorioApiProvider).crearPyme(nombre: nombre, limiteMonto: limiteMonto);
 

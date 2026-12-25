@@ -74,7 +74,7 @@ def test_el_administrador_puede_listar_usuarios_y_sin_campos_secretos(administra
     usuarios = respuesta.json()["results"]
     correos = {u["correo"] for u in usuarios}
     assert {"administrador@prueba.mx", "dueno-listado@prueba.mx", "tecnico-listado@prueba.mx"} <= correos
-    assert all(set(u) == {"correo", "rol", "pyme", "activo", "ultimo_acceso"} for u in usuarios)
+    assert all(set(u) == {"id", "propia", "correo", "rol", "pyme", "activo", "ultimo_acceso"} for u in usuarios)
     assert "password" not in respuesta.content.decode()
 
 

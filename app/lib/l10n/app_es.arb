@@ -627,5 +627,10 @@
   "desactivar": "Desactivar",
   "reactivar": "Reactivar",
   "desactivarCuentaConsecuencia": "La persona perderá el acceso de inmediato. Podrás reactivar la cuenta después.",
-  "reactivarCuentaConsecuencia": "La persona podrá volver a iniciar sesión con su contraseña."
+  "reactivarCuentaConsecuencia": "La persona podrá volver a iniciar sesión con su contraseña.",
+  "restablecerClave": "Restablecer contraseña",
+  "restablecer": "Restablecer",
+  "claveTemporal": "Contraseña temporal",
+  "restablecerClaveConsecuencia": "La contraseña actual dejará de servir y se cerrarán sus sesiones. Entrégale la nueva en persona.",
+  "claveRestablecida": "Contraseña restablecida"
 }

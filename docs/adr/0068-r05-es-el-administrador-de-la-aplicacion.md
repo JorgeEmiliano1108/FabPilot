@@ -13,4 +13,4 @@ Estado: aceptada (2026-12-24). Sustituye el nombre que fijó el ADR 0042 y preci
 
 **Consecuencias.** `GET /api/observacion/v1/pymes/` devuelve id y nombre para elegir la empresa en un alta. Los documentos fechados conservan el nombre de entonces.
 
-**Enmienda (2026-12-24, DT-135).** El Administrador desactiva y reactiva cuentas ajenas. Desactivar corta de inmediato los tokens de acceso y de refresco, y reactivar no los revive: cada token lleva la versión de sesión de su cuenta. Nadie cambia su propia cuenta, así que siempre queda un Administrador activo.
+**Enmienda (2026-12-24, DT-135).** El Administrador desactiva y reactiva cuentas ajenas. Desactivar corta de inmediato los tokens de acceso y de refresco, y reactivar no los revive: cada token lleva la versión de sesión de su cuenta. Nadie cambia su propia cuenta, así que siempre queda un Administrador activo. También restablece la contraseña de una cuenta ajena con una temporal que escribe y entrega en persona (no hay envío de correo); corta sus sesiones y la contraseña nunca se registra.

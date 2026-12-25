@@ -70,3 +70,39 @@ def test_un_tecnico_no_cambia_cuentas(cliente_de, tecnico, administrador):
 def test_el_listado_identifica_cada_cuenta_y_marca_la_propia(cliente_de, administrador, tecnico):
     filas = cliente_de(administrador).get(BASE + "listado/").json()["results"]
     assert {(f["id"], f["propia"]) for f in filas} == {(administrador.pk, True), (tecnico.pk, False)}
+
+
+NUEVA = "temporal-muy-larga-77"
+
+
+def restablecer(cliente, usuario, clave):
+    return cliente.post(f"{BASE}{usuario.pk}/clave/", {"password": clave}, format="json")
+
+
+def test_restablecer_cambia_la_clave_y_corta_las_sesiones(cliente_de, administrador, tecnico):
+    sesion = acceder(tecnico).json()
+
+    r = restablecer(cliente_de(administrador), tecnico, NUEVA)
+
+    assert r.status_code == 200, r.content
+    assert NUEVA not in r.content.decode()
+    assert cliente_con(sesion["access"]).get("/api/v1/auth/yo/").status_code == 401
+    refresco = APIClient().post("/api/v1/auth/refresh/", {"refresh": sesion["refresh"]}, format="json")
+    assert refresco.status_code == 401
+    assert acceder(tecnico).status_code == 401
+    assert acceder(tecnico, NUEVA).status_code == 200
+    entrada = EntradaDePlataforma.objects.get(accion="restablecer contraseña")
+    assert entrada.referencia == f"usuario:{tecnico.pk}"
+
+
+def test_restablecer_aplica_las_validaciones_del_alta(cliente_de, administrador, tecnico):
+    assert restablecer(cliente_de(administrador), tecnico, "123").status_code == 400
+    assert acceder(tecnico).status_code == 200
+
+
+def test_la_contrasena_propia_no_se_restablece_aqui(cliente_de, administrador):
+    assert restablecer(cliente_de(administrador), administrador, NUEVA).status_code == 400
+
+
+def test_un_tecnico_no_restablece_contrasenas(cliente_de, tecnico, administrador):
+    assert restablecer(cliente_de(tecnico), administrador, NUEVA).status_code == 403

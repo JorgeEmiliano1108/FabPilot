@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
@@ -14,6 +15,11 @@ class _RepoConCuentas extends RepositorioVacio {
         const CuentaDePlataforma(id: 1, correo: 'yo@fab.mx', rol: 'R-05', pyme: null, activa: true, propia: true),
         CuentaDePlataforma(id: 2, correo: 'ana@taller.mx', rol: 'R-04', pyme: 'Taller Norte', activa: activa, propia: false),
       ];
+
+  final claves = <(int, String)>[];
+
+  @override
+  Future<void> restablecerClave(int id, String password) async => claves.add((id, password));
 
   @override
   Future<void> cambiarEstadoDeCuenta(int id, {required bool activa}) async {
@@ -43,5 +49,21 @@ void main() {
     expect(repo.cambios, [(2, false)]);
     expect(find.byTooltip('Reactivar cuenta'), findsOneWidget);
     expect(find.textContaining('Desactivada'), findsOneWidget);
+  });
+
+  testWidgets('restablecer pide una contraseña temporal oculta y la envía', (t) async {
+    final repo = _RepoConCuentas();
+    await _abrirCuentas(t, repo);
+
+    await t.tap(find.byTooltip('Restablecer contraseña'));
+    await t.pumpAndSettle();
+    final campo = find.widgetWithText(TextField, 'Contraseña temporal');
+    expect(t.widget<TextField>(campo).obscureText, isTrue);
+    await t.enterText(campo, 'temporal-muy-larga-77');
+    await t.tap(find.text('Restablecer'));
+    await t.pumpAndSettle();
+
+    expect(repo.claves, [(2, 'temporal-muy-larga-77')]);
+    expect(find.text('temporal-muy-larga-77'), findsNothing);
   });
 }

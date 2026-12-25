@@ -2687,6 +2687,36 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'La persona podrá volver a iniciar sesión con su contraseña.'**
   String get reactivarCuentaConsecuencia;
+
+  /// No description provided for @restablecerClave.
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer contraseña'**
+  String get restablecerClave;
+
+  /// No description provided for @restablecer.
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer'**
+  String get restablecer;
+
+  /// No description provided for @claveTemporal.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña temporal'**
+  String get claveTemporal;
+
+  /// No description provided for @restablecerClaveConsecuencia.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña actual dejará de servir y se cerrarán sus sesiones. Entrégale la nueva en persona.'**
+  String get restablecerClaveConsecuencia;
+
+  /// No description provided for @claveRestablecida.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña restablecida'**
+  String get claveRestablecida;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

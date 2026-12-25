@@ -47,6 +47,16 @@ class EstadoDeCuentaSerializador(serializers.Serializer[Any]):
     activo = serializers.BooleanField()
 
 
+class ClaveDeCuentaSerializador(serializers.Serializer[Any]):
+    """La contraseña temporal pasa por las mismas validaciones del alta; la cuenta va en el contexto."""
+
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate_password(self, valor: Any) -> Any:
+        validate_password(valor, self.context["cuenta"])
+        return valor
+
+
 class MaquinaSerializador(serializers.Serializer[Any]):
     pyme = serializers.PrimaryKeyRelatedField(queryset=Pyme.objects.all())
     nombre = serializers.CharField(max_length=150)
