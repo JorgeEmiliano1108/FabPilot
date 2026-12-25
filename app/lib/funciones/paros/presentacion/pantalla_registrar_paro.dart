@@ -13,10 +13,9 @@ import '../../../ui/plantillas/plantillas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
 import '../datos/aviso_de_paro_local.dart';
 import '../datos/cola_offline_providers.dart';
+import '../datos/paros_locales.dart';
 import '../datos/paros_notifier.dart';
-import '../datos/repositorio_local_provider.dart';
 import '../dominio/paro_local.dart';
-import '../dominio/registrar_paro.dart';
 
 /// P-04 · Registrar paro (ADR 0066): pantalla de detalle con una sola acción. Funciona sin conexión (RF-13).
 class PantallaRegistrarParo extends ConsumerStatefulWidget {
@@ -123,22 +122,20 @@ class _EstadoRegistrarParo extends ConsumerState<PantallaRegistrarParo> {
   void _avisar(String mensaje) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje)));
 
   Future<void> _guardarEnElTelefono(Textos t, int maquina, DateTime ahora) async {
-    final repo = await ref.read(repositorioLocalProvider.future);
-    if (!mounted) return;
-    if (repo == null) {
-      setState(() => _enviando = false);
-      _avisar(t.colaOfflineNoDisponibleEnWeb);
-      return;
-    }
     try {
-      await RegistrarParo(repo, ahora: () => ahora, generarUuid: () => _uuid)(
-        maquinaId: maquina,
-        tipo: _tipo == 'planificado' ? TipoDeParo.planificado : TipoDeParo.noPlanificado,
-        causa: _causa.text.trim(),
-        inicio: ahora,
-      );
-      ref.invalidate(parosPendientesProvider);
+      final guardado = await ref.read(parosLocalesProvider).registrar(
+            maquinaId: maquina,
+            tipo: _tipo == 'planificado' ? TipoDeParo.planificado : TipoDeParo.noPlanificado,
+            causa: _causa.text.trim(),
+            inicio: ahora,
+            uuid: _uuid,
+          );
       if (!mounted) return;
+      if (!guardado) {
+        setState(() => _enviando = false);
+        _avisar(t.colaOfflineNoDisponibleEnWeb);
+        return;
+      }
       ref.read(avisoDeParoLocalProvider.notifier).mostrar(t.paroGuardadoLocal);
       _volver();
     } catch (_) {
