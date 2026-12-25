@@ -16,3 +16,4 @@ export 'sugerencias_de_causa.dart';
 export 'tarjeta_de_propuesta.dart';
 export 'tarjeta_de_paro_abierto.dart';
 export 'tarjetas.dart';
+export 'texto_de_informe.dart';

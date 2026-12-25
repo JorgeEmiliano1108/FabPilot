@@ -41,7 +41,12 @@ class Insignia extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         label: etiqueta,
         child: ExcludeSemantics(
-          child: Badge(isLabelVisible: cantidad > 0, label: Text(cantidad > 99 ? '99+' : '$cantidad'), child: child),
+          // La cifra es un adorno del icono: el lector oye la etiqueta. Si creciera con la letra, taparía el icono.
+          child: Badge(
+            isLabelVisible: cantidad > 0,
+            label: Text(cantidad > 99 ? '99+' : '$cantidad', textScaler: TextScaler.noScaling),
+            child: child,
+          ),
         ),
       );
 }

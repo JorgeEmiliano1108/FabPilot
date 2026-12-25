@@ -71,8 +71,9 @@ class TextosEs extends Textos {
       'Usa la barra inferior para tus tareas principales y el menú para el resto. Cada pantalla explica sus estados de carga, error y sin conexión.';
 
   @override
-  String get acercaDeTexto =>
-      'FabPilot · Mantenimiento predictivo multiagente\nVersión 0.1.0';
+  String acercaDeTexto(String version) {
+    return 'FabPilot · Mantenimiento predictivo multiagente\nVersión $version';
+  }
 
   @override
   String get temaSistema => 'Sistema';
