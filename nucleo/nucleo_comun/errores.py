@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 
+from django.db import IntegrityError
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import OpenApiResponse
 from rest_framework import serializers
@@ -15,7 +16,7 @@ from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.views import exception_handler
+from rest_framework.views import exception_handler, set_rollback
 
 from . import registro as seguridad
 
@@ -119,7 +120,15 @@ def _del_error(exc: Exception, datos: Any) -> tuple[str, dict[str, list[Any]] | 
     return str(datos), _campos(getattr(exc, "campos", None))
 
 
+def _es_repetido(exc: Exception) -> bool:
+    """Violación de unicidad de PostgreSQL (23505). Otra falta de integridad es un defecto nuestro y sigue siendo 500."""
+    return isinstance(exc, IntegrityError) and getattr(exc.__cause__, "sqlstate", None) == "23505"
+
+
 def manejador(exc: Exception, contexto: dict[str, Any]) -> Response:
+    if _es_repetido(exc):
+        set_rollback()
+        exc = Conflicto("Ya existe un registro con esos datos. Revisa el nombre o el número de serie.")
     respuesta = exception_handler(exc, contexto)
     if respuesta is not None:
         _registrar_denegacion(respuesta.status_code, exc, contexto.get("request"))

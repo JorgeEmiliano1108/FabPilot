@@ -129,7 +129,8 @@ class ParoVista(mixins.CreateModelMixin, mixins.RetrieveModelMixin, VistaDePyme)
             consulta = consulta.filter(maquina_id=int(maquina_id))
         try:
             limite = min(max(1, int(request.query_params.get("limite", 100))), 100)
-            offset = max(0, int(request.query_params.get("offset", 0)))
+            # Tope: un número fuera del rango de la base es una página vacía, no un 500.
+            offset = min(max(0, int(request.query_params.get("offset", 0))), 2**31)
         except ValueError:
             raise ParseError("`limite` y `offset` deben ser enteros.") from None
         total = consulta.count()
