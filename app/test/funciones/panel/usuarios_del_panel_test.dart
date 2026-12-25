@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mantenimiento_predictivo/nucleo/datos/modelos.dart';
 import 'package:mantenimiento_predictivo/nucleo/sesion/rol.dart';
@@ -65,5 +66,25 @@ void main() {
 
     expect(repo.claves, [(2, 'temporal-muy-larga-77')]);
     expect(find.text('temporal-muy-larga-77'), findsNothing);
+  });
+
+  // Visto en el moto g52 (387 dp, letra al 200 %): el correo se partía en «fabpilo» / «t.mx».
+  testWidgets('a 200 % el correo solo se corta tras la arroba', (t) async {
+    await montar(t, Rol.r05, repositorio: _RepoConCuentas(), tam: const Size(387, 860), escala: 2);
+    await t.ensureVisible(find.text('Usuarios'));
+    await t.tap(find.text('Usuarios'));
+    await t.pumpAndSettle();
+
+    final parrafo = t.renderObject<RenderParagraph>(find.descendant(
+        of: find.bySemanticsLabel(RegExp('ana@taller.mx')).first, matching: find.byType(RichText)).first);
+    final texto = parrafo.text.toPlainText();
+    final dominio = texto.indexOf('taller.mx');
+    Set<double> renglones(int desde, int hasta) => parrafo
+        .getBoxesForSelection(TextSelection(baseOffset: desde, extentOffset: hasta))
+        .map((c) => c.top).toSet();
+
+    expect(renglones(0, 3), hasLength(1));
+    expect(renglones(dominio, texto.length), hasLength(1), reason: 'el dominio no se parte');
+    expect(t.takeException(), isNull);
   });
 }

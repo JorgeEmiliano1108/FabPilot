@@ -54,27 +54,30 @@ class CuentasDelPanel extends ConsumerWidget {
         padding: const EdgeInsets.all(Tokens.margenLateral),
         child: Column(children: [
           for (final c in cuentas)
+            // Las acciones van debajo: al lado estrechaban el correo hasta partirlo (387 dp, letra al 200 %).
             ListTile(
-              title: Text(c.correo),
-              subtitle: Text([
-                c.rol == 'R-05' ? t.rolR05 : t.rolR04,
-                if (c.pyme != null) c.pyme!,
-                if (!c.activa) t.cuentaDesactivada,
-              ].join(' · ')),
-              trailing: c.propia
-                  ? null
-                  : Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(
-                        tooltip: t.restablecerClave,
-                        icon: const Icon(Icons.key_outlined),
-                        onPressed: () => _restablecer(context, ref, c),
-                      ),
-                      IconButton(
-                        tooltip: c.activa ? t.desactivarCuenta : t.reactivarCuenta,
-                        icon: Icon(c.activa ? Icons.person_off_outlined : Icons.person_add_alt),
-                        onPressed: () => _cambiarEstado(context, ref, c),
-                      ),
-                    ]),
+              // El único corte permitido es tras la arroba; lo que se lee en voz alta es el correo tal cual.
+              title: Text(c.correo.replaceFirst('@', '@\u200B'), semanticsLabel: c.correo),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text([
+                  c.rol == 'R-05' ? t.rolR05 : t.rolR04,
+                  if (c.pyme != null) c.pyme!,
+                  if (!c.activa) t.cuentaDesactivada,
+                ].join(' · ')),
+                if (!c.propia)
+                  Wrap(spacing: Tokens.e2, children: [
+                    IconButton(
+                      tooltip: t.restablecerClave,
+                      icon: const Icon(Icons.key_outlined),
+                      onPressed: () => _restablecer(context, ref, c),
+                    ),
+                    IconButton(
+                      tooltip: c.activa ? t.desactivarCuenta : t.reactivarCuenta,
+                      icon: Icon(c.activa ? Icons.person_off_outlined : Icons.person_add_alt),
+                      onPressed: () => _cambiarEstado(context, ref, c),
+                    ),
+                  ]),
+              ]),
             ),
         ]),
       ),
