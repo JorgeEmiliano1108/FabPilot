@@ -34,3 +34,7 @@ e72ccb2e8c212cb2a02b10e72ee14e57aa826f79:infra/render/render.yaml:generic-api-ke
 # del núcleo: no era un secreto, pero la regla generic-api-key la tomó por uno. Ya no está en el código (se genera en cada corrida con
 # /dev/urandom); la línea sigue en el historial de 1757a4e.
 1757a4e4ea06559f41a719abdcaa04335b354829:pruebas/tipos.sh:generic-api-key:13
+
+# 2026-12-25. generic-api-key en pruebas/render/arranque_como_render.sh: era un relleno fijo para un núcleo desechable, no un secreto
+# de despliegue. Ya no está en el código (se genera en cada ejecución), pero la línea sigue en el historial de 3ed81cf.
+3ed81cff7582f8d95c5ccccdb7687138dd2c1ba4:pruebas/render/arranque_como_render.sh:generic-api-key:23
