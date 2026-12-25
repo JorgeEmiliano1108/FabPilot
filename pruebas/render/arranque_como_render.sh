@@ -20,7 +20,7 @@ for _ in $(seq 60); do podman exec "$bd" pg_isready -U postgres -h 127.0.0.1 >/d
 podman exec "$bd" psql -U postgres -v ON_ERROR_STOP=1 -q -c "CREATE ROLE svc_django LOGIN PASSWORD 'solo-pruebas'" \
   -c "CREATE DATABASE nucleo OWNER svc_django" || falla "no se pudo preparar la base"
 
-entorno=(-e DATABASE_URL="postgresql://svc_django:solo-pruebas@$bd:5432/nucleo" -e DJANGO_SECRET_KEY=solo-pruebas-de-al-menos-32-bytes
+entorno=(-e DATABASE_URL="postgresql://svc_django:solo-pruebas@$bd:5432/nucleo" -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)"
   -e DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost -e ADMIN_HABILITADO=false -e PORT=10000 -e NIM_API_KEY=sin-clave
   -e DEMO_CLAVE=Clave-desechable-de-pruebas-1)
 for n in 01 02 03; do  # claves de un solo uso, nunca las reales
