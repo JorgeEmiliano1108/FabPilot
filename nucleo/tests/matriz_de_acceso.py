@@ -28,6 +28,7 @@ ACCIONES = {
     'Ver datos de negocio de cualquier PYME': frozenset([]),
     'Ver el panel operativo de la aplicación': frozenset(['R-05']),
     'Crear usuarios y PYMES de la plataforma': frozenset(['R-05']),
+    'Desactivar, reactivar y restablecer cuentas': frozenset(['R-05']),
     'Registrar máquinas de cualquier PYME (alta del Administrador)': frozenset(['R-05']),
     'Leer la bitácora de la plataforma': frozenset(['R-05']),
     'Ver la interfaz del técnico en modo solo lectura': frozenset(['R-05']),

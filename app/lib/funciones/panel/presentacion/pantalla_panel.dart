@@ -12,6 +12,7 @@ import '../../../ui/atomos/atomos.dart';
 import '../../../ui/moleculas/tarjetas.dart';
 import '../../../ui/plantillas/plantillas.dart';
 import 'alta_de_plataforma.dart';
+import 'cuentas_del_panel.dart';
 import 'logs_del_sistema.dart';
 
 /// R-05: panel operativo del Administrador (ADR 0042). Solo salud, bitácoras y altas.
@@ -81,6 +82,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
             (3, t.eventos, Icons.event_note_outlined),
             (4, t.ejecuciones, Icons.timeline_outlined),
             (6, t.buzon, Icons.inbox_outlined),
+            (7, t.usuarios, Icons.people_outline),
             (2, t.altas, Icons.add_circle_outline),
           ])
             ChoiceChip(
@@ -131,6 +133,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
         5 => const LogsDelSistema(),
         6 => const BuzonRecibido(),
         2 => const AltaDePlataforma(),
+        7 => const CuentasDelPanel(),
         _ => const SizedBox.shrink(),
       }),
     ]);

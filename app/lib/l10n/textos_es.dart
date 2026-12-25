@@ -1405,6 +1405,35 @@ class TextosEs extends Textos {
 
   @override
   String get errorCargar => 'No pudimos cargar más. Inténtalo de nuevo.';
+
+  @override
+  String get usuarios => 'Usuarios';
+
+  @override
+  String get sinUsuarios => 'Sin usuarios';
+
+  @override
+  String get cuentaDesactivada => 'Desactivada';
+
+  @override
+  String get desactivarCuenta => 'Desactivar cuenta';
+
+  @override
+  String get reactivarCuenta => 'Reactivar cuenta';
+
+  @override
+  String get desactivar => 'Desactivar';
+
+  @override
+  String get reactivar => 'Reactivar';
+
+  @override
+  String get desactivarCuentaConsecuencia =>
+      'La persona perderá el acceso de inmediato. Podrás reactivar la cuenta después.';
+
+  @override
+  String get reactivarCuentaConsecuencia =>
+      'La persona podrá volver a iniciar sesión con su contraseña.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

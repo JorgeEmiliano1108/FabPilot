@@ -8,6 +8,8 @@ from rest_framework_simplejwt.tokens import Token
 
 from aplicaciones.pymes.aislamiento import esta_aislada
 
+from .sesiones import sesion_vigente
+
 
 def cuenta_habilitada(usuario: Any) -> bool:
     return usuario is not None and usuario.is_active and not esta_aislada(usuario.pyme_id)
@@ -18,7 +20,7 @@ class AutenticacionJWT(JWTAuthentication):
 
     def get_user(self, validated_token: Token) -> Any:
         usuario = super().get_user(validated_token)
-        if not cuenta_habilitada(usuario):
+        if not cuenta_habilitada(usuario) or not sesion_vigente(usuario, validated_token):
             raise AuthenticationFailed("La cuenta no está habilitada.", code="user_inactive")
         return usuario
 
