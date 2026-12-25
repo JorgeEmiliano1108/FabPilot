@@ -99,6 +99,13 @@ List<String> violacionesDeRepositorioEnPaginas(Map<String, String> archivos, {Se
           '${e.key} importa el repositorio de datos'
     ];
 
+/// Las páginas no abren la base local: registrar y cerrar sin conexión viven en `datos/`, que también refresca la cola.
+List<String> violacionesDeBaseLocalEnPaginas(Map<String, String> archivos) => [
+      for (final e in archivos.entries)
+        if (e.key.contains('/presentacion/') && imports(e.key, e.value).any((d) => d.endsWith('datos/repositorio_local_provider.dart')))
+          '${e.key} abre la base local'
+    ];
+
 /// La lista congelada no debe conservar páginas que ya migraron.
 List<String> listaCongeladaObsoleta(Map<String, String> archivos, {Set<String> congeladas = paginasConRepositorio}) => [
       for (final r in congeladas)
@@ -116,6 +123,7 @@ void main() {
     test('sin print ni debugPrint', () => expect(violacionesDeRegistro(lib), isEmpty));
     test('las páginas están en funciones/<f>/presentacion/', () => expect(violacionesDePaginas(lib), isEmpty));
     test('ninguna página nueva importa el repositorio de datos (DT-106)', () => expect(violacionesDeRepositorioEnPaginas(lib), isEmpty));
+    test('ninguna página abre la base local', () => expect(violacionesDeBaseLocalEnPaginas(lib), isEmpty));
     test('la lista congelada de DT-106 no tiene entradas obsoletas', () => expect(listaCongeladaObsoleta(lib), isEmpty));
   });
 
@@ -145,6 +153,9 @@ void main() {
       expect(violacionesDeRepositorioEnPaginas({'funciones/nueva/presentacion/pantalla_nueva.dart': imp}), hasLength(1));
       expect(violacionesDeRepositorioEnPaginas({'funciones/componentes/presentacion/pantalla_componentes.dart': imp},
           congeladas: {'funciones/componentes/presentacion/pantalla_componentes.dart'}), isEmpty);
+    });
+    test('una página que abre la base local', () {
+      expect(violacionesDeBaseLocalEnPaginas({'funciones/paros/presentacion/pantalla_x.dart': "import '../datos/repositorio_local_provider.dart';"}), hasLength(1));
     });
     test('una entrada de la lista congelada que ya no importa el repositorio', () {
       const congeladas = {'funciones/a/presentacion/pantalla_a.dart', 'funciones/b/presentacion/pantalla_b.dart'};

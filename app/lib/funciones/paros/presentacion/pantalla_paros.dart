@@ -13,9 +13,9 @@ import '../../../ui/moleculas/moleculas.dart';
 import '../../maquinas/datos/maquinas_providers.dart';
 import '../datos/aviso_de_paro_local.dart';
 import '../datos/cola_offline_providers.dart';
+import '../datos/paros_locales.dart';
 import '../datos/paros_notifier.dart';
 import '../datos/sincronizacion.dart';
-import '../datos/repositorio_local_provider.dart';
 import '../dominio/paro_local.dart';
 import '../dominio/registrar_paro.dart';
 
@@ -48,11 +48,8 @@ class _EstadoPantallaParos extends ConsumerState<PantallaParos> {
       confirmar: t.cerrarParo,
     );
     if (!confirmado || !mounted) return;
-    final repo = await ref.read(repositorioLocalProvider.future);
-    if (repo == null) return;
     try {
-      await CerrarParoLocal(repo)(p.uuid);
-      ref.invalidate(parosPendientesProvider);
+      await ref.read(parosLocalesProvider).cerrar(p.uuid);
     } on ErrorDeValidacion catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensaje)));
