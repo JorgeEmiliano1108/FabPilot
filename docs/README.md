@@ -34,23 +34,25 @@ Si dos documentos se contradicen, manda `MATRIZ_TRAZABILIDAD.md` (ADR-0041 fija 
 | Contratos OpenAPI congelados en T0 | [contratos/CONGELADOS.md](contratos/CONGELADOS.md) | Matriz §9.4 |
 | Glosario | `../CONTEXT.md` | — |
 
-## Estado de la documentación frente al código (30-nov-2026)
+## Estado de la documentación frente al código (24-dic-2026)
+
+Plan vigente: [PLAN_2026-12-24.md](PLAN_2026-12-24.md); los demás planes son históricos.
 
 Fuente de verdad: `MATRIZ_TRAZABILIDAD.md` §3, §4, §9 y §9.5, `sprint-review-2026-11-30.md`, ADR 0028–0035 y ADR 0036–0040. La auditoría del 10-nov es histórica: no describe el estado actual. Para la entrega ante el asesor manda §9.5 y `seguridad/evidencia-mvp-entrega.md`.
 
-- **Verificado:** autenticación, aislamiento por PYME y denegación por defecto (483 pruebas del núcleo); tokens de servicio Ed25519 con claves mínimas por contenedor (ADR 0006 v2).
-- **Roles (D-33, ADR 0021):** R-01 Administrador reúne los antiguos R-01, R-02 y R-03; R-04 es el Técnico; R-05 queda fuera de la PYME.
+- **Verificado:** autenticación, aislamiento por PYME y denegación por defecto; tokens de servicio Ed25519 con claves mínimas por contenedor (ADR 0006 v2).
+- **Roles (ADR 0065 y 0068):** R-04 Técnico opera su PYME; R-05 Administrador de la aplicación cuida la plataforma y no pertenece a ninguna PYME. R-01 se retiró.
 - **RF-06:** `ModeloRedNeuronal` versionado (`riesgo-v1`) con persistencia en `pg-riesgo`. Spearman 0.8673 y recall 0.875 (RNF-ML-01/02). Ver `calidad/model-card.md`.
 - **Alerta interna:** C-05 la crea por el endpoint interno con SA-03. Desde el pivote del 2026-12-11 (ADR 0062), sin Lecturas no hay Puntaje de riesgo ni Alerta: el pipeline devuelve `None` y no escribe una fila «sana» en `pg-riesgo`.
 - **Modo Básico (ADR 0062, 2026-12-11):** una Máquina con nombre y fecha de compra funciona sin sensores; el Plan nace de la fecha de compra con una tarea «Revisión general» (180 días por defecto) y el aviso corre por timer diario. El contrato de condición (`vibracion_mm_s`, `temperatura_c`) sigue siendo obligatorio para cada Lectura.
-- **Agente:** T-01 a T-06 y AG-05 con catálogo semilla aprobado por R-01 (RF-15, ADR 0030/0031); bitácora de agente y bitácora técnica.
+- **Agente:** T-01 a T-06 y AG-05 con catálogo semilla aprobado por una persona de la PYME (hoy R-04) (RF-15, ADR 0030/0031); bitácora de agente y bitácora técnica.
 - **Borrador:** FK a `Alerta` y `Repuesto` y límite de monto por PYME (ADR 0029); una sola decisión humana por borrador.
 - **Asistente de IA:** E-01 es NVIDIA NIM, API compatible con OpenAI, con fallback y API key en el Podman secret `nim_api_key` (ADR 0028).
 - La alternativa autoalojada del ADR 0019 quedó descartada: D-32 no confirma GPU para un modelo local. La llamada real a NIM se verificó el 2026-11-23.
 - **RNF-06:** se cumple con `TrazadorEnLog` y enmascarado previo; E-02 LangSmith es opcional y no se usa en producción (ADR 0028).
 - **RF-20 a RF-23:** bitácora técnica, historial paginado, informe técnico Markdown y CRUD de `Componente`/`Repuesto` (ADR 0034); panel por PYME (ADR 0033).
-- **Verificación:** recorrido E2E en backend (login → paro → alerta → borrador → aprobación R-01 → bitácora → informe) y cuatro contratos congelados (`contratos/CONGELADOS.md`).
-- **App:** Flutter 3.47.4 / Dart 3.13.3, 196 pruebas en verde y `flutter analyze` limpio. Inventario oficial P-01…P-27 (ADR-0041); implementados el acceso, máquinas, paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana; ver `seguridad/evidencia-mvp-entrega.md`.
+- **Verificación:** recorrido E2E en backend (login → paro → alerta → borrador → aprobación → bitácora → informe) y contratos congelados (`contratos/CONGELADOS.md`).
+- **App:** Flutter 3.47.4 / Dart 3.13.3. Inventario oficial P-01…P-27 (ADR-0041); implementados el acceso, máquinas, paros con cierre, alerta, borradores con confirmación, componentes, bitácora, historial, informe y campana; ver `seguridad/evidencia-mvp-entrega.md`.
 - **Recortes vigentes (Matriz §9.5):** tablero O-01…O-04 (RF-25), RF-16 scraping, RNF-08 y push FCM. RF-12 se entrega como notificación in-app y RF-19 como mantenimiento sugerido. RF-13 se implementó en Ola 4 y RF-10 se reabrió como indicadores del tablero.
 - También fuera: GPU. RPO 24 h / RTO 4 h quedaron fijados el 2026-12-06 con simulacro. En Render el proxy usa 443 gestionado por la plataforma; el 8443 local queda solo para el hotspot. Cada recorte tiene dueño en la Matriz §9.3.
 - La deuda técnica sigue en `deuda-tecnica.md`; el estado de los controles OWASP y su evidencia, en `seguridad/owasp.md`.

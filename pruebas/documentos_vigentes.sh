@@ -38,4 +38,28 @@ PY
 )
 if [ -z "$cerrados" ]; then ok "«Efecto en la liberación» no lista deuda ya cerrada"; else mal "«Efecto en la liberación» lista filas cerradas: $cerrados"; fi
 
+# Un ADR que otro sustituye no puede seguir como si nada: su línea «Estado» debe decir «sustituida».
+sin_marcar() {
+  python3 -I - "$1" <<'PY'
+import glob, os, re, sys
+estados = {}
+for f in glob.glob(os.path.join(sys.argv[1], "[0-9]*.md")):
+    linea = next((l for l in open(f, encoding="utf-8") if l.startswith("Estado:")), "")
+    estados[os.path.basename(f)[:4]] = linea
+malos = {objetivo for linea in estados.values()
+         for objetivo in re.findall(r"(?<!lo )[Ss]ustituye (?:al |el |la propuesta del )ADR (\d{4})", linea)
+         if objetivo in estados and not estados[objetivo].startswith("Estado: sustituida")}
+print(" ".join(sorted(malos)))
+PY
+}
+pendientes=$(sin_marcar docs/adr)
+if [ -z "$pendientes" ]; then ok "todo ADR sustituido lo dice en su estado"; else mal "ADR sustituidos sin marcar: $pendientes"; fi
+
+# Control negativo: con dos ADR inventados el chequeo tiene que señalar al sustituido.
+tmp=$(mktemp -d)
+printf 'Estado: propuesta\n' >"$tmp/0001-a.md"
+printf 'Estado: aceptada. Sustituye la propuesta del ADR 0001.\n' >"$tmp/0002-b.md"
+if [ "$(sin_marcar "$tmp")" = "0001" ]; then ok "detecta un ADR sustituido que sigue en propuesta"; else mal "el control de ADR sustituidos no detecta nada"; fi
+rm -r "$tmp"
+
 [ "$fallos" -eq 0 ] && echo "documentos vigentes: todo en orden" || { echo "documentos vigentes: $fallos fallo(s)"; exit 1; }
