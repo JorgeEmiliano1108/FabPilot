@@ -6,7 +6,9 @@ import '../../../nucleo/datos/repositorio_api.dart';
 /// Catálogo de Componentes, Repuestos, Manuales e Ingestas (RF-26 a RF-29). La página no habla con el repositorio de datos (DT-106).
 final componentesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentes());
 final repuestosProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).repuestos());
-final manualesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales());
+/// Sin el reintento automático de Riverpod: `ClienteApi` ya reintenta las lecturas, y la pantalla ofrece «Reintentar».
+final manualesProvider =
+    FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales(), retry: (_, _) => null);
 final ingestasProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).ingestas());
 
 /// Escrituras del catálogo y de la revisión de Manuales. El servidor decide el rol de cada una.

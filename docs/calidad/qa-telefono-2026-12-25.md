@@ -26,5 +26,8 @@
 5. **Baja:** con el servicio de manuales caído, `GET /api/v1/manuales/` se reintentó 7 veces en 13 s.
 6. **Baja:** al 200 %, el contador de notificaciones tapa la campana y roza el borde.
 
+## Después de la QA
+Los hallazgos 2, 3, 5 y 6 se corrigieron el mismo día con pruebas en `app/test/funciones/observaciones_de_qa_test.dart`; falta verlos en el teléfono. El icono (4) tiene propuesta sin aplicar.
+
 ## Sin probar
 TalkBack, orden del foco, tableta, tema claro, completar un alta, `trafico_real_test.dart`, las pantallas que dependen de los microservicios y el despliegue en Render.

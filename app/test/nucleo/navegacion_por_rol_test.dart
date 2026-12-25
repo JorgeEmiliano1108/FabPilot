@@ -197,7 +197,7 @@ void main() {
 
       await t.tap(find.text('Acerca de'));
       await t.pumpAndSettle();
-      expect(find.textContaining('Versión 0.1.0'), findsOneWidget);
+      expect(find.textContaining('Versión'), findsOneWidget);
     });
   });
 }

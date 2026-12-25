@@ -127,7 +127,8 @@ void main() {
     await montar(t, Rol.r04, repositorio: _RepoConAlerta());
     GoRouterAyuda.de(t).go('/maquinas/7/informe');
     await t.pumpAndSettle();
-    expect(find.text('# Informe técnico'), findsOneWidget);
+    expect(find.text('Informe técnico'), findsWidgets);
+    expect(find.textContaining('#'), findsNothing);
   });
 
   testWidgets('una máquina que no existe no deja al usuario atrapado', (

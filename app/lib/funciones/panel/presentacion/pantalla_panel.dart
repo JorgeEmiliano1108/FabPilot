@@ -111,14 +111,14 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
             mensajeVacio: t.sinBitacora, iconoVacio: Icons.list_alt_outlined,
             alReintentar: () => ref.invalidate(bitacoraPlataformaProvider),
             constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
-              for (final e in items) ListTile(title: Text(e.accion), subtitle: Text('${e.referencia} · ${e.actor} · ${e.creado}')),
+              for (final e in items) ListTile(title: Text(e.accion), subtitle: Text('${e.referencia} · ${e.actor} · ${fechaHoraLocal(context, e.creado)}')),
             ]))),
         3 => PlantillaDeLista(
             estado: estadoDesdeAsync(ref.watch(eventosPlataformaProvider)),
             mensajeVacio: t.sinEventos, iconoVacio: Icons.event_note_outlined,
             alReintentar: () => ref.invalidate(eventosPlataformaProvider),
             constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
-              for (final e in items) ListTile(title: Text(e.mensaje), subtitle: Text('${e.componente} · ${e.creado}')),
+              for (final e in items) ListTile(title: Text(e.mensaje), subtitle: Text('${e.componente} · ${fechaHoraLocal(context, e.creado)}')),
             ]))),
         4 => PlantillaDeLista(
             estado: estadoDesdeAsync(ref.watch(trazasAsistenteProvider)),
@@ -127,7 +127,7 @@ class _EstadoPanel extends ConsumerState<PantallaPanel> {
             constructor: (items) => Padding(padding: const EdgeInsets.all(Tokens.margenLateral), child: Column(children: [
               for (final traza in items) ListTile(
                 title: Text(traza.estado),
-                subtitle: Text('${traza.evidencias} evidencias · ${traza.creado}'),
+                subtitle: Text('${traza.evidencias} evidencias · ${fechaHoraLocal(context, traza.creado)}'),
               ),
             ]))),
         5 => const LogsDelSistema(),

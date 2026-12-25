@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../l10n/textos.dart';
 import '../../funciones/paros/datos/repositorio_local_provider.dart';
+import '../../funciones/inicio_sesion/datos/diagnostico.dart';
 import '../../ui/atomos/atomos.dart';
 import '../../ui/moleculas/dialogo_de_confirmacion.dart';
 import '../datos/repositorio_api.dart';
@@ -197,7 +198,9 @@ void _mostrarAcercaDe(BuildContext context, Textos t) => showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(t.acercaDe),
-        content: Text(t.acercaDeTexto),
+        content: Consumer(
+          builder: (_, ref, _) => Text(t.acercaDeTexto(ref.watch(infoDeLaAppProvider).value?.etiqueta ?? '…')),
+        ),
         actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.cerrar))],
       ),
     );

@@ -457,7 +457,6 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
     mensajeVacio: t.sinInforme,
     iconoVacio: Icons.description_outlined,
     alReintentar: () => ref.invalidate(informeProvider(id)),
-    constructor: (markdown) =>
-        SelectableText(markdown, style: Theme.of(context).textTheme.bodyMedium),
+    constructor: TextoDeInforme.new,
   );
 }

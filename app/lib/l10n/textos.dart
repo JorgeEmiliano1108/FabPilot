@@ -207,8 +207,8 @@ abstract class Textos {
   /// No description provided for @acercaDeTexto.
   ///
   /// In es, this message translates to:
-  /// **'FabPilot · Mantenimiento predictivo multiagente\nVersión 0.1.0'**
-  String get acercaDeTexto;
+  /// **'FabPilot · Mantenimiento predictivo multiagente\nVersión {version}'**
+  String acercaDeTexto(String version);
 
   /// No description provided for @temaSistema.
   ///

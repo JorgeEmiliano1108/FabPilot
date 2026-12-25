@@ -112,7 +112,7 @@ class _EstadoLogs extends ConsumerState<LogsDelSistema> {
               _Dato(etiqueta: t.mensaje, valor: log.mensaje),
               if (log.solicitud.isNotEmpty) _Dato(etiqueta: t.solicitud, valor: log.solicitud),
               if (log.traza.isNotEmpty) _Dato(etiqueta: 'traza_id', valor: log.traza),
-              _Dato(etiqueta: t.fecha, valor: log.creado),
+              _Dato(etiqueta: t.fecha, valor: fechaHoraLocal(context, log.creado)),
             ]),
           ),
           actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.cerrar))],
@@ -143,7 +143,7 @@ class _FilaDeLog extends StatelessWidget {
             _ChipDeNivel(nivel: log.nivel),
             const SizedBox(width: Tokens.e2),
             Expanded(child: Text(log.componente, style: Theme.of(context).textTheme.labelLarge)),
-            Text(_fechaCorta(context, log.creado), style: Theme.of(context).textTheme.bodyMedium),
+            Text(fechaHoraLocal(context, log.creado), style: Theme.of(context).textTheme.bodyMedium),
           ]),
           const SizedBox(height: Tokens.e2),
           Text(log.mensaje, maxLines: 3, overflow: TextOverflow.ellipsis,
@@ -160,13 +160,6 @@ class _FilaDeLog extends StatelessWidget {
         ]),
       ),
     );
-  }
-
-  String _fechaCorta(BuildContext context, String iso) {
-    final fecha = DateTime.tryParse(iso)?.toLocal();
-    if (fecha == null) return iso;
-    final material = MaterialLocalizations.of(context);
-    return '${material.formatShortDate(fecha)} ${material.formatTimeOfDay(TimeOfDay.fromDateTime(fecha), alwaysUse24HourFormat: true)}';
   }
 }
 

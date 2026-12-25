@@ -7,3 +7,4 @@ export 'etiqueta_de_origen.dart';
 export 'icono_de_riesgo.dart';
 export 'logo_fabpilot.dart';
 export 'otros.dart';
+export 'fechas.dart';
