@@ -9,3 +9,7 @@ La demo se despliega en Render Free: un Web Service Docker con Django y una Post
 El sembrador de C-05 **ya no corre en Render**. Guardaba su idempotencia en `/tmp` del contenedor y C-05 dedupe en memoria, así que cada reinicio creaba una Alerta nueva (se acumularon 14 Alertas y 14 Notificaciones, 13 sin Diagnóstico). La evidencia de riesgo → alerta → diagnóstico sigue disponible en la suite local (`test_sembrador_cli.py`, `test_evaluar_lote.py`) y en la fila sembrada por C-03, con `traza_id`, Diagnóstico `completo` y Evidencia citada.
 
 El arranque ejecuta `manage.py limpiar_demo --si-crecio`: si hay más de una Alerta o más de dos Notificaciones, borra solo las filas que crecen de la PYME demo y vuelve a sembrar; si no, solo vuelve a sembrar. La bitácora es de solo inserción (trigger en base) y no se borra; se añade una entrada «Demo restablecida (simulación)». La decisión depende de conteos reales, no de variables del dashboard de Render, porque el servicio no sincroniza `render.yaml`. Usuarios y máquinas se conservan.
+
+## Enmienda del 26-dic-2026: arranque y memoria en el plan gratuito
+
+Con 0,1 CPU y 512 MB el arranque tardaba 130 s y la memoria llegaba a 507 MiB. Se decide: (1) preparar la base en un solo comando (`preparar_arranque`); (2) arrancar los servicios internos cuando el núcleo ya atiende; (3) no arrancar C-05 en Render, salvo `PREDICCION_EN_RENDER=true`. La pila local no cambia.
