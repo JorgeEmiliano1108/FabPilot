@@ -23,6 +23,7 @@ from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
 from nucleo_comun.roles import Rol
 
+from ...clave_demo import aplicar_clave_demo
 from ...models import Usuario
 
 PYME_NOMBRE = "PYME Demo"
@@ -131,8 +132,7 @@ class Command(BaseCommand):
     def _usuario(self, email, nombre, rol, pyme, clave):
         usuario, creado = Usuario.objects.get_or_create(
             email=email, defaults={"nombre": nombre, "rol": rol, "pyme": pyme})
-        usuario.set_password(clave)
-        usuario.save(update_fields=["password"])
+        aplicar_clave_demo(usuario, clave)
         if creado:
             self.stdout.write(f"sembrar_demo: creado {email} ({rol})")
         return usuario
