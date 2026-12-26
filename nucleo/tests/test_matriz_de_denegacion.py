@@ -32,6 +32,7 @@ RUTAS: dict[str, dict] = {
     # Portal público del proyecto (ADR 0067): página fija, sin sesión ni datos de negocio.
     "": {"tipo": PUBLICA, "metodo": "GET", "url": "/"},
     "api/v1/salud": {"tipo": PUBLICA, "metodo": "GET", "url": "/api/v1/salud"},
+    "api/v1/salud/": {"tipo": PUBLICA, "metodo": "GET", "url": "/api/v1/salud/"},
     # Acceso, refresco y cierre de sesión son públicos por diseño: el control es el bloqueo por intentos y el límite de ritmo (ADR 0008).
     "api/v1/auth/token/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/token/", "cuerpo": {}},
     "api/v1/auth/refresh/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/refresh/", "cuerpo": {}},
