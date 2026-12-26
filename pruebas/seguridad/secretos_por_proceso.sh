@@ -37,10 +37,14 @@ sed -e "s|cd /app/nucleo|cd \"$tmp\"|" \
     -e 's|/venvs/prediccion/bin/python|python|g' -e 's|/venvs/agentes/bin/python|python|g' \
     "$raiz/infra/render/entrypoint.sh" > "$tmp/entrypoint.sh"
 
-JWT_SA_01_PRIVADA="CLAVE-SA01" JWT_SA_02_PRIVADA="CLAVE-SA02" JWT_SA_03_PRIVADA="CLAVE-SA03" \
-JWT_SA_01_PUBLICA="PUBLICA-SA01" JWT_SA_02_PUBLICA="PUBLICA-SA02" JWT_SA_03_PUBLICA="PUBLICA-SA03" \
-PATH="$tmp/bin:$PATH" CAPTURA="$tmp/captura" PORT=10000 \
-  sh "$tmp/entrypoint.sh" >/dev/null 2>&1 || true
+arrancar() {  # valor de PREDICCION_EN_RENDER
+  rm -f "$tmp/captura"/*
+  JWT_SA_01_PRIVADA="CLAVE-SA01" JWT_SA_02_PRIVADA="CLAVE-SA02" JWT_SA_03_PRIVADA="CLAVE-SA03" \
+  JWT_SA_01_PUBLICA="PUBLICA-SA01" JWT_SA_02_PUBLICA="PUBLICA-SA02" JWT_SA_03_PUBLICA="PUBLICA-SA03" \
+  PATH="$tmp/bin:$PATH" CAPTURA="$tmp/captura" PORT=10000 PREDICCION_EN_RENDER="$1" INTERVALO_AVISOS_SEGUNDOS=1 \
+    timeout 20 sh "$tmp/entrypoint.sh" >/dev/null 2>&1 || true
+  sleep 1  # los sustitutos corren en segundo plano
+}
 
 fallos=0
 comprobar() {  # archivo, variable que debe estar, variables que no deben estar
@@ -55,9 +59,14 @@ comprobar() {  # archivo, variable que debe estar, variables que no deben estar
 }
 
 todas="JWT_SA_01_PRIVADA JWT_SA_02_PRIVADA JWT_SA_03_PRIVADA"
+arrancar true
 comprobar django "" "$todas"
 comprobar uvicorn-8001 "JWT_SA_01_PRIVADA_FILE" "JWT_SA_01_PRIVADA JWT_SA_02_PRIVADA JWT_SA_03_PRIVADA"
 comprobar uvicorn-8001 "JWT_SA_03_PRIVADA_FILE" ""
 comprobar uvicorn-8002 "JWT_SA_02_PRIVADA_FILE" "$todas"
+
+arrancar false
+comprobar uvicorn-8002 "JWT_SA_02_PRIVADA_FILE" "$todas"
+if [ -f "$tmp/captura/uvicorn-8001" ]; then echo "FALLA  Predicción arrancó sin pedirla"; fallos=$((fallos+1)); fi
 
 if [ "$fallos" -eq 0 ]; then echo "claves por proceso: todo en orden"; else echo "claves por proceso: $fallos fallo(s)"; exit 1; fi

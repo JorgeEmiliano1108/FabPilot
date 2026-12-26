@@ -24,21 +24,10 @@ done
 cd /app/nucleo
 # Render Free no ofrece un segundo usuario de BD: el demo migra con svc_django.
 # En Podman (producción) el seam real usa migraciones_nucleo (ver migrar-nucleo.sh).
-python manage.py migrate --noinput
-# Demo (ADR 0040): todo lo de aquí solo existe si DEMO_CLAVE está en el entorno. Un despliegue con
-# clientes NO define esa variable y arranca sin cuentas ni datos de demostración.
-if [ -n "${DEMO_CLAVE:-}" ]; then
-  # R-05: el Administrador de la demo usa la misma clave de demo (secreto del dashboard).
-  python manage.py crear_administrador
-  # Deja solo las cuentas del Técnico y del Administrador (ADR 0068); falla cerrado si hay una cuenta no demo.
-  python manage.py depurar_usuarios_demo || echo "AVISO: no se pudieron depurar los usuarios demo" >&2
-  # Idempotente; antes de notificaciones para que las máquinas sembradas existan al generar los avisos.
-  # `--si-crecio` decide por conteos reales: si hay Alertas de más, restablece; si no, solo re-siembra.
-  python manage.py limpiar_demo --si-crecio || echo "AVISO: no se pudo preparar la demo" >&2
-fi
-if ! python manage.py generar_notificaciones_mantenimiento; then
-  echo "AVISO: no se generaron Notificaciones de Mantenimiento sugerido; la campana puede estar vacía" >&2
-fi
+# Un solo proceso para migrar, sembrar la demo (solo con DEMO_CLAVE, ADR 0040) y generar los avisos:
+# cada arranque de Django cuesta unos 16 s con 0,1 CPU.
+python manage.py preparar_arranque
+echo "arranque: base preparada"
 # Render no tiene temporizadores (en Podman es generar-notificaciones.timer): se repite cada día
 # mientras el servicio siga despierto.
 (
@@ -53,13 +42,35 @@ gunicorn config.wsgi \
   --workers 1 \
   --worker-tmp-dir /tmp \
   --no-control-socket \
-  --access-logfile - &
+  --access-logfile - \
+  --logger-class nucleo_comun.acceso.RegistroDeAcceso &
 GUNICORN_PID=$!
 
-# C-05 firma como SA-03 ante C-03 y como SA-01 ante C-04; ninguna otra privada.
-env JWT_SA_01_PRIVADA_FILE=/tmp/jwt_sa01_privada JWT_SA_03_PRIVADA_FILE=/tmp/jwt_sa03_privada \
-  /venvs/prediccion/bin/python -m uvicorn ms_prediccion.arranque.principal:crear_app \
-  --factory --host 127.0.0.1 --port 8001 --no-server-header &
+# Los otros servicios arrancan cuando el núcleo ya atiende: antes le disputaban la CPU. Con tope: si no
+# responde, se sigue igual y la comprobación de salud de Render decide.
+python - <<'PY' || echo "AVISO: el núcleo no respondió a tiempo; se arranca el resto" >&2
+import os, sys, time, urllib.request
+limite = time.monotonic() + 120
+while time.monotonic() < limite:
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{os.environ.get('PORT', '10000')}/api/v1/salud", timeout=5)
+        sys.exit(0)
+    except OSError:
+        time.sleep(1)
+sys.exit(1)
+PY
+echo "arranque: el núcleo atiende"
+
+# C-05 solo con PREDICCION_EN_RENDER=true: aquí no recibe Lecturas ni ejecuta su lote y ocupaba un tercio
+# de la memoria. El panel de componentes lo muestra «sin datos».
+if [ "${PREDICCION_EN_RENDER:-false}" = "true" ]; then
+  # Firma como SA-03 ante C-03 y como SA-01 ante C-04; ninguna otra privada.
+  env JWT_SA_01_PRIVADA_FILE=/tmp/jwt_sa01_privada JWT_SA_03_PRIVADA_FILE=/tmp/jwt_sa03_privada \
+    /venvs/prediccion/bin/python -m uvicorn ms_prediccion.arranque.principal:crear_app \
+    --factory --host 127.0.0.1 --port 8001 --no-server-header &
+else
+  rm -f /tmp/jwt_sa01_privada /tmp/jwt_sa03_privada  # nadie más las usa
+fi
 
 # C-04 firma solo como SA-02. La clave NIM llega por stdin (pipe), nunca por /tmp ni por entorno.
 arrancar_agentes() {
