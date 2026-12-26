@@ -115,6 +115,8 @@ Quedan para después del piloto: vectores, extracción web, cobro automático y 
 - Las respuestas del modelo de IA: la prueba se hizo sin salida a internet.
 - Las suites completas no se repitieron para este informe; los resultados son de la misma rama, de esta sesión.
 
-## 7. Correcciones aplicadas (2026-12-25, sin desplegar)
+## 7. Correcciones aplicadas (2026-12-25)
 
-Lo de arriba describe `fd558aa`. En el árbol de trabajo quedan resueltos B3, B4, C1, C2, C3 y C4 (DT-137 a DT-142, evidencia en `calidad/iso25012-25040.md` §3). Siguen abiertos B1 (cambiar `DEMO_CLAVE`), B2 (publicar), B5 (DT-143) y la creación del primer Administrador sin demo (DT-144).
+Desplegadas en Render el 2026-12-26 con `4951089`. Allí solo se comprobó que el servidor responde y que las rutas nuevas existen (401 sin sesión).
+
+Lo de arriba describe `fd558aa`. En `main` quedan resueltos B3, B4, C1, C2, C3 y C4 (DT-137 a DT-142, evidencia en `calidad/iso25012-25040.md` §3). B2 quedó resuelto al publicar. Siguen abiertos B1 (cambiar `DEMO_CLAVE`), B5 (DT-143) y la creación del primer Administrador sin demo (DT-144).
