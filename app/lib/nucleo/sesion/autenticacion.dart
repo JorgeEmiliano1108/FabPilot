@@ -58,7 +58,8 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
       final yo = await api.get(RutasDeAuth.perfil);
       final rol = yo is Map ? Rol.desdeCodigo(yo['rol'] as String?) : null;
       if (yo is! Map || rol == null) throw RespuestaInesperada();
-      sesion.iniciar(rol: rol, nombre: (yo['nombre'] ?? '').toString(), nombrePyme: (yo['pyme'] ?? '').toString(), correo: correo);
+      sesion.iniciar(rol: rol, nombre: (yo['nombre'] ?? '').toString(), nombrePyme: (yo['pyme'] ?? '').toString(), correo: correo,
+          asistenteHabilitado: yo['asistente_habilitado'] == true);
     } catch (_) {
       await tokens.borrar(); // sin perfil no hay sesión: no se dejan tokens sueltos
       rethrow;

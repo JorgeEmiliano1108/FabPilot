@@ -91,7 +91,8 @@ Notificacion notificacion({int id = 1, bool leida = false, Map<String, dynamic> 
       contexto: contexto,
     );
 
-Future<ProviderContainer> montarConNotificaciones(WidgetTester t, RepoNotificacionesFalso repo) async {
+Future<ProviderContainer> montarConNotificaciones(WidgetTester t, RepoNotificacionesFalso repo,
+    {bool asistente = false}) async {
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -101,7 +102,8 @@ Future<ProviderContainer> montarConNotificaciones(WidgetTester t, RepoNotificaci
     servicioDeAutenticacionProvider.overrideWithValue(ServicioFalso()),
   ]);
   addTearDown(c.dispose);
-  c.read(sesionProvider.notifier).iniciar(rol: Rol.r04, nombre: 'Prueba', nombrePyme: pyme);
+  c.read(sesionProvider.notifier)
+      .iniciar(rol: Rol.r04, nombre: 'Prueba', nombrePyme: pyme, asistenteHabilitado: asistente);
   await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
   await t.pumpAndSettle();
   return c;
@@ -191,4 +193,16 @@ void main() {
     await irANotificaciones(t);
     expect(c.read(notificacionesSinLeerProvider), 3);
   });
+
+  for (final habilitado in [true, false]) {
+    testWidgets('«Preguntar al Asistente» ${habilitado ? 'se ofrece' : 'no se ofrece'} según el perfil', (t) async {
+      final repo = RepoNotificacionesFalso(notificaciones: [
+        notificacion(contexto: const {'tipo': 'alerta', 'maquina_id': 7, 'alerta_id': 42}),
+      ], cantidad: 1);
+      await montarConNotificaciones(t, repo, asistente: habilitado);
+      await irANotificaciones(t);
+
+      expect(find.textContaining('Preguntar al'), habilitado ? findsOneWidget : findsNothing);
+    });
+  }
 }

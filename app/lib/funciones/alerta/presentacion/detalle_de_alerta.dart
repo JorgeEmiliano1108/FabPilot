@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../nucleo/sesion/sesion.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/tema/tokens.dart';
 import '../../../nucleo/datos/modelos.dart';
@@ -34,7 +35,7 @@ class DetalleDeAlerta extends ConsumerWidget {
         final causa = <Widget>[
           TarjetaDeAlerta(
             alerta: alerta,
-            accion: IconButton(
+            accion: !ref.watch(sesionProvider).asistenteHabilitado ? null : IconButton(
               tooltip: t.preguntarAlAsistente,
               icon: const LogoFabPilot(tamano: 28),
               onPressed: () => mostrarHojaDeChat(
