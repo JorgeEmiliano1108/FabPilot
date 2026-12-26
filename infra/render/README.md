@@ -99,13 +99,14 @@ La app fija esas dos roots y no confía en el almacén del sistema. Sin URL edit
 
 ## Arranque
 
-`entrypoint.sh` corre migraciones, genera notificaciones de mantenimiento y levanta:
+`entrypoint.sh` ejecuta `manage.py preparar_arranque` (migraciones, demo y notificaciones de mantenimiento en un solo proceso) y levanta:
 
-- gunicorn (Django) en `$PORT`.
-- C-05 en `127.0.0.1:8001`.
-- C-04 en `127.0.0.1:8002`.
+- gunicorn (Django) en `$PORT`, con una línea JSON por petición que incluye `duracion_ms`.
+- C-04 en `127.0.0.1:8002`, cuando el núcleo ya responde.
+- C-05 en `127.0.0.1:8001` solo con `PREDICCION_EN_RENDER=true`. Apagado por omisión: allí no recibe Lecturas ni ejecuta su lote.
+  Sin C-05 el panel de componentes muestra Predicción «sin datos» y un diagnóstico pedido a mano no podría consultar el riesgo.
 
-Solo gunicorn escucha en público.
+Solo gunicorn escucha en público. El rendimiento con los límites del plan se mide con `pruebas/render/rendimiento.sh`.
 
 ## Límites
 
