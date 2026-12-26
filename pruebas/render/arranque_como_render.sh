@@ -53,3 +53,20 @@ echo "OK     la bitácora sigue siendo de solo inserción"
 [ "$(sql "SELECT string_agg(email || ' ' || rol, ', ' ORDER BY rol) FROM cuentas_usuario WHERE is_active AND rol = 'R-05'")" = "admin@demo.fabpilot.mx R-05" ] || falla "el Administrador de la demo no es la única cuenta R-05"
 echo "OK     admin@demo.fabpilot.mx es el único Administrador (ADR 0068)"
 podman logs "$app" 2>&1 | grep -E '^(AVISO|CommandError)' || true
+
+# Con clientes reales no hay DEMO_CLAVE: base nueva, ninguna cuenta ni dato de demostración, y los avisos se repiten sin reiniciar.
+podman rm -f "$app" >/dev/null
+podman exec "$bd" psql -U postgres -v ON_ERROR_STOP=1 -q -c "DROP DATABASE nucleo WITH (FORCE)" -c "CREATE DATABASE nucleo OWNER svc_django" \
+  || falla "no se pudo vaciar la base"
+sin_demo=(); for v in "${entorno[@]}"; do case "$v" in DEMO_CLAVE=*) unset 'sin_demo[-1]' ;; *) sin_demo+=("$v") ;; esac; done
+podman run -d --name "$app" --network "$red" -p 127.0.0.1::10000 "${sin_demo[@]}" -e INTERVALO_AVISOS_SEGUNDOS=3 "$img" >/dev/null || falla "la imagen no arrancó sin demo"
+url="http://$(podman port "$app" 10000)"
+for _ in $(seq 90); do curl -s -m 2 -o /dev/null "$url/api/v1/salud" && break; sleep 2; done
+[ "$(sql "SELECT (SELECT count(*) FROM cuentas_usuario) + (SELECT count(*) FROM pymes_pyme)")" = 0 ] || falla "sin DEMO_CLAVE se sembraron datos"
+echo "OK     sin DEMO_CLAVE no hay cuentas ni PYME de demostración"
+sql "WITH p AS (INSERT INTO pymes_pyme (nombre, limite_monto) VALUES ('Cliente', 1) RETURNING id)
+     INSERT INTO activos_maquina (pyme_id, nombre, marca, modelo, numero_serie, umbral, fecha_compra)
+     SELECT id, 'Banda', '', '', '', 0.70, '2020-01-01' FROM p;" >/dev/null || falla "no se pudo registrar la máquina de prueba"
+for _ in $(seq 20); do [ "$(sql "SELECT count(*) FROM notificaciones_notificacion")" = 1 ] && break; sleep 2; done
+[ "$(sql "SELECT count(*) FROM notificaciones_notificacion")" = 1 ] || falla "el aviso no se generó sin reiniciar"
+echo "OK     los avisos se generan sin reiniciar el servicio"

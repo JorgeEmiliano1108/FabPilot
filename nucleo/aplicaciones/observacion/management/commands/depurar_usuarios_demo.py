@@ -15,7 +15,7 @@ class Command(BaseCommand):
         usuarios = get_user_model().objects.all()
         externos = [u.email for u in usuarios if not u.email.endswith("@demo.fabpilot.mx")]
         if externos:
-            raise CommandError(f"hay cuentas no demo; no se borra nada: {', '.join(sorted(externos))}")
+            raise CommandError(f"hay {len(externos)} cuentas no demo; no se borra nada")
         sobrantes = [u for u in usuarios if u.email not in PERMITIDOS]
         for usuario in sobrantes:
             try:

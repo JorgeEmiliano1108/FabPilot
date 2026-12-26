@@ -4,6 +4,9 @@ from decimal import Decimal
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
+
+from aplicaciones.activos.models import Maquina
 
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.bitacora.models import Entrada
@@ -112,3 +115,19 @@ def test_el_arranque_no_siembra_junto_a_una_pyme_real(monkeypatch):
     with pytest.raises(CommandError):
         call_command("limpiar_demo", "--si-crecio", verbosity=0)
     assert not Usuario.objects.exists()
+
+
+@pytest.mark.django_db
+def test_despues_de_sembrar_el_alta_de_clientes_no_choca_con_los_ids_de_la_demo(monkeypatch):
+    """La demo fija los ids 1, 7 y 9; el contador de la base tiene que quedar por encima."""
+    Usuario.objects.all().delete()
+    Pyme.objects.all().delete()
+    with connection.cursor() as c:
+        for tabla in ("pymes_pyme", "activos_maquina"):
+            c.execute("SELECT setval(pg_get_serial_sequence(%s, 'id'), 1, false)", [tabla])
+    monkeypatch.setenv("DEMO_CLAVE", "clave-demo-solo-pruebas")
+    call_command("sembrar_demo", verbosity=0)
+
+    cliente = Pyme.objects.create(nombre="Cliente real", limite_monto=Decimal("1"))
+    for i in range(10):
+        Maquina.objects.create(pyme=cliente, nombre=f"M{i}", umbral=Decimal("0.70"))

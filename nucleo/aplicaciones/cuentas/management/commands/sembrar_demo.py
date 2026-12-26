@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from aplicaciones.activos.models import Maquina
@@ -28,6 +28,17 @@ PYME_NOMBRE = "PYME Demo"
 EMAIL_TECNICO = "tecnico@demo.fabpilot.mx"
 MAQUINAS = ((7, "Torno CNC 03", "Haas", "VF-2", "0.70"),
             (9, "Prensa 200T", "Haas", "VF-2", "0.70"))
+
+
+def _adelantar_contador(tabla: str) -> None:
+    """La demo fija ids; sin esto el alta de un cliente choca con ellos (409). Basta el permiso USAGE."""
+    with connection.cursor() as c:
+        c.execute(f"SELECT coalesce(max(id), 0), pg_get_serial_sequence('{tabla}', 'id') FROM {tabla}")  # nombre del modelo, no del usuario
+        tope, secuencia = c.fetchone()
+        siguiente = 0
+        while siguiente < tope:
+            c.execute("SELECT nextval(%s)", [secuencia])
+            siguiente = c.fetchone()[0]
 
 
 class Command(BaseCommand):
@@ -50,6 +61,8 @@ class Command(BaseCommand):
                 pk=pk, defaults={"pyme": pyme, "nombre": nombre, "marca": marca,
                                  "modelo": modelo, "umbral": umbral})
             maquinas.append(maquina)
+        for modelo in (Pyme, Maquina):
+            _adelantar_contador(modelo._meta.db_table)
 
         hoy = timezone.localdate()
         Componente.objects.de(pyme).get_or_create(

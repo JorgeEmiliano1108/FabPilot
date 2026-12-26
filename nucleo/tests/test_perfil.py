@@ -14,12 +14,12 @@ def test_cada_rol_de_una_pyme_ve_su_nombre_su_rol_y_su_pyme(rol, crear_usuario, 
     u = crear_usuario(rol, pyme_a)
     r = cliente_de(u).get(URL)
     assert r.status_code == 200
-    assert r.json() == {"nombre": u.nombre, "rol": rol.value, "pyme": pyme_a.nombre}
+    assert r.json() == {"nombre": u.nombre, "rol": rol.value, "pyme": pyme_a.nombre, "asistente_habilitado": False}
 
 
 def test_el_operador_de_plataforma_no_tiene_pyme(crear_usuario, cliente_de):
     u = crear_usuario(Rol.ADMINISTRADOR, None)
-    assert cliente_de(u).get(URL).json() == {"nombre": u.nombre, "rol": "R-05", "pyme": None}
+    assert cliente_de(u).get(URL).json() == {"nombre": u.nombre, "rol": "R-05", "pyme": None, "asistente_habilitado": False}
 
 
 def test_muestra_la_pyme_de_quien_llama_y_no_la_de_otra(crear_usuario, cliente_de, pyme_a, pyme_b):
@@ -30,7 +30,7 @@ def test_muestra_la_pyme_de_quien_llama_y_no_la_de_otra(crear_usuario, cliente_d
 def test_no_devuelve_ningun_dato_de_mas(crear_usuario, cliente_de, pyme_a):
     u = crear_usuario(Rol.TECNICO, pyme_a)
     texto = cliente_de(u).get(URL).text
-    assert u.email not in texto and "password" not in texto.lower() and set(cliente_de(u).get(URL).json()) == {"nombre", "rol", "pyme"}
+    assert u.email not in texto and "password" not in texto.lower() and set(cliente_de(u).get(URL).json()) == {"nombre", "rol", "pyme", "asistente_habilitado"}
 
 
 def test_sin_credenciales_es_401():
@@ -55,3 +55,9 @@ def test_un_usuario_desactivado_con_token_vigente_es_401(crear_usuario, cliente_
 def test_solo_se_puede_leer(metodo, crear_usuario, cliente_de, pyme_a):
     r = getattr(cliente_de(crear_usuario(Rol.TECNICO, pyme_a)), metodo)(URL, {}, format="json")
     assert r.status_code == 405
+
+
+@pytest.mark.parametrize("habilitado", [True, False])
+def test_dice_si_el_asistente_esta_habilitado_para_no_ofrecer_un_chat_apagado(habilitado, settings, crear_usuario, cliente_de, pyme_a):
+    settings.CONVERSACION_HABILITADA = habilitado
+    assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(URL).json()["asistente_habilitado"] is habilitado

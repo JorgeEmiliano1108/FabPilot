@@ -160,3 +160,14 @@ def test_una_notificacion_leida_no_bloquea_la_siguiente_sugerencia(db, pyme_a, m
     call_command("generar_notificaciones_mantenimiento")
 
     assert Notificacion.objects.de(pyme_a).count() == 2
+
+
+def test_sin_lecturas_el_plan_no_afirma_un_riesgo_bajo(db, maquina_a, pyme_a, crear_usuario, cliente_de):
+    """ADR 0062: ausencia de datos no es riesgo bajo."""
+    maquina_a.fecha_compra = date(2026, 1, 1)
+    maquina_a.save(update_fields=["fecha_compra"])
+
+    r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(f"/api/v1/maquinas/{maquina_a.pk}/plan-de-mantenimiento/")
+
+    assert r.status_code == 200, r.content
+    assert r.json()["nivel_de_riesgo"] == "sin_dato"

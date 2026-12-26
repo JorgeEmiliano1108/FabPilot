@@ -25,18 +25,27 @@ cd /app/nucleo
 # Render Free no ofrece un segundo usuario de BD: el demo migra con svc_django.
 # En Podman (producción) el seam real usa migraciones_nucleo (ver migrar-nucleo.sh).
 python manage.py migrate --noinput
-# R-05: el Administrador de la demo usa la misma clave de demo (secreto del dashboard).
-python manage.py crear_administrador
-# Deja solo las cuentas del Técnico y del Administrador (ADR 0068); falla cerrado si hay una cuenta no demo.
-python manage.py depurar_usuarios_demo || echo "AVISO: no se pudieron depurar los usuarios demo" >&2
-# Demo (ADR 0040): solo si DEMO_CLAVE existe en el entorno. Idempotente; antes de notificaciones
-# para que las máquinas sembradas existan cuando se generen los avisos de mantenimiento.
-# `--si-crecio` decide por conteos reales, sin depender de variables del dashboard:
-# si el sembrador dejó Alertas de más, restablece; si no, solo re-siembra sin borrar nada.
-python manage.py limpiar_demo --si-crecio || echo "AVISO: no se pudo preparar la demo" >&2
+# Demo (ADR 0040): todo lo de aquí solo existe si DEMO_CLAVE está en el entorno. Un despliegue con
+# clientes NO define esa variable y arranca sin cuentas ni datos de demostración.
+if [ -n "${DEMO_CLAVE:-}" ]; then
+  # R-05: el Administrador de la demo usa la misma clave de demo (secreto del dashboard).
+  python manage.py crear_administrador
+  # Deja solo las cuentas del Técnico y del Administrador (ADR 0068); falla cerrado si hay una cuenta no demo.
+  python manage.py depurar_usuarios_demo || echo "AVISO: no se pudieron depurar los usuarios demo" >&2
+  # Idempotente; antes de notificaciones para que las máquinas sembradas existan al generar los avisos.
+  # `--si-crecio` decide por conteos reales: si hay Alertas de más, restablece; si no, solo re-siembra.
+  python manage.py limpiar_demo --si-crecio || echo "AVISO: no se pudo preparar la demo" >&2
+fi
 if ! python manage.py generar_notificaciones_mantenimiento; then
   echo "AVISO: no se generaron Notificaciones de Mantenimiento sugerido; la campana puede estar vacía" >&2
 fi
+# Render no tiene temporizadores (en Podman es generar-notificaciones.timer): se repite cada día
+# mientras el servicio siga despierto.
+(
+  while sleep "${INTERVALO_AVISOS_SEGUNDOS:-86400}"; do
+    python manage.py generar_notificaciones_mantenimiento || echo "AVISO: falló la generación diaria de avisos" >&2
+  done
+) &
 
 gunicorn config.wsgi \
   --bind "0.0.0.0:${PORT}" \

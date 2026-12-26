@@ -34,3 +34,4 @@ class PerfilSerializador(serializers.Serializer[Any]):
     nombre = serializers.CharField(read_only=True)
     rol = serializers.CharField(read_only=True)
     pyme = serializers.CharField(read_only=True, allow_null=True)
+    asistente_habilitado = serializers.BooleanField(read_only=True)

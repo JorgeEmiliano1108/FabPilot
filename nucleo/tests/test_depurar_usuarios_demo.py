@@ -37,3 +37,11 @@ def test_una_cuenta_no_demo_detiene_la_limpieza(crear_usuario, pyme_a):
     with pytest.raises(CommandError):
         call_command("depurar_usuarios_demo")
     assert Usuario.objects.filter(email="persona@empresa.mx").exists()
+
+
+def test_el_aviso_no_escribe_correos_de_clientes(crear_usuario, pyme_a):
+    """El mensaje acaba en el registro del servidor: no lleva datos personales."""
+    crear_usuario(Rol.TECNICO, pyme_a, email="persona@empresa.mx")
+    with pytest.raises(CommandError) as error:
+        call_command("depurar_usuarios_demo")
+    assert "persona@empresa.mx" not in str(error.value) and "1" in str(error.value)
