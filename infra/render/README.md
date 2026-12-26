@@ -40,6 +40,10 @@
 Render da un solo usuario de base, `svc_django`, que migra y además atiende. Una migración que modifique datos de una tabla a la que ese
 usuario renunció falla solo ahí. `pruebas/render/arranque_como_render.sh` lo reproduce y corre en el CI.
 
+**Arranque con los límites del plan gratuito** (medido el 2026-12-26 en local, 0,1 CPU y 512 MB): `salud` respondió a los 136 s; pico de
+memoria de 484 MiB de 512, sin cierres por memoria. Queda poco margen para añadir procesos. El despliegue de `26f15ee` figuró como fallido
+ese día tras 18 min, sin cambios de código respecto al anterior; su causa no está confirmada.
+
 ## Leer los registros de un despliegue
 
 `infra/render/registros.py` muestra el estado y las últimas 100 líneas del último despliegue, con los secretos ocultos. Necesita una clave
