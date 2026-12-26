@@ -18,7 +18,8 @@ h.Response respuesta(String cuerpo, int estado, {Map<String, String> cabeceras =
 
 /// PL-22, PL-23, PL-24, DT-50, DT-51, RF-01, MASVS-AUTH: acceso, reautenticación y cierre de sesión contra el servidor (simulado).
 class Servidor {
-  Servidor({this.contrasena = 'correcta', this.rol = 'R-04', this.bloqueado = false, this.sinRed = false, this.tiempoAgotado = false});
+  Servidor({this.contrasena = 'correcta', this.rol = 'R-04', this.bloqueado = false, this.sinRed = false, this.tiempoAgotado = false, this.asistente});
+  final bool? asistente;
   final String contrasena;
   final String rol;
   final bool bloqueado;
@@ -39,7 +40,7 @@ class Servidor {
         if (cuerpo['password'] != contrasena) return respuesta('{"detalle":"Credenciales"}', 401);
         return respuesta('{"access":"acceso-${peticiones.length}","refresh":"refresco-${peticiones.length}"}', 200);
       case '/api/v1/auth/yo/':
-        return respuesta(jsonEncode({'nombre': 'Laura Ríos', 'rol': rol, 'pyme': 'Metalmecánica del Bajío S.A. de C.V.'}), 200);
+        return respuesta(jsonEncode({'nombre': 'Laura Ríos', 'rol': rol, 'pyme': 'Metalmecánica del Bajío S.A. de C.V.', 'asistente_habilitado': ?asistente}), 200);
       case '/api/v1/auth/logout/':
         return respuesta('{}', 200);
     }
@@ -73,6 +74,14 @@ void main() {
     b = Banco(s ?? Servidor());
     addTearDown(b.c.dispose);
     return b;
+  }
+
+  for (final (valor, esperado) in [(true, true), (false, false), (null, false)]) {
+    test('el perfil con asistente_habilitado=$valor deja el chat ${esperado ? 'ofrecido' : 'oculto'}', () async {
+      nuevo(Servidor(asistente: valor));
+      await b.servicio.iniciar('laura@empresa.mx', 'correcta');
+      expect(b.sesion.asistenteHabilitado, esperado);
+    });
   }
 
   group('Inicio de sesión (RF-01)', () {

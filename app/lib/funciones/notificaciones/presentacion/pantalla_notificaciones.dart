@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../nucleo/sesion/sesion.dart';
 import '../../../l10n/textos.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../asistente/presentacion/hoja_de_chat.dart';
@@ -107,7 +108,7 @@ class _EstadoNotificaciones extends ConsumerState<PantallaNotificaciones> {
         alVerAlerta: n.contextoTipo == 'alerta' && n.contextoMaquinaId != null
             ? () => context.push('/alertas/${n.contextoAlertaId}')
             : null,
-        alPreguntar: () {
+        alPreguntar: !ref.watch(sesionProvider).asistenteHabilitado ? null : () {
           final tipo = n.contextoTipo;
           final id = tipo == 'alerta' ? n.contextoAlertaId : n.contextoMaquinaId;
           if (id != null) {

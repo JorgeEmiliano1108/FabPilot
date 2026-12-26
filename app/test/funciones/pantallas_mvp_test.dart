@@ -230,7 +230,7 @@ class RepoFalso extends RepositorioApi {
       );
 }
 
-Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo) async {
+Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo, {bool asistente = false}) async {
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -240,7 +240,8 @@ Future<ProviderContainer> montarConRepo(WidgetTester t, Rol rol, RepoFalso repo)
     servicioDeAutenticacionProvider.overrideWithValue(ServicioFalso()),
   ]);
   addTearDown(c.dispose);
-  c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Prueba', nombrePyme: pyme);
+  c.read(sesionProvider.notifier)
+      .iniciar(rol: rol, nombre: 'Prueba', nombrePyme: pyme, asistenteHabilitado: asistente);
   await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
   await t.pumpAndSettle();
   return c;
@@ -506,7 +507,7 @@ void main() {
 
   testWidgets('S6: desde la Alerta se abre el chat y se ve la cita sin acciones', (t) async {
     final repo = RepoFalso();
-    await montarConRepo(t, Rol.r04, repo);
+    await montarConRepo(t, Rol.r04, repo, asistente: true);
     GoRouterAyuda.de(t).go('/alertas/42');
     await t.pumpAndSettle();
 
@@ -530,7 +531,7 @@ void main() {
   });
 
   testWidgets('S6: desde una notificación de mantenimiento se abre el chat', (t) async {
-    await montarConRepo(t, Rol.r04, RepoFalso());
+    await montarConRepo(t, Rol.r04, RepoFalso(), asistente: true);
     GoRouterAyuda.de(t).go('/notificaciones');
     await t.pumpAndSettle();
 
