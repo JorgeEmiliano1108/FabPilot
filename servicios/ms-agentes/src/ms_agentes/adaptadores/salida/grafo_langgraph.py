@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ...dominio.controlador import ControlDeEjecucion
-from ...dominio.errores import BorradorYaCreado, CitaInventada, MontoExcedeLimite, PropuestaInvalida
+from ...dominio.errores import BorradorYaCreado, CitaInventada, MontoExcedeLimite, PropuestaInvalida, SinEvidencia
 from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, EvidenciaCita, ResultadoDeEjecucion
@@ -155,7 +155,11 @@ class NodosDelGrafo:
         if not e["lecturas"] and not paros:  # RF-07: sin datos no se inventa una causa
             return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
         modelo = self._modelo_acotado()
-        propuesta = modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, self._nombres))
+        try:
+            propuesta = modelo.diagnosticar(datos_para_el_modelo({**e, **parcial}, self._nombres))
+        except SinEvidencia:
+            self._control.registrar_tokens(modelo.tokens_ultima_llamada)
+            return {**parcial, "diagnostico": Diagnostico(estado=EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE)}
         self._control.registrar_tokens(modelo.tokens_ultima_llamada)
         validos = ids_validos_para_citar(e, paros)
         if not set(propuesta.ids_citados) <= validos:

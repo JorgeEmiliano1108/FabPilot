@@ -14,6 +14,7 @@ from ms_agentes.dominio.herramientas import PuertosDeHerramientas
 from ms_agentes.dominio.modelos import (ComponenteDeFicha, ContextoDeAlerta, EstadoDiagnostico, FichaTecnica,
                                        LecturaResumen, MetadatosDeMaquina, ParoResumen, PropuestaDeDiagnostico, Riesgo)
 from tests.contrato.conftest import FabricaMemoria
+from tests.contrato.test_cliente_nim import cliente_nim, respuesta
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 CTX = ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42,
@@ -81,3 +82,18 @@ def test_citar_una_ficha_inexistente_sigue_siendo_invalido():
     ejecutor = EjecutorLangGraph(ModeloQueCita(["F-999"]))
     with pytest.raises(CitaInventada):
         ejecutor.ejecutar(CTX, _herramientas(f), ControlDeEjecucion(), "t")
+
+
+@pytest.mark.parametrize("contenido", [
+    {"causa_probable": "sin evidencia suficiente", "ids_citados": []},
+    {"causa_probable": "Desgaste del husillo", "ids_citados": []},
+    {"causa_probable": "Sin evidencia suficiente.", "ids_citados": ["L-20481"]},
+])
+def test_si_el_modelo_no_tiene_evidencia_el_estado_lo_dice(contenido):
+    """RF-07: «sin evidencia suficiente» es un resultado válido, no una ejecución fallida."""
+    modelo = cliente_nim(lambda _req: respuesta(contenido))
+
+    resultado = EjecutorLangGraph(modelo).ejecutar(CTX, _herramientas(FabricaMemoria()), ControlDeEjecucion(), "t" * 32)
+
+    assert resultado.diagnostico.estado is EstadoDiagnostico.SIN_EVIDENCIA_SUFICIENTE
+    assert not resultado.diagnostico.causa_probable
