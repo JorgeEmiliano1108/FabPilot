@@ -81,7 +81,7 @@ class ConexionNotifier extends Notifier<bool> {
 final conexionProvider = NotifierProvider<ConexionNotifier, bool>(ConexionNotifier.new);
 
 class ClienteApi {
-  ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, this.timeout = const Duration(seconds: 10), this.timeoutLargo = const Duration(seconds: 90), h.Client? cliente, this.registro}) : _http = cliente ?? h.Client();
+  ClienteApi({required this.base, required this.tokens, required this.alVencerSesion, required this.alCambiarConexion, this.timeout = const Duration(seconds: 10), this.timeoutLargo = const Duration(seconds: 90), h.Client? cliente, this.registro, this.despertarAntes = false, this.ahora = DateTime.now}) : _http = cliente ?? h.Client();
   final String base;
   final AlmacenDeTokens tokens;
   final void Function() alVencerSesion;
@@ -91,6 +91,29 @@ class ClienteApi {
   /// Margen del segundo intento, cuando el servidor puede estar despertando.
   final Duration timeoutLargo;
   final h.Client _http;
+  /// Con un servidor que se duerme (Render Free), un envío espera primero a que responda `salud`.
+  final bool despertarAntes;
+  /// Reloj inyectable para las pruebas.
+  final DateTime Function() ahora;
+  /// Render duerme tras 15 min sin peticiones: con una respuesta más reciente que esto no hace falta preguntar.
+  static const _sigueDespierto = Duration(minutes: 14);
+  DateTime? _ultimaRespuesta;
+  Future<void>? _despertarEnVuelo;
+
+  Future<void> _despertar() async {
+    final ultima = _ultimaRespuesta;
+    if (!despertarAntes || (ultima != null && ahora().difference(ultima) < _sigueDespierto)) return;
+    await (_despertarEnVuelo ??= _preguntarSalud().whenComplete(() => _despertarEnVuelo = null));
+  }
+
+  /// Los fallos de red salen como en cualquier petición, y entonces no se envía nada.
+  Future<void> _preguntarSalud() async {
+    try {
+      await _enviar('GET', '/api/v1/salud', reintentoFrio: true);
+    } on ErrorDelServidor {
+      // Respondió, aunque sea con error: ya está despierto y el envío informará el suyo.
+    }
+  }
   /// Registro estructurado de la app (una línea por petición); nulo en las pruebas que no lo miran.
   final Registro? registro;
 
@@ -131,6 +154,7 @@ class ClienteApi {
   Future<String?> _hacerRefresco() async {
     final refresco = await tokens.leerRefresco();
     if (refresco == null) return null;
+    await _despertar();
     final id = _idDePeticion();
     final reloj = Stopwatch()..start();
     final peticion = h.Request('POST', _uri(RutasDeAuth.refresco))
@@ -176,6 +200,7 @@ class ClienteApi {
   }
 
   Future<dynamic> _enviar(String metodo, String ruta, {Object? cuerpo, bool reintentado = false, bool texto = false, bool reintentoFrio = false}) async {
+    if (metodo != 'GET' && metodo != 'HEAD') await _despertar();
     final acceso = await tokens.leerAcceso();
     final id = _idDePeticion();
     final reloj = Stopwatch()..start();
@@ -210,6 +235,7 @@ class ClienteApi {
       throw SinConexion();
     }
     alCambiarConexion(true);
+    _ultimaRespuesta = ahora();
     _registrarPeticion(ruta, id, reloj, estado: r.statusCode);
     if (r.statusCode == 401 && !RutasDeAuth.deSesion.contains(ruta)) {
       // RF-01: se intenta refrescar una vez sin perder lo que la persona hacía; si el refresh no vale, se pide reautenticar.
@@ -278,6 +304,7 @@ h.Client? clienteHttpDeDesarrollo() {
 }
 
 final clienteApiProvider = Provider<ClienteApi>((ref) => ClienteApi(
+      despertarAntes: true,
       base: validarUrlDelProxy(urlDelProxy),
       tokens: ref.watch(almacenDeTokensProvider),
       alVencerSesion: () => ref.read(sesionProvider.notifier).marcarVencida(),
