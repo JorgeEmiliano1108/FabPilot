@@ -36,13 +36,13 @@ sql "INSERT INTO pymes_pyme (nombre, limite_monto) VALUES ('Anterior', 1);
      SELECT 'agente', 'SA-02', 'previa', '', '', now(), id FROM pymes_pyme WHERE nombre = 'Anterior';" >/dev/null || falla "no se pudieron sembrar datos previos"
 
 podman run -d --name "$app" --network "$red" -p 127.0.0.1::10000 "${entorno[@]}" "$img" >/dev/null || falla "la imagen no arrancó"
-url="http://$(podman port "$app" 10000)"  # NOSONAR: contenedor local de la prueba, sin TLS
+url="http://$(podman port "$app" 10000)"
 for _ in $(seq 90); do
   [ "$(podman inspect "$app" --format '{{.State.Status}}')" = running ] || { podman logs "$app" 2>&1 | grep -E 'Error:|Applying' | tail -3; falla "el contenedor se detuvo"; }
-  curl -s -m 2 -o /dev/null "$url/api/v1/salud" && break; sleep 2
+  curl -s -m 2 -o /dev/null "$url/api/v1/salud" && break; sleep 2  # NOSONAR: http local
 done
 for ruta in / /api/v1/salud; do
-  [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$url$ruta")" = 200 ] || falla "$ruta no responde 200"
+  [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$url$ruta")" = 200 ] || falla "$ruta no responde 200"  # NOSONAR: http local
   echo "OK     $ruta responde 200"
 done
 
@@ -61,8 +61,8 @@ podman exec "$bd" psql -U postgres -v ON_ERROR_STOP=1 -q -c "DROP DATABASE nucle
   || falla "no se pudo vaciar la base"
 sin_demo=(); for v in "${entorno[@]}"; do case "$v" in DEMO_CLAVE=*) unset 'sin_demo[-1]' ;; *) sin_demo+=("$v") ;; esac; done
 podman run -d --name "$app" --network "$red" -p 127.0.0.1::10000 "${sin_demo[@]}" -e INTERVALO_AVISOS_SEGUNDOS=3 "$img" >/dev/null || falla "la imagen no arrancó sin demo"
-url="http://$(podman port "$app" 10000)"  # NOSONAR: contenedor local de la prueba, sin TLS
-for _ in $(seq 90); do curl -s -m 2 -o /dev/null "$url/api/v1/salud" && break; sleep 2; done
+url="http://$(podman port "$app" 10000)"
+for _ in $(seq 90); do curl -s -m 2 -o /dev/null "$url/api/v1/salud" && break; sleep 2; done  # NOSONAR: http local
 [ "$(sql "SELECT (SELECT count(*) FROM cuentas_usuario) + (SELECT count(*) FROM pymes_pyme)")" = 0 ] || falla "sin DEMO_CLAVE se sembraron datos"
 echo "OK     sin DEMO_CLAVE no hay cuentas ni PYME de demostración"
 sql "WITH p AS (INSERT INTO pymes_pyme (nombre, limite_monto) VALUES ('Cliente', 1) RETURNING id)
