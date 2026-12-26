@@ -8,7 +8,9 @@ from typing import Any
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
-from nucleo_comun.entorno import leer
+from nucleo_comun.entorno import leer, leer_bool
+
+from ...clave_demo import VARIABLE_DE_RECUPERACION
 
 
 class Command(BaseCommand):
@@ -17,6 +19,8 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **opciones: Any) -> None:
         call_command("migrate", interactive=False)
         if leer("DEMO_CLAVE", ""):
+            if leer_bool(VARIABLE_DE_RECUPERACION):
+                self.stderr.write(f"AVISO: cada arranque restablece las claves de la demo; quita {VARIABLE_DE_RECUPERACION}")
             call_command("crear_administrador")
             # Antes de los avisos: las máquinas sembradas tienen que existir al generarlos.
             self._accesorio("depurar_usuarios_demo")  # ADR 0068: falla cerrado ante una cuenta no demo
