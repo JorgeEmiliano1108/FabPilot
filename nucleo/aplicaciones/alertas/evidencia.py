@@ -4,6 +4,7 @@ Un ID citado no es prueba de nada si no se puede resolver dentro de la PYME y la
 Máquina de la Alerta. `L-` pertenece a C-06 y ya fue verificada por T-01 en la
 ejecución; las demás referencias se comprueban aquí antes de escribir.
 """
+from collections.abc import Iterable
 from typing import Any
 import re
 
@@ -13,13 +14,12 @@ from aplicaciones.paros.models import Paro
 
 from .models import Evidencia, TipoEvidencia
 
-def detalles_para(diagnostico: Any) -> list[dict[str, Any]]:
-    """Foto legible de la Evidencia ya aprobada, en una sola consulta y dentro de su PYME."""
-    filas = (Evidencia.objects.de(diagnostico.pyme_id)
-             .filter(diagnostico=diagnostico)
-             .order_by("pk")
-             .values("referencia", "tipo", "resumen", "fecha", "fuente", "pagina"))
-    return [dict(fila) for fila in filas]
+CAMPOS_DEL_DETALLE = ("referencia", "tipo", "resumen", "fecha", "fuente", "pagina")
+
+
+def detalles_de(evidencias: Iterable[Evidencia]) -> list[dict[str, Any]]:
+    """Foto legible de la Evidencia ya aprobada. No consulta: la vista la trae junto con el Diagnóstico."""
+    return [{campo: getattr(e, campo) for campo in CAMPOS_DEL_DETALLE} for e in evidencias]
 
 
 PREFIJOS = {

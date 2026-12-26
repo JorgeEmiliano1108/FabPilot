@@ -5,7 +5,6 @@ from decimal import Decimal
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from aplicaciones.alertas.evidencia import detalles_para
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.paros.models import Paro
 from tests.claves import token as firmar
@@ -48,17 +47,3 @@ def test_la_api_devuelve_resumen_y_fecha_y_conserva_los_ids(cliente_de, crear_us
         {"referencia": f"P-{paro.pk}", "tipo": "paro", "resumen": "Ruido en husillo", "fecha": inicio.isoformat(),
          "fuente": "", "pagina": None},
     ]
-
-
-def test_el_detalle_cuesta_una_sola_consulta(django_assert_num_queries, crear_usuario, pyme_a, maquina_a):
-    alerta = _alerta(pyme_a, maquina_a)
-    _persistir(pyme_a.pk, alerta, maquina_a.pk, [
-        {"referencia": "L-1", "tipo": "lectura", "resumen": "A"},
-        {"referencia": "L-2", "tipo": "lectura", "resumen": "B"},
-    ])
-    diagnostico = Alerta.objects.de(pyme_a).get(pk=alerta.pk).diagnostico
-
-    with django_assert_num_queries(1):
-        detalles = detalles_para(diagnostico)
-
-    assert [d["resumen"] for d in detalles] == ["A", "B"]

@@ -109,9 +109,11 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         ultimas_lecturas = cliente_telemetria.ultimas(pyme.pk)
         # ND-03: la calidad del día también llega en una sola llamada; `{}` es «no se pudo saber».
         calidades = cliente_telemetria.calidad(pyme.pk)
+        ultimas_alertas = {a.maquina_id: a for a in Alerta.objects.de(pyme)
+                           .order_by("maquina_id", "-creada_en", "-pk").distinct("maquina_id")}
         filas = []
         for maquina in maquinas:
-            alerta = Alerta.objects.de(pyme).filter(maquina=maquina).order_by("-creada_en").first()
+            alerta = ultimas_alertas.get(maquina.pk)
             if alerta is None:
                 nivel = "sin_dato"
             elif alerta.puntaje > alerta.umbral:
@@ -125,7 +127,7 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
                 "id": maquina.pk, "nombre": maquina.nombre,
                 "marca": maquina.marca, "modelo": maquina.modelo,
                 "umbral": str(maquina.umbral), "nivel_de_riesgo": nivel,
-                "modo": modo_de(maquina, ultima_lectura),
+                "modo": modo_de(ultima_lectura, tiene_alerta=alerta is not None),
                 "puntaje": str(alerta.puntaje) if alerta else None,
                 "ultima_lectura": ultima_lectura.isoformat() if ultima_lectura else None,
                 "calidad": calidades.get(maquina.pk),

@@ -1108,6 +1108,11 @@ paths:
     get:
       operationId: alertas_list
       parameters:
+      - in: query
+        name: maquina_id
+        schema:
+          type: integer
+        description: Solo las alertas de esa máquina.
       - name: page
         required: false
         in: query

@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from aplicaciones.activos import cliente_telemetria
 from aplicaciones.activos.models import Maquina
 from aplicaciones.activos.modo import modo_de
+from aplicaciones.alertas.models import Alerta
 from aplicaciones.componentes.models import FichaDeModelo
 from nucleo_comun.permisos import RolPermitido
 from nucleo_comun.roles import Rol
@@ -42,7 +43,7 @@ class PlanDeMantenimientoVista(APIView):
             nivel=servicio._nivel_de_riesgo(maquina),
             intervalo_por_defecto=servicio.intervalo(),
         )
-        modo = modo_de(maquina, ultima_lectura)
+        modo = modo_de(ultima_lectura, tiene_alerta=Alerta.objects.de(pyme).filter(maquina=maquina).exists())
         return Response({
             "maquina_id": plan.maquina_id,
             "maquina": maquina.nombre,

@@ -7,17 +7,12 @@ respaldo histórico: si C-06 no responde, una Máquina que ya fue evaluada no se
 Limitación declarada: sin respuesta de C-06 y sin ninguna Alerta, una Máquina con sensores se
 muestra como Básica. Es preferible a un interruptor manual que nadie mantiene.
 """
-from typing import Any
-from aplicaciones.alertas.models import Alerta
+from datetime import datetime
 
 BASICO = "basico"
 PREDICTIVO = "predictivo"
 
 
-def modo_de(maquina: Any, ultima_lectura: Any = None) -> str:
+def modo_de(ultima_lectura: datetime | None, *, tiene_alerta: bool) -> str:
     """Una sola fuente del Modo para el panel y el Plan. `ultima_lectura` viene de C-06."""
-    if ultima_lectura is not None:
-        return PREDICTIVO
-    if Alerta.objects.de(maquina.pyme).filter(maquina=maquina).exists():
-        return PREDICTIVO
-    return BASICO
+    return PREDICTIVO if ultima_lectura is not None or tiene_alerta else BASICO
