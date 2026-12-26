@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 from django.db import connection, transaction
+from django.db.models import Max, Model
 from django.utils import timezone
 
 from aplicaciones.activos.models import Maquina
@@ -30,11 +31,12 @@ MAQUINAS = ((7, "Torno CNC 03", "Haas", "VF-2", "0.70"),
             (9, "Prensa 200T", "Haas", "VF-2", "0.70"))
 
 
-def _adelantar_contador(tabla: str) -> None:
+def _adelantar_contador(modelo: type[Model]) -> None:
     """La demo fija ids; sin esto el alta de un cliente choca con ellos (409). Basta el permiso USAGE."""
+    tope = modelo._base_manager.aggregate(tope=Max("pk"))["tope"] or 0  # de todas las PYMES
     with connection.cursor() as c:
-        c.execute(f"SELECT coalesce(max(id), 0), pg_get_serial_sequence('{tabla}', 'id') FROM {tabla}")  # nombre del modelo, no del usuario
-        tope, secuencia = c.fetchone()
+        c.execute("SELECT pg_get_serial_sequence(%s, 'id')", [modelo._meta.db_table])
+        secuencia = c.fetchone()[0]
         siguiente = 0
         while siguiente < tope:
             c.execute("SELECT nextval(%s)", [secuencia])
@@ -62,7 +64,7 @@ class Command(BaseCommand):
                                  "modelo": modelo, "umbral": umbral})
             maquinas.append(maquina)
         for modelo in (Pyme, Maquina):
-            _adelantar_contador(modelo._meta.db_table)
+            _adelantar_contador(modelo)
 
         hoy = timezone.localdate()
         Componente.objects.de(pyme).get_or_create(
