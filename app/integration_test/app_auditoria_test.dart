@@ -151,7 +151,8 @@ Future<ProviderContainer> _montar(WidgetTester t, Rol rol) async {
   ]);
   servicio.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
   addTearDown(c.dispose);
-  c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Laura Ríos', nombrePyme: _pyme);
+  c.read(sesionProvider.notifier)
+      .iniciar(rol: rol, nombre: 'Laura Ríos', nombrePyme: _pyme, asistenteHabilitado: true);
   await t.pumpWidget(UncontrolledProviderScope(container: c, child: const AplicacionMantenimiento()));
   await t.pumpAndSettle();
   return c;

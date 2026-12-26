@@ -3,6 +3,7 @@
 //   --target=integration_test/rendimiento_test.dart -d <teléfono>
 // CUIDADO: sin `--keep-app-running`, `flutter drive` desinstala al terminar la app con el applicationId del
 // proyecto y borra sus datos (así se perdió una instalación el 2026-12-25). Úsalo en un teléfono sin datos que conservar.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,8 @@ void main() {
           await t.pumpAndSettle();
         }
       }, reportKey: nombre);
-    });
+    },
+        // `watchPerformance` necesita el servicio de la VM de `flutter drive --profile`; con `flutter test` no existe.
+        skip: !kProfileMode);
   }
 }
