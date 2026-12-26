@@ -53,6 +53,7 @@ router.register("conversaciones", ConversacionVista, basename="conversacion")
 urlpatterns = [
     path("", portal),
     path("api/v1/salud", salud),
+    path("api/v1/salud/", salud),  # el enlace se abre a mano: con barra no debe parecer caído
     path("api/v1/auth/token/", AccesoConBloqueo.as_view()),
     path("api/v1/auth/refresh/", RefrescoConLimite.as_view()),
     path("api/v1/auth/logout/", CierreDeSesion.as_view()),
