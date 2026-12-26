@@ -38,3 +38,6 @@ e72ccb2e8c212cb2a02b10e72ee14e57aa826f79:infra/render/render.yaml:generic-api-ke
 # 2026-12-25. generic-api-key en pruebas/render/arranque_como_render.sh: era un relleno fijo para un núcleo desechable, no un secreto
 # de despliegue. Ya no está en el código (se genera en cada ejecución), pero la línea sigue en el historial de 3ed81cf.
 3ed81cff7582f8d95c5ccccdb7687138dd2c1ba4:pruebas/render/arranque_como_render.sh:generic-api-key:23
+
+# 2026-12-25. La fusión por rebase del PR #16 reescribió 3ed81cf como c22f673: es el mismo relleno fijo de la entrada anterior.
+c22f6738ec0666fdd7c192a796670e154c1220e1:pruebas/render/arranque_como_render.sh:generic-api-key:23
