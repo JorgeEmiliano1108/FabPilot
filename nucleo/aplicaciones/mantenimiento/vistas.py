@@ -42,13 +42,15 @@ class PlanDeMantenimientoVista(APIView):
             nivel=servicio._nivel_de_riesgo(maquina),
             intervalo_por_defecto=servicio.intervalo(),
         )
+        modo = modo_de(maquina, ultima_lectura)
         return Response({
             "maquina_id": plan.maquina_id,
             "maquina": maquina.nombre,
             "marca": plan.marca, "modelo": plan.modelo,
             "fecha_compra": plan.fecha_compra.isoformat() if plan.fecha_compra else None,
-            "nivel_de_riesgo": plan.nivel_de_riesgo,
-            "modo": modo_de(maquina, ultima_lectura),
+            # ADR 0062: en Modo Básico no se evaluó nada; decir «bajo» sería inventarlo.
+            "nivel_de_riesgo": "sin_dato" if modo == "basico" else plan.nivel_de_riesgo,
+            "modo": modo,
             "conocimiento_aprobado": ficha is not None,
             "estado_general": plan.estado_general,
             "tareas": [{

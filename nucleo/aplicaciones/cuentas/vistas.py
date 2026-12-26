@@ -3,6 +3,7 @@ Los rechazos se registran en `nucleo_comun.errores`; aquí solo se les pone nomb
 import logging
 from typing import Any, cast
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, extend_schema_serializer
@@ -131,4 +132,5 @@ class Perfil(APIView):
     def get(self, request: Request) -> Response:
         u = usuario_de(request)
         pyme = u.pyme
-        return Response(PerfilSerializador({"nombre": u.nombre, "rol": u.rol, "pyme": pyme.nombre if pyme else None}).data)
+        return Response(PerfilSerializador({"nombre": u.nombre, "rol": u.rol, "pyme": pyme.nombre if pyme else None,
+                                           "asistente_habilitado": settings.CONVERSACION_HABILITADA}).data)

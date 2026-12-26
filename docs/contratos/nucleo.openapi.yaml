@@ -6143,7 +6143,11 @@ components:
           type: string
           readOnly: true
           nullable: true
+        asistente_habilitado:
+          type: boolean
+          readOnly: true
       required:
+      - asistente_habilitado
       - nombre
       - pyme
       - rol
