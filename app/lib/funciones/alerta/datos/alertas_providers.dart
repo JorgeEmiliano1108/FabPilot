@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 
-/// Alertas de la PYME (RF-06, RF-07). Dueño único del dato: Alerta, Hub y Hoy lo observan.
-final alertasProvider = FutureProvider(
-  (ref) => ref.watch(repositorioApiProvider).alertas(),
+/// Alertas de una Máquina (RF-06, RF-07), la más reciente primero.
+final alertasDeMaquinaProvider = FutureProvider.family<List<AlertaItem>, int>(
+  (ref, maquinaId) => ref.watch(repositorioApiProvider).alertas(maquinaId: maquinaId),
 );
 
 /// Una Alerta concreta por ID: es la identidad de la ruta `/alertas/:alertaId`.

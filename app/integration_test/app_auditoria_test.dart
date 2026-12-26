@@ -28,7 +28,7 @@ class _RepoAuditoria extends RepositorioVacio {
       ];
 
   @override
-  Future<List<AlertaItem>> alertas() async => [
+  Future<List<AlertaItem>> alertas({required int maquinaId}) async => [
         AlertaItem(
           id: 42,
           maquinaId: 7,
@@ -58,7 +58,7 @@ class _RepoAuditoria extends RepositorioVacio {
       ];
 
   @override
-  Future<AlertaItem> alerta(int id) async => (await alertas()).firstWhere(
+  Future<AlertaItem> alerta(int id) async => (await alertas(maquinaId: 7)).firstWhere(
         (a) => a.id == id,
         orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'),
       );
