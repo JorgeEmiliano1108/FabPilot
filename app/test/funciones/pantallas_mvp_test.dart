@@ -143,7 +143,7 @@ class RepoFalso extends RepositorioApi {
       ];
 
   @override
-  Future<List<AlertaItem>> alertas() async => [
+  Future<List<AlertaItem>> alertas({required int maquinaId}) async => [
         AlertaItem(
           id: 42, maquinaId: 7, maquinaNombre: 'Torno CNC 03', puntaje: 0.85, umbral: 0.7, creadaEn: DateTime.utc(2026, 11, 25, 10),
           diagnostico: diagnosticoNulo
@@ -171,7 +171,7 @@ class RepoFalso extends RepositorioApi {
 
   @override
   Future<AlertaItem> alerta(int id) async =>
-      (await alertas()).firstWhere((a) => a.id == id, orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'));
+      (await alertas(maquinaId: 7)).firstWhere((a) => a.id == id, orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'));
 
   bool borradorAprobado = false;
 

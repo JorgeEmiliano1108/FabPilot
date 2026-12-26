@@ -24,7 +24,12 @@ class RepositorioApi {
   Future<ColaDeHoy> hoy() async =>
       ColaDeHoy.fromJson(Map<String, dynamic>.from(await _api.get('/api/v1/hoy/') as Map));
 
-  Future<List<AlertaItem>> alertas() async => _lista(await _api.get('/api/v1/alertas/'), AlertaItem.fromJson);
+  /// Alertas de una Máquina, la más reciente primero. El servidor filtra y ordena.
+  /// Se descartan las ajenas por si el servidor aún no conoce el filtro y devuelve todas.
+  Future<List<AlertaItem>> alertas({required int maquinaId}) async =>
+      _lista(await _api.get('/api/v1/alertas/?maquina_id=$maquinaId'), AlertaItem.fromJson)
+          .where((a) => a.maquinaId == maquinaId)
+          .toList();
 
   /// Una Alerta por su ID: la pantalla de detalle no depende de la lista completa.
   Future<AlertaItem> alerta(int id) async =>

@@ -69,7 +69,7 @@ class RepoUsabilidad extends RepositorioApi {
   }
 
   @override
-  Future<List<AlertaItem>> alertas() async => _alertasRespuesta;
+  Future<List<AlertaItem>> alertas({required int maquinaId}) async => _alertasRespuesta;
 
   @override
   Future<AlertaItem> alerta(int id) async =>

@@ -113,6 +113,15 @@ void main() {
     expect(find.text('Todo en orden'), findsNothing);
   });
 
+  testWidgets('la ficha pide al servidor solo las alertas de su máquina', (t) async {
+    final repo = _RepoConAlerta();
+    await montar(t, Rol.r04, repositorio: repo);
+    GoRouterAyuda.de(t).go('/maquinas/7');
+    await t.pumpAndSettle();
+
+    expect(repo.maquinasPedidas, {7});
+  });
+
   testWidgets('sección Paros por ruta: paro abierto y tipo legible', (t) async {
     await montar(t, Rol.r04, repositorio: RepoHub());
     GoRouterAyuda.de(t).go('/maquinas/7/paros');
@@ -177,22 +186,27 @@ void main() {
 }
 
 class _RepoConAlerta extends RepoHub {
+  final maquinasPedidas = <int>{};
+
   @override
-  Future<List<AlertaItem>> alertas() async => [
-    AlertaItem(
-      id: 11,
-      maquinaId: 7,
-      maquinaNombre: 'Torno CNC 03',
-      puntaje: 0.82,
-      umbral: 0.7,
-      creadaEn: DateTime.utc(2026, 11, 25, 13, 50),
-      diagnostico: const DiagnosticoItem(
-        id: 1,
-        estado: 'completo',
-        causaProbable: 'Desgaste del rodamiento del husillo',
+  Future<List<AlertaItem>> alertas({required int maquinaId}) async {
+    maquinasPedidas.add(maquinaId);
+    return [
+      AlertaItem(
+        id: 11,
+        maquinaId: 7,
+        maquinaNombre: 'Torno CNC 03',
+        puntaje: 0.82,
+        umbral: 0.7,
+        creadaEn: DateTime.utc(2026, 11, 25, 13, 50),
+        diagnostico: const DiagnosticoItem(
+          id: 1,
+          estado: 'completo',
+          causaProbable: 'Desgaste del rodamiento del husillo',
+        ),
       ),
-    ),
-  ];
+    ];
+  }
 
   @override
   Future<String> informe(int maquinaId) async => '# Informe técnico';

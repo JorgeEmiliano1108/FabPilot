@@ -96,7 +96,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
   void _refrescar() {
     final id = _maquinaId;
     ref.invalidate(panelProvider);
-    ref.invalidate(alertasProvider);
+    ref.invalidate(alertasDeMaquinaProvider(id));
     ref.invalidate(parosProvider);
     ref.invalidate(planProvider(id));
     ref.invalidate(bitacoraProvider((maquinaId: id, tipo: null)));
@@ -242,11 +242,9 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
   // ── Resumen ───────────────────────────────────────────────────────────────
 
   Widget _resumen(Textos t, int id, MaquinaPanel? maquina, {required bool compacto}) {
-    final alertasAsync = ref.watch(alertasProvider);
+    final alertasAsync = ref.watch(alertasDeMaquinaProvider(id));
     final parosAsync = ref.watch(parosDeMaquinaProvider(id));
-    final alertas = (alertasAsync.value ?? const <AlertaItem>[])
-        .where((a) => a.maquinaId == id)
-        .toList();
+    final alertas = alertasAsync.value ?? const <AlertaItem>[];
     final paros = parosAsync.value?.items ?? const <ParoItem>[];
     final abierto = paros.where((p) => p.fin == null).firstOrNull;
     final cerrados = paros.where((p) => p.fin != null).take(3).toList();
@@ -264,7 +262,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
         if (alertasAsync.hasError)
           FilaDeError(
             t: t,
-            alReintentar: () => ref.invalidate(alertasProvider),
+            alReintentar: () => ref.invalidate(alertasDeMaquinaProvider(id)),
           ),
         if (parosAsync.hasError)
           Padding(
@@ -328,13 +326,12 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
   // ── Secciones ─────────────────────────────────────────────────────────────
 
   Widget _alertas(Textos t, int id) => PlantillaDeLista<List<AlertaItem>>(
-    estado: estadoDesdeAsync(ref.watch(alertasProvider)),
+    estado: estadoDesdeAsync(ref.watch(alertasDeMaquinaProvider(id))),
     mensajeVacio: t.sinAlertas,
     iconoVacio: Icons.notification_important_outlined,
-    alReintentar: () => ref.invalidate(alertasProvider),
+    alReintentar: () => ref.invalidate(alertasDeMaquinaProvider(id)),
     constructor: (alertas) {
-      final propias = alertas.where((a) => a.maquinaId == id).toList();
-      if (propias.isEmpty) {
+      if (alertas.isEmpty) {
         return EstadoVacio(
           icono: Icons.check_circle_outline,
           mensaje: '${t.hubTodoEnOrden}. ${t.hubTodoEnOrdenDetalle}',
@@ -344,7 +341,7 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
         padding: const EdgeInsets.all(Tokens.margenLateral),
         child: Column(
           children: [
-            for (final a in propias)
+            for (final a in alertas)
               Padding(
                 padding: const EdgeInsets.only(bottom: Tokens.e3),
                 child: TarjetaDeAlerta(
