@@ -1,3 +1,7 @@
+class SinEvidencia(Exception):
+    """El modelo no sostiene una causa con datos citados: es un resultado válido (RF-07), no un fallo."""
+
+
 class ErrorDeDominio(Exception):
     pass
 

@@ -11,7 +11,7 @@ import time
 
 from openai import OpenAI
 
-from ...dominio.errores import LimiteExcedido
+from ...dominio.errores import LimiteExcedido, SinEvidencia
 from ...dominio.modelos import PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto
 from .allowlist import url_permitida
 
@@ -94,10 +94,11 @@ class ModeloNim:
 
     def diagnosticar(self, contexto: dict) -> PropuestaDeDiagnostico:
         datos = self._pedir(SISTEMA_DIAGNOSTICO, contexto) or {}
-        propuesta = PropuestaDeDiagnostico(
-            causa_probable=str(datos.get("causa_probable") or "sin evidencia suficiente"),
-            ids_citados=[str(x) for x in datos.get("ids_citados", [])],
-        )
+        causa = str(datos.get("causa_probable") or "")
+        ids = [str(x) for x in datos.get("ids_citados") or []]
+        if not ids or not causa or causa.strip().lower().startswith("sin evidencia"):
+            raise SinEvidencia()
+        propuesta = PropuestaDeDiagnostico(causa_probable=causa, ids_citados=ids)
         # El dominio revalida que los IDs citados existan (LLM09). Aquí el esquema ya es válido.
         return propuesta
 
