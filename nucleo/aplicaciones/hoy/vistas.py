@@ -17,7 +17,6 @@ from rest_framework.views import APIView
 from aplicaciones.alertas.models import Alerta, EstadoDiagnostico
 from aplicaciones.cuentas.autenticado import pyme_del_usuario, usuario_de
 from aplicaciones.mantenimiento.estimacion import Estimacion, estimar
-from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
 from nucleo_comun.roles import Rol
@@ -27,7 +26,7 @@ registro = logging.getLogger(__name__)
 Item = dict[str, Any]
 
 
-def _maquina_de(registro_: Borrador | Alerta | Paro) -> Item:
+def _maquina_de(registro_: Alerta | Paro) -> Item:
     return {"maquina_id": registro_.maquina_id, "maquina_nombre": registro_.maquina.nombre}
 
 
@@ -46,20 +45,6 @@ def _alerta(a: Alerta) -> Item:
     }
 
 
-def _borrador(b: Borrador) -> Item:
-    return {
-        "tipo": "borrador",
-        "id": b.pk,
-        "titulo": b.descripcion,
-        "detalle": f"{b.cantidad} · ${b.monto} MXN",
-        "estado": b.estado,
-        "cantidad": b.cantidad,
-        "monto": str(b.monto),
-        "creado": b.creado_en.isoformat(),
-        **_maquina_de(b),
-    }
-
-
 def _paro(p: Paro) -> Item:
     return {
         "tipo": "paro",
@@ -74,18 +59,14 @@ def _paro(p: Paro) -> Item:
 
 
 def _grupo_decision(pyme: Pyme) -> list[Item]:
-    """Lo que espera una decisión humana: borradores pendientes primero (dinero) y
-    alertas con diagnóstico completo que aún no originaron un borrador."""
-    borradores = Borrador.objects.de(pyme).filter(estado="pendiente").select_related("maquina").order_by("-monto", "creado_en")
-    con_borrador = Borrador.objects.de(pyme).exclude(alerta__isnull=True).values_list("alerta_id", flat=True)
+    """Lo que pide atención: alertas con diagnóstico completo, primero las de mayor puntaje."""
     alertas = (
         Alerta.objects.de(pyme)
         .filter(diagnostico__estado=EstadoDiagnostico.COMPLETO)
-        .exclude(pk__in=con_borrador)
         .select_related("maquina", "diagnostico")
         .order_by("-puntaje", "-creada_en")
     )
-    return [_borrador(b) for b in borradores] + [_alerta(a) for a in alertas]
+    return [_alerta(a) for a in alertas]
 
 
 def _grupo_operacion(pyme: Pyme) -> list[Item]:
@@ -95,15 +76,16 @@ def _grupo_operacion(pyme: Pyme) -> list[Item]:
 
 def _mantenimiento(e: Estimacion) -> Item:
     p = e.prediccion
+    fecha = p.fecha.isoformat() if p.fecha else ""  # solo llegan vencidas o próximas: siempre traen fecha
     cuando = "Vencida desde" if p.estado == "vencido" else "Antes del"
     costo = f" Un paro costaría cerca de ${p.costo_estimado:,.2f} MXN." if p.costo_estimado else ""
     return {
         "tipo": "mantenimiento",
         "id": e.maquina.pk,
         "titulo": f"Revisar {e.maquina.nombre}",
-        "detalle": f"{cuando} {p.fecha.isoformat()}.{costo}",
+        "detalle": f"{cuando} {fecha}.{costo}",
         "estado": "pendiente",
-        "creado": f"{p.fecha.isoformat()}T00:00:00",
+        "creado": f"{fecha}T00:00:00",
         "maquina_id": e.maquina.pk,
         "maquina_nombre": e.maquina.nombre,
     }
@@ -153,5 +135,4 @@ class HoyVista(APIView):
         return Response({
             "grupos": grupos,
             "conteos": {nombre: len(grupo["items"]) for nombre, grupo in grupos.items()},
-            "limite_monto": str(pyme.limite_monto),
         })

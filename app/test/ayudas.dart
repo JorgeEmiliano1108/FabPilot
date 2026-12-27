@@ -46,7 +46,7 @@ class RepositorioVacio extends RepositorioApi {
       String? texto, int limite = 50, int offset = 0}) async => const [];
   @override Future<EventoDeComponente> comprobarComponente(String componente) async => EventoDeComponente(
         componente: componente, nivel: 'info', mensaje: 'Sin datos recientes', estado: 'sin_datos');
-  @override Future<int> crearPyme({required String nombre, required String limiteMonto}) async => 1;
+  @override Future<int> crearPyme({required String nombre}) async => 1;
   @override Future<int> notificacionesSinLeer() async => 0;
   @override Future<ColaDeHoy> hoy() async => ColaDeHoy.vacia;
   @override Future<AlertaItem> alerta(int id) async => throw ErrorDelServidor(404, 'No encontramos esa alerta.');

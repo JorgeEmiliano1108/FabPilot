@@ -680,9 +680,8 @@ class GrupoDeHoy {
 /// Respuesta completa de `GET /api/v1/hoy/`.
 class ColaDeHoy {
   const ColaDeHoy({required this.decision, required this.operacion, required this.analisis,
-      this.mantenimiento = const GrupoDeHoy(items: []), this.limiteMonto});
+      this.mantenimiento = const GrupoDeHoy(items: [])});
   final GrupoDeHoy decision, operacion, analisis, mantenimiento;
-  final double? limiteMonto;
 
   static const vacia = ColaDeHoy(
     decision: GrupoDeHoy(items: []),
@@ -703,7 +702,6 @@ class ColaDeHoy {
       operacion: GrupoDeHoy.fromJson(grupos['operacion']),
       mantenimiento: GrupoDeHoy.fromJson(grupos['mantenimiento']),
       analisis: GrupoDeHoy.fromJson(grupos['analisis']),
-      limiteMonto: double.tryParse('${j['limite_monto']}'),
     );
   }
 }

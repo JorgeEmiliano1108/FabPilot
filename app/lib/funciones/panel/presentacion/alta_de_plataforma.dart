@@ -20,7 +20,6 @@ class AltaDePlataforma extends ConsumerStatefulWidget {
 
 class _EstadoAlta extends ConsumerState<AltaDePlataforma> {
   final _nombre = TextEditingController();
-  final _limite = TextEditingController();
   final _correo = TextEditingController();
   final _contrasena = TextEditingController();
   final _umbral = TextEditingController();
@@ -30,7 +29,7 @@ class _EstadoAlta extends ConsumerState<AltaDePlataforma> {
   bool _enviando = false;
   String? _error;
 
-  List<TextEditingController> get _campos => [_nombre, _limite, _correo, _contrasena, _umbral];
+  List<TextEditingController> get _campos => [_nombre, _correo, _contrasena, _umbral];
 
   bool get _pideEmpresa => _alta == _Alta.maquina || (_alta == _Alta.usuario && _rol == Rol.r04);
 
@@ -54,7 +53,7 @@ class _EstadoAlta extends ConsumerState<AltaDePlataforma> {
     final acciones = ref.read(accionesDelPanelProvider);
     final nombre = _nombre.text.trim();
     return switch (_alta) {
-      _Alta.pyme => acciones.crearPyme(nombre: nombre, limiteMonto: _limite.text.trim()),
+      _Alta.pyme => acciones.crearPyme(nombre: nombre),
       _Alta.usuario => acciones.crearUsuario(
           email: _correo.text.trim(), password: _contrasena.text, nombre: nombre, rol: _rol.codigo, pyme: _pideEmpresa ? _pyme : null),
       _Alta.maquina => acciones.crearMaquina(pyme: _pyme!, nombre: nombre, umbral: _umbral.text.trim()),
@@ -130,7 +129,7 @@ class _EstadoAlta extends ConsumerState<AltaDePlataforma> {
           _selector(etiqueta: t.rol, valor: _rol, opciones: [(Rol.r04, t.rolR04), (Rol.r05, t.rolR05)], alCambiar: (v) => _rol = v ?? Rol.r04),
         _texto(t.nombre, _nombre),
         ...switch (_alta) {
-          _Alta.pyme => [_texto(t.limiteDeMonto, _limite, teclado: decimal)],
+          _Alta.pyme => const [],
           _Alta.usuario => [
               _texto(t.correoElectronico, _correo, teclado: TextInputType.emailAddress),
               _texto(t.contrasena, _contrasena, oculto: true),

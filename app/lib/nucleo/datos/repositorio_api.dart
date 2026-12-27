@@ -39,7 +39,7 @@ class RepositorioApi {
   Future<TableroIndicadores> tablero() async => TableroIndicadores.fromJson(
         Map<String, dynamic>.from(await _api.get('/api/v1/tablero/') as Map));
 
-  /// S7: feedback humano sobre el Diagnóstico o el Repuesto propuesto.
+  /// S7: feedback humano sobre el Diagnóstico.
   Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
       String nota = ''}) => _api.post('/api/v1/feedback/', {
         'tipo': tipo, 'referencia_id': referenciaId, 'valor': valor, 'nota': nota,
@@ -272,8 +272,8 @@ class RepositorioApi {
   Future<List<PymeItem>> pymes() async => _lista(
         (await _api.get('/api/observacion/v1/pymes/?page_size=100'))['results'], PymeItem.fromJson);
 
-  Future<int> crearPyme({required String nombre, required String limiteMonto}) async => int.tryParse(
-        (await _api.post('/api/observacion/v1/pymes/', {'nombre': nombre, 'limite_monto': limiteMonto}))['id'].toString()) ?? 0;
+  Future<int> crearPyme({required String nombre}) async => int.tryParse(
+        (await _api.post('/api/observacion/v1/pymes/', {'nombre': nombre}))['id'].toString()) ?? 0;
 
   Future<int> crearUsuarioPlataforma({required String email, required String password, required String nombre, required String rol, int? pyme}) async =>
       int.tryParse((await _api.post('/api/observacion/v1/usuarios/', {

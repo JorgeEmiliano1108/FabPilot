@@ -26,8 +26,8 @@ class AccionesDelPanel {
 
   Future<void> restablecerClave(int id, String password) => _ref.read(repositorioApiProvider).restablecerClave(id, password);
 
-  Future<void> crearPyme({required String nombre, required String limiteMonto}) =>
-      _ref.read(repositorioApiProvider).crearPyme(nombre: nombre, limiteMonto: limiteMonto);
+  Future<void> crearPyme({required String nombre}) =>
+      _ref.read(repositorioApiProvider).crearPyme(nombre: nombre);
 
   Future<void> crearUsuario({required String email, required String password, required String nombre, required String rol, int? pyme}) =>
       _ref.read(repositorioApiProvider).crearUsuarioPlataforma(email: email, password: password, nombre: nombre, rol: rol, pyme: pyme);

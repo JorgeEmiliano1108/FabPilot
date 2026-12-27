@@ -1,4 +1,4 @@
-"""Grafo multiagente AG-01..AG-04 con LangGraph (ADR 0011). Adaptador de salida: implementa `EjecutorDeGrafo`.
+"""Grafo multiagente AG-01..AG-03 y AG-05 con LangGraph (ADR 0011). Adaptador de salida: implementa `EjecutorDeGrafo`.
 
 Las reglas (topes, permisos por agente, límites de herramientas, enmascarado) viven en el dominio; aquí solo se cablean los nodos.
 Supuesto: el enrutamiento del supervisor es determinista en el esqueleto; el texto de lecturas o paros nunca decide qué herramienta se usa.
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ...dominio.controlador import ControlDeEjecucion
-from ...dominio.errores import BorradorYaCreado, CitaInventada, MontoExcedeLimite, PropuestaInvalida, SinEvidencia
+from ...dominio.errores import CitaInventada, SinEvidencia
 from ...dominio.herramientas import HerramientasDeAlerta
 from ...dominio.limites import MAX_PASOS
 from ...dominio.modelos import ContextoDeAlerta, Diagnostico, EstadoDiagnostico, EvidenciaCita, ResultadoDeEjecucion
@@ -30,9 +30,6 @@ class Estado(TypedDict, total=False):
     ficha: Any
     fragmentos: list
     diagnostico: Diagnostico
-    abastecimiento_hecho: bool
-    borrador_id: str | None
-    omitido_por_limite: bool
 
 
 def datos_para_el_modelo(estado: Estado, nombres: frozenset[str] | None = None) -> dict:
@@ -100,7 +97,7 @@ def detalles_de_evidencia(estado: Estado, ids: list[str], nombres: frozenset[str
         )
     return [por_id[i] for i in ids if i in por_id]
 
-NODOS_DE_TRABAJO = ("monitor", "conocimiento", "diagnostico", "abastecimiento")
+NODOS_DE_TRABAJO = ("monitor", "conocimiento", "diagnostico")
 
 
 def ids_validos_para_citar(e: Estado, paros) -> set[str]:
@@ -115,7 +112,7 @@ def ids_validos_para_citar(e: Estado, paros) -> set[str]:
 
 
 class NodosDelGrafo:
-    """Los cinco nodos del grafo (DT-79). Cada método es un paso con su agente y sus herramientas, y se prueba por separado."""
+    """Los cuatro nodos del grafo (DT-79). Cada método es un paso con su agente y sus herramientas, y se prueba por separado."""
 
     def __init__(self, modelo, herr: HerramientasDeAlerta, control: ControlDeEjecucion, nombres: frozenset[str]):
         self._modelo, self._herr, self._control, self._nombres = modelo, herr, control, nombres
@@ -128,8 +125,6 @@ class NodosDelGrafo:
             return {"siguiente": "conocimiento"}
         if "diagnostico" not in e:
             return {"siguiente": "diagnostico"}
-        if e["diagnostico"].estado is EstadoDiagnostico.COMPLETO and not e.get("abastecimiento_hecho"):
-            return {"siguiente": "abastecimiento"}
         return {"siguiente": "fin"}
 
     def monitor(self, e: Estado) -> Estado:  # AG-02: T-01
@@ -172,28 +167,6 @@ class NodosDelGrafo:
             evidencia_detalle=detalles_de_evidencia({**e, **parcial}, citados, self._nombres),
         )}
 
-    def abastecimiento(self, e: Estado) -> Estado:  # AG-04: T-04, T-05
-        self._control.registrar_paso()
-        candidatos = self._herr.t04_buscar_repuesto("AG-04", e["diagnostico"].causa_probable or "")
-        if not candidatos:
-            return {"abastecimiento_hecho": True}
-        modelo = self._modelo_acotado()
-        propuesta = modelo.elegir_repuesto(datos_para_el_modelo(e, self._nombres), candidatos)
-        self._control.registrar_tokens(modelo.tokens_ultima_llamada)
-        if propuesta is None:
-            return {"abastecimiento_hecho": True}
-        if propuesta.repuesto_id not in {c.id for c in candidatos}:  # LLM05: solo del catálogo de la PYME
-            raise PropuestaInvalida(propuesta.repuesto_id)
-        try:
-            return {"abastecimiento_hecho": True,
-                    "borrador_id": self._herr.t05_crear_borrador_orden("AG-04", propuesta.repuesto_id, propuesta.cantidad)}
-        except MontoExcedeLimite:
-            return {"abastecimiento_hecho": True, "omitido_por_limite": True}
-        except BorradorYaCreado:  # DT-116: el borrador ya existe (un reintento); el diagnóstico no depende de crearlo otra vez
-            return {"abastecimiento_hecho": True}
-
-
-
 class EjecutorLangGraph:
     def __init__(self, modelo: "ModeloDeLenguaje", nombres_a_enmascarar: Callable[[int], frozenset[str]] | None = None) -> None:
         self._modelo = modelo
@@ -204,8 +177,7 @@ class EjecutorLangGraph:
         grafo = self._construir(herramientas, control, self._proveedor(contexto.pyme_id))
         final = grafo.invoke({}, config={"recursion_limit": MAX_PASOS * 2 + 5})  # el tope real lo impone el dominio, no LangGraph
         diag = final.get("diagnostico") or Diagnostico(estado=EstadoDiagnostico.INCOMPLETO)
-        return ResultadoDeEjecucion(diagnostico=diag, borrador_id=final.get("borrador_id"), pasos=control.pasos, traza_id=traza_id,
-                                    borrador_omitido_por_limite=bool(final.get("omitido_por_limite")))
+        return ResultadoDeEjecucion(diagnostico=diag, pasos=control.pasos, traza_id=traza_id)
 
     def _construir(self, herr: HerramientasDeAlerta, control: ControlDeEjecucion, nombres: frozenset[str]):
         nodos = NodosDelGrafo(self._modelo, herr, control, nombres)

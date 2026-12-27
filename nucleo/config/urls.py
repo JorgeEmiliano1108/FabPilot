@@ -14,10 +14,8 @@ from aplicaciones.conocimiento.vistas_ingesta import IngestaVista
 from aplicaciones.conocimiento.vistas_manual import ManualVista
 from aplicaciones.conversaciones.vistas import ConversacionVista
 from aplicaciones.feedback.vistas import FeedbackVista, MetricasVista
-from aplicaciones.pagos.vistas import EstadoDePagoVista, PagoVista, WebhookVista
-from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista, RepuestoVista
+from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista
 from aplicaciones.mantenimiento.vistas import MantenimientoVista, PlanDeMantenimientoVista
-from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
 from aplicaciones.hoy.vistas import HoyVista
 from aplicaciones.notificaciones.vistas import NotificacionVista
@@ -38,12 +36,10 @@ def salud(_request):
 router = SimpleRouter()
 router.register("maquinas", MaquinaVista, basename="maquina")
 router.register("paros", ParoVista, basename="paro")
-router.register("borradores", BorradorVista, basename="borrador")
 router.register("alertas", AlertaVista, basename="alerta")
 router.register("diagnosticos", DiagnosticoVista, basename="diagnostico")
 router.register("bitacora", BitacoraVista, basename="bitacora")
 router.register("componentes", ComponenteVista, basename="componente")
-router.register("repuestos", RepuestoVista, basename="repuesto")
 router.register("fichas-modelo", FichaDeModeloVista, basename="fichademodelo")
 router.register("notificaciones", NotificacionVista, basename="notificacion")
 router.register("manuales", ManualVista, basename="manual")
@@ -63,9 +59,6 @@ urlpatterns = [
     path("api/v1/feedback/", FeedbackVista.as_view()),
     path("api/v1/recomendaciones/", RecomendacionVista.as_view()),
     path("api/v1/metricas/calidad/", MetricasVista.as_view()),
-    path("api/v1/borradores/<int:borrador_id>/pago/", PagoVista.as_view()),
-    path("api/v1/pagos/<int:pago_id>/", EstadoDePagoVista.as_view()),
-    path("api/webhooks/stripe/", WebhookVista.as_view()),
     path("api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/", PlanDeMantenimientoVista.as_view()),
     path("api/v1/mantenimiento/", MantenimientoVista.as_view()),
     path("api/v1/tablero/", TableroVista.as_view({"get": "list"})),

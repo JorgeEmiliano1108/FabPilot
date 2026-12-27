@@ -14,4 +14,6 @@ Estado: aceptada (2026-12-26). Sustituye a los ADR 0029, 0046 y 0053; amplía el
 
 **Alternativas descartadas.** Que el Asistente calcule la fecha o el costo: no sería comprobable y podría inventar. Un costo por hora único por empresa: oculta que unas máquinas paran la línea y otras no.
 
+El servicio de agentes queda apagado en la demo de Render; se enciende con `AGENTES_EN_RENDER=true`. En la instalación local sigue encendido.
+
 En la app, «Mantenimiento» ocupa el lugar de «Borradores» en la barra. Historial e Informe salen del menú y se abren desde cada Máquina, con ella ya elegida. «Hoy» y el Tablero usan el mismo cálculo.

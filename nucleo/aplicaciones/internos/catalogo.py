@@ -1,8 +1,7 @@
-"""Costura de consulta de las herramientas de C-04: paros, repuestos, fichas, personas y máquinas de la PYME del token.
+"""Costura de consulta de las herramientas de C-04: paros, fichas, personas y máquinas de la PYME del token.
 """
 from datetime import datetime
 
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import NotFound
@@ -12,7 +11,6 @@ from rest_framework.views import APIView
 
 from aplicaciones.activos.models import Maquina
 from aplicaciones.componentes.models import Componente, FichaDeModelo
-from aplicaciones.componentes.models import Repuesto
 from aplicaciones.paros.models import Paro
 from aplicaciones.cuentas.models import Usuario
 
@@ -63,33 +61,6 @@ class HistorialParosVista(APIView):
             "id": f"P-{p.pk}", "inicio": p.inicio.isoformat(), "fin": p.fin.isoformat() if p.fin else None,
             "tipo": p.tipo, "causa": p.causa,
         } for p in paros]})
-
-
-class CatalogoRepuestosVista(APIView):
-    """T-04 para AG-04: solo el catálogo de Repuestos de la PYME del token."""
-
-    authentication_classes = [TokenDeServicio]
-    permission_classes = [PermisoDeServicio]
-    cuentas_permitidas = {"SA-02"}
-    alcance = "catalogo:leer"
-
-    @extend_schema(
-        parameters=[OpenApiParameter("texto", str, description="Causa probable en frase; se buscan sus palabras de 4 letras o más (máx. 80 caracteres).")],
-        responses={200: None}, summary="Buscar Repuestos del catálogo (T-04)")
-    def get(self, request: Request) -> Response:
-        # El grafo envía la causa probable como frase; T-04 debe encontrar palabras del nombre.
-        palabras = [p for p in request.query_params.get("texto", "")[:80].split() if len(p) >= 4]
-        consulta = Repuesto.objects.de(pyme_de(request)).filter(activo=True)
-        if palabras:
-            filtro = Q()
-            for palabra in palabras:
-                filtro |= Q(nombre__icontains=palabra)
-            consulta = consulta.filter(filtro)
-        repuestos = consulta.order_by("nombre")[:50]
-        return Response({"repuestos": [
-            {"id": r.pk, "nombre": r.nombre, "precio": str(r.precio), "aprobado": r.aprobado}
-            for r in repuestos
-        ]})
 
 
 class BuscadorFichasVista(APIView):

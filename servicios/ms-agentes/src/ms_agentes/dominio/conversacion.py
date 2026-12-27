@@ -1,6 +1,6 @@
 """ADR 0052 · Conversación de solo lectura con el Asistente de IA.
 
-No llama a T-04 ni a T-05: no propone repuestos, no crea Borradores, no aprueba
+No propone compras ni escribe nada: no aprueba
 y no paga. Toda cita debe pertenecer al conjunto recuperado en esta respuesta.
 """
 import logging
@@ -25,8 +25,8 @@ ACCIONES = re.compile(
 )
 # Forma de las referencias del dominio (L-20481, M-11#p14, F-12, C-7, P-318): nada más es citable.
 REFERENCIA = re.compile(r"^[A-Z]{1,2}-\d{1,12}(#p\d{1,6})?$")
-NEGACION = ("No puedo aprobar, rechazar, pagar ni crear una orden. "
-            "Usa la pantalla de Borradores: la decisión es de una persona.")
+NEGACION = ("No puedo aprobar, pagar ni crear órdenes. "
+            "Las decisiones las toma una persona.")
 SIN_EVIDENCIA = "Sin evidencia suficiente para responder sobre esta Máquina."
 
 

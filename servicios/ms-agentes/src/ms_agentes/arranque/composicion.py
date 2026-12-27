@@ -16,8 +16,8 @@ from ..dominio.casos_de_uso import EjecutarDiagnostico
 from ..dominio.conversacion import ResponderConversacion
 from ..dominio.herramientas import HerramientasDeAlerta, PuertosDeHerramientas
 from ..dominio.modelos import ContextoDeAlerta, MetadatosDeMaquina
-from ..puertos.salida import (BuscadorDeConocimiento, BuscadorDeFichas, BuscadorDeRepuestos, ConsultorDeRiesgo,
-                              CreadorDeBorradores, LectorDeHistorialParos, LectorDeLecturas, ModeloDeAgentes,
+from ..puertos.salida import (BuscadorDeConocimiento, BuscadorDeFichas, ConsultorDeRiesgo,
+                              LectorDeHistorialParos, LectorDeLecturas, ModeloDeAgentes,
                               RegistroDeDiagnosticos, Trazador)
 from .config import clave_privada, exigir_modo_desarrollo, leer
 
@@ -26,8 +26,6 @@ class Adaptadores(NamedTuple):
     lecturas: LectorDeLecturas              # T-01
     riesgo: ConsultorDeRiesgo               # T-02
     paros: LectorDeHistorialParos           # T-03
-    repuestos: BuscadorDeRepuestos          # T-04
-    borradores: CreadorDeBorradores         # T-05
     modelo: ModeloDeAgentes                 # E-01
     trazador: Trazador                      # E-02
     fichas: BuscadorDeFichas | None         # T-06 (ADR 0030)
@@ -46,7 +44,7 @@ def _sobre_http() -> Adaptadores:
     return Adaptadores(
         ClienteTelemetria(leer("URL_TELEMETRIA", "http://ms-telemetria:8000"), clave),
         ClientePrediccion(leer("URL_PREDICCION", "http://ms-prediccion:8000"), clave),
-        nucleo, nucleo, nucleo,
+        nucleo,
         ModeloNim(api_key=leer("NIM_API_KEY", obligatorio=True)),
         trazador,
         BuscadorCatalogoSemilla(nucleo),
@@ -58,7 +56,7 @@ def _sobre_http() -> Adaptadores:
 
 def _en_memoria() -> Adaptadores:
     return Adaptadores(memoria.LectorDeLecturasMemoria(), memoria.ConsultorDeRiesgoMemoria(), memoria.LectorDeHistorialParosMemoria(),
-                       memoria.BuscadorDeRepuestosMemoria(), memoria.CreadorDeBorradoresMemoria(), memoria.ModeloDeLenguajeMemoria(),
+                       memoria.ModeloDeLenguajeMemoria(),
                        memoria.TrazadorMemoria(), None, memoria.BuscadorDeConocimientoMemoria(), memoria.ProveedorDeNombresMemoria(),
                        memoria.RegistroDeDiagnosticosMemoria())
 
@@ -81,7 +79,7 @@ def adaptadores_configurados() -> Adaptadores:
 
 
 def _puertos(a: Adaptadores) -> PuertosDeHerramientas:
-    return PuertosDeHerramientas(a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores,
+    return PuertosDeHerramientas(a.lecturas, a.riesgo, a.paros,
                                  fichas=a.fichas, conocimiento=a.conocimiento)
 
 
@@ -93,7 +91,7 @@ def construir_ejecutor(a: Adaptadores) -> EjecutarDiagnostico:
 
 
 def construir_responder(a: Adaptadores) -> ResponderConversacion:
-    """Solo herramientas de lectura: la Conversación nunca ve T-04 ni T-05 (ADR 0052)."""
+    """Solo herramientas de lectura: la Conversación no escribe nada (ADR 0052)."""
     puertos = _puertos(a)
 
     def herramientas(pyme_id: int, maquina_id: int, marca: str = "", modelo: str = "") -> HerramientasDeAlerta:

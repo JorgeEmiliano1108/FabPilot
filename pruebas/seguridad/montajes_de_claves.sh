@@ -52,7 +52,7 @@ for u in $unidades; do
 done
 
 # DT-66: TODO secreto montado pertenece al usuario del contenedor y es solo lectura para él.
-# No solo las privadas JWT: también BD, TLS, Django, Stripe, NIM y el token del simulador.
+# No solo las privadas JWT: también BD, TLS, Django, NIM y el token del simulador.
 for u in $unidades; do
   f="$dir/$u.container"
   uid=$(sed -n 's/^User=//p' "$f" | head -1)

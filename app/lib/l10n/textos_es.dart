@@ -1172,9 +1172,6 @@ class TextosEs extends Textos {
       'No pudimos cargar las empresas. Vuelve a abrir esta sección.';
 
   @override
-  String get limiteDeMonto => 'Límite de monto';
-
-  @override
   String get umbralEntreCeroYUno => 'Entre 0 y 1 (ej. 0.70).';
 
   @override

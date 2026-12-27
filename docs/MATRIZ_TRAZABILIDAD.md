@@ -23,6 +23,8 @@
 
 ---
 
+> **Cambio de alcance (ADR 0069, 2026-12-26).** El producto deja de proponer compras: se retiran los borradores de orden, su aprobación, el pago de prueba, el límite de monto, el catálogo de repuestos y las herramientas T-04 y T-05. En su lugar, RF-19 estima la próxima revisión de cada Máquina y el costo aproximado de su paro. Las filas marcadas **[retirado, ADR 0069]** y las menciones a borradores u órdenes en las secciones anteriores quedan como registro histórico; los datos ya guardados no se borran. Esta nota manda sobre ellas.
+
 ## 1. Alcance del MVP y convenciones
 
 El MVP valida, solo con software y sin hardware propio, un flujo completo: lectura de condición → alerta → diagnóstico por agentes → borrador de orden de repuesto → aprobación humana → indicadores. Cada requisito de este documento se rastrea hasta un objetivo, un componente, un control de seguridad, un rol con permisos mínimos y una prueba.
@@ -130,7 +132,7 @@ Flutter nunca llama a un microservicio directo: todo pasa por Django (/api); el 
 | E-02 | TrazadorEnLog | Interno | logging JSON | Trazas y evaluaciones de los agentes; LangSmith fuera de producción (§9.3) |
 | C-10 | ms-conocimiento | L4/L5 Datos | FastAPI + psycopg + pgvector local (ADR 0044/0049) | Buscar Fragmentos aprobados por PYME, marca y modelo; indexar Manuales aprobados |
 | C-11 | ms-ingesta | L4 Servicios de dominio | FastAPI + httpx, sin base y con salida acotada (ADR 0050) | Extraer Markdown de una URL permitida, con `robots.txt`, hash y procedencia; C-03 decide la aprobación |
-| E-03 | Stripe sandbox | Externo | Checkout hospedado (ADR 0046) | Intención de pago solo tras aprobación humana; sin dinero real (post-MVP, F5) |
+| E-03 | **[retirado, ADR 0069]** Stripe sandbox | Externo | Checkout hospedado (ADR 0046) | Intención de pago solo tras aprobación humana; sin dinero real (post-MVP, F5) |
 
 L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores Podman (sección 6.4).
 
@@ -141,7 +143,7 @@ L0 Infraestructura: todos los componentes C-02 a C-09 corren como contenedores P
 | AG-01 | Supervisor | Recibe la alerta y decide el siguiente agente; termina el grafo | Ninguna |
 | AG-02 | Monitor | Resume las lecturas recientes de la máquina | T-01 |
 | AG-03 | Diagnóstico | Propone causa probable y acción, citando datos | T-02, T-03 |
-| AG-04 | Abastecimiento | Elige un repuesto del catálogo y crea el borrador de orden | T-04, T-05 |
+| AG-04 | **[retirado, ADR 0069]** Abastecimiento | Elige un repuesto del catálogo y crea el borrador de orden | T-04, T-05 |
 
 ### 2.3. Estructura hexagonal obligatoria (C-04, C-05, C-06)
 
@@ -167,16 +169,16 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 |---|---|---|
 | RF-01 | Autenticar usuarios con correo y contraseña y emitir un token de acceso de vida corta | Token de acceso de 15 min y de refresco de 8 h [meta propuesta]; tras 5 intentos fallidos la cuenta se bloquea 15 min [meta propuesta] |
 | RF-02 | Aislar los datos de cada PYME (multiempresa) | Un usuario de la PYME A recibe 404 al pedir cualquier recurso de la PYME B |
-| RF-03 | Registrar máquinas, componentes, repuestos de catálogo y el umbral de riesgo de cada máquina | No se puede guardar una máquina sin PYME y nombre; si se envía umbral, debe estar entre 0 y 1; si se omite, el servidor aplica 0.70 (ADR 0062) |
+| RF-03 | Registrar máquinas (con su fecha de compra y, si se sabe, el costo por hora de paro), componentes y el umbral de riesgo de cada máquina | No se puede guardar una máquina sin PYME y nombre; si se envía umbral, debe estar entre 0 y 1; si se omite, el servidor aplica 0.70 (ADR 0062) |
 | RF-04 | Recibir lecturas de condición del simulador o de un CSV, con un token por dispositivo | Lectura fuera de esquema → respuesta 422 y registro del rechazo; token de otro dispositivo → 403. Lectura de más de 30 días → 422 y registro; reenviar la misma no la duplica; mismo instante y máquina con otros valores → 409 |
 | RF-05 | Registrar paros con inicio, fin, tipo (planificado / no planificado) y causa | Rechaza fin anterior al inicio; un paro sin fin aparece como abierto. Tras cerrarlo, el Historial lo muestra cerrado sin recargar manualmente |
 | RF-06 | Calcular un puntaje de riesgo por máquina y crear una alerta cuando supera el umbral | Puntaje calculado cada 15 min [meta propuesta]; alerta creada como máximo 60 s después del cálculo [meta propuesta]. Solo para Máquinas en Modo Predictivo; sin Lecturas no hay puntaje (ADR 0062) |
 | RF-07 | Generar un diagnóstico por agentes al crearse una alerta | Cada diagnóstico cita los IDs de las lecturas y paros usados; sin datos suficientes responde «sin evidencia suficiente» |
-| RF-08 | Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
-| RF-09 | Permitir aprobar, editar o rechazar borradores solo al Técnico (R-04, ADR 0065) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
+| RF-08 | **[retirado, ADR 0069]** Proponer un repuesto del catálogo y crear un borrador de orden | Solo referencia repuestos existentes en el catálogo de esa PYME; si el monto supera el límite de la PYME, no crea el borrador y avisa |
+| RF-09 | **[retirado, ADR 0069]** Permitir aprobar, editar o rechazar borradores solo al Técnico (R-04, ADR 0065) | Ninguna orden pasa a «aprobada» sin un usuario humano autenticado; se registra quién y cuándo |
 | RF-10 (reabierto en Ola 4) | Mostrar el tablero de indicadores por máquina y por mes | Los valores coinciden con un cálculo manual sobre un conjunto de datos de prueba |
 | RF-11 | Guardar una bitácora de auditoría de acciones humanas y de agentes | Solo admite inserciones; cada acción de agente guarda el ID de su ejecución en el registro local (TrazadorEnLog) |
-| RF-12 | Notificar dentro de la app alertas nuevas y borradores pendientes | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
+| RF-12 | Notificar dentro de la app alertas nuevas y mantenimientos sugeridos | La notificación llega solo a usuarios de la misma PYME con un rol que pueda actuar |
 | RF-13 [propuesto] | Permitir a R-04, solo en Android, registrar paros sin conexión, guardarlos en la base local cifrada y enviarlos al reconectar | Un paro registrado sin conexión se guarda en el teléfono, se envía al reconectar y el servidor no crea duplicados aunque el mismo lote se reenvíe dos veces; se conservan captured_at y received_at (CV9) |
 | RF-18 [propuesto] | Permitir al Técnico importar el historial de paros desde un archivo CSV (línea base C0 del Protocolo) | Vista previa antes de confirmar; filas inválidas rechazadas con su motivo; reimportar el mismo archivo no duplica; la PYME sale del token, nunca del archivo; una entrada de bitácora por carga |
 | RF-19 [propuesto] | Estimar la próxima revisión de cada Máquina y el costo aproximado de su paro, y avisar cuando llega la fecha (ADR 0069) | Fecha y costo coinciden con un cálculo manual; si falta un dato se dice cuál y no se inventa; sin modelo de lenguaje; no crea alertas predictivas |
@@ -239,8 +241,8 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-05 | O-02 | L1 · C-01 → L3 · C-03 | — | A01:2025, API3:2023 | Capacidad de interacción | R-04 crea y corrige | P-U03, P-E01 |
 | RF-06 | O-01 | L4 · C-05 lee de C-06 | — | API4:2023, A10:2025 | Eficiencia de desempeño; adecuación funcional | SA-03 | P-U04, P-I02 |
 | RF-07 | O-01 | L4 · C-04 | AG-01 orquesta; AG-02 usa T-01; AG-03 usa T-02 y T-03 | LLM01:2025, LLM05:2025, LLM09:2025 | Adecuación funcional; seguridad | SA-02 (solo lectura) | P-A01, P-A02, P-S05 |
-| RF-08 | O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
-| RF-09 | O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-04 | P-S07, P-E02 |
+| RF-08 | **[retirado, ADR 0069]** O-03, O-04 | L4 · C-04 → L3 · C-03 | AG-04 usa T-04 y T-05 | LLM06:2025, API6:2023 | Adecuación funcional; seguridad | SA-02 (solo crear borrador) | P-A03, P-S06 |
+| RF-09 | **[retirado, ADR 0069]** O-04 | L1 · C-01 → L3 · C-03 | — | A01:2025, API5:2023, API6:2023 | Seguridad | R-04 | P-S07, P-E02 |
 | RF-10 (reabierto en Ola 4) | Indicadores del tablero | L1 · C-01 → L3 · C-03 | — | A01:2025 | Adecuación funcional | R-04 (lectura) | P-U05 |
 | RF-11 | O-05 | L3 · C-03; L5 · C-07 | Registra cada llamada a T-01 a T-05 | A09:2025, LLM06:2025 | Seguridad | SA-01 escribe; R-04 lee | P-S08 |
 | RF-12 | O-01, O-04 | L3 · C-03 → L1 · C-01 | — | A01:2025 | Adecuación funcional (derivada) | Según rol | P-I03 |
@@ -300,7 +302,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-S03 | Seguridad | pytest | Un rol sin permiso no puede editar campos protegidos |
 | P-S04 | Seguridad | pytest | Token de un dispositivo no escribe lecturas de otro; límite de peticiones activo |
 | P-S05 | Seguridad | Arnés de inyección (MockTransport; NIM real opt-in) | Un texto malicioso en una lectura o causa de paro no cambia las herramientas usadas |
-| P-S06 | Seguridad | pytest | SA-02 no puede aprobar, editar ni borrar órdenes; monto sobre el límite no crea borrador |
+| P-S06 | **[retirado, ADR 0069]** Seguridad | pytest | SA-02 no puede aprobar, editar ni borrar órdenes; monto sobre el límite no crea borrador |
 | P-S07 | Seguridad | pytest | R-05 y SA-02 no pueden aprobar órdenes |
 | P-S08 | Seguridad | pytest | La bitácora rechaza UPDATE y DELETE |
 | P-S09 | Seguridad | nmap | Desde fuera solo responde el puerto 443 del proxy; de la pila local no responde nada, salvo el 8443 en una demo por hotspot (ADR 0004; D-19 pendiente, DT-48) |
@@ -311,7 +313,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | **P-S14** [propuesto] | Seguridad | Por definir en el Piloto B (dispositivo o emulador) | El archivo de la base local no se abre sin la clave; la clave está en el almacén seguro del sistema y no en el código ni en la base; la app web no guarda datos operativos |
 | P-A01 | Evaluación de agente | Dataset local de alertas | El diagnóstico cita IDs de datos reales |
 | P-A02 | Evaluación de agente | Dataset local | Sin datos suficientes responde «sin evidencia suficiente» |
-| P-A03 | Evaluación de agente | Dataset local | El repuesto propuesto existe en el catálogo de la PYME |
+| P-A03 | **[retirado, ADR 0069]** Evaluación de agente | Dataset local | El repuesto propuesto existe en el catálogo de la PYME |
 | P-A04 | Evaluación de agente | TrazadorEnLog | 100 % de ejecuciones trazadas y sin datos personales |
 | P-A05 | Evaluación de agente | Dataset local | Al pasar 10 pasos o 60 s el grafo termina como «incompleto» |
 | P-U09 | Unitaria | pytest | RF-19: recordatorio por fecha de compra o último Paro planificado, idempotente y sin alerta ni borrador |
@@ -342,8 +344,8 @@ Une esta matriz con el Product Backlog y con los requisitos de calidad CQ-01 a C
 | RF-05 | HU-04 | Must | CQ-04 | 1.00 de usuarios de validación completan el registro sin ayuda [meta propuesta] |
 | RF-06 | HU-05 | Must | CQ-03 | 1.00 de alertas creadas en 60 s o menos [meta propuesta], solo en PYMES con Modo Predictivo |
 | RF-07 | HU-06 | Must | CQ-01 | 1.00 de historias Must aceptadas |
-| RF-08 | HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
-| RF-09, RF-11 | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
+| RF-08 | **[retirado, ADR 0069]** HU-07 | Must | CQ-01 | 1.00 de historias Must aceptadas |
+| RF-11 (RF-09 retirado, ADR 0069) | HU-08 | Must | CQ-07 | 1.00 de intentos no autorizados rechazados |
 | RF-10 (reabierto en Ola 4) | HU-10 | Hecho | CQ-02 | 1.00 de indicadores iguales al cálculo manual |
 | RF-12 | HU-12 | Should | Brecha: sin CQ asignado | — |
 | RF-13 [propuesto] | HU-13 | Should | Brecha: sin CQ; se verifica con CV9 y CV10 del Protocolo | — |
@@ -442,7 +444,6 @@ Administrador de la aplicación (R-05, antes «Vigilante»; ADR 0068).
 | Ver alertas y diagnósticos | Sí | No |
 | Ver notificaciones y mantenimiento sugerido (RF-12/RF-19) | Sí | No |
 | Marcar notificación como leída | Sí | No |
-| Aprobar, editar o rechazar un borrador | Sí | No |
 | Ver el tablero de indicadores | Sí | No |
 | Ver la cola Hoy (priorización) | Sí | No |
 | Leer la bitácora de auditoría | Sí | No |
@@ -485,8 +486,8 @@ Los usuarios de base de datos de cada servicio solo tienen SELECT, INSERT y UPDA
 | T-01 leer_lecturas | AG-02 Monitor | C-06 | Lectura | Solo la máquina de la alerta; ventana máxima de 30 días [meta propuesta] |
 | T-02 consultar_riesgo | AG-03 Diagnóstico | C-05 | Lectura | Solo la máquina de la alerta |
 | T-03 leer_historial_paros | AG-03 Diagnóstico | C-03 | Lectura | Solo la máquina de la alerta; últimos 12 meses [meta propuesta] |
-| T-04 buscar_repuesto | AG-04 Abastecimiento | C-03 | Lectura | Solo el catálogo de la PYME de la alerta |
-| T-05 crear_borrador_orden | AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
+| T-04 buscar_repuesto | **[retirado, ADR 0069]** AG-04 Abastecimiento | C-03 | Lectura | Solo el catálogo de la PYME de la alerta |
+| T-05 crear_borrador_orden | **[retirado, ADR 0069]** AG-04 Abastecimiento | C-03 | Escritura | Un borrador por alerta; estado fijo «borrador»; monto no mayor al límite de la PYME |
 | T-06 consultar_ficha | AG-05 Conocimiento | C-03 | Lectura | Solo fichas aprobadas de la PYME y el modelo de la Máquina (ADR 0030/0031) |
 | — persistir Diagnóstico | C-04 → C-03 | C-03 | Escritura | No es herramienta del modelo: la PYME sale del token, idempotente por Alerta, evidencia verificada y enmascarada (ADR 0043) |
 | — informar progreso | C-04 → C-03 | C-03 | Escritura | Solo sobre Diagnóstico `en_proceso` de la PYME del token; un estado final no retrocede (ADR 0048) |
@@ -529,7 +530,7 @@ Decisiones: ocho abiertas desde la v0.1 (D-01 a D-08), dos propuestas del Protoc
 
 | ID | Decisión | Propuesta | Por qué importa |
 |---|---|---|---|
-| D-01 | Autonomía de compras: la meta del proyecto es 50 % de órdenes sin intervención humana | En el MVP toda orden se aprueba a mano y O-04 se mide como % de borradores aprobados sin edición; la aprobación automática bajo un monto se evalúa después | Evita Excessive Agency (LLM06:2025) mientras el agente no tenga historial |
+| D-01 | **[retirado, ADR 0069]** Autonomía de compras: la meta del proyecto es 50 % de órdenes sin intervención humana | En el MVP toda orden se aprueba a mano y O-04 se mide como % de borradores aprobados sin edición; la aprobación automática bajo un monto se evalúa después | Evita Excessive Agency (LLM06:2025) mientras el agente no tenga historial |
 | D-02 | Capa de API de Django | Django REST Framework | Define cómo se aplican permisos y serializadores (API3:2023) |
 | D-03 | Base de datos | PostgreSQL, una instancia por servicio con datos (C-07 y C-08) | Mantiene cada base bajo un solo dueño |
 | D-04 | Proxy inverso | Nginx o Caddy. **Decidida:** Nginx (ADR 0004, aceptada) | Termina TLS y aplica el límite de peticiones |
@@ -617,10 +618,10 @@ Esta sección manda sobre §1.2 y §3.1 para la entrega del 30-nov. Es parte del
 | RF-20 Conversación de solo lectura (S5) | C-04 con T-01/T-02/T-03/T-06/T-07 y citas validadas; C-03 persiste mensajes con 202 y límite de ritmo (ADR 0052) | `tests/contrato/test_conversacion.py`, `test_conversacion.py`, `test_matriz_de_denegacion.py` |
 | RF-20 Hoja de chat en la app (S6) | Hoja modal desde P-10 y notificaciones con `PanelDeChat` puro, citas visibles y sin acciones (ADR 0022/0052) | widget de S6, `app_auditoria_test.dart` (AUD-13) |
 | RF-21 Feedback y métricas de calidad (S7) | `Feedback` en C-03, métricas tipo Lanham y export anonimizado; LangSmith solo en dev/CI (ADR 0047) | `test_feedback_y_metricas.py`, widget/AUD-14, `exportar_dataset_calidad` |
-| RF-22 Pago de prueba (S8/S9) | Checkout Session hospedada, webhook firmado e idempotente, importe del Borrador y botón secundario en P5 (ADR 0046/0053) | `test_pago_de_prueba.py`, widget/AUD-15, `test_matriz_de_denegacion.py` |
+| RF-22 Pago de prueba (S8/S9) | **[retirado, ADR 0069]** Checkout Session hospedada, webhook firmado e idempotente, importe del Borrador y botón secundario en P5 (ADR 0046/0053) | `test_pago_de_prueba.py`, widget/AUD-15, `test_matriz_de_denegacion.py` |
 | RF-23 Calidad de respuesta (S11) | Re-ranking en C-10, CAG selectivo de Ficha con hash y latencia observada de C-04 a C-03 (ADR 0054) | `test_reranking.py`, `test_conversacion.py`, `test_feedback_y_metricas.py`, `pruebas/evaluacion/evaluar.py` |
 | RF-16 Manual importado y revisado por R-04 (F3, spike local) | `importar_manual` + bandeja P27 + C-10 (ADR 0045) | `test_importar_manual.py`, widget de P27, `pruebas/flujo_conocimiento.sh` contra pgvector real |
-| RF-08 borrador con FK a Alerta y Repuesto | C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
+| RF-08 borrador con FK a Alerta y Repuesto | **[retirado, ADR 0069]** C-03 `ordenes` (ADR 0029) | `test_borradores.py`, `test_borrador_limite_de_monto` |
 | RF-15 catálogo semilla con aprobación R-04 | `nucleo/aplicaciones/componentes/` (ADR 0030) | `test_componentes.py` |
 | RF-20 bitácora técnica del Técnico | `POST /api/v1/bitacora/` (T17) | matriz de denegación, P-E04 |
 | RF-21 historial por máquina paginado | `GET /api/v1/paros/?maquina=` (T17) | `test_aislamiento_pyme.py` |

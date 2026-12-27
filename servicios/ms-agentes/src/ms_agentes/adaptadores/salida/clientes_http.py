@@ -1,4 +1,4 @@
-"""Herramientas T-01 a T-05 contra C-06, C-05 y C-03 (Matriz §6.3).
+"""Herramientas T-01 a T-03 y T-06, T-07 contra C-06, C-05 y C-03 (Matriz §6.3).
 
 Siempre con el token firmado de SA-02, la PYME del contexto, timeout corto y sin
 seguir redirecciones (API7:2023). Ningún método aprueba, edita ni envía una orden.
@@ -10,9 +10,9 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ...correlacion import cabecera_de_correlacion
-from ...dominio.errores import BorradorYaCreado, ServicioExternoRechazo
+from ...dominio.errores import ServicioExternoRechazo
 from ...dominio.modelos import (ComponenteDeFicha, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen,
-                                ParoResumen, Repuesto, Riesgo)
+                                ParoResumen, Riesgo)
 from .token_servicio import emitir
 
 
@@ -104,7 +104,7 @@ class ClienteConocimiento(_Base):
 
 
 class ClienteNucleo(_Base):
-    """T-03, T-04 y T-05: los únicos caminos de acción del Asistente de IA hacia C-03."""
+    """T-03 y la entrega del diagnóstico: los caminos del Asistente de IA hacia C-03."""
 
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime) -> list[ParoResumen]:
         r = self._http.get("/api/interno/v1/paros/", params={"maquina_id": maquina_id, "desde": desde.isoformat()},
@@ -112,27 +112,11 @@ class ClienteNucleo(_Base):
         _verificar(r)
         return [ParoResumen(**x) for x in r.json()["paros"]]
 
-    def buscar(self, pyme_id: int, texto: str) -> list[Repuesto]:
-        r = self._http.get("/api/interno/v1/repuestos/", params={"texto": texto[:80]},
-                           headers=self._cab("catalogo:leer", pyme_id))
-        _verificar(r)
-        return [Repuesto(**x) for x in r.json()["repuestos"]]
-
     def nombres(self, pyme_id: int) -> frozenset[str]:
         """RNF-06: nombres de la PYME para enmascararlos antes de enviar datos a NIM o a la traza."""
         r = self._http.get("/api/interno/v1/personas/", headers=self._cab("personas:leer", pyme_id))
         _verificar(r)
         return frozenset(r.json()["nombres"])
-
-    def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int, traza_id: str = "") -> str:
-        r = self._http.post("/api/interno/v1/borradores/",
-                            json={"alerta_id": alerta_id, "repuesto_id": repuesto_id,
-                                  "cantidad": cantidad, "traza_id": traza_id},
-                            headers=self._cab("borradores:crear", pyme_id))
-        if r.status_code == 409:  # C-03: una alerta, un borrador. Un reintento tras un fallo posterior ya lo encuentra hecho.
-            raise BorradorYaCreado("C-03 ya tiene el borrador de esta alerta.")
-        _verificar(r)
-        return str(r.json()["id"])
 
     def guardar(self, *, pyme_id: int, maquina_id: int, alerta_id: int, diagnostico: Diagnostico, traza_id: str) -> None:
         """Entrega el resultado a C-03 con SA-02; nunca aprueba ni envía nada (LLM06:2025)."""

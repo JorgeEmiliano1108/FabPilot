@@ -23,10 +23,8 @@ def crear_paro(pyme, maquina, usuario, *, abierto=True):
     )
 
 
-def test_admin_recibe_los_tres_grupos_con_la_prioridad_del_servidor(db, pyme_a, maquina_a, crear_usuario, crear_borrador):
+def test_admin_recibe_los_tres_grupos_con_la_prioridad_del_servidor(db, pyme_a, maquina_a, crear_usuario):
     admin = crear_usuario(Rol.TECNICO, pyme_a)
-    crear_borrador(pyme_a, maquina_a, monto=Decimal("900.00"))
-    crear_borrador(pyme_a, maquina_a, monto=Decimal("1500.00"))
     alerta = Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.90"), umbral=Decimal("0.70"))
     Diagnostico.objects.create(pyme=pyme_a, alerta=alerta, estado=EstadoDiagnostico.COMPLETO, causa_probable="Desgaste")
     paro = crear_paro(pyme_a, maquina_a, admin)
@@ -37,9 +35,7 @@ def test_admin_recibe_los_tres_grupos_con_la_prioridad_del_servidor(db, pyme_a, 
 
     assert r.status_code == 200, r.content
     grupos = r.json()["grupos"]
-    # Borradores primero, el de mayor monto antes; después la alerta sin borrador.
-    assert [i["monto"] for i in grupos["decision"]["items"] if i["tipo"] == "borrador"] == ["1500.00", "900.00"]
-    assert grupos["decision"]["items"][-1]["tipo"] == "alerta"
+    assert [i["tipo"] for i in grupos["decision"]["items"]] == ["alerta"]
     assert grupos["operacion"]["items"][0]["id"] == paro.pk
     assert grupos["operacion"]["items"][0]["estado"] == "abierto"
     assert r.json()["conteos"]["operacion"] == 1
@@ -78,9 +74,9 @@ def test_al_registrar_la_revision_sale_de_hoy_aunque_el_aviso_siga_sin_leer(db, 
     assert cliente.get(URL).json()["grupos"]["mantenimiento"]["items"] == []
 
 
-def test_no_mezcla_datos_de_otra_pyme(db, pyme_a, pyme_b, maquina_a, maquina_b, crear_usuario, crear_borrador):
+def test_no_mezcla_datos_de_otra_pyme(db, pyme_a, pyme_b, maquina_a, maquina_b, crear_usuario):
     admin = crear_usuario(Rol.TECNICO, pyme_a)
-    crear_borrador(pyme_b, maquina_b, monto=Decimal("4000.00"))
+    Alerta.objects.create(pyme=pyme_b, maquina=maquina_b, puntaje=Decimal("0.90"), umbral=Decimal("0.70"))
 
     cliente = APIClient()
     cliente.force_authenticate(admin)
@@ -102,9 +98,10 @@ def test_una_alerta_en_proceso_va_a_analisis_y_no_a_decision(db, pyme_a, maquina
     assert grupos["decision"]["items"] == []
 
 
-def test_un_grupo_roto_no_tumba_los_otros(db, pyme_a, maquina_a, crear_usuario, crear_borrador, monkeypatch):
+def test_un_grupo_roto_no_tumba_los_otros(db, pyme_a, maquina_a, crear_usuario, monkeypatch):
     admin = crear_usuario(Rol.TECNICO, pyme_a)
-    crear_borrador(pyme_a, maquina_a)
+    alerta = Alerta.objects.create(pyme=pyme_a, maquina=maquina_a, puntaje=Decimal("0.90"), umbral=Decimal("0.70"))
+    Diagnostico.objects.create(pyme=pyme_a, alerta=alerta, estado=EstadoDiagnostico.COMPLETO, causa_probable="Desgaste")
     crear_paro(pyme_a, maquina_a, admin)
 
     def falla(_pyme):

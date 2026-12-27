@@ -72,12 +72,6 @@ class Riesgo(BaseModel):
     umbral: float = Field(ge=0, le=1)
 
 
-class Repuesto(BaseModel):
-    id: int
-    nombre: str
-    precio: float = Field(ge=0)
-
-
 class DiagnosticoDeConversacion(BaseModel):
     """Foto de solo lectura del Diagnóstico que la persona cuestiona (ADR 0052).
 
@@ -138,11 +132,6 @@ class PropuestaDeDiagnostico(BaseModel):
     ids_citados: list[str] = Field(min_length=1)
 
 
-class PropuestaDeRepuesto(BaseModel):
-    repuesto_id: int
-    cantidad: int = Field(ge=1)
-
-
 class FragmentoDeConocimiento(BaseModel):
     """F2: fragmento de un Manual aprobado, citado por documento y página (ADR 0044)."""
 
@@ -177,9 +166,7 @@ class Diagnostico(BaseModel):
 
 class ResultadoDeEjecucion(BaseModel):
     diagnostico: Diagnostico
-    borrador_id: str | None = None
     pasos: int
     traza_id: str
     motivo_de_corte: str | None = None
-    borrador_omitido_por_limite: bool = False  # RF-08: monto sobre el límite → sin borrador y se avisa
     persistido: bool = True  # DT-123: False si C-03 no recibió el resultado; el outbox libera la fila

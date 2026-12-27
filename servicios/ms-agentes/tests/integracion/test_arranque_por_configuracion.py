@@ -11,7 +11,7 @@ from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog
 from ms_agentes.arranque.composicion import adaptadores_configurados, crear_adaptadores
 from ms_agentes.dominio.casos_de_uso import EjecutarDiagnostico
 from ms_agentes.dominio.herramientas import PuertosDeHerramientas
-from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, LecturaResumen, ParoResumen, Repuesto, Riesgo
+from ms_agentes.dominio.modelos import ContextoDeAlerta, EstadoDiagnostico, LecturaResumen, ParoResumen, Riesgo
 
 from tests.claves import PARES
 
@@ -27,8 +27,8 @@ AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
 def test_la_clave_memoria_entrega_los_adaptadores_de_memoria(en_desarrollo):
     a = crear_adaptadores("memoria")
     assert isinstance(a.lecturas, memoria.LectorDeLecturasMemoria) and isinstance(a.riesgo, memoria.ConsultorDeRiesgoMemoria)
-    assert isinstance(a.paros, memoria.LectorDeHistorialParosMemoria) and isinstance(a.repuestos, memoria.BuscadorDeRepuestosMemoria)
-    assert isinstance(a.borradores, memoria.CreadorDeBorradoresMemoria) and isinstance(a.modelo, memoria.ModeloDeLenguajeMemoria)
+    assert isinstance(a.paros, memoria.LectorDeHistorialParosMemoria)
+    assert isinstance(a.modelo, memoria.ModeloDeLenguajeMemoria)
     assert isinstance(a.trazador, memoria.TrazadorMemoria)
 
 
@@ -38,7 +38,7 @@ def test_la_clave_http_entrega_los_adaptadores_actuales_sin_conectar(monkeypatch
     monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
     a = crear_adaptadores("http")
     assert isinstance(a.lecturas, ClienteTelemetria) and isinstance(a.riesgo, ClientePrediccion)
-    assert isinstance(a.paros, ClienteNucleo) and a.paros is a.repuestos is a.borradores
+    assert isinstance(a.paros, ClienteNucleo)
     assert isinstance(a.modelo, ModeloNim) and isinstance(a.trazador, TrazadorEnLog)
 
 
@@ -63,15 +63,14 @@ def test_el_mismo_dominio_diagnostica_con_todos_los_adaptadores_de_memoria(en_de
     a.lecturas.sembrar(1, 7, LecturaResumen(id="L-1", marca_de_tiempo=AHORA - timedelta(hours=1), valores={"vibracion_mm_s": 7.8}))
     a.riesgo.sembrar(1, 7, Riesgo(valor=0.82, umbral=0.70))
     a.paros.sembrar(1, 7, ParoResumen(id="P-318", inicio=AHORA - timedelta(days=10), fin=None, tipo="no_planificado", causa="Ruido en husillo"))
-    a.repuestos.sembrar(1, Repuesto(id=5, nombre="Rodamiento 6205-2RS", precio=1250.0))
     ejecutar = EjecutarDiagnostico(EjecutorLangGraph(a.modelo), a.trazador,
-                                   lambda ctx: PuertosDeHerramientas(a.lecturas, a.riesgo, a.paros, a.repuestos, a.borradores, ahora=lambda: AHORA).para(ctx),
+                                   lambda ctx: PuertosDeHerramientas(a.lecturas, a.riesgo, a.paros, ahora=lambda: AHORA).para(ctx),
                                    registro=a.registro)
 
     resultado = ejecutar(ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=42))
 
-    assert resultado.diagnostico.estado is EstadoDiagnostico.COMPLETO and resultado.borrador_id == "B-1"
-    assert a.borradores.creados == [("B-1", 1, 42, 5, 1, "borrador")] and len(a.trazador.trazas) == 1
+    assert resultado.diagnostico.estado is EstadoDiagnostico.COMPLETO
+    assert len(a.trazador.trazas) == 1
 
 
 # ADR 0006 v2 (D-e): las claves se cargan al arrancar; una que no es Ed25519 impide arrancar y el error no la muestra.

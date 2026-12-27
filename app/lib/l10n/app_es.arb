@@ -529,7 +529,6 @@
   "eligeEmpresa": "Elige una empresa",
   "eligeEmpresaParaContinuar": "Elige una empresa para continuar.",
   "errorCargarEmpresas": "No pudimos cargar las empresas. Vuelve a abrir esta sección.",
-  "limiteDeMonto": "Límite de monto",
   "umbralEntreCeroYUno": "Entre 0 y 1 (ej. 0.70).",
   "nuevaPyme": "Nueva PYME",
   "nuevoUsuario": "Nuevo usuario",

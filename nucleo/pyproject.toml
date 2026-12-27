@@ -66,7 +66,7 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "Las costuras de la API interna son independientes entre sí"
 type = "independence"
-modules = ["aplicaciones.internos.diagnosticos", "aplicaciones.internos.catalogo", "aplicaciones.internos.borradores"]
+modules = ["aplicaciones.internos.diagnosticos", "aplicaciones.internos.catalogo"]
 
 # DT-03: cobertura de ramas con trinquete. `fail_under` es lo medido el 2026-12-18 (92 %) menos 1: absorbe el redondeo y no deja
 # bajar la cobertura sin decidirlo. Solo aplica con `--cov` (los harnesses lo pasan en la corrida completa). Subirlo es parte de cada mejora.
@@ -120,12 +120,10 @@ files = [
     "aplicaciones/cuentas/serializadores.py",
     "aplicaciones/notificaciones/serializadores.py",
     "aplicaciones/observacion/serializadores.py",
-    "aplicaciones/ordenes/serializadores.py",
     "aplicaciones/paros/serializadores.py",
     "nucleo_comun/permisos.py",
     "nucleo_comun/vistas.py",
     "aplicaciones/notificaciones/vistas.py",
-    "aplicaciones/ordenes/vistas.py",
     "aplicaciones/feedback/vistas.py",
     "aplicaciones/feedback/servicio.py",
     "aplicaciones/paros/vistas.py",
@@ -139,8 +137,6 @@ files = [
     "aplicaciones/conocimiento/vistas_manual.py",
     "aplicaciones/conocimiento/vistas_ingesta.py",
     "aplicaciones/cuentas/vistas.py",
-    "aplicaciones/pagos/servicio.py",
-    "aplicaciones/pagos/vistas.py",
     "aplicaciones/activos/modo.py",
     "aplicaciones/cuentas/bloqueo.py",
     "aplicaciones/internos/autenticacion.py",
@@ -162,7 +158,6 @@ files = [
     "aplicaciones/conocimiento/cliente_ingesta.py",
     "aplicaciones/conversaciones/cliente.py",
     "aplicaciones/observacion/cliente_prediccion.py",
-    "aplicaciones/pagos/cliente.py",
 ]
 strict = true
 ignore_missing_imports = true

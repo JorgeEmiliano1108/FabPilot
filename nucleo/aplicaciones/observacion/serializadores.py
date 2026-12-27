@@ -13,7 +13,6 @@ from aplicaciones.activos.models import Maquina
 
 class PymeSerializador(serializers.Serializer[Any]):
     nombre = serializers.CharField(max_length=200)
-    limite_monto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0)
 
     def create(self, datos: dict[str, Any]) -> Pyme:
         return Pyme.objects.create(**datos)

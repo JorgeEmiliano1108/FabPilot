@@ -2,11 +2,10 @@
 
 Sirven para desarrollo y pruebas. Cumplen las mismas suites de contrato que los reales (tests/contrato).
 """
-import re
 from datetime import datetime
 from typing import Any
 
-from ...dominio.modelos import Diagnostico, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, Riesgo
+from ...dominio.modelos import Diagnostico, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, Riesgo
 
 
 class LectorDeLecturasMemoria:  # T-01
@@ -44,31 +43,6 @@ class LectorDeHistorialParosMemoria:  # T-03
         return [x for p, m, x in self._paros if (p, m) == (pyme_id, maquina_id) and x.inicio >= desde]
 
 
-class BuscadorDeRepuestosMemoria:  # T-04
-    def __init__(self) -> None:
-        self._catalogo: list[tuple[int, Repuesto]] = []
-
-    def sembrar(self, pyme_id: int, repuesto: Repuesto) -> None:
-        self._catalogo.append((pyme_id, repuesto))
-
-    def buscar(self, pyme_id: int, texto: str) -> list[Repuesto]:
-        # [Supuesto] el grafo envía una frase: coincide el nombre que contiene alguna palabra de 4 letras o más (ver el contrato)
-        palabras = {w for w in re.findall(r"\w+", texto.lower()) if len(w) >= 4}
-        return [r for p, r in self._catalogo if p == pyme_id and any(w in r.nombre.lower() for w in palabras)]
-
-
-class CreadorDeBorradoresMemoria:  # T-05
-    ESTADO = "borrador"  # LLM06: el puerto no puede crear otra cosa
-
-    def __init__(self) -> None:
-        self.creados: list[tuple[str, int, int, int, int, str]] = []
-
-    def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int) -> str:
-        borrador_id = f"B-{len(self.creados) + 1}"
-        self.creados.append((borrador_id, pyme_id, alerta_id, repuesto_id, cantidad, self.ESTADO))
-        return borrador_id
-
-
 class ModeloDeLenguajeMemoria:  # E-01
     """Determinista y sin proveedor: cita todos los IDs del contexto y elige el primer candidato. No sustituye a un LLM real."""
 
@@ -88,11 +62,6 @@ class ModeloDeLenguajeMemoria:  # E-01
             respuesta="Según la evidencia disponible, revisa la ficha y las lecturas citadas.",
             citas=permitidas[:2],
         )
-
-    def elegir_repuesto(self, contexto: dict[str, Any], candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None:
-        self.tokens_ultima_llamada = 10 + len(candidatos)
-        return PropuestaDeRepuesto(repuesto_id=candidatos[0].id, cantidad=1) if candidatos else None
-
 
 class BuscadorDeConocimientoMemoria:  # T-07: sin Manuales sembrados en desarrollo
     def buscar(self, *, pyme_id: int, marca: str, modelo: str, consulta: str) -> list[FragmentoDeConocimiento]:

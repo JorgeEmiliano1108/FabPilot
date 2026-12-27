@@ -2190,12 +2190,6 @@ abstract class Textos {
   /// **'No pudimos cargar las empresas. Vuelve a abrir esta sección.'**
   String get errorCargarEmpresas;
 
-  /// No description provided for @limiteDeMonto.
-  ///
-  /// In es, this message translates to:
-  /// **'Límite de monto'**
-  String get limiteDeMonto;
-
   /// No description provided for @umbralEntreCeroYUno.
   ///
   /// In es, this message translates to:

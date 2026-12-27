@@ -4,9 +4,8 @@ import pytest
 from nucleo_comun.roles import Rol
 
 ALTAS = [
-    ("/api/v1/maquinas/", {"nombre": "Torno repetido"}),
+    ("/api/v1/maquinas/", {"nombre": "Torno repetido", "fecha_compra": "2026-01-15"}),
     ("/api/v1/componentes/", {"nombre": "Husillo", "tipo": "mecánico"}),
-    ("/api/v1/repuestos/", {"nombre": "Rodamiento 6205", "precio": "900.00"}),
     ("/api/v1/fichas-modelo/", {"marca": "Haas", "modelo": "VF-2"}),
 ]
 

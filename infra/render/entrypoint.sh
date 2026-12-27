@@ -72,19 +72,26 @@ else
   rm -f /tmp/jwt_sa01_privada /tmp/jwt_sa03_privada  # nadie más las usa
 fi
 
-# C-04 firma solo como SA-02. La clave NIM llega por stdin (pipe), nunca por /tmp ni por entorno.
-arrancar_agentes() {
-  exec /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
-    --factory --host 127.0.0.1 --port 8002 --no-server-header
-}
-if [ -n "${NIM_API_KEY:-}" ]; then
-  clave_nim="$NIM_API_KEY"   # variable local del shell: NO se exporta al hijo
-  unset NIM_API_KEY          # antes de hacer fork, para que el proceso no herede la clave
-  printf '%s\n' "$clave_nim" | JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/stdin arrancar_agentes &
-  unset clave_nim
+# C-04 solo con AGENTES_EN_RENDER=true (ADR 0069): el producto ya no propone compras, aquí no nacen Alertas
+# nuevas (C-05 apagado) y la Conversación está desactivada. El panel de componentes lo muestra «sin datos».
+if [ "${AGENTES_EN_RENDER:-false}" = "true" ]; then
+  # C-04 firma solo como SA-02. La clave NIM llega por stdin (pipe), nunca por /tmp ni por entorno.
+  arrancar_agentes() {
+    exec /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
+      --factory --host 127.0.0.1 --port 8002 --no-server-header
+  }
+  if [ -n "${NIM_API_KEY:-}" ]; then
+    clave_nim="$NIM_API_KEY"   # variable local del shell: NO se exporta al hijo
+    unset NIM_API_KEY          # antes de hacer fork, para que el proceso no herede la clave
+    printf '%s\n' "$clave_nim" | JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/stdin arrancar_agentes &
+    unset clave_nim
+  else
+    unset NIM_API_KEY
+    JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/null arrancar_agentes &
+  fi
 else
   unset NIM_API_KEY
-  JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/null arrancar_agentes &
+  rm -f /tmp/jwt_sa02_privada  # solo la usaba C-04
 fi
 
 # El sembrador de C-05 NO corre en Render (ADR-0040 enmendada): guardaba su idempotencia

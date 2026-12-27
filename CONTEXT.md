@@ -35,7 +35,7 @@ Aviso que se crea cuando el puntaje de una máquina supera su umbral.
 _Avoid_: alarma, incidente, evento
 
 **Notificación**:
-Mensaje en la campana de la app que informa de una Alerta, un Borrador o un Mantenimiento sugerido. No es un push del sistema.
+Mensaje en la campana de la app que informa de una Alerta o un Mantenimiento sugerido. No es un push del sistema.
 _Avoid_: aviso push, push, badge
 
 **Mantenimiento sugerido**:
@@ -53,7 +53,7 @@ Lecturas y paros, citados por su ID (L-20481, P-318), y fragmentos de un Manual 
 _Avoid_: fuentes, datos de entrada, manual scrapeado
 
 **Asistente de IA**:
-Nombre visible de los agentes que diagnostican y proponen borradores.
+Nombre visible de los agentes que diagnostican.
 _Avoid_: agente, bot, modelo, LLM
 
 **En proceso**:
@@ -90,18 +90,6 @@ _Avoid_: pendiente de enviar, offline, en cola
 
 ### Compras
 
-**Borrador**:
-Propuesta de orden de compra de un repuesto que no tiene efecto hasta que una persona la aprueba.
-_Avoid_: orden, pedido, compra
-
-**Repuesto**:
-Artículo del catálogo de la PYME que puede proponerse en un borrador.
-_Avoid_: refacción, pieza, parte
-
-**Límite de monto**:
-Importe máximo en MXN por borrador definido por la PYME.
-_Avoid_: umbral, tope
-
 **Ficha de modelo**:
 Contenido técnico curado de una marca y modelo (uso previsto y mantenimiento recomendado) que el Técnico (R-04) aprueba antes de que el Asistente de IA lo use. No es scraping.
 _Avoid_: manual scrapeado, documentación automática, wiki
@@ -130,10 +118,6 @@ _Avoid_: predicción, calendario de fallas, probabilidad
 Hilo de preguntas y respuestas con el Asistente de IA, anclado a una Alerta, un Mantenimiento sugerido o una Ingesta en revisión. Es de solo lectura: no aprueba, crea Borradores ni paga.
 _Avoid_: chat con el agente, bot de compras, asistente que decide
 
-**Pago de prueba**:
-Intención de pago creada en sandbox del Borrador ya aprobado por R-04. No mueve dinero real y la interfaz lo dice.
-_Avoid_: compra, orden pagada, checkout real
-
 **Bitácora**:
 Registro de solo inserción de quién hizo qué y cuándo. La nota técnica más reciente se muestra dentro del Informe técnico.
 _Avoid_: historial, log, auditoría (en pantalla)
@@ -158,7 +142,7 @@ _Avoid_: suplantación, modo técnico, impersonación
 
 **Buzón de recomendaciones**:
 Lugar donde el Técnico escribe qué mejoraría de la app. Lo lee solo el Administrador de la aplicación.
-_Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, soporte
+_Avoid_: feedback (es la opinión sobre un Diagnóstico), ticket, soporte
 
 ## Relationships
 
@@ -166,32 +150,27 @@ _Avoid_: feedback (es la opinión sobre un Diagnóstico o un Repuesto), ticket, 
 - Una **Máquina** tiene un **Umbral** y un **Puntaje de riesgo** vigente
 - Una **Alerta** pertenece a una **Máquina** y tiene exactamente un **Diagnóstico**
 - Un **Diagnóstico** cita cero o más **Evidencias**; con cero, su estado es **Sin evidencia suficiente**
-- Una **Alerta** origina como máximo un **Borrador**; ninguno si el monto supera el **Límite de monto**
-- Una **Alerta**, un **Borrador** y un **Mantenimiento sugerido** pueden originar una **Notificación** en la PYME
-- Un **Borrador** propone un **Repuesto** del catálogo y lo decide una persona (el Técnico, R-04)
-- Cada decisión sobre un **Borrador** y cada **Paro** deja una entrada en la **Bitácora**
+- Una **Alerta** y un **Mantenimiento sugerido** pueden originar una **Notificación** en la PYME
+- Cada **Paro** deja una entrada en la **Bitácora**
 - Una **Ficha de modelo** se aprueba por **R-04** y puede ser citada como **Evidencia** por un **Diagnóstico**
 - Un **Manual** se obtiene bajo demanda y se aprueba por **R-04**; sus **Fragmentos de conocimiento** se citan como **Evidencia** con documento y página
 - Un **Diagnóstico** en **En proceso** termina en **Completo**, **Incompleto** o **Sin evidencia suficiente**; el primer resultado final gana
-- Un **Borrador** aprobado puede originar un **Pago de prueba**, nunca antes de la aprobación
 
 ## Example dialogue
 
 > **Dev:** "Si el diagnóstico no encuentra lecturas útiles, ¿muestro un error en la alerta?"
-> **Experta:** "No. Es **Sin evidencia suficiente**: un resultado válido. Se muestra en tono neutral y no se crea **Borrador**."
-> **Dev:** "¿Y el **Borrador** se puede llamar orden cuando Laura lo aprueba?"
-> **Experta:** "En pantalla sigue siendo **Borrador** con estado Aprobado; la app nunca compra nada."
-> **Dev:** "Para el técnico sin conexión, ¿el chip dice 'Pendiente de enviar'?"
-> **Experta:** "**Pendiente de envío**, igual en todas las pantallas."
+> **Experta:** "No. Es **Sin evidencia suficiente**: un resultado válido. Se muestra en tono neutral."
+
 
 ## Flagged ambiguities
 
 - "Pendiente de enviar" (P3) y "Pendiente de envío" (estados de dominio) — resuelto: **Pendiente de envío**.
-- "refacción" (objetivo del producto) y "repuesto" (pantallas) — resuelto: **Repuesto** en la interfaz.
-- "límite" se usaba para el umbral de riesgo y para el monto — resuelto: **Umbral** para riesgo, **Límite de monto** para dinero.
 - "probabilidad de falla" (definición anterior del **Puntaje de riesgo**) y detección de anomalías (Matriz §1) — resuelto: el puntaje mide anomalía, no probabilidad; no se muestra como porcentaje de probabilidad (ver ADR de C-05).
-- "orden" y "borrador" — resuelto: en la app solo existe **Borrador** (pendiente, Aprobado o Rechazado).
 - "notificación" y "alerta" — resuelto: **Alerta** es el evento de riesgo; **Notificación** es el mensaje en la campana. Una Alerta puede generar una Notificación.
 - "reporte redactado" y "nota técnica" — resuelto: el informe es Markdown generado; la contribución humana es la **Nota técnica** en la Bitácora.
 - "manual scrapeado" y "ficha de modelo" — resuelto: el **Manual** es el documento del fabricante citado por página; la **Ficha de modelo** es contenido curado y aprobado. Ninguno entra sin aprobación de R-04.
 - "LangSmith" y "Lanham" — resuelto: LangSmith es una herramienta de trazas en dev/CI; **Lanham** es el marco de evaluación y feedback, no un proveedor.
+
+## Términos retirados (ADR 0069)
+
+**Borrador**, **Repuesto**, **Límite de monto** y **Pago de prueba** pertenecían a la compra de piezas. Ya no se usan en el producto; solo aparecen en datos y decisiones anteriores.

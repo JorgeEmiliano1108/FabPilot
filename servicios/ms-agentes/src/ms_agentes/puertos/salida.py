@@ -3,7 +3,7 @@ from typing import Any, Protocol
 
 from ..dominio.controlador import ControlDeEjecucion
 from ..dominio.herramientas import HerramientasDeAlerta
-from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, PropuestaDeRepuesto, Repuesto, ResultadoDeEjecucion, Riesgo
+from ..dominio.modelos import ContextoDeAlerta, Diagnostico, FichaTecnica, FragmentoDeConocimiento, LecturaResumen, ParoResumen, PropuestaDeConversacion, PropuestaDeDiagnostico, ResultadoDeEjecucion, Riesgo
 
 
 class LectorDeLecturas(Protocol):      # T-01 → C-06
@@ -18,14 +18,6 @@ class LectorDeHistorialParos(Protocol):  # T-03 → C-03
     def leer(self, pyme_id: int, maquina_id: int, desde: datetime) -> list[ParoResumen]: ...
 
 
-class BuscadorDeRepuestos(Protocol):   # T-04 → C-03
-    def buscar(self, pyme_id: int, texto: str) -> list[Repuesto]: ...
-
-
-class CreadorDeBorradores(Protocol):   # T-05 → C-03. Solo crea borradores: no existe un puerto que apruebe.
-    def crear(self, pyme_id: int, alerta_id: int, repuesto_id: int, cantidad: int) -> str: ...
-
-
 class BuscadorDeFichas(Protocol):  # T-06 → catálogo semilla aprobado (ADR 0030)
     def buscar(self, marca: str, modelo: str, pyme_id: int) -> FichaTecnica | None: ...
 
@@ -38,8 +30,6 @@ class ModeloDeLenguaje(Protocol):      # E-01
     tokens_ultima_llamada: int
 
     def diagnosticar(self, contexto: dict[str, Any]) -> PropuestaDeDiagnostico: ...
-    def elegir_repuesto(self, contexto: dict[str, Any], candidatos: list[Repuesto]) -> PropuestaDeRepuesto | None: ...
-
 
 class ModeloDeConversacion(Protocol):      # E-01, solo lectura (ADR 0052)
     tokens_ultima_llamada: int

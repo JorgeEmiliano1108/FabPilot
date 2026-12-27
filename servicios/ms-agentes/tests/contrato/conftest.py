@@ -4,7 +4,7 @@ Cada suite se ejecuta contra los adaptadores de su fixture: el de memoria y los 
 T-02 → C-05) son los clientes de producción frente a un C-06 / C-05 falso (httpx.MockTransport) que reproduce la API
 publicada pero no se valida contra su OpenAPI: si C-06 o C-05 cambian, hay que actualizar el falso a mano.
 
-Los adaptadores que aún no existen (T-03, T-04, T-05 → C-03, DT-17; modelo de lenguaje, D-05) figuran como
+Los adaptadores que aún no existen (T-03 → C-03, DT-17; modelo de lenguaje, D-05) figuran como
 xfail(strict=True): al implementarlos, la prueba pasa a XPASS, que cuenta como fallo, y hay que quitar la marca.
 """
 import json
@@ -19,7 +19,7 @@ import pytest
 from ms_agentes.adaptadores.salida.clientes_http import ClienteNucleo, ClientePrediccion, ClienteTelemetria
 from ms_agentes.adaptadores.salida.modelo_nim import ModeloNim
 from ms_agentes.adaptadores.salida.modelo_y_trazas import TrazadorEnLog, TrazadorLangSmith
-from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
+from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Riesgo
 
 from tests.claves import PARES
 from tests.contrato_openapi import DISCREPANCIAS, FalsoVerificado, contrato_de
@@ -94,21 +94,6 @@ class FabricaMemoria:
             lector.sembrar(pyme_id, maquina_id, paro)
         return lector
 
-    def repuestos(self, *sembrados: tuple[int, Repuesto]):
-        from ms_agentes.adaptadores.salida import memoria
-        buscador = memoria.BuscadorDeRepuestosMemoria()
-        for pyme_id, repuesto in sembrados:
-            buscador.sembrar(pyme_id, repuesto)
-        return buscador
-
-    def borradores(self):
-        from ms_agentes.adaptadores.salida import memoria
-        self._borradores = memoria.CreadorDeBorradoresMemoria()
-        return self._borradores
-
-    def borradores_creados(self) -> list[tuple[str, int, int, int, int, str]]:
-        return list(self._borradores.creados)
-
     def fichas(self):
         from ms_agentes.dominio.modelos import ComponenteDeFicha, FichaTecnica
 
@@ -155,16 +140,13 @@ class FabricaHttp:
 
 
 class FalsoC03:
-    """API interna de C-03 (T-03/T-04/T-05): SA-02 con la PYME del token.
+    """API interna de C-03 (T-03): SA-02 con la PYME del token.
 
     Reproduce el contrato publicado: filtro por PYME y máquina, búsqueda por palabras,
-    y creación de borradores siempre en estado «borrador» (nunca aprueba nada).
     """
 
     def __init__(self):
         self.paros: list[tuple[int, int, ParoResumen]] = []
-        self.repuestos: list[tuple[int, Repuesto]] = []
-        self.creados: list[tuple] = []
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         credenciales = jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False})
@@ -179,20 +161,6 @@ class FalsoC03:
                 {"id": p.id, "inicio": p.inicio.isoformat(), "fin": p.fin.isoformat() if p.fin else None,
                  "tipo": p.tipo, "causa": p.causa} for p in propios
             ]})
-        if req.url.path.endswith("/repuestos/"):
-            texto = req.url.params.get("texto", "")
-            palabras = {p.lower() for p in texto.split() if len(p) >= 4}
-            encontrados = [r for py, r in self.repuestos
-                           if py == pyme and any(palabra in r.nombre.lower() for palabra in palabras)]
-            return httpx.Response(200, json={"repuestos": [
-                {"id": r.id, "nombre": r.nombre, "precio": r.precio, "aprobado": True} for r in encontrados
-            ]})
-        if req.url.path.endswith("/borradores/"):
-            cuerpo = json.loads(req.content)
-            identificador = f"B-{len(self.creados) + 1}"
-            self.creados.append((identificador, pyme, cuerpo["alerta_id"], cuerpo["repuesto_id"],
-                                 cuerpo["cantidad"], "borrador"))
-            return httpx.Response(201, json={"id": identificador})
         return httpx.Response(404)
 
 
@@ -210,17 +178,6 @@ class FabricaNucleoC03:
         self._falso.paros.extend(sembrados)
         return self._cliente()
 
-    def repuestos(self, *sembrados: tuple[int, Repuesto]):
-        self._falso.repuestos.extend(sembrados)
-        return self._cliente()
-
-    def borradores(self):
-        return self._cliente()
-
-    def borradores_creados(self):
-        return list(self._falso.creados)
-
-
 class FabricaNim:
     """NIM simulado por MockTransport: salida JSON y conteo de tokens, sin red."""
     nombre = "nim"
@@ -232,8 +189,7 @@ class FabricaNim:
         def transporte(req: httpx.Request) -> httpx.Response:
             cuerpo = json.loads(req.content)
             self.solicitudes.append(cuerpo)
-            contenido = json.dumps({"causa_probable": "Desgaste en husillo", "ids_citados": ["L-20481", "P-318"],
-                                    "repuesto_id": 5, "cantidad": 1})
+            contenido = json.dumps({"causa_probable": "Desgaste en husillo", "ids_citados": ["L-20481", "P-318"]})
             return httpx.Response(200, json={
                 "choices": [{"message": {"content": contenido}}],
                 "usage": {"total_tokens": 123},

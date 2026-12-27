@@ -16,7 +16,6 @@ ACCIONES = {
     'Ver alertas y diagnósticos': frozenset(['R-04']),
     'Ver notificaciones y mantenimiento sugerido (RF-12/RF-19)': frozenset(['R-04']),
     'Marcar notificación como leída': frozenset(['R-04']),
-    'Aprobar, editar o rechazar un borrador': frozenset(['R-04']),
     'Ver el tablero de indicadores': frozenset(['R-04']),
     'Ver la cola Hoy (priorización)': frozenset(['R-04']),
     'Leer la bitácora de auditoría': frozenset(['R-04']),

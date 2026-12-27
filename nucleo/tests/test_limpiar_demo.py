@@ -12,7 +12,6 @@ from aplicaciones.alertas.models import Alerta
 from aplicaciones.bitacora.models import Entrada
 from aplicaciones.cuentas.models import Usuario
 from aplicaciones.notificaciones.models import Notificacion
-from aplicaciones.ordenes.models import Aprobacion, Borrador
 from aplicaciones.pymes.models import Pyme
 
 
@@ -37,9 +36,6 @@ def test_el_restablecimiento_borra_el_crecimiento_y_deja_un_solo_juego(demo):
     assert Alerta.objects.de(demo).count() == 1
     assert Alerta.objects.de(demo).first().diagnostico.estado == "completo"
     assert Notificacion.objects.de(demo).count() == 2
-    assert Borrador.objects.de(demo).count() == 1
-    assert Borrador.objects.de(demo).first().estado == "pendiente"
-    assert Aprobacion.objects.de(demo).count() == 0
     assert Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").exists()
 
 
@@ -48,8 +44,6 @@ def test_el_dataset_curado_cubre_las_interacciones_de_la_demo(demo):
     tipos = {n.tipo for n in Notificacion.objects.de(demo)}
     assert tipos == {"alerta", "mantenimiento"}
     assert all(not n.leida for n in Notificacion.objects.de(demo))
-    assert Borrador.objects.de(demo).first().estado == "pendiente"
-    assert Borrador.objects.de(demo).first().monto <= demo.limite_monto
 
 
 @pytest.mark.django_db
@@ -95,7 +89,6 @@ def test_restablecer_dos_veces_no_duplica(demo):
     call_command("limpiar_demo", verbosity=0)
     call_command("limpiar_demo", verbosity=0)
     assert Alerta.objects.de(demo).count() == 1
-    assert Borrador.objects.de(demo).count() == 1
     assert Entrada.objects.de(demo).filter(accion="Demo restablecida (simulación)").count() == 1
 
 

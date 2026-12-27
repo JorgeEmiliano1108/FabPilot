@@ -1,9 +1,7 @@
 """P-S06 (parcial), LLM06: ningún puerto de salida tiene una operación con poder de decisión (aprobar, enviar, pagar, borrar, editar).
 
-P-S06 queda parcial: falta el límite de monto, que llega con el endpoint de T-05 (DT-17).
 
 Amplía a TODOS los puertos la inspección de tests/unidad/test_limites_y_herramientas.py, que solo mira dos. El comportamiento
-(todo borrador nace «borrador») lo cubre test_t05_creador_de_borradores.py.
 """
 import inspect
 import typing
@@ -11,7 +9,7 @@ import typing
 from ms_agentes.puertos import salida
 
 PROHIBIDAS = ("aprob", "enviar", "pagar", "borrar", "elimin", "editar", "rechaz", "confirm")
-HERRAMIENTAS = {"LectorDeLecturas", "ConsultorDeRiesgo", "LectorDeHistorialParos", "BuscadorDeRepuestos", "CreadorDeBorradores"}
+HERRAMIENTAS = {"LectorDeLecturas", "ConsultorDeRiesgo", "LectorDeHistorialParos"}
 
 
 def puertos_de_salida() -> list[type]:
@@ -25,7 +23,7 @@ def miembros_peligrosos(clases) -> list[str]:
 
 def test_ningun_puerto_de_salida_puede_decidir():
     puertos = puertos_de_salida()
-    assert HERRAMIENTAS <= {c.__name__ for c in puertos}  # la inspección sí ve T-01 a T-05
+    assert HERRAMIENTAS <= {c.__name__ for c in puertos}  # la inspección sí ve T-01 a T-03
     assert miembros_peligrosos(puertos) == []
 
 

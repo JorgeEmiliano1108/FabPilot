@@ -3,7 +3,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from .models import Componente, FichaDeModelo, Repuesto
+from .models import Componente, FichaDeModelo
 
 
 class _FichaSerializador(serializers.ModelSerializer[Any]):
@@ -25,13 +25,6 @@ class ComponenteSerializador(_FichaSerializador):
     class Meta:
         model = Componente
         fields = ["id", "nombre", "tipo", "activo", "fuente", "url_oficial", "fecha_verificacion",
-                  "aprobado", "aprobado_por", "aprobado_en"]
-
-
-class RepuestoSerializador(_FichaSerializador):
-    class Meta:
-        model = Repuesto
-        fields = ["id", "nombre", "precio", "activo", "fuente", "url_oficial", "fecha_verificacion",
                   "aprobado", "aprobado_por", "aprobado_en"]
 
 
