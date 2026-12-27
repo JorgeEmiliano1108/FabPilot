@@ -8,6 +8,7 @@ abstract final class RutasDeAuth {
   static const refresco = '/api/v1/auth/refresh/';
   static const cierre = '/api/v1/auth/logout/';
   static const perfil = '/api/v1/auth/yo/';
+  static const clave = '/api/v1/auth/clave/';
 
   /// Un 401 aquí no significa «sesión vencida»: son credenciales malas o un refresh ya usado.
   static const deSesion = {token, cierre};

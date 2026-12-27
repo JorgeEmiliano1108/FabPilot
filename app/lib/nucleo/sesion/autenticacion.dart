@@ -25,6 +25,9 @@ abstract class ServicioDeAutenticacion {
   /// Verifica la contraseña de la cuenta de la sesión contra el servidor (DT-50). `false` si no se puede comprobar.
   Future<bool> reautenticar(String contrasena);
 
+  /// Cambia la contraseña propia (DT-144). El servidor cierra las demás sesiones y entrega tokens nuevos.
+  Future<void> cambiarContrasena(String actual, String nueva);
+
   /// Cierra la sesión en el servidor (lista negra del refresh) y borra los tokens locales (DT-51).
   Future<void> cerrar();
 }
@@ -45,6 +48,10 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
       if (e.estado == 429) throw CuentaBloqueada(e.reintentarEn);
       rethrow;
     }
+    await _guardarPar(r, correo);
+  }
+
+  Future<void> _guardarPar(Object? r, String? correo) async {
     final acceso = r is Map ? r['access'] : null;
     final refresco = r is Map ? r['refresh'] : null;
     if (acceso is! String || refresco is! String) throw RespuestaInesperada();
@@ -59,7 +66,7 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
       final rol = yo is Map ? Rol.desdeCodigo(yo['rol'] as String?) : null;
       if (yo is! Map || rol == null) throw RespuestaInesperada();
       sesion.iniciar(rol: rol, nombre: (yo['nombre'] ?? '').toString(), nombrePyme: (yo['pyme'] ?? '').toString(), correo: correo,
-          asistenteHabilitado: yo['asistente_habilitado'] == true);
+          asistenteHabilitado: yo['asistente_habilitado'] == true, debeCambiarClave: yo['debe_cambiar_clave'] == true);
     } catch (_) {
       await tokens.borrar(); // sin perfil no hay sesión: no se dejan tokens sueltos
       rethrow;
@@ -81,6 +88,13 @@ class ServicioDeAutenticacionHttp implements ServicioDeAutenticacion {
       // DT-50: sin red, con timeout o con TLS inválido la verificación no procede (falla cerrada).
       return false;
     }
+  }
+
+  @override
+  Future<void> cambiarContrasena(String actual, String nueva) async {
+    final par = await api.post(RutasDeAuth.clave, {'actual': actual, 'nueva': nueva});
+    await _guardarPar(par, leerSesion().correo);
+    sesion.claveCambiada();
   }
 
   @override

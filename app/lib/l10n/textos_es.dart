@@ -1457,6 +1457,39 @@ class TextosEs extends Textos {
   String usoDeLicencia(int usadas, int limite) {
     return 'Usa $usadas de $limite máquinas.';
   }
+
+  @override
+  String get cambiarContrasena => 'Cambiar mi contraseña';
+
+  @override
+  String get contrasenaActual => 'Contraseña actual';
+
+  @override
+  String get contrasenaNueva => 'Contraseña nueva';
+
+  @override
+  String get contrasenaRepetida => 'Repite la contraseña nueva';
+
+  @override
+  String get cambiaLaTemporal =>
+      'Tu contraseña es temporal. Cámbiala para continuar.';
+
+  @override
+  String get escribeContrasenaActual => 'Escribe tu contraseña actual.';
+
+  @override
+  String get contrasenaCorta => 'Usa 12 caracteres o más.';
+
+  @override
+  String get contrasenasNoCoinciden =>
+      'Las dos contraseñas nuevas no coinciden.';
+
+  @override
+  String get contrasenaRechazada =>
+      'No se aceptó. Revisa la contraseña actual; la nueva debe ser distinta, no común y no parecida a tu correo.';
+
+  @override
+  String get contrasenaCambiada => 'Contraseña cambiada.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

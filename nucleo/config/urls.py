@@ -16,7 +16,7 @@ from aplicaciones.conversaciones.vistas import ConversacionVista
 from aplicaciones.feedback.vistas import FeedbackVista, MetricasVista
 from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista
 from aplicaciones.mantenimiento.vistas import MantenimientoVista, PlanDeMantenimientoVista
-from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
+from aplicaciones.cuentas.vistas import CambioDeContrasena, AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
 from aplicaciones.hoy.vistas import HoyVista
 from aplicaciones.notificaciones.vistas import NotificacionVista
 from aplicaciones.paros.vistas import ParoVista
@@ -54,6 +54,7 @@ urlpatterns = [
     path("api/v1/auth/refresh/", RefrescoConLimite.as_view()),
     path("api/v1/auth/logout/", CierreDeSesion.as_view()),
     path("api/v1/auth/yo/", Perfil.as_view()),
+    path("api/v1/auth/clave/", CambioDeContrasena.as_view()),
     path("api/v1/", include(router.urls)),
     path("api/v1/informes/tecnico/", InformeTecnicoVista.as_view()),
     path("api/v1/feedback/", FeedbackVista.as_view()),

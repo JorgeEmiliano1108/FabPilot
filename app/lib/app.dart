@@ -24,7 +24,9 @@ class AplicacionMantenimiento extends ConsumerWidget {
     // en web no existe y la app lo dice al intentar guardar sin conexión.
     // RF-13: al volver la conexión, la cola del teléfono se envía sola, en cualquier pantalla.
     ref.listen<bool>(conexionProvider, (antes, ahora) {
-      if (ahora && antes == false && ref.read(sesionProvider).rol == Rol.r04) {
+      final sesion = ref.read(sesionProvider);
+      // Con la clave temporal el servidor rechaza todo: los paros pendientes esperan a que se cambie.
+      if (ahora && antes == false && sesion.rol == Rol.r04 && !sesion.debeCambiarClave) {
         ref.read(sincronizacionProvider.notifier).sincronizar();
       }
     });

@@ -98,6 +98,8 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/notificaciones': {Rol.r04},
 };
 
+const rutaDeClave = '/cambiar-contrasena';
+
 bool rutaPermitida(Rol rol, String ruta) {
   if (ruta == '/sin-acceso') return true;
   for (final e in rolesPorPrefijo.entries) {

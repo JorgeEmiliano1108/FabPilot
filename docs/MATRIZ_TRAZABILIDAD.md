@@ -194,6 +194,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 | RF-34 [propuesto] | Consultar la interfaz del técnico en modo solo lectura y volver al panel | La vista usa datos de ejemplo, no ejecuta acciones ni cambia el rol; se registra la ida y la vuelta (P-E06) |
 | RF-35 [propuesto] | Recibir recomendaciones sobre la app en un Buzón | R-04 envían hasta 1000 caracteres; solo R-05 las lee, con la PYME y el rol de quien escribe y sin su nombre ni correo; se enmascaran correos, teléfonos y secretos; máximo 10 envíos por hora y persona (P-U17, P-S21) |
 | RF-36 [propuesto] | Limitar las Máquinas de cada PYME según su licencia, con ampliación y vencimiento (DT-143) | La Máquina que excede el límite se rechaza con un mensaje claro por las dos rutas de alta, también si llegan a la vez; con la licencia vencida no hay altas nuevas; nunca bloquea un Paro ni la consulta; solo el Administrador la cambia |
+| RF-37 [propuesto] | Crear el primer Administrador de un despliegue y permitir que cada persona cambie su contraseña (DT-144) | El Administrador nace de dos variables del despliegue solo si no hay ninguno; con la clave temporal la API solo atiende su perfil y el cambio; cambiarla cierra las demás sesiones; las cuentas de la demo ni se obligan ni pueden cambiarla |
 
 ### 3.2. Requisitos no funcionales
 

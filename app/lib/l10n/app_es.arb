@@ -628,5 +628,15 @@
   "licenciaVenceAyuda": "Vacío: no vence. Ej. 2027-12-31",
   "limiteInvalido": "Escribe un número entero de 0 a 10000.",
   "usoDeLicencia": "Usa {usadas} de {limite} máquinas.",
-  "@usoDeLicencia": {"placeholders": {"usadas": {"type": "int"}, "limite": {"type": "int"}}}
+  "@usoDeLicencia": {"placeholders": {"usadas": {"type": "int"}, "limite": {"type": "int"}}},
+  "cambiarContrasena": "Cambiar mi contraseña",
+  "contrasenaActual": "Contraseña actual",
+  "contrasenaNueva": "Contraseña nueva",
+  "contrasenaRepetida": "Repite la contraseña nueva",
+  "cambiaLaTemporal": "Tu contraseña es temporal. Cámbiala para continuar.",
+  "escribeContrasenaActual": "Escribe tu contraseña actual.",
+  "contrasenaCorta": "Usa 12 caracteres o más.",
+  "contrasenasNoCoinciden": "Las dos contraseñas nuevas no coinciden.",
+  "contrasenaRechazada": "No se aceptó. Revisa la contraseña actual; la nueva debe ser distinta, no común y no parecida a tu correo.",
+  "contrasenaCambiada": "Contraseña cambiada."
 }

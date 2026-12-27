@@ -28,6 +28,7 @@ cd /app/nucleo
 # cada arranque de Django cuesta unos 16 s con 0,1 CPU.
 python manage.py preparar_arranque
 echo "arranque: base preparada"
+unset ADMIN_INICIAL_CLAVE  # solo la usa la preparación: ningún servicio la hereda
 # Render no tiene temporizadores (en Podman es generar-notificaciones.timer): se repite cada día
 # mientras el servicio siga despierto.
 (

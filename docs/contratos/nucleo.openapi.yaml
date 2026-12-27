@@ -1158,6 +1158,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemaSerializador'
           description: Internal Server Error
+  /api/v1/auth/clave/:
+    post:
+      operationId: auth_clave_create
+      description: |-
+        `POST /api/v1/auth/clave/` (DT-144): cada persona cambia la suya. Cierra las demás sesiones y devuelve un par
+        nuevo para seguir dentro. Los fallos de la contraseña actual cuentan para el mismo bloqueo del acceso.
+      summary: Cambiar mi contraseña
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioDeClave'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CambioDeClave'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CambioDeClave'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParDeTokens'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Bad Request
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/auth/logout/:
     post:
       operationId: auth_logout_create
@@ -4185,6 +4239,20 @@ components:
       - consulta
       - marca
       - modelo
+    CambioDeClave:
+      type: object
+      description: La cuenta va en el contexto; la nueva pasa por las mismas validaciones
+        del alta.
+      properties:
+        actual:
+          type: string
+          writeOnly: true
+        nueva:
+          type: string
+          writeOnly: true
+      required:
+      - actual
+      - nueva
     ClaveDeCuentaSerializador:
       type: object
       description: La contraseña temporal pasa por las mismas validaciones del alta;
@@ -5369,8 +5437,12 @@ components:
         asistente_habilitado:
           type: boolean
           readOnly: true
+        debe_cambiar_clave:
+          type: boolean
+          readOnly: true
       required:
       - asistente_habilitado
+      - debe_cambiar_clave
       - nombre
       - pyme
       - rol

@@ -75,6 +75,17 @@ class ServicioFalso implements ServicioDeAutenticacion {
   }
   @override
   Future<bool> reautenticar(String contrasena) async => contrasena == contrasenaCorrecta;
+  final cambios = <(String, String)>[];
+  Object? errorAlCambiar;
+  /// Lo fija `montar`, como [alCerrar].
+  void Function()? alCambiar;
+  @override
+  Future<void> cambiarContrasena(String actual, String nueva) async {
+    final e = errorAlCambiar;
+    if (e != null) throw e;
+    cambios.add((actual, nueva));
+    alCambiar?.call();
+  }
   @override
   Future<void> cerrar() async {
     cierres++;
@@ -84,7 +95,7 @@ class ServicioFalso implements ServicioDeAutenticacion {
 
 /// Monta la app con una sesión ya iniciada del rol dado, un tamaño de pantalla (dp) y una escala de texto.
 Future<ProviderContainer> montar(WidgetTester t, Rol rol,
-    {Size tam = const Size(412, 915), double escala = 1, ServicioDeAutenticacion? servicio, RepositorioApi? repositorio, String? ruta}) async {
+    {Size tam = const Size(412, 915), double escala = 1, ServicioDeAutenticacion? servicio, RepositorioApi? repositorio, String? ruta, bool debeCambiarClave = false}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -97,7 +108,9 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol,
   ]);
   if (falso is ServicioFalso) falso.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
   addTearDown(c.dispose);
-  c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Usuario de prueba', nombrePyme: pyme);
+  if (falso is ServicioFalso) falso.alCambiar = () => c.read(sesionProvider.notifier).claveCambiada();
+  c.read(sesionProvider.notifier)
+      .iniciar(rol: rol, nombre: 'Usuario de prueba', nombrePyme: pyme, debeCambiarClave: debeCambiarClave);
   await t.pumpWidget(UncontrolledProviderScope(
     container: c,
     child: MediaQuery.withClampedTextScaling(minScaleFactor: escala, maxScaleFactor: escala, child: const AplicacionMantenimiento()),

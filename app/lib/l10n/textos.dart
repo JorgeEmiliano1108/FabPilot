@@ -2705,6 +2705,66 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Usa {usadas} de {limite} máquinas.'**
   String usoDeLicencia(int usadas, int limite);
+
+  /// No description provided for @cambiarContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar mi contraseña'**
+  String get cambiarContrasena;
+
+  /// No description provided for @contrasenaActual.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña actual'**
+  String get contrasenaActual;
+
+  /// No description provided for @contrasenaNueva.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña nueva'**
+  String get contrasenaNueva;
+
+  /// No description provided for @contrasenaRepetida.
+  ///
+  /// In es, this message translates to:
+  /// **'Repite la contraseña nueva'**
+  String get contrasenaRepetida;
+
+  /// No description provided for @cambiaLaTemporal.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu contraseña es temporal. Cámbiala para continuar.'**
+  String get cambiaLaTemporal;
+
+  /// No description provided for @escribeContrasenaActual.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu contraseña actual.'**
+  String get escribeContrasenaActual;
+
+  /// No description provided for @contrasenaCorta.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa 12 caracteres o más.'**
+  String get contrasenaCorta;
+
+  /// No description provided for @contrasenasNoCoinciden.
+  ///
+  /// In es, this message translates to:
+  /// **'Las dos contraseñas nuevas no coinciden.'**
+  String get contrasenasNoCoinciden;
+
+  /// No description provided for @contrasenaRechazada.
+  ///
+  /// In es, this message translates to:
+  /// **'No se aceptó. Revisa la contraseña actual; la nueva debe ser distinta, no común y no parecida a tu correo.'**
+  String get contrasenaRechazada;
+
+  /// No description provided for @contrasenaCambiada.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña cambiada.'**
+  String get contrasenaCambiada;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

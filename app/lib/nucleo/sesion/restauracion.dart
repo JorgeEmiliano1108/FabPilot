@@ -40,6 +40,7 @@ class RestauracionDeSesion {
             nombrePyme: (yo['pyme'] ?? '').toString(),
             correo: await tokens.leerCorreo(),
             asistenteHabilitado: yo['asistente_habilitado'] == true,
+            debeCambiarClave: yo['debe_cambiar_clave'] == true,
           );
     } on FalloDeRed {
       // Sin red no se invalida la sesión: los tokens sirven cuando vuelva la conexión.

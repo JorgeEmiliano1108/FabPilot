@@ -38,6 +38,7 @@ RUTAS: dict[str, dict] = {
     "api/v1/auth/refresh/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/refresh/", "cuerpo": {}},
     "api/v1/auth/logout/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/logout/", "cuerpo": {}},
     # El perfil propio no es una acción de §6.1: cualquier persona autenticada (R-04 y R-05) puede ver quién es. No lleva identificadores.
+    "api/v1/auth/clave/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/auth/clave/", "cuerpo": {}, "roles": frozenset(r.value for r in Rol)},
     "api/v1/auth/yo/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/auth/yo/", "roles": frozenset(r.value for r in Rol)},
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^maquinas/panel/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/panel/", "roles": roles_que("Ver el panel de componentes por PYME")},

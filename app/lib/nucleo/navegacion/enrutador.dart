@@ -9,6 +9,7 @@ import '../../funciones/componentes/presentacion/pantalla_componentes.dart';
 import '../../funciones/hoy/presentacion/pantalla_hoy.dart';
 import '../../funciones/historial/presentacion/pantalla_historial.dart';
 import '../../funciones/informe/presentacion/pantalla_informe.dart';
+import '../../funciones/inicio_sesion/presentacion/pantalla_cambiar_contrasena.dart';
 import '../../funciones/inicio_sesion/presentacion/pantalla_inicio_sesion.dart';
 import '../../funciones/mantenimiento/presentacion/pantalla_mantenimiento.dart';
 import '../../funciones/mantenimiento/presentacion/pantalla_plan_de_mantenimiento.dart';
@@ -45,12 +46,15 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
       final s = ref.read(sesionProvider);
       final ruta = estado.uri.path;
       if (!s.autenticada) return ruta == '/inicio-sesion' ? null : '/inicio-sesion';
+      if (s.debeCambiarClave) return ruta == rutaDeClave ? null : rutaDeClave;
       if (ruta == '/inicio-sesion') return pantallaInicialPorRol[s.rol!];
+      if (ruta == rutaDeClave) return null; // cada cuenta cambia la suya
       return rutaPermitida(s.rol!, ruta) ? null : pantallaInicialPorRol[s.rol!];
     },
     routes: [
       GoRoute(path: '/inicio-sesion', builder: (_, _) => const Scaffold(body: SafeArea(child: PantallaInicioSesion()))),
       GoRoute(path: '/sin-acceso', builder: (_, _) => const Scaffold(body: Center(child: Text('Tu cuenta no usa esta app.')))),
+      GoRoute(path: rutaDeClave, builder: (c, _) => const PantallaCambiarContrasena()),
       ShellRoute(
         builder: (_, _, hijo) => Cascaron(child: hijo),
         routes: [
