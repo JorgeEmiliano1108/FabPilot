@@ -39,8 +39,7 @@ until [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$url/api/v1/salud")" = 2
   sleep 1
 done
 echo "MEDIDA despertar: salud 200 a los $(( $(date +%s) - inicio )) s"
-for _ in $(seq 120); do podman logs "$app" 2>&1 | grep -q 'Uvicorn running' && break; sleep 2; done; sleep 20
-echo "MEDIDA servicios internos listos a los $(( $(date +%s) - inicio - 20 )) s"
+sleep 20  # que la memoria se asiente; por defecto no arrancan servicios aparte del núcleo (ADR 0069)
 podman exec "$app" sh -c 'for p in /proc/[0-9]*; do m=$(awk "/^Pss:/{print int(\$2/1024)}" $p/smaps_rollup 2>/dev/null); [ "${m:-0}" -gt 5 ] && echo "MEDIDA memoria ${m} MB $(tr "\0" " " <$p/cmdline | cut -c1-70)"; done'
 echo "MEDIDA pico de memoria $(( $(podman exec "$app" cat /sys/fs/cgroup/memory.peak) / 1048576 )) MiB de 512"
 wait "$consultas" || { tail -5 "$d/consultas"; falla "no se pudieron medir las consultas"; }

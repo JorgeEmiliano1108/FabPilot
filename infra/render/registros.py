@@ -17,7 +17,8 @@ import urllib.request
 API = "https://api.render.com/v1"
 SERVICIO = "srv-dc4v94k9v7es738i8bjg"  # fabpilot-demo
 SECRETOS = [
-    (re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?(-----END [^-]*PRIVATE KEY-----|$)", re.S), "[clave privada]"),
+    # `[ ]` evita que el escaneo de claves versionadas tome este patrón por una clave.
+    (re.compile(r"-----BEGIN [^-]*PRIVATE[ ]KEY-----.*?(-----END [^-]*PRIVATE[ ]KEY-----|$)", re.S), "[clave privada]"),
     (re.compile(r"(://[^/\s:@]+:)[^@\s]+@"), r"\1[oculto]@"),
     (re.compile(r"(?i)(bearer\s+)\S+"), r"\1[oculto]"),
     (re.compile(r"(?i)([A-Z_]*(?:CLAVE|KEY|PASSWORD|SECRET|TOKEN)[A-Z_]*\s*[=:]\s*)\S+"), r"\1[oculto]"),

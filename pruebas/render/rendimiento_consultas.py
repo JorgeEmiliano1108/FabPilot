@@ -34,7 +34,7 @@ try:
   with transaction.atomic():
     chico=mundo(5,10,50); grande=mundo(25,100,1000)
     with connection.cursor() as c: c.execute('ANALYZE')
-    for ruta in ['/api/v1/hoy/','/api/v1/maquinas/','/api/v1/maquinas/panel/','/api/v1/paros/','/api/v1/alertas/','/api/v1/diagnosticos/','/api/v1/notificaciones/','/api/v1/borradores/','/api/v1/bitacora/','/api/v1/tablero/']:
+    for ruta in ['/api/v1/hoy/','/api/v1/maquinas/','/api/v1/maquinas/panel/','/api/v1/paros/','/api/v1/alertas/','/api/v1/diagnosticos/','/api/v1/notificaciones/','/api/v1/mantenimiento/','/api/v1/bitacora/','/api/v1/tablero/']:
         fila=[]
         for c in (chico,grande):
             c.get(ruta)
