@@ -42,6 +42,14 @@ _Avoid_: aviso push, push, badge
 Recordatorio in-app calculado desde la fecha de compra o el último Paro planificado. Si la Máquina está en Modo Predictivo, el Nivel de riesgo adelanta la fecha. No es una probabilidad de falla.
 _Avoid_: servicio, orden de mantenimiento, preventivo programado
 
+**Licencia**:
+Cuántas Máquinas puede tener una PYME (5 por defecto) y, si se fija, hasta qué día puede dar de alta. Solo frena altas: nunca bloquea un Paro ni la consulta (ADR 0070).
+_Avoid_: suscripción, plan, cuota
+
+**Contraseña temporal**:
+La del primer Administrador de un despliegue; la API no atiende nada más que el cambio hasta que la sustituye (ADR 0068).
+_Avoid_: contraseña por defecto
+
 ### Diagnóstico
 
 **Diagnóstico**:
