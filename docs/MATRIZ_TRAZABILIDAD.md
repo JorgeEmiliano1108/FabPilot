@@ -196,7 +196,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 
 | ID | El sistema DEBE | Criterio de aceptación |
 |---|---|---|
-| RNF-01 | Separarse en capas: Flutter solo habla con el proxy y el proxy solo publica Django (/api) y la ingesta (/ingesta) | Un escaneo de puertos desde fuera solo encuentra el 443 del proxy (hoy el Quadlet publica 8443; D-19 pendiente, DT-48) |
+| RNF-01 | Separarse en capas: Flutter solo habla con el proxy y el proxy solo publica Django (/api) y la ingesta (/ingesta) | Un escaneo de puertos desde fuera solo encuentra el 443 del proxy (en Render; la pila local publica 8443 solo en `127.0.0.1`, ADR 0004; D-19 pendiente, DT-48) |
 | RNF-02 | Construir cada microservicio FastAPI con arquitectura hexagonal (dominio, puertos, adaptadores) | Una prueba de arquitectura falla si el dominio importa FastAPI, SQLAlchemy, LangChain o un cliente HTTP |
 | RNF-03 | Aplicar privilegio mínimo a roles, cuentas de servicio, herramientas de agentes y contenedores | Cada permiso de la sección 6 tiene una prueba de denegación que pasa |
 | RNF-04 | Cumplir los controles OWASP de la sección 5 | 0 hallazgos críticos o altos abiertos en análisis estático, dependencias, imágenes y escaneo dinámico |
@@ -303,7 +303,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-S06 | Seguridad | pytest | SA-02 no puede aprobar, editar ni borrar órdenes; monto sobre el límite no crea borrador |
 | P-S07 | Seguridad | pytest | R-05 y SA-02 no pueden aprobar órdenes |
 | P-S08 | Seguridad | pytest | La bitácora rechaza UPDATE y DELETE |
-| P-S09 | Seguridad | nmap | Desde fuera solo responde el puerto 443 del proxy (hoy 8443; D-19 pendiente, DT-48) |
+| P-S09 | Seguridad | nmap | Desde fuera solo responde el puerto 443 del proxy; de la pila local no responde nada, salvo el 8443 en una demo por hotspot (ADR 0004; D-19 pendiente, DT-48) |
 | P-S10 | Seguridad | pytest | Una prueba de denegación por cada permiso de la sección 6 |
 | P-S11 | Seguridad | Semgrep, pip-audit, Trivy, OWASP ZAP | 0 hallazgos críticos o altos abiertos |
 | P-S12 | Seguridad | podman inspect | Usuario distinto de 0, raíz de solo lectura, sin capacidades añadidas |

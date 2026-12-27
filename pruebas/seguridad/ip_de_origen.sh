@@ -8,6 +8,8 @@ raiz="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$raiz/pruebas/lib/comun.sh"
 red=$(hostname -I 2>/dev/null | awk '{print $1}')
 [ -n "$red" ] || { echo "OMITIDA: el equipo no tiene una IP de red además de loopback"; exit 0; }
+ss -ltnH '( sport = :8443 )' | grep -qE "(0\.0\.0\.0|\*|\[::\]|${red//./\\.}):8443" ||
+  { echo "OMITIDA: el proxy no escucha en $red (solo en este equipo, ADR 0004); ábrelo como para el hotspot y repite"; exit 0; }
 imagen=aquasec/trivy:0.76.1
 
 marca() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
