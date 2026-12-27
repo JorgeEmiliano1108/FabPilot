@@ -99,7 +99,7 @@ def test_el_administrador_crea_pyme_usuario_y_maquina_con_bitacora(administrador
     assert "password" not in usuario.json()
 
     maquina = administrador.post(BASE + "maquinas/", {
-        "pyme": pyme.json()["id"], "nombre": "Prensa 9", "umbral": "0.70", "numero_serie": "SN-9",
+        "pyme": pyme.json()["id"], "nombre": "Prensa 9", "umbral": "0.70", "numero_serie": "SN-9", "fecha_compra": "2026-01-15",
     }, format="json")
     assert maquina.status_code == 201, maquina.content
 
@@ -152,6 +152,7 @@ def test_la_bitacora_del_panel_no_expone_correos(administrador):
 
 def test_el_administrador_lista_las_pymes_para_elegir_al_dar_de_alta(administrador, crear_usuario, cliente_de, pyme_a):
     filas = administrador.get(BASE + "pymes/").json()["results"]
-    assert {"id": pyme_a.pk, "nombre": pyme_a.nombre} in filas
-    assert all(set(f) == {"id", "nombre"} for f in filas), "sin montos ni datos de negocio"
+    assert (pyme_a.pk, pyme_a.nombre) in [(f["id"], f["nombre"]) for f in filas]
+    # De la PYME solo sale lo que hace falta para su licencia (RF-36): ningún monto ni dato de negocio.
+    assert all(set(f) == {"id", "nombre", "maquinas", "limite_maquinas", "licencia_vence"} for f in filas)
     assert cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email="t-pymes@prueba.mx")).get(BASE + "pymes/").status_code == 403

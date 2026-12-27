@@ -621,5 +621,12 @@
   "registrarRevision": "Registrar revisión",
   "costoPorHora": "Costo por hora de paro (MXN)",
   "costoPorHoraAyuda": "Opcional. Lo que se pierde si esta máquina se detiene una hora.",
-  "costoInvalido": "Escribe un número, sin signos."
+  "costoInvalido": "Escribe un número, sin signos.",
+  "licenciaDePyme": "Licencia de una PYME",
+  "limiteDeMaquinas": "Límite de máquinas",
+  "licenciaVence": "Vence (opcional)",
+  "licenciaVenceAyuda": "Vacío: no vence. Ej. 2027-12-31",
+  "limiteInvalido": "Escribe un número entero de 0 a 10000.",
+  "usoDeLicencia": "Usa {usadas} de {limite} máquinas.",
+  "@usoDeLicencia": {"placeholders": {"usadas": {"type": "int"}, "limite": {"type": "int"}}}
 }

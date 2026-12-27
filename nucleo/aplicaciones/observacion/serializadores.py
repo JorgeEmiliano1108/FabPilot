@@ -7,8 +7,10 @@ from rest_framework import serializers
 
 from nucleo_comun.roles import Rol
 
-from aplicaciones.pymes.models import Pyme
 from aplicaciones.activos.models import Maquina
+from aplicaciones.activos.serializadores import fecha_no_futura
+from aplicaciones.pymes.licencia import exigir_cupo
+from aplicaciones.pymes.models import Pyme
 
 
 class PymeSerializador(serializers.Serializer[Any]):
@@ -61,6 +63,17 @@ class MaquinaSerializador(serializers.Serializer[Any]):
     nombre = serializers.CharField(max_length=150)
     umbral = serializers.DecimalField(max_digits=3, decimal_places=2, min_value=0, max_value=1)
     numero_serie = serializers.CharField(max_length=80, allow_blank=True, required=False, default="")
+    fecha_compra = serializers.DateField()  # ADR 0069: el punto de partida del cálculo
+
+    validate_fecha_compra = staticmethod(fecha_no_futura)
 
     def create(self, datos: dict[str, Any]) -> Maquina:
+        exigir_cupo(datos["pyme"])  # `_AltaVista` ya abre la transacción
+        # Sin número de serie se guarda nulo: con "" la segunda Máquina de la PYME chocaba con la regla de unicidad.
+        datos["numero_serie"] = datos["numero_serie"] or None
         return Maquina.objects.create(**datos)
+
+
+class LicenciaSerializador(serializers.Serializer[Any]):
+    limite_maquinas = serializers.IntegerField(min_value=0, max_value=10000)
+    vence = serializers.DateField(allow_null=True)

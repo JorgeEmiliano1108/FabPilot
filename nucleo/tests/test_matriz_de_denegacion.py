@@ -71,6 +71,8 @@ RUTAS: dict[str, dict] = {
                                         "roles": frozenset({"R-05"})},
     "api/observacion/v1/bitacora/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/bitacora/",
                                      "roles": frozenset({"R-05"})},
+    "api/observacion/v1/pymes/<int:pk>/licencia/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/pymes/999999/licencia/",
+        "cuerpo": {}, "roles": roles_que("Cambiar la licencia de una PYME (RF-36)")},
     "api/observacion/v1/pymes/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/pymes/",
                                   "cuerpo": {"nombre": "Matriz", "limite_monto": "100.00"}, "roles": frozenset({"R-05"})},
     "api/observacion/v1/usuarios/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/usuarios/",
@@ -189,6 +191,7 @@ def sin_clasificar(patrones, tabla):
 # DT-36: cobertura por ACCIÓN de §6.1, no solo por ruta. Una acción nueva en la Matriz obliga a
 # declarar aquí su ruta o su exclusión; si no, esta prueba falla aunque todas las rutas estén clasificadas.
 ACCIONES_CON_RUTA = {
+    "Cambiar la licencia de una PYME (RF-36)": ["api/observacion/v1/pymes/<int:pk>/licencia/"],
     "Crear una PYME (empresa)": ["api/observacion/v1/pymes/"],
     "Gestionar usuarios de su PYME": ["api/observacion/v1/usuarios/", "api/observacion/v1/usuarios/listado/"],
     "Registrar máquinas y umbrales por API (RF-03, ADR 0038)": ["api/v1/^maquinas/$"],

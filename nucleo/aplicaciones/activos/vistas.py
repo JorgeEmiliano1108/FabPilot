@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.db import transaction
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 
 from aplicaciones.alertas.models import Alerta
 from aplicaciones.paros.models import Paro
+from aplicaciones.pymes.licencia import exigir_cupo
 from nucleo_comun.vistas import VistaDePyme
 from nucleo_comun.roles import Rol
 
@@ -83,7 +85,9 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
             alta.is_valid(raise_exception=True)
         except ValidationError as error:
             raise DatosDeMaquinaInvalidos(error.detail.keys()) from None
-        maquina = alta.save(pyme=request.user.pyme)  # la PYME nunca viene del cuerpo
+        with transaction.atomic():
+            exigir_cupo(request.user.pyme)
+            maquina = alta.save(pyme=request.user.pyme)  # la PYME nunca viene del cuerpo
         return Response(MaquinaSerializador(maquina).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=MaquinaEdicionSerializador, responses={200: MaquinaSerializador, 422: None},

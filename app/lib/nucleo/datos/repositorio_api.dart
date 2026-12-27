@@ -281,9 +281,14 @@ class RepositorioApi {
             'pyme': ?pyme,
           }))['id'].toString()) ?? 0;
 
-  Future<int> crearMaquinaPlataforma({required int pyme, required String nombre, required String umbral}) async =>
+  Future<void> cambiarLicencia(int pyme, {required int limiteMaquinas, String? vence}) async {
+    await _api.post('/api/observacion/v1/pymes/$pyme/licencia/', {'limite_maquinas': limiteMaquinas, 'vence': vence});
+  }
+
+  Future<int> crearMaquinaPlataforma(
+          {required int pyme, required String nombre, required String umbral, required String fechaCompra}) async =>
       int.tryParse((await _api.post('/api/observacion/v1/maquinas/', {
-            'pyme': pyme, 'nombre': nombre, 'umbral': umbral,
+            'pyme': pyme, 'nombre': nombre, 'umbral': umbral, 'fecha_compra': fechaCompra,
           }))['id'].toString()) ?? 0;
 
   Future<MaquinaCreada> crearMaquina({

@@ -1437,6 +1437,26 @@ class TextosEs extends Textos {
 
   @override
   String get costoInvalido => 'Escribe un número, sin signos.';
+
+  @override
+  String get licenciaDePyme => 'Licencia de una PYME';
+
+  @override
+  String get limiteDeMaquinas => 'Límite de máquinas';
+
+  @override
+  String get licenciaVence => 'Vence (opcional)';
+
+  @override
+  String get licenciaVenceAyuda => 'Vacío: no vence. Ej. 2027-12-31';
+
+  @override
+  String get limiteInvalido => 'Escribe un número entero de 0 a 10000.';
+
+  @override
+  String usoDeLicencia(int usadas, int limite) {
+    return 'Usa $usadas de $limite máquinas.';
+  }
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).

@@ -2669,6 +2669,42 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Escribe un número, sin signos.'**
   String get costoInvalido;
+
+  /// No description provided for @licenciaDePyme.
+  ///
+  /// In es, this message translates to:
+  /// **'Licencia de una PYME'**
+  String get licenciaDePyme;
+
+  /// No description provided for @limiteDeMaquinas.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite de máquinas'**
+  String get limiteDeMaquinas;
+
+  /// No description provided for @licenciaVence.
+  ///
+  /// In es, this message translates to:
+  /// **'Vence (opcional)'**
+  String get licenciaVence;
+
+  /// No description provided for @licenciaVenceAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Vacío: no vence. Ej. 2027-12-31'**
+  String get licenciaVenceAyuda;
+
+  /// No description provided for @limiteInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un número entero de 0 a 10000.'**
+  String get limiteInvalido;
+
+  /// No description provided for @usoDeLicencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa {usadas} de {limite} máquinas.'**
+  String usoDeLicencia(int usadas, int limite);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -193,6 +193,7 @@ Son 12 requisitos funcionales aprobados, 4 propuestos (RF-13, RF-18, RF-19 y RF-
 | RF-33 [propuesto] | Registrar una máquina de cualquier PYME desde el panel operativo | La máquina pertenece a la PYME elegida y la acción queda en bitácora (P-U16) |
 | RF-34 [propuesto] | Consultar la interfaz del técnico en modo solo lectura y volver al panel | La vista usa datos de ejemplo, no ejecuta acciones ni cambia el rol; se registra la ida y la vuelta (P-E06) |
 | RF-35 [propuesto] | Recibir recomendaciones sobre la app en un Buzón | R-04 envían hasta 1000 caracteres; solo R-05 las lee, con la PYME y el rol de quien escribe y sin su nombre ni correo; se enmascaran correos, teléfonos y secretos; máximo 10 envíos por hora y persona (P-U17, P-S21) |
+| RF-36 [propuesto] | Limitar las Máquinas de cada PYME según su licencia, con ampliación y vencimiento (DT-143) | La Máquina que excede el límite se rechaza con un mensaje claro por las dos rutas de alta, también si llegan a la vez; con la licencia vencida no hay altas nuevas; nunca bloquea un Paro ni la consulta; solo el Administrador la cambia |
 
 ### 3.2. Requisitos no funcionales
 
@@ -454,6 +455,7 @@ Administrador de la aplicación (R-05, antes «Vigilante»; ADR 0068).
 | Ver el panel de componentes por PYME | Sí | No |
 | Ver datos de negocio de cualquier PYME | No | No |
 | Ver el panel operativo de la aplicación | No | Sí |
+| Cambiar la licencia de una PYME (RF-36) | No | Sí |
 | Crear usuarios y PYMES de la plataforma | No | Sí |
 | Desactivar, reactivar y restablecer cuentas | No | Sí |
 | Registrar máquinas de cualquier PYME (alta del Administrador) | No | Sí |

@@ -467,12 +467,20 @@ class MaquinaCreada {
 
 /// Empresa que el Administrador elige al dar de alta usuarios y máquinas.
 class PymeItem {
-  const PymeItem({required this.id, required this.nombre});
+  const PymeItem({required this.id, required this.nombre, this.maquinas = 0, this.limiteMaquinas = 0, this.licenciaVence});
   final int id;
   final String nombre;
+  /// Licencia (RF-36): Máquinas registradas, cuántas permite y hasta cuándo (`null`: no vence).
+  final int maquinas, limiteMaquinas;
+  final String? licenciaVence;
 
-  factory PymeItem.fromJson(Map<String, dynamic> j) =>
-      PymeItem(id: int.tryParse((j['id'] ?? '').toString()) ?? 0, nombre: (j['nombre'] ?? '').toString());
+  factory PymeItem.fromJson(Map<String, dynamic> j) => PymeItem(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        nombre: (j['nombre'] ?? '').toString(),
+        maquinas: int.tryParse((j['maquinas'] ?? '').toString()) ?? 0,
+        limiteMaquinas: int.tryParse((j['limite_maquinas'] ?? '').toString()) ?? 0,
+        licenciaVence: j['licencia_vence']?.toString(),
+      );
 }
 
 /// R-05: una cuenta de la plataforma (DT-135). [propia] marca la de quien mira: esa no se toca desde aquí.

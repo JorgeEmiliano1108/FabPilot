@@ -8,6 +8,10 @@ class Pyme(models.Model):
     # DT-42 (SI-06): con fecha, la PYME está cortada por un incidente. Se pone y se quita con `manage.py aislar_pyme`.
     aislada_desde = models.DateTimeField(null=True, blank=True)
 
+    # DT-143 (RF-36): cuántas Máquinas puede tener y hasta cuándo dar de alta. Sin fecha no vence.
+    limite_maquinas = models.PositiveIntegerField(default=5)
+    licencia_vence = models.DateField(null=True, blank=True)
+
     class Meta:
         db_table = "pymes_pyme"
 

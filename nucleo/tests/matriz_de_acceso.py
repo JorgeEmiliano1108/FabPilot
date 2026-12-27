@@ -26,6 +26,7 @@ ACCIONES = {
     'Ver el panel de componentes por PYME': frozenset(['R-04']),
     'Ver datos de negocio de cualquier PYME': frozenset([]),
     'Ver el panel operativo de la aplicación': frozenset(['R-05']),
+    'Cambiar la licencia de una PYME (RF-36)': frozenset(['R-05']),
     'Crear usuarios y PYMES de la plataforma': frozenset(['R-05']),
     'Desactivar, reactivar y restablecer cuentas': frozenset(['R-05']),
     'Registrar máquinas de cualquier PYME (alta del Administrador)': frozenset(['R-05']),
