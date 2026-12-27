@@ -1,6 +1,6 @@
 # Stripe se integra en sandbox y solo después de aprobar el Borrador
 
-Estado: aceptada (2026-12-01). Post-MVP (F5).
+Estado: sustituida por el ADR 0069 (2026-12-26). Antes aceptada (2026-12-01). Post-MVP (F5).
 
 **Contexto.** La Matriz §1.2 y §9.5 excluyen el pago real y el agente que paga: el Asistente de IA propone, una persona decide. Habilitar dinero real exige fiscalidad, reembolsos, soporte y alcance PCI que no caben en esta entrega. Mostrar un botón de pago antes de la aprobación mezcla dos decisiones y aumenta la carga cognitiva y el riesgo de cargo involuntario.
 

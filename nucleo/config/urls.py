@@ -16,7 +16,7 @@ from aplicaciones.conversaciones.vistas import ConversacionVista
 from aplicaciones.feedback.vistas import FeedbackVista, MetricasVista
 from aplicaciones.pagos.vistas import EstadoDePagoVista, PagoVista, WebhookVista
 from aplicaciones.componentes.vistas import ComponenteVista, FichaDeModeloVista, RepuestoVista
-from aplicaciones.mantenimiento.vistas import PlanDeMantenimientoVista
+from aplicaciones.mantenimiento.vistas import MantenimientoVista, PlanDeMantenimientoVista
 from aplicaciones.ordenes.vistas import BorradorVista
 from aplicaciones.cuentas.vistas import AccesoConBloqueo, CierreDeSesion, Perfil, RefrescoConLimite
 from aplicaciones.hoy.vistas import HoyVista
@@ -67,6 +67,7 @@ urlpatterns = [
     path("api/v1/pagos/<int:pago_id>/", EstadoDePagoVista.as_view()),
     path("api/webhooks/stripe/", WebhookVista.as_view()),
     path("api/v1/maquinas/<int:maquina_id>/plan-de-mantenimiento/", PlanDeMantenimientoVista.as_view()),
+    path("api/v1/mantenimiento/", MantenimientoVista.as_view()),
     path("api/v1/tablero/", TableroVista.as_view({"get": "list"})),
     path("api/v1/hoy/", HoyVista.as_view()),
     path("api/interno/v1/", include("aplicaciones.internos.urls")),

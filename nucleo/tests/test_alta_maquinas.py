@@ -80,11 +80,11 @@ def test_un_token_de_servicio_no_es_credencial_humana(
     assert not Maquina.objects.de(pyme_a).exists()
 
 
-def test_no_hay_patch_ni_delete_de_maquinas(crear_usuario, cliente_de, pyme_a, maquina_a):
+def test_el_umbral_no_se_edita_y_no_hay_delete_de_maquinas(crear_usuario, cliente_de, pyme_a, maquina_a):
     cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
 
-    # Sin acción declarada para esos métodos, la puerta por rol deniega antes de despachar (Matriz §6).
-    assert cliente.patch(f"/api/v1/maquinas/{maquina_a.pk}/", {"umbral": 0.2}, format="json").status_code in (403, 405)
+    # ADR 0069 abre PATCH solo para fecha de compra y costo por hora; el umbral sigue de solo lectura (RF-03).
+    assert cliente.patch(f"/api/v1/maquinas/{maquina_a.pk}/", {"umbral": 0.2}, format="json").status_code == 422
     assert cliente.delete(f"/api/v1/maquinas/{maquina_a.pk}/").status_code in (403, 405)
     maquina_a.refresh_from_db()
     assert maquina_a.umbral == Decimal("0.70")

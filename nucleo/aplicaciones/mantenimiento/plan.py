@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 import re
 
-FACTOR_POR_NIVEL = {"alto": 0.5, "medio": 0.75, "bajo": 1}
+from .riesgo import FACTOR_POR_NIVEL
+
 INTERVALO = re.compile(r"(?i)(\d+(?:[.,]\d+)?)\s*(meses?|d[ií]as?|semanas?)\b")
 PRIORIDAD = {"vencido": 5, "proximo": 4, "sin_fecha_de_compra": 3, "sin_contador_de_horas": 2,
              "al_dia": 1, "sin_conocimiento_aprobado": 0}
@@ -21,7 +22,7 @@ TAREA_POR_DEFECTO = "Revisión general"
 FUENTE_POR_DEFECTO = "Intervalo por defecto (sin Manual aprobado)"
 
 
-def _estado_por_fecha(fecha: date, hoy: date) -> str:
+def estado_por_fecha(fecha: date, hoy: date) -> str:
     restantes = (fecha - hoy).days
     return "vencido" if restantes < 0 else "proximo" if restantes <= 7 else "al_dia"
 
@@ -39,7 +40,7 @@ def _tarea_por_defecto(fecha_base: date | None, nivel: str, intervalo_dias: int,
     fecha = fecha_base + timedelta(days=dias)
     return TareaDelPlan(
         tarea=TAREA_POR_DEFECTO, cada_cuanto=cada_cuanto, fecha_sugerida=fecha,
-        estado=_estado_por_fecha(fecha, hoy), fuente=FUENTE_POR_DEFECTO, pagina=None,
+        estado=estado_por_fecha(fecha, hoy), fuente=FUENTE_POR_DEFECTO, pagina=None,
         documento_id=None, hash_contenido="", origen="intervalo_por_defecto",
     )
 
@@ -121,8 +122,7 @@ def calcular_plan(*, maquina_id: int, marca: str, modelo: str, fecha_compra: dat
             fecha = sumar_meses(fecha_base, cantidad) if unidad == "meses" else fecha_base + timedelta(days=cantidad)
             dias = max(0, int(round((fecha - fecha_base).days * factor)))
             fecha = fecha_base + timedelta(days=dias)
-            restantes = (fecha - hoy).days
-            estado = "vencido" if restantes < 0 else "proximo" if restantes <= 7 else "al_dia"
+            estado = estado_por_fecha(fecha, hoy)
         pagina = _numero(tarea.get("pagina"))
         documento_id = _numero(tarea.get("documento_id"))
         resultado.append(TareaDelPlan(

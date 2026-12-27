@@ -7,13 +7,34 @@ from rest_framework.views import APIView
 from aplicaciones.activos import cliente_telemetria
 from aplicaciones.activos.models import Maquina
 from aplicaciones.activos.modo import modo_de
-from aplicaciones.alertas.models import Alerta
-from aplicaciones.componentes.models import FichaDeModelo
 from nucleo_comun.permisos import RolPermitido
 from nucleo_comun.roles import Rol
 
+from .estimacion import Estimacion, estimar
 from .plan import calcular_plan
-from .servicio import ServicioDeMantenimiento
+from .riesgo import intervalo
+
+
+def _fila(estimacion: Estimacion) -> dict:
+    maquina, p = estimacion.maquina, estimacion.prediccion
+    texto = lambda valor: None if valor is None else str(valor)
+    return {
+        "id": maquina.pk, "nombre": maquina.nombre,
+        "fecha_compra": texto(maquina.fecha_compra), "costo_hora_paro": texto(maquina.costo_hora_paro),
+        "fecha": texto(p.fecha), "base": p.base, "estado": p.estado,
+        "horas_estimadas": texto(p.horas_estimadas), "costo_estimado": texto(p.costo_estimado), "faltan": p.faltan,
+    }
+
+
+class MantenimientoVista(APIView):
+    """Qué revisar primero y cuánto cuesta su paro (ADR 0069). Determinista y sin escrituras."""
+    permission_classes = [RolPermitido]
+    action = "list"
+    roles_por_accion = {"list": {Rol.TECNICO}}
+
+    @extend_schema(responses={200: None}, summary="Mantenimiento de las Máquinas, primero lo más próximo")
+    def get(self, request):
+        return Response({"maquinas": [_fila(e) for e in estimar(request.user.pyme)]})
 
 
 class PlanDeMantenimientoVista(APIView):
@@ -30,20 +51,13 @@ class PlanDeMantenimientoVista(APIView):
     def get(self, request, maquina_id):
         pyme = request.user.pyme
         maquina = get_object_or_404(Maquina.objects.de(pyme), pk=maquina_id)
-        ficha = None
-        if maquina.marca and maquina.modelo:
-            ficha = (FichaDeModelo.objects.de(pyme)
-                     .filter(marca=maquina.marca, modelo=maquina.modelo, aprobado=True, activo=True).first())
-        servicio = ServicioDeMantenimiento()
-        ultima_lectura = cliente_telemetria.ultimas(pyme.pk).get(maquina.pk)
+        estimacion, = estimar(pyme, maquinas=[maquina])
         plan = calcular_plan(
             maquina_id=maquina.pk, marca=maquina.marca, modelo=maquina.modelo,
-            fecha_compra=maquina.fecha_compra, fecha_base=servicio._fecha_base(maquina),
-            tareas=list(ficha.mantenimiento or []) if ficha else [],
-            nivel=servicio._nivel_de_riesgo(maquina),
-            intervalo_por_defecto=servicio.intervalo(),
+            fecha_compra=maquina.fecha_compra, fecha_base=estimacion.fecha_base,
+            tareas=estimacion.tareas_de_ficha, nivel=estimacion.nivel, intervalo_por_defecto=intervalo(),
         )
-        modo = modo_de(ultima_lectura, tiene_alerta=Alerta.objects.de(pyme).filter(maquina=maquina).exists())
+        modo = modo_de(cliente_telemetria.ultimas(pyme.pk).get(maquina.pk), tiene_alerta=estimacion.tiene_alerta)
         return Response({
             "maquina_id": plan.maquina_id,
             "maquina": maquina.nombre,
@@ -52,7 +66,8 @@ class PlanDeMantenimientoVista(APIView):
             # ADR 0062: en Modo Básico no se evaluó nada; decir «bajo» sería inventarlo.
             "nivel_de_riesgo": "sin_dato" if modo == "basico" else plan.nivel_de_riesgo,
             "modo": modo,
-            "conocimiento_aprobado": ficha is not None,
+            "estimacion": _fila(estimacion),
+            "conocimiento_aprobado": bool(estimacion.tareas_de_ficha),
             "estado_general": plan.estado_general,
             "tareas": [{
                 "tarea": t.tarea, "cada_cuanto": t.cada_cuanto,

@@ -15,7 +15,7 @@ from nucleo_comun.roles import Rol
 from . import cliente_telemetria
 from .models import Maquina
 from .modo import modo_de
-from .serializadores import MaquinaAltaSerializador, MaquinaSerializador
+from .serializadores import MaquinaAltaSerializador, MaquinaEdicionSerializador, MaquinaSerializador
 from .tablero import calcular_tablero
 
 
@@ -67,6 +67,7 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
         "retrieve": {Rol.TECNICO},
         "create": {Rol.TECNICO},  # Matriz §6.1: registrar máquinas y umbrales es solo R-04
         "panel": {Rol.TECNICO},  # ADR 0033: panel de componentes por PYME
+        "partial_update": {Rol.TECNICO},  # ADR 0069: fecha de compra y costo por hora
     }
 
     def get_serializer_class(self):
@@ -84,6 +85,18 @@ class MaquinaVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
             raise DatosDeMaquinaInvalidos(error.detail.keys()) from None
         maquina = alta.save(pyme=request.user.pyme)  # la PYME nunca viene del cuerpo
         return Response(MaquinaSerializador(maquina).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=MaquinaEdicionSerializador, responses={200: MaquinaSerializador, 422: None},
+                   summary="Corregir la fecha de compra o el costo por hora (solo R-04)")
+    def partial_update(self, request, *args, **kwargs):
+        maquina = self.get_object()
+        edicion = MaquinaEdicionSerializador(maquina, data=request.data, partial=True)
+        try:
+            edicion.is_valid(raise_exception=True)
+        except ValidationError as error:
+            raise DatosDeMaquinaInvalidos(error.detail.keys()) from None
+        edicion.save()
+        return Response(MaquinaSerializador(maquina).data)
 
     @action(detail=False, methods=["get"], url_path="panel")
     def panel(self, request):

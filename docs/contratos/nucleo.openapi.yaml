@@ -3116,6 +3116,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemaSerializador'
           description: Internal Server Error
+  /api/v1/mantenimiento/:
+    get:
+      operationId: mantenimiento_retrieve
+      description: Qué revisar primero y cuánto cuesta su paro (ADR 0069). Determinista
+        y sin escrituras.
+      summary: Mantenimiento de las Máquinas, primero lo más próximo
+      tags:
+      - mantenimiento
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
   /api/v1/manuales/:
     get:
       operationId: manuales_retrieve
@@ -3458,6 +3489,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/MaquinaSerializador'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Unauthorized
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Forbidden
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Not Found
+        '500':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Internal Server Error
+    patch:
+      operationId: maquinas_partial_update
+      summary: Corregir la fecha de compra o el costo por hora (solo R-04)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - maquinas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMaquinaEdicionSerializador'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMaquinaEdicionSerializador'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMaquinaEdicionSerializador'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaquinaSerializador'
+          description: ''
+        '422':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaSerializador'
+          description: Bad Request
         '401':
           content:
             application/problem+json:
@@ -5457,12 +5555,17 @@ components:
         fecha_compra:
           type: string
           format: date
+        costo_hora_paro:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           nullable: true
         umbral:
           type: string
           format: decimal
           pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
       required:
+      - fecha_compra
       - nombre
     MaquinaSerializador:
       type: object
@@ -6095,6 +6198,19 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedMaquinaEdicionSerializador:
+      type: object
+      description: Lo único que se corrige después del alta; el resto, incluido el
+        umbral, es de solo lectura (RF-03).
+      properties:
+        fecha_compra:
+          type: string
+          format: date
+        costo_hora_paro:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
     PatchedRepuestoSerializador:
       type: object
       properties:

@@ -1,6 +1,6 @@
 # Stripe sandbox usa Checkout Session y un webhook con firma verificada
 
-Estado: aceptada (2026-12-04). Refina el ADR 0046.
+Estado: sustituida por el ADR 0069 (2026-12-26). Antes aceptada (2026-12-04). Refina el ADR 0046.
 
 **Contexto.** El ADR 0046 fijó pago de prueba, importe del servidor y checkout hospedado. Un `PaymentIntent` directo exige campos de tarjeta en la app o Stripe.js, lo cual contradice “checkout hospedado”. La implementación correcta es una Checkout Session; Stripe crea el PaymentIntent a partir de ella.
 

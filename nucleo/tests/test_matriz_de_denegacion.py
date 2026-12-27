@@ -42,6 +42,7 @@ RUTAS: dict[str, dict] = {
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^maquinas/panel/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/panel/", "roles": roles_que("Ver el panel de componentes por PYME")},
     # RF-10 reabierta en Ola 4: solo R-04 ve el tablero de indicadores (Matriz §6.1).
+    "api/v1/mantenimiento/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/mantenimiento/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/tablero/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/tablero/", "roles": roles_que("Ver el tablero de indicadores")},
     "api/v1/hoy/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/hoy/", "roles": roles_que("Ver la cola Hoy (priorización)")},
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},

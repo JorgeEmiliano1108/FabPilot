@@ -22,6 +22,9 @@ class Maquina(models.Model):
     marca = models.CharField(max_length=80, blank=True, default="")
     modelo = models.CharField(max_length=80, blank=True, default="")
     fecha_compra = models.DateField(null=True, blank=True)
+    # ADR 0069: lo escribe el Técnico. Sin él no se estima el costo del paro.
+    costo_hora_paro = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                          validators=[MinValueValidator(0)])
 
     objects = PymeManager()
 
@@ -29,6 +32,8 @@ class Maquina(models.Model):
         db_table = "activos_maquina"
         constraints = [
             models.CheckConstraint(condition=models.Q(umbral__gte=0, umbral__lte=1), name="maquina_umbral_0_1"),
+            models.CheckConstraint(condition=models.Q(costo_hora_paro__gte=0) | models.Q(costo_hora_paro__isnull=True),
+                                   name="maquina_costo_no_negativo"),
             models.UniqueConstraint(fields=["pyme", "nombre"], name="maquina_nombre_unico_por_pyme"),
             models.UniqueConstraint(
                 fields=["pyme", "numero_serie"],
