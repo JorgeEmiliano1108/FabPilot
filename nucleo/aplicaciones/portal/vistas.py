@@ -5,10 +5,10 @@ from django.views.decorators.http import require_safe
 
 # Una sola publicación: al sacar un APK nuevo se cambian juntos versión, tamaño, fecha y huella.
 APK = {
-    "version": "0.1.2",
-    "tamano": "62 MB",
-    "fecha": "8 de diciembre de 2026",
-    "sha256": "5608407d5ae2632bccce398dfddc03277f96d6797617698d2d517cef7f6fae57",
+    "version": "0.1.4",
+    "tamano": "63 MB",
+    "fecha": "26 de diciembre de 2026",
+    "sha256": "89aa141eac5a7ed2dee4f72c1b7f5ab9b5199c8ea079f98a0dc83d463958c7e5",
 }
 POLITICA = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
