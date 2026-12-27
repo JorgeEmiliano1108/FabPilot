@@ -17,7 +17,7 @@ Decisiones: ADR 0004 (Nginx), 0005 (Quadlet), 0007 (uv). Todo corre en Podman ro
 | Pruebas de un servicio | `pruebas/ejecutar_servicio.sh <ms-telemetria\|ms-prediccion\|ms-agentes\|simulador>` | Igual; levanta PostgreSQL solo para ms-telemetría |
 | Pruebas de las librerías | `pruebas/ejecutar_libs.sh [args pytest]` | Imagen de pruebas de cada proyecto de `libs/` (S2) |
 | Código de seguridad de los servicios | `infra/scripts/generar-seguridad.py [--comprobar]` | Genera `seguridad.py`, `config.py`, `token_servicio.py`, `base_de_datos.py` y `tests/claves.py` desde `libs/seguridad_servicio/`; `--comprobar` falla si una copia se editó, falta o sobra (S2, ADR 0023) |
-| P-S09 puertos | `pruebas/seguridad/p_s09_puertos.sh` | `nmap` sobre la IP de la interfaz; solo debe responder el puerto del proxy |
+| P-S09 puertos | `pruebas/seguridad/p_s09_puertos.sh` | Los Quadlet publican solo en `127.0.0.1` y `nmap` sobre la IP de la interfaz no encuentra nada del proyecto (hotspot: ADR 0004) |
 | P-S12 contenedores | `pruebas/seguridad/p_s12_contenedores.sh` | `podman inspect`: usuario ≠ 0, raíz de solo lectura, sin capacidades |
 | Aislamiento de BD | `pruebas/seguridad/aislamiento_bd.sh` | Privilegios mínimos por rol de BD |
 | Montaje de claves de servicio | `pruebas/seguridad/montajes_de_claves.sh` (también en `ci-local.sh`) | Lee los Quadlet: cada contenedor monta solo sus claves Ed25519 (ADR 0006 v2); no necesita Podman |
