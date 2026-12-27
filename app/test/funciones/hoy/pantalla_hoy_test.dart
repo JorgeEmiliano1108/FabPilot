@@ -38,11 +38,6 @@ class RepoHoy extends RepositorioVacio {
   }
 }
 
-const _borrador = ItemDeHoy(
-  tipo: 'borrador', id: 3, maquinaId: 7, maquinaNombre: 'Torno CNC 03',
-  titulo: 'Rodamiento 6205', detalle: '2 · \$2,500.00 MXN', estado: 'pendiente',
-  creado: '2026-12-08T09:00:00Z', monto: 2500, cantidad: 2,
-);
 const _alerta = ItemDeHoy(
   tipo: 'alerta', id: 11, maquinaId: 7, maquinaNombre: 'Torno CNC 03',
   titulo: 'Torno CNC 03', detalle: 'Desgaste del husillo', estado: 'completo',
@@ -60,7 +55,7 @@ const _mantenimiento = ItemDeHoy(
   estado: 'pendiente', creado: '2026-12-08T04:23:00Z',
 );
 const _conDatos = ColaDeHoy(
-  decision: GrupoDeHoy(items: [_borrador, _alerta]),
+  decision: GrupoDeHoy(items: [_mantenimiento, _alerta]),
   operacion: GrupoDeHoy(items: [_paro]),
   analisis: GrupoDeHoy(items: []),
 );
@@ -84,7 +79,7 @@ void main() {
     await montarEnHoy(t, RepoHoy(cola: _conDatos));
     expect(find.text('Requiere tu decisión'), findsOneWidget);
     expect(find.text('En operación'), findsOneWidget);
-    expect(find.text('Rodamiento 6205'), findsOneWidget);
+    expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget);
     expect(find.text('Desgaste del husillo'), findsOneWidget);
     expect(find.text('Atasco en husillo'), findsOneWidget);
   });
@@ -118,34 +113,16 @@ void main() {
     expect(find.text('Atasco en husillo'), findsOneWidget);
   });
 
-  testWidgets('un borrador abre Borradores y una alerta abre su Alerta', (t) async {
-    await montarEnHoy(t, RepoHoy(cola: _conDatos));
-
-    // El origen se dice con verdad: la alerta la genera una regla por umbral, no el asistente.
-    expect(find.text('Generado por el sistema'), findsOneWidget);
-    expect(find.text('Sugerencia del asistente · No ejecutada'), findsOneWidget);
-
-    await t.tap(find.text('Rodamiento 6205'));
-    await t.pumpAndSettle();
-    expect(GoRouterAyuda.de(t).state.uri.path, '/borradores');
-
-    GoRouterAyuda.de(t).go('/hoy');
-    await t.pumpAndSettle();
-    await t.tap(find.text('Desgaste del husillo'));
-    await t.pumpAndSettle();
-    expect(GoRouterAyuda.de(t).state.uri.path, '/alertas/11');
-  });
-
   testWidgets('sin conexión tras una lectura: conserva la cola cacheada y dice su antigüedad', (t) async {
     final repo = RepoHoy(cola: _conDatos);
     final c = await montarEnHoy(t, repo);
-    expect(find.text('Rodamiento 6205'), findsOneWidget);
+    expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget);
 
     repo.falla = true;
     c.invalidate(hoyProvider);
     await t.pumpAndSettle();
 
-    expect(find.text('Rodamiento 6205'), findsOneWidget);
+    expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget);
     expect(find.textContaining('Mostrando datos de hace'), findsOneWidget);
   });
   testWidgets('«Lo primero» destaca el primer elemento del servidor y ofrece una sola acción', (t) async {
@@ -153,18 +130,18 @@ void main() {
     final destacada = find.byType(TarjetaDestacada);
     expect(find.text('Lo primero'), findsOneWidget);
     expect(find.text('Después'), findsOneWidget);
-    expect(find.descendant(of: destacada, matching: find.text('Rodamiento 6205')), findsOneWidget);
-    expect(find.text('Rodamiento 6205'), findsOneWidget, reason: 'no se repite en la lista');
-    final accion = find.descendant(of: destacada, matching: find.widgetWithText(BotonPrincipal, 'Revisar borrador'));
+    expect(find.descendant(of: destacada, matching: find.text('Mantenimiento sugerido para Taladro 01')), findsOneWidget);
+    expect(find.text('Mantenimiento sugerido para Taladro 01'), findsOneWidget, reason: 'no se repite en la lista');
+    final accion = find.descendant(of: destacada, matching: find.widgetWithText(BotonPrincipal, 'Ver plan'));
     expect(t.getSize(accion).height, greaterThanOrEqualTo(Tokens.objetivoPlanta));
     await t.tap(accion);
     await t.pumpAndSettle();
-    expect(GoRouterAyuda.de(t).state.uri.path, '/borradores');
+    expect(GoRouterAyuda.de(t).state.uri.path, '/plan-mantenimiento/9');
   });
 
   testWidgets('un grupo largo enseña cinco y «Ver todo» los muestra ahí mismo', (t) async {
     final cola = ColaDeHoy(
-      decision: const GrupoDeHoy(items: [_borrador]),
+      decision: const GrupoDeHoy(items: [_mantenimiento]),
       operacion: GrupoDeHoy(items: [
         for (var i = 1; i <= 7; i++)
           ItemDeHoy(tipo: 'paro', id: i, maquinaId: i, maquinaNombre: 'Máquina $i', titulo: 'Máquina $i',

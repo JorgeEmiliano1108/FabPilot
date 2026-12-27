@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 
-/// Catálogo de Componentes, Repuestos, Manuales e Ingestas (RF-26 a RF-29). La página no habla con el repositorio de datos (DT-106).
+/// Catálogo de Componentes, Manuales e Ingestas (RF-26 a RF-29). La página no habla con el repositorio de datos (DT-106).
 final componentesProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).componentes());
-final repuestosProvider = FutureProvider((ref) => ref.watch(repositorioApiProvider).repuestos());
 /// Sin el reintento automático de Riverpod: `ClienteApi` ya reintenta las lecturas, y la pantalla ofrece «Reintentar».
 final manualesProvider =
     FutureProvider((ref) => ref.watch(repositorioApiProvider).manuales(), retry: (_, _) => null);
@@ -24,12 +23,6 @@ class AccionesDelCatalogo {
   Future<void> guardarTareasIngesta(int id, List<TareaExtraidaItem> tareas) => _repo.guardarTareasIngesta(id, tareas);
   Future<ConsultaBorrador> consultarBorrador(int id, String pregunta) => _repo.consultarBorrador(id, pregunta);
   Future<void> decidirManual(int id, {required bool aprobar}) => _repo.decidirManual(id, aprobar: aprobar);
-
-  Future<void> crearRepuesto({required String nombre, required String tipo, required String fuente}) =>
-      _repo.crearRepuesto(nombre: nombre, tipo: tipo, fuente: fuente);
-  Future<void> editarRepuesto(int id, {required String nombre, required String tipo, required String fuente}) =>
-      _repo.editarRepuesto(id, nombre: nombre, tipo: tipo, fuente: fuente);
-  Future<void> desactivarRepuesto(int id) => _repo.desactivarRepuesto(id);
 
   Future<void> crearComponente({required String nombre, required String tipo, required String fuente}) =>
       _repo.crearComponente(nombre: nombre, tipo: tipo, fuente: fuente);

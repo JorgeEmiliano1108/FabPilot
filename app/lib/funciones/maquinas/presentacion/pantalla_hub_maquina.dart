@@ -185,8 +185,8 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
       _Seccion.alertas => _alertas(t, id),
       _Seccion.paros => _paros(t, id, maquina?.nombre ?? '${t.maquina} $id', compacto: compacto),
       _Seccion.plan => _plan(t, id),
-      _Seccion.historial => _historial(t, id),
-      _Seccion.informe => _informe(t, id),
+      _Seccion.historial => _conAcceso(t.verParosDeLaMaquina, '/historial?maquina=$id', _historial(t, id)),
+      _Seccion.informe => _conAcceso(t.escribirNota, '/informe?maquina=$id', _informe(t, id)),
     };
 
     if (maquina == null && panel.hasValue) {
@@ -448,6 +448,18 @@ class _EstadoHub extends ConsumerState<PantallaHubMaquina> {
           ),
         ),
       );
+
+  /// La sección resume; el botón abre la pantalla completa, con esta Máquina ya elegida.
+  Widget _conAcceso(String texto, String ruta, Widget seccion) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(child: seccion),
+      Padding(
+        padding: const EdgeInsets.all(Tokens.margenLateral),
+        child: BotonSecundario(texto: texto, alPulsar: () => context.push(ruta)),
+      ),
+    ],
+  );
 
   Widget _informe(Textos t, int id) => PlantillaDeDetalle<String>(
     estado: estadoDesdeAsync(ref.watch(informeProvider(id))),

@@ -194,41 +194,6 @@ class TarjetaDeFicha extends StatelessWidget {
   }
 }
 
-class TarjetaDeBorrador extends StatelessWidget {
-  const TarjetaDeBorrador({super.key, required this.borrador, this.alAprobar, this.alRechazar});
-  final BorradorItem borrador;
-  final VoidCallback? alAprobar, alRechazar;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Textos.of(context);
-    return Container(
-      decoration: _borde(context),
-      padding: const EdgeInsets.all(Tokens.e4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(borrador.descripcion, style: Theme.of(context).textTheme.titleMedium)),
-          ChipDeEstado(estado: switch (borrador.estado) {
-            'aprobado' => EstadoDeDominio.aprobado,
-            'rechazado' => EstadoDeDominio.rechazado,
-            _ => EstadoDeDominio.borrador,
-          }),
-        ]),
-        const SizedBox(height: Tokens.e2),
-        Text('${borrador.cantidad} · \$${borrador.monto.toStringAsFixed(2)}', style: Theme.of(context).textTheme.bodyMedium),
-        if (borrador.estado == 'pendiente' && (alAprobar != null || alRechazar != null)) ...[
-          const SizedBox(height: Tokens.e4),
-          Row(children: [
-            if (alRechazar != null) BotonSecundario(texto: t.rechazar, alPulsar: alRechazar),
-            const SizedBox(width: Tokens.e4),
-            if (alAprobar != null) BotonPrincipal(texto: t.aprobar, alPulsar: alAprobar),
-          ]),
-        ],
-      ]),
-    );
-  }
-}
-
 class TarjetaDeParo extends StatelessWidget {
   const TarjetaDeParo({super.key, required this.paro, this.nombreDeMaquina = '', this.alCerrar, this.alRevisar});
   final ParoItem paro;
@@ -325,6 +290,58 @@ class TarjetaDeComponente extends StatelessWidget {
 /// RF-12: una notificación muestra tipo, título, cuerpo y fecha. El color nunca es la única señal:
 /// las leídas llevan etiqueta y las no leídas conservan la acción (molécula pura, sin providers).
 /// S4: tarea del Plan con fecha, estado y fuente verificable. Componente puro.
+class TarjetaDeEstimacion extends StatelessWidget {
+  const TarjetaDeEstimacion({super.key, required this.estimacion, this.alVerPlan, this.alAnotar, this.alRegistrar});
+  final EstimacionItem estimacion;
+  final VoidCallback? alVerPlan, alAnotar, alRegistrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final e = estimacion;
+    final letra = Theme.of(context).textTheme;
+    final fecha = DateTime.tryParse(e.fecha ?? '');
+    final estado = switch (e.estado) {
+      'al_dia' => t.estadoAlDia,
+      'proximo' => t.estadoProximo,
+      'vencido' => t.estadoVencido,
+      _ => t.estadoSinFecha,
+    };
+    final base = switch (e.base) {
+      'fallas' => t.baseFallas,
+      'ficha' => t.baseFicha,
+      _ => t.baseIntervalo,
+    };
+    final costo = e.costoEstimado;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.e4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(e.nombre, style: letra.titleMedium),
+          Text(estado, style: letra.labelLarge?.copyWith(
+              color: e.estado == 'vencido' ? Theme.of(context).colorScheme.error : null)),
+          if (fecha != null) ...[
+            Text(t.proximaRevision(MaterialLocalizations.of(context).formatMediumDate(fecha)), style: letra.bodyLarge),
+            Text(base, style: letra.bodySmall),
+          ],
+          const SizedBox(height: Tokens.e2),
+          if (costo != null)
+            Text(t.costoDelParo(costo.toStringAsFixed(2), e.horasEstimadas!.toStringAsFixed(1)), style: letra.bodyLarge),
+          if (e.faltan.contains('fecha_compra')) Text(t.faltaFechaDeCompra, style: letra.bodyMedium),
+          if (e.faltan.contains('costo_hora')) Text(t.faltaCosto, style: letra.bodyMedium),
+          if (e.faltan.contains('paros')) Text(t.faltanParos, style: letra.bodyMedium),
+          const SizedBox(height: Tokens.e2),
+          Wrap(alignment: WrapAlignment.end, spacing: Tokens.e2, runSpacing: Tokens.e2, children: [
+            TextButton(onPressed: alVerPlan, child: Text(t.verPlan)),
+            TextButton(onPressed: alAnotar, child: Text(t.anotarDatos)),
+            FilledButton.tonal(onPressed: alRegistrar, child: Text(t.registrarRevision)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
 class TarjetaDeTareaDeMantenimiento extends StatelessWidget {
   const TarjetaDeTareaDeMantenimiento({super.key, required this.tarea});
   final TareaDePlanItem tarea;

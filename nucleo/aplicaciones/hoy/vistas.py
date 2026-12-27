@@ -16,8 +16,7 @@ from rest_framework.views import APIView
 
 from aplicaciones.alertas.models import Alerta, EstadoDiagnostico
 from aplicaciones.cuentas.autenticado import pyme_del_usuario, usuario_de
-from aplicaciones.notificaciones.contexto import contexto_de
-from aplicaciones.notificaciones.models import Notificacion
+from aplicaciones.mantenimiento.estimacion import Estimacion, estimar
 from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
@@ -94,30 +93,25 @@ def _grupo_operacion(pyme: Pyme) -> list[Item]:
     return [_paro(p) for p in Paro.objects.de(pyme).filter(fin__isnull=True).select_related("maquina").order_by("inicio")]
 
 
-def _mantenimiento(n: Notificacion) -> Item:
-    contexto = contexto_de(n.referencia_id)
+def _mantenimiento(e: Estimacion) -> Item:
+    p = e.prediccion
+    cuando = "Vencida desde" if p.estado == "vencido" else "Antes del"
+    costo = f" Un paro costaría cerca de ${p.costo_estimado:,.2f} MXN." if p.costo_estimado else ""
     return {
         "tipo": "mantenimiento",
-        "id": n.pk,
-        "titulo": n.titulo,
-        "detalle": n.cuerpo,
+        "id": e.maquina.pk,
+        "titulo": f"Revisar {e.maquina.nombre}",
+        "detalle": f"{cuando} {p.fecha.isoformat()}.{costo}",
         "estado": "pendiente",
-        "creado": n.creado.isoformat(),
-        "maquina_id": contexto.get("maquina_id"),
-        "maquina_nombre": "",
+        "creado": f"{p.fecha.isoformat()}T00:00:00",
+        "maquina_id": e.maquina.pk,
+        "maquina_nombre": e.maquina.nombre,
     }
 
 
 def _grupo_mantenimiento(pyme: Pyme) -> list[Item]:
-    """Modo Básico (ADR 0062): el aviso de mantenimiento por fecha de compra también es trabajo de Hoy.
-
-    Se leen las Notificaciones de mantenimiento no leídas que crea `generar_notificaciones_mantenimiento`.
-    Sin este grupo, una PYME sin sensores vería la cola vacía aunque tenga un mantenimiento vencido.
-    """
-    consulta = (Notificacion.objects.de(pyme)
-                .filter(tipo=Notificacion.Tipo.MANTENIMIENTO, leida=False)
-                .order_by("creado"))
-    return [_mantenimiento(n) for n in consulta]
+    """Las revisiones vencidas o próximas (ADR 0069), calculadas al momento: no esperan a la tarea diaria."""
+    return [_mantenimiento(e) for e in estimar(pyme) if e.prediccion.estado in ("vencido", "proximo")]
 
 
 def _grupo_analisis(pyme: Pyme) -> list[Item]:

@@ -54,3 +54,31 @@ def test_un_filtro_de_maquina_ajena_es_404(crear_usuario, cliente_de, pyme_a, ma
 def test_un_mes_invalido_usa_el_actual_en_lugar_de_fallar(crear_usuario, cliente_de, pyme_a):
     r = cliente_de(crear_usuario(Rol.TECNICO, pyme_a)).get(f"{URL}?mes=no-es-un-mes")
     assert r.status_code == 200 and "mes" in r.json()
+
+
+def test_el_costo_de_los_paros_no_planeados_usa_el_costo_de_cada_maquina(crear_usuario, cliente_de, pyme_a, maquina_a):
+    """ADR 0069: 3 h a 800 = 2,400; el paro planeado no cuenta y lo que no tiene costo se declara."""
+    from aplicaciones.activos.models import Maquina
+
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    maquina_a.costo_hora_paro = 800
+    maquina_a.save()
+    sin_costo = Maquina.objects.create(pyme=pyme_a, nombre="Sin costo", umbral="0.70")
+    crear_paro(pyme_a, maquina_a, u, 3)
+    crear_paro(pyme_a, maquina_a, u, 4, tipo=Paro.Tipo.PLANIFICADO)
+    crear_paro(pyme_a, sin_costo, u, 2)
+
+    datos = cliente_de(u).get(URL).json()
+
+    assert datos["costo_paros"] == 2400.0
+    assert datos["paros_sin_costo"] == 1
+
+
+def test_sin_costo_anotado_el_tablero_no_inventa_un_cero(crear_usuario, cliente_de, pyme_a, maquina_a):
+    u = crear_usuario(Rol.TECNICO, pyme_a)
+    crear_paro(pyme_a, maquina_a, u, 3)
+
+    datos = cliente_de(u).get(URL).json()
+
+    assert datos["costo_paros"] is None
+    assert datos["paros_sin_costo"] == 1

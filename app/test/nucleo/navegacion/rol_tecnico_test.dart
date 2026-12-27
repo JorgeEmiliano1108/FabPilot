@@ -9,7 +9,7 @@ void main() {
   });
 
   test('el Técnico llega a las pantallas que eran del Administrador', () {
-    for (final ruta in ['/hoy', '/borradores', '/componentes', '/tablero', '/notificaciones']) {
+    for (final ruta in ['/hoy', '/mantenimiento', '/componentes', '/tablero', '/notificaciones']) {
       expect(rutaPermitida(Rol.r04, ruta), isTrue, reason: ruta);
     }
     expect(tieneCampana(Rol.r04), isTrue);

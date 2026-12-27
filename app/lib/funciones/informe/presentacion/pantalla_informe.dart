@@ -12,7 +12,10 @@ import '../datos/informe_providers.dart';
 /// RF-22: el informe Markdown se genera en C-03 y se muestra/descarga desde la app (sin PDF en Flutter).
 /// El técnico añade una nota (máx. 500 caracteres): se escribe en la bitácora y se vuelve a pedir el informe.
 class PantallaInforme extends ConsumerStatefulWidget {
-  const PantallaInforme({super.key});
+  const PantallaInforme({super.key, this.maquinaId});
+
+  /// La Máquina desde la que se abrió, si se llegó desde su pantalla.
+  final int? maquinaId;
 
   @override
   ConsumerState<PantallaInforme> createState() => _EstadoInforme();
@@ -20,7 +23,7 @@ class PantallaInforme extends ConsumerStatefulWidget {
 
 class _EstadoInforme extends ConsumerState<PantallaInforme> {
   static const int maxNota = 500;
-  int? _maquinaId;
+  late int? _maquinaId = widget.maquinaId;
   String? _maquinaNombre;
   String? _markdown;
   bool _cargando = false;
@@ -86,6 +89,7 @@ class _EstadoInforme extends ConsumerState<PantallaInforme> {
     final t = Textos.of(context);
     final maquinasAsync = ref.watch(panelProvider);
     final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
+    _maquinaNombre ??= maquinasAsync.value?.where((m) => m.id == _maquinaId).firstOrNull?.nombre;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(Tokens.margenLateral),

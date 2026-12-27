@@ -71,20 +71,8 @@ class _RepoAuditoria extends RepositorioVacio {
             tipo: 'no_planificado', causa: 'Atasco en husillo'),
       ]);
 
-  @override
-  Future<List<BorradorItem>> borradores() async => const [
-        BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
-        BorradorItem(id: 4, descripcion: 'Rodamiento 6204', cantidad: 1, monto: 900, estado: 'aprobado'),
-      ];
 
-  final pagosPreparados = <int>[];
 
-  @override
-  Future<PagoDePruebaItem> crearPagoDePrueba(int borradorId) async {
-    pagosPreparados.add(borradorId);
-    return const PagoDePruebaItem(id: 1, checkoutUrl: 'https://checkout.stripe.test/c/pay/1',
-        estado: 'pendiente', importeCentavos: 90000);
-  }
 
   @override
   Future<List<IngestaItem>> ingestas() async => const [
@@ -182,16 +170,6 @@ void main() {
         reason: 'RNF-06: ningún dato sensible en pantalla');
   });
 
-  testWidgets('AUD-02 · R-04: distribución de navegación y acceso a borradores', (t) async {
-    await _montar(t, Rol.r04);
-    expect(find.text('Máquinas'), findsWidgets);
-    expect(find.text('Borradores'), findsWidgets);
-    expect(find.text('Paros'), findsWidgets);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-    expect(find.text('Rodamiento 6205'), findsOneWidget);
-  });
-
   testWidgets('AUD-03 · R-04: privilegio mínimo: no alcanza el panel del operador (ADR 0065)', (t) async {
     await _montar(t, Rol.r04);
     GoRouterAyuda.de(t).go('/panel');
@@ -280,18 +258,4 @@ void main() {
     expect(find.text('Gracias. Tu opinión quedó registrada.'), findsOneWidget);
   });
 
-  testWidgets('AUD-15 · Pago de prueba: confirmacion visible y sin campos de tarjeta', (t) async {
-    await _montar(t, Rol.r04);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-    expect(find.text('Pagar en modo de prueba'), findsOneWidget);
-    await t.tap(find.text('Pagar en modo de prueba'));
-    await t.pumpAndSettle();
-    expect(find.text('Confirmar pago de prueba'), findsOneWidget);
-    expect(find.textContaining('no se hará ningún cargo'), findsWidgets);
-    expect(find.text('Número de tarjeta'), findsNothing);
-    await t.tap(find.text('Cancelar'));
-    await t.pumpAndSettle();
-    expect(find.text('Confirmar pago de prueba'), findsNothing);
-  });
 }

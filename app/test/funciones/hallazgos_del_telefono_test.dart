@@ -14,8 +14,8 @@ class _Repo extends RepositorioVacio {
   @override
   Future<ColaDeHoy> hoy() async => ColaDeHoy(
         decision: GrupoDeHoy(items: [
-          ItemDeHoy(tipo: 'borrador', id: 1, maquinaId: 1, maquinaNombre: 'Torno CNC 03',
-              titulo: 'Sustituir rodamiento de husillo (simulación)', detalle: '1 · \$1850.00 MXN', estado: 'pendiente',
+          ItemDeHoy(tipo: 'mantenimiento', id: 1, maquinaId: 1, maquinaNombre: 'Torno CNC 03',
+              titulo: 'Mantenimiento sugerido para Torno CNC 03', detalle: 'Fecha sugerida: 2026-12-23.', estado: 'pendiente',
               creado: '2026-12-23T09:00:00Z'),
         ]),
         operacion: const GrupoDeHoy(items: []),
@@ -53,7 +53,7 @@ void main() {
 
   testWidgets('con la letra al máximo, la acción de «Lo primero» se ve sin desplazar', (t) async {
     await montar(t, Rol.r04, repositorio: _Repo(), escala: 2);
-    final revisar = t.getRect(find.widgetWithText(BotonPrincipal, 'Revisar borrador'));
+    final revisar = t.getRect(find.widgetWithText(BotonPrincipal, 'Ver plan'));
     final registrar = t.getRect(find.widgetWithText(BotonPrincipal, 'Registrar paro de línea'));
     expect(revisar.bottom, lessThan(registrar.top));
   });

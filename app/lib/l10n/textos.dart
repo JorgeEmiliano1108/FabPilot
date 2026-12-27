@@ -132,12 +132,6 @@ abstract class Textos {
   /// **'Alerta'**
   String get tituloAlerta;
 
-  /// No description provided for @tituloBorradores.
-  ///
-  /// In es, this message translates to:
-  /// **'Borradores'**
-  String get tituloBorradores;
-
   /// No description provided for @tituloTablero.
   ///
   /// In es, this message translates to:
@@ -624,12 +618,6 @@ abstract class Textos {
   /// **'No hay conexión. Revisa tu red e inténtalo de nuevo.'**
   String get accesoSinConexion;
 
-  /// No description provided for @decisionSinConexion.
-  ///
-  /// In es, this message translates to:
-  /// **'Necesitas conexión para aprobar o rechazar'**
-  String get decisionSinConexion;
-
   /// No description provided for @fechaCompraSeRegistraAlAlta.
   ///
   /// In es, this message translates to:
@@ -864,18 +852,6 @@ abstract class Textos {
   /// **'Bitácora'**
   String get tituloBitacoraCompacto;
 
-  /// No description provided for @tituloHistorialCompacto.
-  ///
-  /// In es, this message translates to:
-  /// **'Historial'**
-  String get tituloHistorialCompacto;
-
-  /// No description provided for @tituloInformeCompacto.
-  ///
-  /// In es, this message translates to:
-  /// **'Informe'**
-  String get tituloInformeCompacto;
-
   /// No description provided for @sinMaquinas.
   ///
   /// In es, this message translates to:
@@ -977,12 +953,6 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Revisar alerta'**
   String get hoyRevisarAlerta;
-
-  /// No description provided for @hoyRevisarBorrador.
-  ///
-  /// In es, this message translates to:
-  /// **'Revisar borrador'**
-  String get hoyRevisarBorrador;
 
   /// No description provided for @hoyVerPlan.
   ///
@@ -1164,12 +1134,6 @@ abstract class Textos {
   /// **'Contraseña incorrecta. Inténtalo de nuevo.'**
   String get contrasenaIncorrecta;
 
-  /// No description provided for @sinBorradores.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay borradores pendientes.'**
-  String get sinBorradores;
-
   /// No description provided for @sinParos.
   ///
   /// In es, this message translates to:
@@ -1337,48 +1301,6 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Generado por el sistema'**
   String get origenSistema;
-
-  /// No description provided for @propuestaEnProceso.
-  ///
-  /// In es, this message translates to:
-  /// **'El asistente está analizando la alerta…'**
-  String get propuestaEnProceso;
-
-  /// No description provided for @propuestaSinEvidencia.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay datos suficientes para respaldar una propuesta.'**
-  String get propuestaSinEvidencia;
-
-  /// No description provided for @propuestaExcedeLimite.
-  ///
-  /// In es, this message translates to:
-  /// **'El monto supera el límite de tu empresa. Gestiona la compra manualmente.'**
-  String get propuestaExcedeLimite;
-
-  /// No description provided for @propuestaError.
-  ///
-  /// In es, this message translates to:
-  /// **'El asistente no pudo completar la propuesta.'**
-  String get propuestaError;
-
-  /// No description provided for @propuestaObsoleta.
-  ///
-  /// In es, this message translates to:
-  /// **'Esta propuesta ya no está vigente.'**
-  String get propuestaObsoleta;
-
-  /// No description provided for @propuestaBasadaEn.
-  ///
-  /// In es, this message translates to:
-  /// **'Basada en {n} datos citados'**
-  String propuestaBasadaEn(int n);
-
-  /// No description provided for @propuestaVerBitacora.
-  ///
-  /// In es, this message translates to:
-  /// **'Ver bitácora'**
-  String get propuestaVerBitacora;
 
   /// No description provided for @propuestaEnviando.
   ///
@@ -1854,42 +1776,6 @@ abstract class Textos {
   /// **'No pudimos cerrar el paro. Inténtalo de nuevo.'**
   String get errorCerrarParo;
 
-  /// No description provided for @confirmarAprobacionTitulo.
-  ///
-  /// In es, this message translates to:
-  /// **'Confirmar aprobación'**
-  String get confirmarAprobacionTitulo;
-
-  /// No description provided for @confirmarRechazoTitulo.
-  ///
-  /// In es, this message translates to:
-  /// **'Confirmar rechazo'**
-  String get confirmarRechazoTitulo;
-
-  /// No description provided for @confirmarAprobar.
-  ///
-  /// In es, this message translates to:
-  /// **'Aprobar orden'**
-  String get confirmarAprobar;
-
-  /// No description provided for @confirmarRechazar.
-  ///
-  /// In es, this message translates to:
-  /// **'Rechazar borrador'**
-  String get confirmarRechazar;
-
-  /// No description provided for @confirmarAprobacionConsecuencia.
-  ///
-  /// In es, this message translates to:
-  /// **'La orden quedará aprobada con tu nombre. Esta acción no se puede deshacer.'**
-  String get confirmarAprobacionConsecuencia;
-
-  /// No description provided for @confirmarRechazoConsecuencia.
-  ///
-  /// In es, this message translates to:
-  /// **'El borrador quedará rechazado y la decisión se registrará en la bitácora.'**
-  String get confirmarRechazoConsecuencia;
-
   /// No description provided for @motivoRechazo.
   ///
   /// In es, this message translates to:
@@ -2226,47 +2112,17 @@ abstract class Textos {
   /// **'No'**
   String get feedbackNo;
 
-  /// No description provided for @feedbackRepuesto.
-  ///
-  /// In es, this message translates to:
-  /// **'¿Era correcto el repuesto?'**
-  String get feedbackRepuesto;
-
   /// No description provided for @feedbackGracias.
   ///
   /// In es, this message translates to:
   /// **'Gracias. Tu opinión quedó registrada.'**
   String get feedbackGracias;
 
-  /// No description provided for @pagarPrueba.
-  ///
-  /// In es, this message translates to:
-  /// **'Pagar en modo de prueba'**
-  String get pagarPrueba;
-
-  /// No description provided for @modoPruebaAviso.
-  ///
-  /// In es, this message translates to:
-  /// **'Modo de prueba: no se hará ningún cargo.'**
-  String get modoPruebaAviso;
-
-  /// No description provided for @confirmarPagoTitulo.
-  ///
-  /// In es, this message translates to:
-  /// **'Confirmar pago de prueba'**
-  String get confirmarPagoTitulo;
-
   /// No description provided for @abrirCheckout.
   ///
   /// In es, this message translates to:
   /// **'Abrir checkout'**
   String get abrirCheckout;
-
-  /// No description provided for @pagoPreparado.
-  ///
-  /// In es, this message translates to:
-  /// **'La página de pago de prueba está lista.'**
-  String get pagoPreparado;
 
   /// No description provided for @tituloAdministrar.
   ///
@@ -2285,18 +2141,6 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Guardar'**
   String get guardar;
-
-  /// No description provided for @crearRepuesto.
-  ///
-  /// In es, this message translates to:
-  /// **'Nuevo repuesto'**
-  String get crearRepuesto;
-
-  /// No description provided for @tituloRepuestos.
-  ///
-  /// In es, this message translates to:
-  /// **'Repuestos'**
-  String get tituloRepuestos;
 
   /// No description provided for @estadoComponentes.
   ///
@@ -2717,6 +2561,120 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Contraseña restablecida'**
   String get claveRestablecida;
+
+  /// No description provided for @tituloMantenimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantenimiento'**
+  String get tituloMantenimiento;
+
+  /// No description provided for @tituloMantenimientoCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisiones'**
+  String get tituloMantenimientoCompacto;
+
+  /// No description provided for @proximaRevision.
+  ///
+  /// In es, this message translates to:
+  /// **'Próxima revisión: {fecha}'**
+  String proximaRevision(String fecha);
+
+  /// No description provided for @costoDelParo.
+  ///
+  /// In es, this message translates to:
+  /// **'Si se detiene, cuesta cerca de \${monto} MXN ({horas} h).'**
+  String costoDelParo(String monto, String horas);
+
+  /// No description provided for @faltaFechaDeCompra.
+  ///
+  /// In es, this message translates to:
+  /// **'Anota la fecha de compra para calcular cuándo revisarla.'**
+  String get faltaFechaDeCompra;
+
+  /// No description provided for @faltaCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'Anota el costo por hora de paro para estimar cuánto cuesta.'**
+  String get faltaCosto;
+
+  /// No description provided for @faltanParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay paros sin planear cerrados para saber cuánto dura uno.'**
+  String get faltanParos;
+
+  /// No description provided for @baseFallas.
+  ///
+  /// In es, this message translates to:
+  /// **'Según el tiempo entre sus fallas.'**
+  String get baseFallas;
+
+  /// No description provided for @baseFicha.
+  ///
+  /// In es, this message translates to:
+  /// **'Según su manual aprobado.'**
+  String get baseFicha;
+
+  /// No description provided for @baseIntervalo.
+  ///
+  /// In es, this message translates to:
+  /// **'Calculada desde la compra o la última revisión; no predice una falla.'**
+  String get baseIntervalo;
+
+  /// No description provided for @anotarDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Anotar datos'**
+  String get anotarDatos;
+
+  /// No description provided for @tableroCostoParos.
+  ///
+  /// In es, this message translates to:
+  /// **'Costo de los paros sin planear'**
+  String get tableroCostoParos;
+
+  /// No description provided for @tableroParosSinCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 paro es de una máquina sin costo por hora anotado.} other{{n} paros son de máquinas sin costo por hora anotado.}}'**
+  String tableroParosSinCosto(int n);
+
+  /// No description provided for @verParosDeLaMaquina.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver paros de esta máquina'**
+  String get verParosDeLaMaquina;
+
+  /// No description provided for @escribirNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribir nota técnica'**
+  String get escribirNota;
+
+  /// No description provided for @registrarRevision.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar revisión'**
+  String get registrarRevision;
+
+  /// No description provided for @costoPorHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Costo por hora de paro (MXN)'**
+  String get costoPorHora;
+
+  /// No description provided for @costoPorHoraAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Opcional. Lo que se pierde si esta máquina se detiene una hora.'**
+  String get costoPorHoraAyuda;
+
+  /// No description provided for @costoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un número, sin signos.'**
+  String get costoInvalido;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

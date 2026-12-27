@@ -26,6 +26,8 @@ TableroIndicadores indicadores({
   double? mtbf = 34.2,
   double? mttr = 1.5,
   double? precision = 88.8,
+  double? costoParos = 2400,
+  int parosSinCosto = 0,
 }) =>
     TableroIndicadores(
       sinDatos: sinDatos,
@@ -35,6 +37,8 @@ TableroIndicadores indicadores({
       mtbf: mtbf,
       mttr: mttr,
       precision: precision,
+      costoParos: costoParos,
+      parosSinCosto: parosSinCosto,
     );
 
 Future<void> irAlTablero(WidgetTester t) async {
@@ -94,9 +98,9 @@ void main() {
     expect(find.text('Horas de paro no planificado'), findsOneWidget);
   });
 
-  testWidgets('con datos, muestra el mes y los cinco indicadores con su formato', (t) async {
+  testWidgets('con datos, muestra el mes y los indicadores con su formato', (t) async {
     await montar(t, Rol.r04,
-        repositorio: RepositorioTablero(() async => indicadores(precision: null)));
+        repositorio: RepositorioTablero(() async => indicadores(precision: null, parosSinCosto: 2)));
     GoRouterAyuda.de(t).go('/tablero');
     await t.pumpAndSettle();
 
@@ -109,6 +113,8 @@ void main() {
     expect(find.text('34.2'), findsOneWidget);
     expect(find.text('MTTR'), findsOneWidget);
     expect(find.text('1.5'), findsOneWidget);
+    expect(find.text('\$2400.00 MXN'), findsOneWidget);
+    expect(find.text('2 paros son de máquinas sin costo por hora anotado.'), findsOneWidget);
     // Sin precisión reportada se muestra el guion, nunca un cero implícito.
     expect(find.text('Precisión de alertas'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);

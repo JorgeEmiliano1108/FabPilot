@@ -18,9 +18,10 @@ final crearMaquinaProvider = Provider<
       required String modelo,
       required String fechaCompra,
       double? umbral,
+      double? costoHoraParo,
     })>(
-  (ref) => ({required nombre, required numeroSerie, required marca, required modelo, required fechaCompra, umbral}) async {
+  (ref) => ({required nombre, required numeroSerie, required marca, required modelo, required fechaCompra, umbral, costoHoraParo}) async {
     await ref.read(repositorioApiProvider).crearMaquina(
-        nombre: nombre, numeroSerie: numeroSerie, marca: marca, modelo: modelo, fechaCompra: fechaCompra, umbral: umbral);
+        nombre: nombre, numeroSerie: numeroSerie, marca: marca, modelo: modelo, fechaCompra: fechaCompra, umbral: umbral, costoHoraParo: costoHoraParo);
   },
 );

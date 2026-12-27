@@ -14,10 +14,6 @@ class _RepoCatalogo extends RepoFalso {
         const ComponenteItem(id: 5, nombre: 'Husillo', tipo: 'mecanico', activo: true, aprobado: true, fuente: 'Catálogo'),
       ];
 
-  @override
-  Future<List<ComponenteItem>> repuestos() async => [
-        const ComponenteItem(id: 9, nombre: 'Rodamiento', tipo: 'repuesto', activo: true, aprobado: true, fuente: 'Catálogo'),
-      ];
 
   @override
   Future<void> crearComponente({required String nombre, required String tipo, String fuente = '', String url = '', String? fecha}) async {
@@ -31,7 +27,7 @@ class _RepoCatalogo extends RepoFalso {
 }
 
 void main() {
-  testWidgets('R-04 consulta, crea y edita Componentes y Repuestos desde P-27', (t) async {
+  testWidgets('R-04 consulta, crea y edita Componentes desde P-27', (t) async {
     final repo = _RepoCatalogo();
     await montarConRepo(t, Rol.r04, repo);
 
@@ -48,11 +44,6 @@ void main() {
 
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Repuestos'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Repuestos'));
-    await t.pumpAndSettle();
-    expect(find.text('Rodamiento'), findsOneWidget);
   });
 
 }

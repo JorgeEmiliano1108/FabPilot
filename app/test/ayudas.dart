@@ -32,7 +32,6 @@ class RepositorioVacio extends RepositorioApi {
   @override Future<List<AlertaItem>> alertas({required int maquinaId}) async => const [];
   @override Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async =>
       const PaginaDeParos(items: [], total: 0);
-  @override Future<List<BorradorItem>> borradores() async => const [];
   @override Future<List<ComponenteItem>> componentes() async => const [];
   @override Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async => const [];
   @override Future<List<Notificacion>> notificaciones() async => const [];

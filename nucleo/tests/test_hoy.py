@@ -1,5 +1,5 @@
 """Cola «Hoy»: priorización en el servidor, aislamiento por PYME, permiso y carga parcial."""
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.utils import timezone
@@ -45,31 +45,36 @@ def test_admin_recibe_los_tres_grupos_con_la_prioridad_del_servidor(db, pyme_a, 
     assert r.json()["conteos"]["operacion"] == 1
 
 
-def test_el_mantenimiento_por_fecha_de_compra_aparece_en_hoy(db, pyme_a, maquina_a, crear_usuario):
-    """ADR 0062: una PYME sin sensores no ve la cola vacía si tiene un mantenimiento pendiente."""
-    from aplicaciones.notificaciones.models import Notificacion
-
-    Notificacion.objects.create(
-        pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO, titulo="Mantenimiento sugerido para Torno CNC 03",
-        cuerpo="Fecha sugerida: 2026-06-30.", referencia_id=f"maquina:{maquina_a.pk}:2026-06-30",
-    )
+def test_una_revision_vencida_aparece_en_hoy_sin_esperar_al_aviso(db, pyme_a, maquina_a, crear_usuario):
+    """ADR 0062 y 0069: Hoy calcula en el momento; no depende de la tarea diaria ni de avisos sin leer."""
+    maquina_a.fecha_compra = date(2020, 1, 1)
+    maquina_a.costo_hora_paro = Decimal("500")
+    maquina_a.save()
     cliente = APIClient()
     cliente.force_authenticate(crear_usuario(Rol.TECNICO, pyme_a))
 
     grupo = cliente.get(URL).json()["grupos"]["mantenimiento"]
 
-    assert [i["tipo"] for i in grupo["items"]] == ["mantenimiento"]
-    assert grupo["items"][0]["maquina_id"] == maquina_a.pk
+    assert [(i["tipo"], i["maquina_id"]) for i in grupo["items"]] == [("mantenimiento", maquina_a.pk)]
+    assert maquina_a.nombre in grupo["items"][0]["titulo"]
+    assert "2020-06-29" in grupo["items"][0]["detalle"]
     assert cliente.get(URL).json()["conteos"]["mantenimiento"] == 1
 
 
-def test_un_mantenimiento_ya_leido_no_ocupa_hoy(db, pyme_a, crear_usuario):
+def test_al_registrar_la_revision_sale_de_hoy_aunque_el_aviso_siga_sin_leer(db, pyme_a, maquina_a, crear_usuario):
     from aplicaciones.notificaciones.models import Notificacion
 
-    Notificacion.objects.create(pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO, titulo="Viejo",
-                                cuerpo="Ya leído.", leida=True)
+    maquina_a.fecha_compra = date(2020, 1, 1)
+    maquina_a.save()
+    tecnico = crear_usuario(Rol.TECNICO, pyme_a)
+    Notificacion.objects.create(pyme=pyme_a, tipo=Notificacion.Tipo.MANTENIMIENTO, titulo="Viejo", cuerpo="Viejo.",
+                                referencia_id=f"maquina:{maquina_a.pk}:2020-06-29")
+    ahora = timezone.now()
+    Paro.objects.create(pyme=pyme_a, maquina=maquina_a, inicio=ahora - timedelta(hours=1), fin=ahora,
+                        tipo="planificado", causa="Revisión", captured_at=ahora, registrado_por=tecnico)
     cliente = APIClient()
-    cliente.force_authenticate(crear_usuario(Rol.TECNICO, pyme_a))
+    cliente.force_authenticate(tecnico)
+
     assert cliente.get(URL).json()["grupos"]["mantenimiento"]["items"] == []
 
 

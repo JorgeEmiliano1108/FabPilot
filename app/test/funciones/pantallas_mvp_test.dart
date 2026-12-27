@@ -44,14 +44,7 @@ class RepoFalso extends RepositorioApi {
       );
 
   final feedbackEnviado = <(String, int, String)>[];
-  final pagosCreados = <int>[];
 
-  @override
-  Future<PagoDePruebaItem> crearPagoDePrueba(int borradorId) async {
-    pagosCreados.add(borradorId);
-    return const PagoDePruebaItem(id: 1, checkoutUrl: 'https://checkout.stripe.test/c/pay/1',
-        estado: 'pendiente', importeCentavos: 90000);
-  }
 
 
   @override
@@ -173,17 +166,8 @@ class RepoFalso extends RepositorioApi {
   Future<AlertaItem> alerta(int id) async =>
       (await alertas(maquinaId: 7)).firstWhere((a) => a.id == id, orElse: () => throw ErrorDelServidor(404, 'No encontramos esa alerta.'));
 
-  bool borradorAprobado = false;
 
-  @override
-  Future<List<BorradorItem>> borradores() async => [
-        const BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
-        if (borradorAprobado)
-          const BorradorItem(id: 4, descripcion: 'Rodamiento 6204', cantidad: 1, monto: 900, estado: 'aprobado'),
-      ];
 
-  @override
-  Future<void> decidirBorrador(int id, {required bool aprobar}) async => decisiones.add((id, aprobar));
 
   @override
   Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async => PaginaDeParos.todo([
@@ -360,35 +344,6 @@ void main() {
     expect(find.text('El diagnóstico aún no está listo.'), findsOneWidget);
   });
 
-  testWidgets('P5: R-04 aprueba el Borrador y la decisión llega al repositorio', (t) async {
-    final repo = RepoFalso();
-    await montarConRepo(t, Rol.r04, repo);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-    expect(find.text('Rodamiento 6205'), findsOneWidget);
-    expect(find.text('Aprobar'), findsOneWidget);
-    await t.tap(find.text('Aprobar'));
-    await t.pumpAndSettle();
-    expect(find.text('Confirmar aprobación'), findsOneWidget);
-    expect(repo.decisiones, isEmpty);
-    await t.tap(find.text('Aprobar orden'));
-    await t.pumpAndSettle();
-    expect(repo.decisiones, [(3, true)]);
-  });
-
-  testWidgets('P5: cancelar la confirmación no envía la decisión', (t) async {
-    final repo = RepoFalso();
-    await montarConRepo(t, Rol.r04, repo);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-    await t.tap(find.text('Rechazar'));
-    await t.pumpAndSettle();
-    expect(find.text('Confirmar rechazo'), findsOneWidget);
-    await t.tap(find.text('Cancelar'));
-    await t.pumpAndSettle();
-    expect(repo.decisiones, isEmpty);
-  });
-
   testWidgets('P5: cerrar un paro abierto pide confirmación y llega al repositorio', (t) async {
     final repo = RepoFalso();
     await montarConRepo(t, Rol.r04, repo);
@@ -551,35 +506,6 @@ void main() {
     await t.tap(find.text('Sí'));
     await t.pumpAndSettle();
     expect(repo.feedbackEnviado, [('utilidad', 42, 'util')]);
-  });
-
-  testWidgets('S7: R-04 opina del repuesto solo en un Borrador aprobado', (t) async {
-    final repo = RepoFalso()..borradorAprobado = true;
-    await montarConRepo(t, Rol.r04, repo);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-
-    expect(find.text('¿Era correcto el repuesto?'), findsOneWidget);
-    await t.tap(find.text('No').last);
-    await t.pumpAndSettle();
-    expect(repo.feedbackEnviado, [('repuesto', 4, 'incorrecto')]);
-  });
-
-  testWidgets('S8/S9: R-04 prepara un pago de prueba tras aprobar', (t) async {
-    final repo = RepoFalso()..borradorAprobado = true;
-    await montarConRepo(t, Rol.r04, repo);
-    GoRouterAyuda.de(t).go('/borradores');
-    await t.pumpAndSettle();
-
-    expect(find.text('Pagar en modo de prueba'), findsOneWidget);
-    await t.tap(find.text('Pagar en modo de prueba'));
-    await t.pumpAndSettle();
-    expect(find.text('Confirmar pago de prueba'), findsOneWidget);
-    expect(find.textContaining('no se hará ningún cargo'), findsWidgets);
-
-    await t.tap(find.text('Pagar en modo de prueba').last);
-    await t.pumpAndSettle();
-    expect(repo.pagosCreados, [4]);
   });
 
 }

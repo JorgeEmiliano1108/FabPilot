@@ -366,7 +366,7 @@ class _BandejaDeManuales extends ConsumerWidget {
   }
 }
 
-/// RF-23 / ADR 0034 (P-27): una sola pantalla de catálogo para Componentes y Repuestos,
+/// RF-23: el catálogo de Componentes,
 /// más las bandejas de conocimiento que R-04 revisa. R-04 administra; R-04 solo consulta.
 class PantallaComponentes extends ConsumerStatefulWidget {
   const PantallaComponentes({super.key});
@@ -376,7 +376,6 @@ class PantallaComponentes extends ConsumerStatefulWidget {
 }
 
 class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
-  int _pestana = 0;
   int? _desactivandoId;
   bool _formulario = false;
   bool _enviando = false;
@@ -384,9 +383,6 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
   final _nombre = TextEditingController();
   final _tipo = TextEditingController();
   final _fuente = TextEditingController();
-
-  bool get _esRepuesto => _pestana == 1;
-  FutureProvider<List<ComponenteItem>> get _catalogo => _esRepuesto ? repuestosProvider : componentesProvider;
 
   @override
   void dispose() {
@@ -410,20 +406,12 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     setState(() => _enviando = true);
     final repo = ref.read(accionesDelCatalogoProvider);
     try {
-      if (_esRepuesto) {
-        if (_editando == null) {
-          await repo.crearRepuesto(nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
-        } else {
-          await repo.editarRepuesto(_editando!, nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
-        }
+      if (_editando == null) {
+        await repo.crearComponente(nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
       } else {
-        if (_editando == null) {
-          await repo.crearComponente(nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
-        } else {
-          await repo.editarComponente(_editando!, nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
-        }
+        await repo.editarComponente(_editando!, nombre: _nombre.text.trim(), tipo: _tipo.text.trim(), fuente: _fuente.text.trim());
       }
-      ref.invalidate(_catalogo);
+      ref.invalidate(componentesProvider);
       if (!mounted) return;
       setState(() {
         _formulario = false;
@@ -443,7 +431,6 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
 
   Future<void> _desactivar(ComponenteItem item) async {
     final t = Textos.of(context);
-    final esRepuesto = _esRepuesto;
     final confirmado = await mostrarConfirmacion(
       context,
       titulo: t.desactivarComponenteTitulo(item.nombre),
@@ -456,12 +443,8 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     setState(() => _desactivandoId = item.id);
     final repo = ref.read(accionesDelCatalogoProvider);
     try {
-      if (esRepuesto) {
-        await repo.desactivarRepuesto(item.id);
-      } else {
-        await repo.desactivarComponente(item.id);
-      }
-      ref.invalidate(_catalogo);
+      await repo.desactivarComponente(item.id);
+      ref.invalidate(componentesProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.guardado)));
     } on SesionVencida {
@@ -484,7 +467,7 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
     if (_formulario) {
       return PlantillaDeFormulario(
         enviando: _enviando,
-        accion: _editando == null ? (_esRepuesto ? t.crearRepuesto : t.crearComponente) : t.guardar,
+        accion: _editando == null ? t.crearComponente : t.guardar,
         alEnviar: _guardar,
         alCancelar: () => setState(() => _formulario = false),
         campos: [
@@ -500,23 +483,12 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
         children: [
           const _BandejaDeIngestas(),
           const _BandejaDeManuales(),
-          Padding(
-            padding: const EdgeInsets.all(Tokens.margenLateral),
-            child: ControlSegmentado<int>(
-              opciones: [OpcionSegmentada(0, t.tituloComponentes), OpcionSegmentada(1, t.tituloRepuestos)],
-              seleccion: _pestana,
-              alCambiar: (v) => setState(() {
-                _pestana = v;
-                _formulario = false;
-              }),
-            ),
-          ),
           PlantillaDeLista(
             physics: const NeverScrollableScrollPhysics(),
-            estado: estadoDesdeAsync(ref.watch(_catalogo)),
+            estado: estadoDesdeAsync(ref.watch(componentesProvider)),
             mensajeVacio: t.sinComponentes,
             iconoVacio: Icons.settings_outlined,
-            alReintentar: () => ref.invalidate(_catalogo),
+            alReintentar: () => ref.invalidate(componentesProvider),
             constructor: (items) => Padding(
               padding: const EdgeInsets.all(Tokens.margenLateral),
               child: Column(
@@ -540,7 +512,7 @@ class _EstadoComponentes extends ConsumerState<PantallaComponentes> {
               child: Padding(
                 padding: const EdgeInsets.all(Tokens.margenLateral),
                 child: BotonPrincipal(
-                  texto: _esRepuesto ? t.crearRepuesto : t.crearComponente,
+                  texto: t.crearComponente,
                   alPulsar: () => _abrirFormulario(),
                 ),
               ),

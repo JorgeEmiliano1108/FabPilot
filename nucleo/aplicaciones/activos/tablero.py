@@ -41,7 +41,7 @@ def calcular_tablero(*, pyme, maquina=None, mes=None, ahora=None):
     def en_mes(consulta):
         return consulta.filter(inicio__gte=inicio, inicio__lt=fin)
 
-    paros = Paro.analizables(pyme)
+    paros = Paro.analizables(pyme).select_related("maquina")
     if maquina is not None:
         paros = paros.filter(maquina=maquina)
     total = list(en_mes(paros))
@@ -52,11 +52,15 @@ def calcular_tablero(*, pyme, maquina=None, mes=None, ahora=None):
         "sin_datos": True, "mes": inicio.strftime("%Y-%m"), "maquina": maquina,
         "horas_paro_no_planificado": None, "horas_paro_no_planificado_anterior": None,
         "precision_alertas_pct": None, "mtbf_horas": None, "mttr_horas": None,
-        "disponibilidad_pct": None, "dias_alerta_repuesto": None, "tendencia": [],
+        "disponibilidad_pct": None, "dias_alerta_repuesto": None, "costo_paros": None, "paros_sin_costo": 0,
+        "tendencia": [],
     }
     if not total:
         return vacio
 
+    # ADR 0069: cada paro cuesta sus horas por el costo de su Máquina; sin costo anotado no se inventa.
+    con_costo = [p for p in no_planificados if p.maquina.costo_hora_paro is not None]
+    costo = sum(_horas(p, ahora) * float(p.maquina.costo_hora_paro) for p in con_costo)
     horas_del_mes = (fin - inicio).total_seconds() / 3600
     alertas = Alerta.objects.de(pyme).filter(creada_en__gte=inicio, creada_en__lt=fin)
     Diagnosticos = Diagnostico.objects.de(pyme).filter(alerta__creada_en__gte=inicio, alerta__creada_en__lt=fin)
@@ -103,5 +107,7 @@ def calcular_tablero(*, pyme, maquina=None, mes=None, ahora=None):
         "mttr_horas": round(horas_no_planificadas / len(no_planificados), 2) if no_planificados else None,
         "disponibilidad_pct": round((horas_del_mes - horas_no_planificadas) * 100 / horas_del_mes, 1),
         "dias_alerta_repuesto": round(sum(dias) / len(dias), 1) if dias else None,
+        "costo_paros": round(costo, 2) if con_costo else None,
+        "paros_sin_costo": len(no_planificados) - len(con_costo),
         "tendencia": list(reversed(tendencia)),
     }

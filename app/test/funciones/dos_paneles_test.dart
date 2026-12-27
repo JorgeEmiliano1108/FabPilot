@@ -34,14 +34,7 @@ class _Repo extends RepositorioVacio {
         analisis: const GrupoDeHoy(items: []),
       );
 
-  @override
-  Future<List<BorradorItem>> borradores() async => const [
-        BorradorItem(id: 3, descripcion: 'Rodamiento 6205', cantidad: 2, monto: 2500, estado: 'pendiente'),
-        BorradorItem(id: 4, descripcion: 'Banda A-42', cantidad: 1, monto: 300, estado: 'pendiente'),
-      ];
 
-  @override
-  Future<void> decidirBorrador(int id, {required bool aprobar}) async => decisiones.add((id, aprobar));
 }
 
 String _ruta(WidgetTester t) => GoRouterAyuda.de(t).routerDelegate.currentConfiguration.uri.path;
@@ -83,24 +76,4 @@ void main() {
     expect(find.descendant(of: find.byType(DetalleDeAlerta), matching: find.text('Desgaste del husillo')), findsOneWidget);
   });
 
-  testWidgets('Borradores en tableta: lista y detalle; decidir deja a la vista el resultado', (t) async {
-    final repo = _Repo();
-    await montar(t, Rol.r04, repositorio: repo, tam: _tableta, ruta: '/borradores');
-    expect(find.byType(TarjetaDePropuesta), findsOneWidget, reason: 'solo el elegido se decide');
-    expect(find.byType(FilaDeCola), findsNWidgets(2));
-    await t.tap(find.widgetWithText(FilaDeCola, 'Banda A-42'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Aprobar'));
-    await t.pumpAndSettle();
-    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Aprobar orden')));
-    await t.pumpAndSettle();
-    expect(repo.decisiones, [(4, true)]);
-    expect(find.descendant(of: find.byType(TarjetaDePropuesta), matching: find.text('Banda A-42')), findsOneWidget);
-  });
-
-  testWidgets('Borradores en teléfono: cada tarjeta se decide donde está', (t) async {
-    await montar(t, Rol.r04, repositorio: _Repo(), ruta: '/borradores');
-    expect(find.byType(TarjetaDePropuesta), findsNWidgets(2));
-    expect(find.byType(FilaDeCola), findsNothing);
-  });
 }
