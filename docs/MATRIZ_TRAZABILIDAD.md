@@ -274,6 +274,8 @@ La columna ISO sigue la Tabla A1 y la Tabla 10 del Plan de desarrollo. Donde el 
 | RF-33 | O-05 | L3 · C-03 | — | A01:2025 | Adecuación funcional; seguridad | R-05 | P-U16 |
 | RF-34 | O-05 | L1 · C-01 | — | A01:2025, LLM06:2025 | Seguridad; capacidad de interacción | R-05 | P-E06 |
 | RF-35 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API4:2023, LLM02:2025 | Capacidad de interacción; seguridad | R-04 escriben; R-05 lee | P-U17, P-S21 |
+| RF-36 | O-05 | L1 · C-01 → L3 · C-03 | — | A01:2025, API4:2023, API6:2023 | Seguridad; adecuación funcional | R-04 registran hasta el límite; R-05 lo cambia | P-S22 |
+| RF-37 | O-05 | L1 · C-01 → L3 · C-03 | — | A07:2025, API2:2023 | Seguridad | R-04 y R-05 cambian la suya | P-S23 |
 
 Características ISO sin requisito asignado, por decisión del Plan (Tabla 10): **compatibilidad** (no hay integración con terceros) y **seguridad funcional** (el sistema no controla maquinaria).
 
@@ -315,7 +317,7 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | **P-S14** [propuesto] | Seguridad | Por definir en el Piloto B (dispositivo o emulador) | El archivo de la base local no se abre sin la clave; la clave está en el almacén seguro del sistema y no en el código ni en la base; la app web no guarda datos operativos |
 | P-A01 | Evaluación de agente | Dataset local de alertas | El diagnóstico cita IDs de datos reales |
 | P-A02 | Evaluación de agente | Dataset local | Sin datos suficientes responde «sin evidencia suficiente» |
-| P-A03 | **[retirado, ADR 0069]** Evaluación de agente | Dataset local | El repuesto propuesto existe en el catálogo de la PYME |
+| P-A03 | **[retirado, ADR 0069]** Evaluación de agente, recortada | Dataset local | El repuesto propuesto existe en el catálogo de la PYME |
 | P-A04 | Evaluación de agente | TrazadorEnLog | 100 % de ejecuciones trazadas y sin datos personales |
 | P-A05 | Evaluación de agente | Dataset local | Al pasar 10 pasos o 60 s el grafo termina como «incompleto» |
 | P-U09 | Unitaria | pytest | RF-19: recordatorio por fecha de compra o último Paro planificado, idempotente y sin alerta ni borrador |
@@ -333,6 +335,8 @@ Las herramientas son propuestas; lo que no puede cambiar es qué verifica cada p
 | P-E06 | Extremo a extremo | Flutter integration_test | RF-34: abrir la interfaz técnica de ejemplo y volver al panel sin cambiar de rol **[sin ejecutar: requiere emulador o dispositivo, T-42]** |
 | P-U17 | Unitaria | flutter test + pytest | RF-35: R-04 envían al Buzón y R-05 lo lee desde su panel |
 | P-S21 | Seguridad | pytest | RF-35: quien escribe no lee, la PYME sale del token, datos de contacto enmascarados y límite de envíos |
+| P-S22 | Seguridad | pytest | RF-36: la máquina que excede la licencia da 409 por las dos rutas de alta, también con dos a la vez; solo R-05 la cambia |
+| P-S23 | Seguridad | pytest | RF-37: con la clave temporal solo se atienden el perfil y el cambio; las variables débiles detienen el arranque sin mostrar la clave |
 
 ### 4.3. Requisito → historia → requisito de calidad
 

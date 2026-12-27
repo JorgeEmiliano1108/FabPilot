@@ -1,4 +1,4 @@
-"""DT-144 / RF-37: el primer Administrador nace de dos variables del despliegue y cambia su clave antes de hacer nada."""
+"""P-S23 · DT-144 / RF-37: el primer Administrador nace de dos variables del despliegue y cambia su clave antes de hacer nada."""
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError

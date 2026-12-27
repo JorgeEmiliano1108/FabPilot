@@ -1,4 +1,4 @@
-"""DT-143 / RF-36: cada PYME registra hasta su límite de Máquinas; el Administrador lo amplía y le pone vencimiento."""
+"""P-S22 · DT-143 / RF-36: cada PYME registra hasta su límite de Máquinas; el Administrador lo amplía y le pone vencimiento."""
 import threading
 import time
 from datetime import timedelta
