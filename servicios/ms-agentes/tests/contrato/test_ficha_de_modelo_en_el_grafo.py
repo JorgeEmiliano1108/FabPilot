@@ -41,10 +41,6 @@ class ModeloQueCita:
     def diagnosticar(self, contexto):
         return PropuestaDeDiagnostico(causa_probable="Desgaste del husillo", ids_citados=self.ids)
 
-    def elegir_repuesto(self, contexto, candidatos):
-        return None
-
-
 def test_ficha_aparece_como_dato_y_nunca_filtra_numero_de_serie():
     estado = {
         "lecturas": [LecturaResumen(id="L-20481", marca_de_tiempo=AHORA, valores={"v": 1.0})],
@@ -64,8 +60,7 @@ def _herramientas(fabrica):
     return PuertosDeHerramientas(fabrica.lecturas((1, 7, LecturaResumen(id="L-20481", marca_de_tiempo=AHORA - timedelta(hours=1), valores={"v": 1.0}))),
         fabrica.riesgo((1, 7, Riesgo(valor=0.8, umbral=0.7))),
         fabrica.paros((1, 7, ParoResumen(id="P-318", inicio=AHORA, fin=None, tipo="no_planificado", causa="Ruido"))),
-        fabrica.repuestos(),
-        fabrica.borradores(), ahora=lambda: AHORA, fichas=fabrica.fichas(),
+        ahora=lambda: AHORA, fichas=fabrica.fichas(),
     ).para(CTX)
 
 

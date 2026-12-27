@@ -154,23 +154,6 @@ class ConsultaBorrador {
       );
 }
 
-/// S8/S9: pago de prueba preparado desde un Borrador aprobado.
-class PagoDePruebaItem {
-  const PagoDePruebaItem({required this.id, required this.checkoutUrl, required this.estado,
-      required this.importeCentavos, this.modo = 'prueba'});
-  final int id;
-  final String checkoutUrl;
-  final String estado;
-  final int importeCentavos;
-  final String modo;
-
-  factory PagoDePruebaItem.fromJson(Map<String, dynamic> j) => PagoDePruebaItem(
-        id: j['pago_id'] as int, checkoutUrl: (j['checkout_url'] ?? '').toString(),
-        estado: (j['estado'] ?? '').toString(), importeCentavos: j['importe_centavos'] as int,
-        modo: (j['modo'] ?? 'prueba').toString(),
-      );
-}
-
 /// S6: mensaje de la Conversación con el Asistente (ADR 0052).
 class MensajeDeConversacionItem {
   const MensajeDeConversacionItem({required this.id, required this.rol, required this.contenido,
@@ -222,6 +205,31 @@ class TareaDePlanItem {
         estado: (j['estado'] ?? '').toString(), fechaSugerida: j['fecha_sugerida']?.toString(),
         fuente: (j['fuente'] ?? '').toString(), pagina: j['pagina'] as int?, origen: (j['origen'] ?? '').toString(),
       );
+}
+
+/// ADR 0069: la próxima revisión de una Máquina y lo que costaría un paro suyo.
+class EstimacionItem {
+  const EstimacionItem({required this.id, required this.nombre, required this.base, required this.estado,
+      this.fecha, this.fechaCompra, this.costoHoraParo, this.horasEstimadas, this.costoEstimado, this.faltan = const []});
+  final int id;
+  final String nombre;
+  final String base; // ficha | intervalo_por_defecto | fallas
+  final String estado; // vencido | proximo | al_dia | sin_fecha_de_compra
+  final String? fecha, fechaCompra;
+  final double? costoHoraParo, horasEstimadas, costoEstimado;
+  final List<String> faltan;
+
+  factory EstimacionItem.fromJson(Map<String, dynamic> j) {
+    double? numero(Object? v) => v == null ? null : double.tryParse(v.toString());
+    return EstimacionItem(
+      id: j['id'] as int, nombre: (j['nombre'] ?? '').toString(),
+      base: (j['base'] ?? '').toString(), estado: (j['estado'] ?? '').toString(),
+      fecha: j['fecha']?.toString(), fechaCompra: j['fecha_compra']?.toString(),
+      costoHoraParo: numero(j['costo_hora_paro']), horasEstimadas: numero(j['horas_estimadas']),
+      costoEstimado: numero(j['costo_estimado']),
+      faltan: (j['faltan'] as List<dynamic>? ?? []).map((f) => f.toString()).toList(),
+    );
+  }
 }
 
 /// S4: Plan de mantenimiento de una Máquina.
@@ -397,25 +405,6 @@ class PaginaDeParos {
   static PaginaDeParos todo(List<ParoItem> items) => PaginaDeParos(items: items, total: items.length);
 }
 
-class BorradorItem {
-  const BorradorItem({required this.id, this.maquinaId, this.alertaId, required this.descripcion, required this.cantidad, required this.monto, required this.estado});
-  final int id;
-  final int? maquinaId;
-  /// La Alerta que originó la propuesta; falta en un servidor anterior.
-  final int? alertaId;
-  final String descripcion;
-  final int cantidad;
-  final double monto;
-  final String estado; // pendiente | aprobado | rechazado
-
-  factory BorradorItem.fromJson(Map<String, dynamic> j) => BorradorItem(
-        id: j['id'] as int, maquinaId: int.tryParse((j['maquina'] ?? '').toString()),
-        alertaId: j['alerta'] as int?,
-        descripcion: j['descripcion'] as String,
-        cantidad: j['cantidad'] as int, monto: double.parse(j['monto'].toString()), estado: j['estado'] as String,
-      );
-}
-
 class ComponenteItem {
   const ComponenteItem({required this.id, required this.nombre, required this.tipo, required this.activo, required this.aprobado, required this.fuente});
   final int id;
@@ -478,12 +467,20 @@ class MaquinaCreada {
 
 /// Empresa que el Administrador elige al dar de alta usuarios y máquinas.
 class PymeItem {
-  const PymeItem({required this.id, required this.nombre});
+  const PymeItem({required this.id, required this.nombre, this.maquinas = 0, this.limiteMaquinas = 0, this.licenciaVence});
   final int id;
   final String nombre;
+  /// Licencia (RF-36): Máquinas registradas, cuántas permite y hasta cuándo (`null`: no vence).
+  final int maquinas, limiteMaquinas;
+  final String? licenciaVence;
 
-  factory PymeItem.fromJson(Map<String, dynamic> j) =>
-      PymeItem(id: int.tryParse((j['id'] ?? '').toString()) ?? 0, nombre: (j['nombre'] ?? '').toString());
+  factory PymeItem.fromJson(Map<String, dynamic> j) => PymeItem(
+        id: int.tryParse((j['id'] ?? '').toString()) ?? 0,
+        nombre: (j['nombre'] ?? '').toString(),
+        maquinas: int.tryParse((j['maquinas'] ?? '').toString()) ?? 0,
+        limiteMaquinas: int.tryParse((j['limite_maquinas'] ?? '').toString()) ?? 0,
+        licenciaVence: j['licencia_vence']?.toString(),
+      );
 }
 
 /// R-05: una cuenta de la plataforma (DT-135). [propia] marca la de quien mira: esa no se toca desde aquí.
@@ -576,7 +573,7 @@ class EntradaPlataforma {
 class TableroIndicadores {
   const TableroIndicadores({
     required this.sinDatos, required this.mes, required this.horasParo, required this.disponibilidad,
-    required this.mtbf, required this.mttr, required this.precision,
+    required this.mtbf, required this.mttr, required this.precision, this.costoParos, this.parosSinCosto = 0,
   });
   final bool sinDatos;
   final String mes;
@@ -586,7 +583,12 @@ class TableroIndicadores {
   final double? mttr;
   final double? precision;
 
+  /// ADR 0069: lo que costaron los paros sin planear; los de Máquinas sin costo anotado se cuentan aparte.
+  final double? costoParos;
+  final int parosSinCosto;
+
   factory TableroIndicadores.fromJson(Map<String, dynamic> j) => TableroIndicadores(
+        costoParos: (j['costo_paros'] as num?)?.toDouble(), parosSinCosto: j['paros_sin_costo'] as int? ?? 0,
         sinDatos: j['sin_datos'] as bool? ?? true,
         mes: (j['mes'] ?? '').toString(),
         horasParo: (j['horas_paro_no_planificado'] as num?)?.toDouble(),
@@ -686,9 +688,8 @@ class GrupoDeHoy {
 /// Respuesta completa de `GET /api/v1/hoy/`.
 class ColaDeHoy {
   const ColaDeHoy({required this.decision, required this.operacion, required this.analisis,
-      this.mantenimiento = const GrupoDeHoy(items: []), this.limiteMonto});
+      this.mantenimiento = const GrupoDeHoy(items: [])});
   final GrupoDeHoy decision, operacion, analisis, mantenimiento;
-  final double? limiteMonto;
 
   static const vacia = ColaDeHoy(
     decision: GrupoDeHoy(items: []),
@@ -709,7 +710,6 @@ class ColaDeHoy {
       operacion: GrupoDeHoy.fromJson(grupos['operacion']),
       mantenimiento: GrupoDeHoy.fromJson(grupos['mantenimiento']),
       analisis: GrupoDeHoy.fromJson(grupos['analisis']),
-      limiteMonto: double.tryParse('${j['limite_monto']}'),
     );
   }
 }

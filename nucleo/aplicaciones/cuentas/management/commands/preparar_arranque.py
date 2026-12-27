@@ -25,6 +25,8 @@ class Command(BaseCommand):
             # Antes de los avisos: las máquinas sembradas tienen que existir al generarlos.
             self._accesorio("depurar_usuarios_demo")  # ADR 0068: falla cerrado ante una cuenta no demo
             self._accesorio("limpiar_demo", si_crecio=True)
+        # DT-144: sin Administrador nadie puede dar de alta nada; si las variables no sirven, el arranque falla.
+        call_command("crear_primer_administrador")
         self._accesorio("generar_notificaciones_mantenimiento")
 
     def _accesorio(self, nombre: str, **opciones: Any) -> None:

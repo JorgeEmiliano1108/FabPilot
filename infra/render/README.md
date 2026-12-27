@@ -18,6 +18,7 @@
 3. Llenar secretos (`sync: false`) en el dashboard:
    - `DJANGO_SECRET_KEY`. `DATABASE_URL` la inyecta el blueprint con `fromDatabase` (no se escribe a mano).
    - `DEMO_CLAVE`: contraseña para los usuarios de demo `tecnico@demo.fabpilot.mx` (R-04) y `admin@demo.fabpilot.mx` (R-05, Administrador). Sin este valor no se siembra nada. **Solo se aplica al crear las cuentas:** cambiarlo después no cambia ninguna contraseña. Para recuperar el acceso o rotarla, pon `DEMO_CLAVE` nueva y `DEMO_RESTABLECER_CLAVE=true`, despliega, comprueba el acceso y quita la segunda (mientras siga puesta, cada arranque la restablece y avisa en el registro). `SIMULAR_DEMO=true` dispara además el sembrador de 24 lecturas dentro del contenedor. **Rotación:** el valor vive solo en el dashboard de Render y se pasa a las pruebas como `FABPILOT_CLAVE` por entorno. El antiguo `pruebas/e2e/.clave.local` estaba versionado: se retiró del índice y se ignora; no se reintroduzca.
+   - `ADMIN_INICIAL_CORREO` y `ADMIN_INICIAL_CLAVE` (despliegue con clientes, sin demo): crean el primer Administrador si no hay ninguno. La clave (12 caracteres o más) es temporal: al entrar se exige cambiarla. Después conviene borrar las dos variables. Si no sirven, el arranque falla y lo dice sin mostrar la clave.
    - `JWT_SA_01_PUBLICA`, `JWT_SA_02_PUBLICA`, `JWT_SA_03_PUBLICA`.
    - `JWT_SA_01_PRIVADA`, `JWT_SA_02_PRIVADA`, `JWT_SA_03_PRIVADA`.
    - `NIM_API_KEY` **rotada** (la anterior apareció en un canal de chat).

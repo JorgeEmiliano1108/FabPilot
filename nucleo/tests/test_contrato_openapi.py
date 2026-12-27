@@ -21,17 +21,6 @@ def test_toda_operacion_con_cuerpo_declara_el_400_de_validacion(esquema):
     assert not faltan, faltan
 
 
-def test_el_webhook_publico_no_declara_401_ni_403(esquema):
-    respuestas = esquema["paths"]["/api/webhooks/stripe/"]["post"]["responses"]
-    assert "401" not in respuestas and "403" not in respuestas
-
-
-def test_el_pago_declara_los_errores_que_emite(esquema):
-    """La vista responde 409 (borrador sin aprobar) y 503 (Stripe sin configurar): el contrato debe decirlo."""
-    respuestas = esquema["paths"]["/api/v1/borradores/{borrador_id}/pago/"]["post"]["responses"]
-    assert "409" in respuestas and "503" in respuestas
-
-
 def test_las_rutas_con_sesion_declaran_como_se_autentican(esquema):
     """Sin `security`, un cliente del contrato no sabe que debe enviar el token (pasó al sustituir la autenticación, DT-42)."""
     for ruta, metodo in (("/api/v1/auth/yo/", "get"), ("/api/v1/paros/", "get"),

@@ -15,14 +15,17 @@ import '../../paros/datos/paros_notifier.dart';
 /// RF-21: el servidor filtra por Máquina y corta en 100 (DT-64). La pantalla acumula páginas
 /// con «Cargar más» y dice cuántas se ven del total; nunca muestra una página como si fuera todo.
 class PantallaHistorial extends ConsumerStatefulWidget {
-  const PantallaHistorial({super.key});
+  const PantallaHistorial({super.key, this.maquinaId});
+
+  /// La Máquina desde la que se abrió, si se llegó desde su pantalla.
+  final int? maquinaId;
 
   @override
   ConsumerState<PantallaHistorial> createState() => _EstadoHistorial();
 }
 
 class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
-  int? _maquinaId;
+  late int? _maquinaId = widget.maquinaId;
   String? _maquinaNombre;
 
   /// Páginas siguientes a la primera, solo de la máquina seleccionada.
@@ -68,6 +71,7 @@ class _EstadoHistorial extends ConsumerState<PantallaHistorial> {
     final t = Textos.of(context);
     final maquinasAsync = ref.watch(panelProvider);
     final nombres = maquinasAsync.value?.map((m) => m.nombre).toList() ?? const <String>[];
+    _maquinaNombre ??= maquinasAsync.value?.where((m) => m.id == _maquinaId).firstOrNull?.nombre;
     final nombresDeMaquina = {
       for (final m in maquinasAsync.value ?? const <MaquinaPanel>[]) m.id: m.nombre,
     };

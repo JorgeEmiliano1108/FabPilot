@@ -39,7 +39,7 @@ class RepoMaquinasFalso extends RepositorioApi {
   @override
   Future<MaquinaCreada> crearMaquina({
     required String nombre, required String numeroSerie, required String marca,
-    required String modelo, required String fechaCompra, double? umbral,
+    required String modelo, required String fechaCompra, double? umbral, double? costoHoraParo,
   }) async {
     final e = errorCrear;
     if (e != null) throw e;

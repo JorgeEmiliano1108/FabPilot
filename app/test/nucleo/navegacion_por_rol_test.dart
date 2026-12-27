@@ -15,7 +15,7 @@ void main() {
 
     testWidgets('R-04: inicia en Hoy, con cuatro destinos y campana', (t) async {
       await montar(t, Rol.r04);
-      expect(etiquetasDeBarra(t), ['Hoy', 'Máquinas', 'Paros', 'Borradores']);
+      expect(etiquetasDeBarra(t), ['Hoy', 'Máquinas', 'Paros', 'Revisiones']);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
       expect(GoRouterAyuda.de(t).state.uri.path, '/hoy');
     });
@@ -55,7 +55,7 @@ void main() {
     testWidgets('R-04 entra a todas las pantallas de su PYME, incluido el detalle de una Alerta', (t) async {
       await montar(t, Rol.r04);
       final router = GoRouterAyuda.de(t);
-      for (final ruta in ['/hoy', '/maquinas', '/paros', '/borradores', '/componentes', '/bitacora', '/historial', '/informe', '/tablero', '/alertas/1']) {
+      for (final ruta in ['/hoy', '/maquinas', '/paros', '/mantenimiento', '/componentes', '/bitacora', '/historial', '/informe', '/tablero', '/alertas/1']) {
         router.go(ruta);
         await t.pumpAndSettle();
         expect(router.state.uri.path, ruta, reason: ruta);
@@ -126,15 +126,15 @@ void main() {
     });
 
 
-    testWidgets('el cajón del Técnico ofrece Historial e Informe sin repetir los principales', (t) async {
+    testWidgets('el cajón del Técnico no repite los principales ni lo que se abre desde cada máquina', (t) async {
       await montar(t, Rol.r04);
       await t.tap(find.byTooltip('Abrir menú'));
       await t.pumpAndSettle();
-      expect(find.text('Historial de la máquina'), findsOneWidget);
+      expect(find.text('Historial de la máquina'), findsNothing);
       expect(find.descendant(of: find.byType(Drawer), matching: find.text('Bitácora técnica')), findsOneWidget);
-      expect(find.text('Informe técnico'), findsOneWidget);
+      expect(find.text('Informe técnico'), findsNothing);
       // Los destinos principales están en la barra, no se repiten dentro del cajón.
-      expect(find.descendant(of: find.byType(Drawer), matching: find.text('Borradores')), findsNothing);
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('Mantenimiento')), findsNothing);
     });
 
     testWidgets('el cajón del Técnico ofrece Tablero como destino secundario (RF-10, P6)', (t) async {
@@ -148,9 +148,9 @@ void main() {
       await montar(t, Rol.r04);
       await t.tap(find.byTooltip('Abrir menú'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Historial de la máquina'));
+      await t.tap(find.text('Bitácora técnica'));
       await t.pumpAndSettle();
-      expect(GoRouterAyuda.de(t).state.uri.path, '/historial');
+      expect(GoRouterAyuda.de(t).state.uri.path, '/bitacora');
       expect(find.byType(Drawer), findsNothing);
     });
 

@@ -216,22 +216,19 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
       ];
 
   EstadoDeDominio _chip(ItemDeHoy item) => switch (item.tipo) {
-        'borrador' => EstadoDeDominio.borrador,
         'paro' => item.estado == 'abierto' ? EstadoDeDominio.abierto : EstadoDeDominio.cerrado,
         'mantenimiento' => EstadoDeDominio.mantenimiento,
         _ => estadoDeDiagnostico(item.estado),
       };
 
-  /// Una alerta la dispara una regla por umbral (sistema); solo el borrador es del asistente.
+  /// Una alerta la dispara una regla por umbral (sistema).
   OrigenDelContenido _origen(ItemDeHoy item) => switch (item.tipo) {
         'alerta' => OrigenDelContenido.sistema,
-        'borrador' => OrigenDelContenido.sugerenciaIA,
         _ => OrigenDelContenido.datoRegistrado,
       };
 
   String _accion(Textos t, ItemDeHoy item) => switch (item.tipo) {
         'alerta' => t.hoyRevisarAlerta,
-        'borrador' => t.hoyRevisarBorrador,
         'mantenimiento' when item.maquinaId > 0 => t.hoyVerPlan,
         'mantenimiento' => t.tituloMaquinas,
         _ => t.hubIrAParos,
@@ -240,7 +237,6 @@ class _EstadoHoy extends ConsumerState<PantallaHoy> {
   void _abrir(ItemDeHoy item) => switch (item.tipo) {
         'alerta' when _dosPaneles => setState(() => _alerta = item.id),
         'alerta' => context.push('/alertas/${item.id}'),
-        'borrador' => context.go('/borradores'),
         // ADR 0062: el aviso de mantenimiento abre el Plan de la Máquina cuando lo conoce.
         'mantenimiento' when item.maquinaId > 0 => context.push('/plan-mantenimiento/${item.maquinaId}'),
         'mantenimiento' => context.go('/maquinas'),

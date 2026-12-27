@@ -26,14 +26,18 @@ class AccionesDelPanel {
 
   Future<void> restablecerClave(int id, String password) => _ref.read(repositorioApiProvider).restablecerClave(id, password);
 
-  Future<void> crearPyme({required String nombre, required String limiteMonto}) =>
-      _ref.read(repositorioApiProvider).crearPyme(nombre: nombre, limiteMonto: limiteMonto);
+  Future<void> crearPyme({required String nombre}) =>
+      _ref.read(repositorioApiProvider).crearPyme(nombre: nombre);
 
   Future<void> crearUsuario({required String email, required String password, required String nombre, required String rol, int? pyme}) =>
       _ref.read(repositorioApiProvider).crearUsuarioPlataforma(email: email, password: password, nombre: nombre, rol: rol, pyme: pyme);
 
-  Future<void> crearMaquina({required int pyme, required String nombre, required String umbral}) =>
-      _ref.read(repositorioApiProvider).crearMaquinaPlataforma(pyme: pyme, nombre: nombre, umbral: umbral);
+  Future<void> crearMaquina({required int pyme, required String nombre, required String umbral, required String fechaCompra}) =>
+      _ref.read(repositorioApiProvider)
+          .crearMaquinaPlataforma(pyme: pyme, nombre: nombre, umbral: umbral, fechaCompra: fechaCompra);
+
+  Future<void> cambiarLicencia(int pyme, {required int limiteMaquinas, String? vence}) =>
+      _ref.read(repositorioApiProvider).cambiarLicencia(pyme, limiteMaquinas: limiteMaquinas, vence: vence);
 }
 
 final accionesDelPanelProvider = Provider((ref) => AccionesDelPanel(ref));

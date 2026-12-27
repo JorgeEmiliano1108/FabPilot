@@ -315,6 +315,11 @@ class _ContenidoDelCajon extends ConsumerWidget {
           elemento(Icons.help_outline, t.acercaDe, () => _mostrarAcercaDe(context, t)),
           const SizedBox(height: Tokens.e4),
           const Divider(height: 1),
+          elemento(Icons.password, t.cambiarContrasena, () {
+            final scaffold = Scaffold.maybeOf(context);
+            if (scaffold?.isDrawerOpen ?? false) scaffold!.closeDrawer();
+            context.push(rutaDeClave);
+          }),
           elemento(Icons.logout, t.cerrarSesion, () => _confirmarCierre(context, ref, t)),
         ]),
         ),

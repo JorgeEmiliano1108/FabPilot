@@ -32,6 +32,7 @@ class PantallaTablero extends ConsumerWidget {
         }
         final filas = <(String, String?)>[
           (t.tableroHorasParo, _numero(datos.horasParo)),
+          (t.tableroCostoParos, datos.costoParos == null ? null : '\$${datos.costoParos!.toStringAsFixed(2)} MXN'),
           (t.tableroDisponibilidad, _porcentaje(datos.disponibilidad)),
           (t.tableroMtbf, _numero(datos.mtbf)),
           (t.tableroMttr, _numero(datos.mttr)),
@@ -45,6 +46,7 @@ class PantallaTablero extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: Tokens.e2),
               child: Card(child: ListTile(title: Text(etiqueta), trailing: Text(valor ?? '—'))),
             ),
+          if (datos.parosSinCosto > 0) Text(t.tableroParosSinCosto(datos.parosSinCosto)),
         ]);
       },
     );

@@ -47,16 +47,12 @@ def metricas(pyme: Any) -> dict[str, Any]:
         return feedback.objects.de(pyme).filter(tipo=tipo, valor=valor).count()
 
     util, no_util = conteo("utilidad", "util"), conteo("utilidad", "no_util")
-    correcto, incorrecto = conteo("repuesto", "correcto"), conteo("repuesto", "incorrecto")
     return {
         "diagnosticos": {"total": total, **conteos, "completos": conteos["completo"],
                          "incompletos": conteos["incompleto"], "sin_evidencia": conteos["sin_evidencia_suficiente"]},
         "citas_validas_pct": citas_validas,
         "utilidad": {"util": util, "no_util": no_util,
                      "ratio": round(util / (util + no_util), 3) if util + no_util else None},
-        "correccion_repuesto": {"correcto": correcto, "incorrecto": incorrecto,
-                                "ratio": round(correcto / (correcto + incorrecto), 3)
-                                if correcto + incorrecto else None},
         "latencia_p95_ms": _p95(list(diagnostico.objects.de(pyme).exclude(duracion_ms=0)
                                      .values_list("duracion_ms", flat=True))),
     }

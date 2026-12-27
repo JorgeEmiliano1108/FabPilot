@@ -12,6 +12,7 @@ import '../../../ui/plantillas/plantillas.dart';
 import '../../hoy/datos/hoy_providers.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../datos/maquinas_providers.dart';
+import '../../../ui/atomos/validaciones.dart';
 
 /// P2 · Máquinas y nivel de riesgo (DESIGN §8). Cada fila es una tarjeta con el chip único del glosario.
 /// RF-04: solo R-04 ve el alta. La guarda de la UI oculta; el servidor vuelve a decidir el POST.
@@ -32,13 +33,14 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
   final _marca = TextEditingController();
   final _modelo = TextEditingController();
   final _fechaCompra = TextEditingController();
+  final _costoHora = TextEditingController();
   final _umbral = TextEditingController();
   final _busqueda = TextEditingController();
   String? _filtro;
 
   @override
   void dispose() {
-    for (final c in [_nombre, _numeroSerie, _marca, _modelo, _fechaCompra, _umbral, _busqueda]) {
+    for (final c in [_nombre, _numeroSerie, _marca, _modelo, _fechaCompra, _costoHora, _umbral, _busqueda]) {
       c.dispose();
     }
     super.dispose();
@@ -51,16 +53,15 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
       if (valor.trim().isEmpty) _errores[campo] = t.campoRequerido(campo);
     }
     requerido(t.nombre, _nombre.text);
-    requerido(t.numeroSerie, _numeroSerie.text);
-    requerido(t.marca, _marca.text);
-    requerido(t.modelo, _modelo.text);
 
     final fecha = _fechaCompra.text.trim();
     if (fecha.isEmpty) {
       _errores[t.fechaCompra] = t.campoRequerido(t.fechaCompra);
-    } else if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(fecha) || DateTime.tryParse(fecha) == null) {
+    } else if (!esFechaValida(fecha)) {
       _errores[t.fechaCompra] = t.fechaInvalida;
     }
+
+    if (_costoHora.text.trim().isNotEmpty && leerMonto(_costoHora.text) == null) _errores[t.costoPorHora] = t.costoInvalido;
 
     final umbralTexto = _umbral.text.trim();
     if (umbralTexto.isNotEmpty) {
@@ -88,11 +89,12 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
             marca: _marca.text.trim(),
             modelo: _modelo.text.trim(),
             fechaCompra: _fechaCompra.text.trim(),
+            costoHoraParo: leerMonto(_costoHora.text),
             umbral: double.tryParse(_umbral.text.trim().replaceAll(',', '.')),
           );
       if (!mounted) return;
       ref.invalidate(panelProvider);
-      for (final c in [_nombre, _numeroSerie, _marca, _modelo, _fechaCompra, _umbral]) {
+      for (final c in [_nombre, _numeroSerie, _marca, _modelo, _fechaCompra, _costoHora, _umbral]) {
         c.clear();
       }
       _errores.clear();
@@ -140,6 +142,7 @@ class _EstadoMaquinas extends ConsumerState<PantallaMaquinas> {
           CampoDeTexto(etiqueta: t.marca, controlador: _marca, error: _errores[t.marca], habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.modelo, controlador: _modelo, error: _errores[t.modelo], habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.fechaCompra, controlador: _fechaCompra, error: _errores[t.fechaCompra], ayuda: t.fechaCompraAyuda, habilitado: !_enviando),
+          CampoDeTexto(etiqueta: t.costoPorHora, controlador: _costoHora, error: _errores[t.costoPorHora], ayuda: t.costoPorHoraAyuda, teclado: const TextInputType.numberWithOptions(decimal: true), habilitado: !_enviando),
           CampoDeTexto(etiqueta: t.umbral, controlador: _umbral, error: _errores[t.umbral], ayuda: t.umbralAyuda, teclado: TextInputType.numberWithOptions(decimal: true), habilitado: !_enviando),        ],
       );
     }

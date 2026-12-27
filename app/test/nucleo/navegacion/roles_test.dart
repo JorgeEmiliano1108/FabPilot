@@ -17,14 +17,14 @@ void main() {
   testWidgets('R-04: barra de cuatro destinos, secundarios en el cajón y campana', (t) async {
     await montar(t, Rol.r04);
 
-    for (final etiqueta in ['Hoy', 'Máquinas', 'Paros', 'Borradores']) {
+    for (final etiqueta in ['Hoy', 'Máquinas', 'Paros', 'Revisiones']) {
       expect(enBarra(etiqueta), findsOneWidget, reason: 'falta $etiqueta en la barra');
     }
     expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
 
     await t.tap(find.byTooltip('Abrir menú'));
     await t.pumpAndSettle();
-    for (final etiqueta in ['Bitácora técnica', 'Componentes', 'Historial de la máquina', 'Informe técnico', 'Tablero']) {
+    for (final etiqueta in ['Bitácora técnica', 'Componentes', 'Tablero']) {
       expect(enCajon(etiqueta), findsOneWidget, reason: 'falta $etiqueta en el cajón');
     }
   });

@@ -26,7 +26,7 @@ NOTIFICACIONES = ACCIONES["Ver notificaciones y mantenimiento sugerido (RF-12/RF
 LEER_NOTIFICACION = ACCIONES["Marcar notificación como leída"]
 SINCRONIZAR_PAROS = ACCIONES["Registrar un paro sin conexión (solo Android) [propuesto]"]
 IMPORTAR_PAROS = ACCIONES["Importar el historial de paros desde un archivo CSV [propuesto]"]
-DECIDIR_BORRADORES = ACCIONES["Aprobar, editar o rechazar un borrador"]      # «editar» queda fuera de v0.1.0 (D-27): solo hay aprobar y rechazar
+VER_METRICAS = ACCIONES["Ver el tablero de indicadores"]
 
 RUTAS: dict[str, dict] = {
     # Portal público del proyecto (ADR 0067): página fija, sin sesión ni datos de negocio.
@@ -38,10 +38,13 @@ RUTAS: dict[str, dict] = {
     "api/v1/auth/refresh/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/refresh/", "cuerpo": {}},
     "api/v1/auth/logout/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/v1/auth/logout/", "cuerpo": {}},
     # El perfil propio no es una acción de §6.1: cualquier persona autenticada (R-04 y R-05) puede ver quién es. No lleva identificadores.
+    "api/v1/borradores/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/", "roles": frozenset({"R-04"})},  # ADR 0069
+    "api/v1/auth/clave/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/auth/clave/", "cuerpo": {}, "roles": frozenset(r.value for r in Rol)},
     "api/v1/auth/yo/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/auth/yo/", "roles": frozenset(r.value for r in Rol)},
     "api/v1/^maquinas/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/^maquinas/panel/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/panel/", "roles": roles_que("Ver el panel de componentes por PYME")},
     # RF-10 reabierta en Ola 4: solo R-04 ve el tablero de indicadores (Matriz §6.1).
+    "api/v1/mantenimiento/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/mantenimiento/", "roles": LECTURA_DE_MAQUINAS},
     "api/v1/tablero/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/tablero/", "roles": roles_que("Ver el tablero de indicadores")},
     "api/v1/hoy/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/hoy/", "roles": roles_que("Ver la cola Hoy (priorización)")},
     "api/v1/^maquinas/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/maquinas/{maquina}/", "roles": LECTURA_DE_MAQUINAS},
@@ -51,13 +54,6 @@ RUTAS: dict[str, dict] = {
                                     "roles": SINCRONIZAR_PAROS},
     # La importación es multipart: la matriz prueba la puerta del rol (403 antes de leer el cuerpo); el comportamiento está en test_importar_paros.py.
     "api/v1/^paros/importar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/paros/importar/", "cuerpo": {}, "roles": IMPORTAR_PAROS},
-    # Un id que no existe: la matriz prueba la puerta del rol, que se evalúa antes de buscar el borrador. Las decisiones en sí: test_decidir_borradores.py.
-    "api/v1/^borradores/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/", "roles": DECIDIR_BORRADORES},
-    "api/v1/^borradores/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/borradores/999999/", "roles": DECIDIR_BORRADORES},
-    "api/v1/^borradores/(?P<pk>[^/.]+)/aprobar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/aprobar/", "cuerpo": {},
-                                                    "roles": DECIDIR_BORRADORES},
-    "api/v1/^borradores/(?P<pk>[^/.]+)/rechazar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/rechazar/", "cuerpo": {},
-                                                     "roles": DECIDIR_BORRADORES},
     # API interna: solo tokens de servicio (ADR 0006). Ningún usuario humano, con cualquier rol, puede usarla.
     "api/interno/v1/alertas/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/alertas/", "cuerpo": {}},
     # ADR 0014/0055: SA-03 enumera máquinas y umbrales para el lote; ámbito de plataforma, sin PII.
@@ -68,9 +64,7 @@ RUTAS: dict[str, dict] = {
     "api/interno/v1/diagnosticos/liberar/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/diagnosticos/liberar/", "cuerpo": {"diagnostico_id": 999999}},
     "api/interno/v1/conocimiento/buscar/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/conocimiento/buscar/", "cuerpo": {}},
     "api/interno/v1/paros/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/paros/?maquina_id=999999"},
-    "api/interno/v1/repuestos/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/repuestos/"},
     "api/interno/v1/fichas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/fichas/?marca=Haas&modelo=VF-2"},
-    "api/interno/v1/borradores/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/borradores/", "cuerpo": {}},
     "api/interno/v1/personas/": {"tipo": SERVICIO, "metodo": "GET", "url": "/api/interno/v1/personas/"},
     "api/interno/v1/logs/": {"tipo": SERVICIO, "metodo": "POST", "url": "/api/interno/v1/logs/",
                              "cuerpo": {"eventos": []}},
@@ -79,6 +73,8 @@ RUTAS: dict[str, dict] = {
                                         "roles": frozenset({"R-05"})},
     "api/observacion/v1/bitacora/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/bitacora/",
                                      "roles": frozenset({"R-05"})},
+    "api/observacion/v1/pymes/<int:pk>/licencia/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/pymes/999999/licencia/",
+        "cuerpo": {}, "roles": roles_que("Cambiar la licencia de una PYME (RF-36)")},
     "api/observacion/v1/pymes/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/pymes/",
                                   "cuerpo": {"nombre": "Matriz", "limite_monto": "100.00"}, "roles": frozenset({"R-05"})},
     "api/observacion/v1/usuarios/": {"tipo": ROL, "metodo": "POST", "url": "/api/observacion/v1/usuarios/",
@@ -126,7 +122,6 @@ RUTAS: dict[str, dict] = {
     "api/v1/^bitacora/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/bitacora/", "cuerpo": {},
                            "roles": roles_que("Escribir bitácora técnica por máquina (RF-20)")},
     "api/v1/^componentes/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/", "roles": roles_que("Ver el panel de componentes por PYME")},
-    "api/v1/^repuestos/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/", "roles": roles_que("Ver el panel de componentes por PYME")},
     "api/v1/^fichas-modelo/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/fichas-modelo/", "roles": roles_que("Ver el panel de componentes por PYME")},
     "api/v1/informes/tecnico/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/informes/tecnico/?maquina_id=999999",
                                  "roles": roles_que("Generar y descargar informe técnico (RF-22)")},
@@ -134,13 +129,6 @@ RUTAS: dict[str, dict] = {
     "api/v1/^diagnosticos/(?P<pk>[^/.]+)/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/diagnosticos/999999/", "roles": roles_que("Ver alertas y diagnósticos")},
     "api/v1/^componentes/(?P<pk>[^/.]+)/$": {
         "tipo": ROL, "metodo": "GET", "url": "/api/v1/componentes/999999/",
-        "roles": roles_que("Ver el panel de componentes por PYME"),
-        "metodos": {"GET": roles_que("Ver el panel de componentes por PYME"),
-                    "PUT": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)"),
-                    "PATCH": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
-    },
-    "api/v1/^repuestos/(?P<pk>[^/.]+)/$": {
-        "tipo": ROL, "metodo": "GET", "url": "/api/v1/repuestos/999999/",
         "roles": roles_que("Ver el panel de componentes por PYME"),
         "metodos": {"GET": roles_que("Ver el panel de componentes por PYME"),
                     "PUT": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)"),
@@ -155,8 +143,6 @@ RUTAS: dict[str, dict] = {
     },
     "api/v1/^componentes/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/componentes/999999/desactivar/",
                                                         "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
-    "api/v1/^repuestos/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/repuestos/999999/desactivar/",
-                                                       "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
     "api/v1/^fichas-modelo/(?P<pk>[^/.]+)/desactivar/$": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/fichas-modelo/999999/desactivar/",
                                                            "roles": roles_que("Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)")},
     "api/v1/^manuales/$": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/manuales/", "cuerpo": {},
@@ -183,14 +169,11 @@ RUTAS: dict[str, dict] = {
         "cuerpo": {"contexto_tipo": "alerta", "contexto_id": 1, "pregunta": "aceite"}, "roles": NOTIFICACIONES},
     "api/v1/feedback/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/feedback/",
         "cuerpo": {"tipo": "utilidad", "referencia_id": 999999, "valor": "util"}, "roles": NOTIFICACIONES},
-    "api/v1/metricas/calidad/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/metricas/calidad/", "roles": DECIDIR_BORRADORES},
-    "api/v1/borradores/<int:borrador_id>/pago/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/borradores/999999/pago/", "cuerpo": {}, "roles": DECIDIR_BORRADORES},
-    "api/v1/pagos/<int:pago_id>/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/pagos/999999/", "roles": DECIDIR_BORRADORES},
+    "api/v1/metricas/calidad/": {"tipo": ROL, "metodo": "GET", "url": "/api/v1/metricas/calidad/", "roles": VER_METRICAS},
     "api/v1/recomendaciones/": {"tipo": ROL, "metodo": "POST", "url": "/api/v1/recomendaciones/", "cuerpo": {},
                                "roles": roles_que("Enviar una recomendación al Buzón (RF-35)")},
     "api/observacion/v1/recomendaciones/": {"tipo": ROL, "metodo": "GET", "url": "/api/observacion/v1/recomendaciones/",
                                             "roles": roles_que("Leer el Buzón de recomendaciones de todas las PYMES (RF-35, ADR 0064)")},
-    "api/webhooks/stripe/": {"tipo": PUBLICA, "metodo": "POST", "url": "/api/webhooks/stripe/", "cuerpo": {}},
 }
 
 
@@ -210,10 +193,11 @@ def sin_clasificar(patrones, tabla):
 # DT-36: cobertura por ACCIÓN de §6.1, no solo por ruta. Una acción nueva en la Matriz obliga a
 # declarar aquí su ruta o su exclusión; si no, esta prueba falla aunque todas las rutas estén clasificadas.
 ACCIONES_CON_RUTA = {
+    "Cambiar la licencia de una PYME (RF-36)": ["api/observacion/v1/pymes/<int:pk>/licencia/"],
     "Crear una PYME (empresa)": ["api/observacion/v1/pymes/"],
     "Gestionar usuarios de su PYME": ["api/observacion/v1/usuarios/", "api/observacion/v1/usuarios/listado/"],
     "Registrar máquinas y umbrales por API (RF-03, ADR 0038)": ["api/v1/^maquinas/$"],
-    "Registrar catálogo (componentes y repuestos)": ["api/v1/^componentes/$", "api/v1/^repuestos/$", "api/v1/^fichas-modelo/$"],
+    "Registrar catálogo (componentes y repuestos)": ["api/v1/^componentes/$","api/v1/^fichas-modelo/$"],
     "Registrar un paro": ["api/v1/^paros/$"],
     "Registrar un paro sin conexión (solo Android) [propuesto]": ["api/v1/^paros/sincronizar/$"],
     "Corregir un paro ya cerrado": ["api/v1/^paros/(?P<pk>[^/.]+)/corregir/$",
@@ -223,8 +207,6 @@ ACCIONES_CON_RUTA = {
     "Ver notificaciones y mantenimiento sugerido (RF-12/RF-19)": ["api/v1/^notificaciones/$", "api/v1/^notificaciones/sin-leer/$"],
     "Marcar notificación como leída": ["api/v1/^notificaciones/(?P<pk>[^/.]+)/leer/$",
                                        "api/v1/^notificaciones/leer-todas/$"],
-    "Aprobar, editar o rechazar un borrador": ["api/v1/^borradores/$", "api/v1/^borradores/(?P<pk>[^/.]+)/aprobar/$",
-                                               "api/v1/^borradores/(?P<pk>[^/.]+)/rechazar/$"],
     "Ver el tablero de indicadores": ["api/v1/tablero/"],
     "Ver la cola Hoy (priorización)": ["api/v1/hoy/"],
     "Leer la bitácora de auditoría": ["api/v1/^bitacora/$"],
@@ -233,11 +215,11 @@ ACCIONES_CON_RUTA = {
     "Generar y descargar informe técnico (RF-22)": ["api/v1/informes/tecnico/"],
     "Gestionar componentes y repuestos: crear, listar, editar, desactivar (RF-23)": [
         "api/v1/^componentes/$", "api/v1/^componentes/(?P<pk>[^/.]+)/$", "api/v1/^componentes/(?P<pk>[^/.]+)/desactivar/$",
-        "api/v1/^repuestos/$", "api/v1/^repuestos/(?P<pk>[^/.]+)/$", "api/v1/^repuestos/(?P<pk>[^/.]+)/desactivar/$",
+
         "api/v1/^fichas-modelo/$", "api/v1/^fichas-modelo/(?P<pk>[^/.]+)/$", "api/v1/^fichas-modelo/(?P<pk>[^/.]+)/desactivar/$",
     ],
     "Ver el panel de componentes por PYME": ["api/v1/^maquinas/panel/$", "api/v1/^componentes/$",
-                                             "api/v1/^repuestos/$", "api/v1/^fichas-modelo/$"],
+"api/v1/^fichas-modelo/$"],
     "Ver datos de negocio de cualquier PYME": None,
     "Ver el panel operativo de la aplicación": ["api/observacion/v1/comprobar/", "api/observacion/v1/eventos/",
                                                "api/observacion/v1/logs/"],
@@ -288,7 +270,7 @@ def test_una_ruta_nueva_sin_clasificar_hace_fallar_el_control():
 
 def test_los_verbos_de_escritura_del_catalogo_estan_clasificados():
     """PUT y PATCH existen en los viewsets (UpdateModelMixin) y hoy no tienen denegación probada."""
-    for ruta in ("api/v1/^componentes/(?P<pk>[^/.]+)/$", "api/v1/^repuestos/(?P<pk>[^/.]+)/$"):
+    for ruta in ("api/v1/^componentes/(?P<pk>[^/.]+)/$",):
         assert {"PUT", "PATCH"} <= set(RUTAS[ruta].get("metodos", {}))
 
 

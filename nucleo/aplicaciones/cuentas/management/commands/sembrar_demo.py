@@ -16,9 +16,8 @@ from django.utils import timezone
 from aplicaciones.activos.models import Maquina
 from aplicaciones.alertas.models import Alerta, Diagnostico, Evidencia, EstadoDiagnostico, TipoEvidencia
 from aplicaciones.bitacora.models import Entrada
-from aplicaciones.componentes.models import Componente, Repuesto
+from aplicaciones.componentes.models import Componente
 from aplicaciones.notificaciones.models import Notificacion
-from aplicaciones.ordenes.models import Borrador
 from aplicaciones.paros.models import Paro
 from aplicaciones.pymes.models import Pyme
 from nucleo_comun.roles import Rol
@@ -55,7 +54,7 @@ class Command(BaseCommand):
             return
 
         pyme, _ = Pyme.objects.get_or_create(
-            pk=1, defaults={"nombre": PYME_NOMBRE, "limite_monto": "20000.00"})
+            pk=1, defaults={"nombre": PYME_NOMBRE})
         tecnico = self._usuario(EMAIL_TECNICO, "Técnico Demo", Rol.TECNICO, pyme, clave)
 
         maquinas = []
@@ -66,6 +65,18 @@ class Command(BaseCommand):
             maquinas.append(maquina)
         for modelo in (Pyme, Maquina):
             _adelantar_contador(modelo)
+        # ADR 0069: sin estos datos la demo no enseña fechas ni costos. No pisa lo que ya se anotó.
+        for maquina in maquinas:
+            maquina.fecha_compra = maquina.fecha_compra or timezone.localdate() - timedelta(days=400)
+            maquina.costo_hora_paro = maquina.costo_hora_paro or Decimal("800.00")
+            maquina.save(update_fields=["fecha_compra", "costo_hora_paro"])
+        # Una falla ya cerrada, para que haya con qué estimar la duración de un paro.
+        hace_un_mes = timezone.now() - timedelta(days=30)
+        Paro.objects.de(pyme).get_or_create(
+            uuid_cliente=uuid.uuid5(uuid.NAMESPACE_DNS, "fabpilot-demo-paro-cerrado"),
+            defaults={"pyme": pyme, "maquina": maquinas[0], "inicio": hace_un_mes,
+                      "fin": hace_un_mes + timedelta(hours=3), "captured_at": hace_un_mes,
+                      "tipo": Paro.Tipo.NO_PLANIFICADO, "causa": "Banda rota (simulación)", "registrado_por": tecnico})
 
         hoy = timezone.localdate()
         Componente.objects.de(pyme).get_or_create(
@@ -73,12 +84,6 @@ class Command(BaseCommand):
             defaults={"pyme": pyme, "tipo": "mecanico", "fuente": "Catálogo semilla",
                       "url_oficial": "https://www.haascnc.com/", "fecha_verificacion": hoy,
                       "aprobado": True, "aprobado_por": tecnico, "aprobado_en": timezone.now()})
-        repuesto, _ = Repuesto.objects.de(pyme).get_or_create(
-            nombre="Rodamiento de husillo",
-            defaults={"pyme": pyme, "precio": "1850.00", "fuente": "Catálogo semilla",
-                      "url_oficial": "https://www.haascnc.com/", "fecha_verificacion": hoy,
-                      "aprobado": True, "aprobado_por": tecnico, "aprobado_en": timezone.now()})
-
         inicio = timezone.now() - timedelta(hours=2)
         paro, _ = Paro.objects.de(pyme).get_or_create(
             uuid_cliente=uuid.uuid5(uuid.NAMESPACE_DNS, "fabpilot-demo-paro-1"),
@@ -104,11 +109,6 @@ class Command(BaseCommand):
         Evidencia.objects.de(pyme).get_or_create(
             pyme=pyme, diagnostico=diagnostico, tipo=TipoEvidencia.PARO, referencia=f"P-{paro.pk}")
 
-        Borrador.objects.de(pyme).get_or_create(
-            descripcion="Sustituir rodamiento de husillo (simulación)",
-            defaults={"pyme": pyme, "maquina": maquinas[0], "repuesto": repuesto,
-                      "cantidad": 1, "monto": "1850.00", "creado_por_tipo": "persona",
-                      "creado_por": str(tecnico.pk)})
         # Dataset curado (2026-11-29): una notificación por tipo para que la campana
         # muestre tanto una Alerta como un Mantenimiento sugerido (RF-12 y RF-19).
         if not Notificacion.objects.de(pyme).filter(tipo=Notificacion.Tipo.ALERTA).exists():

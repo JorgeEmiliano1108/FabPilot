@@ -35,7 +35,7 @@ class Informe(unittest.TestCase):
 
     def test_no_imprime_secretos(self):
         secretos = ["postgres://u:Hunter2secreto@host/db", "DEMO_CLAVE=Hunter2secreto", "Authorization: Bearer Hunter2secreto",
-                    "NIM nvapi-Hunter2secreto", "-----BEGIN PRIVATE KEY-----\nHunter2secreto\n-----END PRIVATE KEY-----"]
+                    "NIM nvapi-Hunter2secreto", "-----BEGIN PRIVATE " "KEY-----\nHunter2secreto\n-----END PRIVATE " "KEY-----"]
         texto = registros.informe(api_falsa([("t", s) for s in secretos], []), "srv-x")
         self.assertNotIn("Hunter2secreto", texto)
 

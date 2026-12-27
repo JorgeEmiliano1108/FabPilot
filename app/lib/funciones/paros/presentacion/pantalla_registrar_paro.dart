@@ -19,17 +19,21 @@ import '../dominio/paro_local.dart';
 
 /// P-04 · Registrar paro (ADR 0066): pantalla de detalle con una sola acción. Funciona sin conexión (RF-13).
 class PantallaRegistrarParo extends ConsumerStatefulWidget {
-  const PantallaRegistrarParo({super.key});
+  const PantallaRegistrarParo({super.key, this.maquinaId, this.planificado = false});
+
+  /// Cuando se llega desde Mantenimiento: la Máquina y el tipo ya se saben.
+  final int? maquinaId;
+  final bool planificado;
 
   @override
   ConsumerState<PantallaRegistrarParo> createState() => _EstadoRegistrarParo();
 }
 
 class _EstadoRegistrarParo extends ConsumerState<PantallaRegistrarParo> {
-  int? _maquinaId;
+  late int? _maquinaId = widget.maquinaId;
   bool _propuesta = false; // la máquina vino del último paro, no de la persona
   bool _eligio = false;
-  String _tipo = 'no_planificado';
+  late String _tipo = widget.planificado ? 'planificado' : 'no_planificado';
   String? _errorMaquina, _errorCausa, _errorGeneral;
   bool _enviando = false;
 

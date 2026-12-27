@@ -71,3 +71,13 @@ sql "WITH p AS (INSERT INTO pymes_pyme (nombre, limite_monto) VALUES ('Cliente',
 for _ in $(seq 20); do [ "$(sql "SELECT count(*) FROM notificaciones_notificacion")" = 1 ] && break; sleep 2; done
 [ "$(sql "SELECT count(*) FROM notificaciones_notificacion")" = 1 ] || falla "el aviso no se generó sin reiniciar"
 echo "OK     los avisos se generan sin reiniciar el servicio"
+
+# DT-144: con las dos variables del despliegue, ese mismo arranque sin demo crea a su primer Administrador.
+podman rm -f "$app" >/dev/null
+podman run -d --name "$app" --network "$red" -p 127.0.0.1::10000 "${sin_demo[@]}" -e ADMIN_INICIAL_CORREO=duena@prueba.mx \
+  -e ADMIN_INICIAL_CLAVE=Temporal-desechable-de-pruebas-1 "$img" >/dev/null || falla "la imagen no arrancó con el Administrador inicial"
+url="http://$(podman port "$app" 10000)"
+for _ in $(seq 90); do curl -s -m 2 -o /dev/null "$url/api/v1/salud" && break; sleep 2; done  # NOSONAR: http local
+[ "$(sql "SELECT string_agg(email || ' ' || debe_cambiar_clave, ', ') FROM cuentas_usuario")" = "duena@prueba.mx true" ] || falla "no se creó el primer Administrador"
+podman logs "$app" 2>&1 | grep -q 'Temporal-desechable' && falla "la clave inicial salió en los registros"
+echo "OK     el primer Administrador nace de sus variables y la clave no sale en los registros"

@@ -33,6 +33,11 @@ services:
       # La clave se elige en el dashboard; si falta, el seed no hace nada.
       - key: DEMO_CLAVE
         sync: false
+      # DT-144: primer Administrador de un despliegue con clientes. Solo se usan si no existe ninguno.
+      - key: ADMIN_INICIAL_CORREO
+        sync: false
+      - key: ADMIN_INICIAL_CLAVE
+        sync: false
       # El sembrador guardaba su idempotencia en /tmp y creaba una Alerta por reinicio.
       # Se desactiva: el conjunto curado lo siembra `sembrar_demo` de forma idempotente.
       - key: SIMULAR_DEMO

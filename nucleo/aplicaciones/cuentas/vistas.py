@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, extend_schema_serializer
-from rest_framework.exceptions import AuthenticationFailed, Throttled
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, Throttled, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -25,8 +25,9 @@ from nucleo_comun.registro import evento, ip_de, marcar
 
 from . import bloqueo
 from .autenticado import usuario_de
-from .serializadores import ParDeTokens, PerfilSerializador
-from .sesiones import sesion_vigente
+from .clave_demo import CORREOS_DEMO
+from .serializadores import CambioDeClave, ParDeTokens, PerfilSerializador, TokenConRol
+from .sesiones import cortar_sesiones, sesion_vigente
 
 MENSAJE_DE_BLOQUEO = "Demasiados intentos fallidos. Inténtalo de nuevo más tarde."
 
@@ -133,4 +134,36 @@ class Perfil(APIView):
         u = usuario_de(request)
         pyme = u.pyme
         return Response(PerfilSerializador({"nombre": u.nombre, "rol": u.rol, "pyme": pyme.nombre if pyme else None,
-                                           "asistente_habilitado": settings.CONVERSACION_HABILITADA}).data)
+                                           "asistente_habilitado": settings.CONVERSACION_HABILITADA,
+                                           "debe_cambiar_clave": u.debe_cambiar_clave}).data)
+
+
+class CambioDeContrasena(APIView):
+    """`POST /api/v1/auth/clave/` (DT-144): cada persona cambia la suya. Cierra las demás sesiones y devuelve un par
+    nuevo para seguir dentro. Los fallos de la contraseña actual cuentan para el mismo bloqueo del acceso."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "acceso"
+
+    @extend_schema(request=CambioDeClave, responses=ParDeTokens, summary="Cambiar mi contraseña")
+    def post(self, request: Request) -> Response:
+        usuario = usuario_de(request)
+        if usuario.email in CORREOS_DEMO:
+            raise PermissionDenied("La cuenta de demostración es compartida: su contraseña no se cambia.")
+        espera = bloqueo.segundos_de_bloqueo(usuario.email, ip_de(request))
+        if espera:
+            raise marcar(Throttled(wait=espera, detail=MENSAJE_DE_BLOQUEO), "acceso_bloqueado", huella=huella(usuario.email))
+        esquema = CambioDeClave(data=request.data, context={"cuenta": usuario})
+        if not esquema.is_valid():
+            if "actual" in esquema.errors:
+                bloqueo.registrar_fallo(usuario.email, ip_de(request))
+            raise ValidationError(esquema.errors)
+        with transaction.atomic():
+            usuario.set_password(esquema.validated_data["nueva"])
+            usuario.debe_cambiar_clave = False
+            usuario.save(update_fields=["password", "debe_cambiar_clave"])
+            cortar_sesiones(usuario)
+        refresco = cast(RefreshToken, TokenConRol.get_token(usuario))
+        evento("clave_cambiada", logging.INFO, huella=huella(usuario.email))
+        return Response({"access": str(refresco.access_token), "refresh": str(refresco)})

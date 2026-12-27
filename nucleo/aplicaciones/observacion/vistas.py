@@ -1,6 +1,7 @@
 """API del panel operativo del Administrador (R-05). Sin datos de negocio de las PYMES."""
 from datetime import timedelta
 
+from django.db.models import Count
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
@@ -23,10 +24,11 @@ from aplicaciones.alertas.models import Diagnostico
 from aplicaciones.buzon.models import Recomendacion
 from aplicaciones.cuentas.sesiones import cortar_sesiones
 from aplicaciones.internos.autenticacion import PermisoDeServicio, TokenDeServicio
+from aplicaciones.activos.models import Maquina
 from aplicaciones.pymes.models import Pyme
 
 from .models import EntradaDePlataforma, EventoDeComponente, RegistroDeSistema
-from .serializadores import ClaveDeCuentaSerializador, EstadoDeCuentaSerializador, MaquinaSerializador, PymeSerializador, UsuarioSerializador
+from .serializadores import ClaveDeCuentaSerializador, EstadoDeCuentaSerializador, MaquinaSerializador, LicenciaSerializador, PymeSerializador, UsuarioSerializador
 from .servicio import comprobar_componente, estado_de_la_aplicacion
 
 
@@ -232,7 +234,29 @@ class PymeVista(_AltaVista):
     def get(self, request):
         paginador = PaginacionDelNucleo()
         pagina = paginador.paginate_queryset(Pyme.objects.order_by("nombre"), request, view=self)
-        return paginador.get_paginated_response([{"id": p.pk, "nombre": p.nombre} for p in pagina])
+        # Solo el número de Máquinas, para decidir la licencia: ningún dato de negocio de la PYME.
+        usadas = dict(Maquina.objects.sin_filtro_de_pyme().filter(pyme__in=pagina)
+                      .values_list("pyme").annotate(n=Count("pk")))
+        return paginador.get_paginated_response([{
+            "id": p.pk, "nombre": p.nombre, "maquinas": usadas.get(p.pk, 0),
+            "limite_maquinas": p.limite_maquinas, "licencia_vence": p.licencia_vence,
+        } for p in pagina])
+
+
+class LicenciaVista(_VistaDelAdministrador):
+    """DT-143 (RF-36): el Administrador amplía el límite de Máquinas de una PYME o le pone vencimiento."""
+
+    @extend_schema(request=LicenciaSerializador, responses={200: None}, summary="Cambiar la licencia de una PYME (solo R-05)")
+    def post(self, request, pk: int):
+        esquema = LicenciaSerializador(data=request.data)
+        esquema.is_valid(raise_exception=True)
+        datos = esquema.validated_data
+        with transaction.atomic():
+            pyme = get_object_or_404(Pyme.objects.select_for_update(), pk=pk)
+            pyme.limite_maquinas, pyme.licencia_vence = datos["limite_maquinas"], datos["vence"]
+            pyme.save(update_fields=["limite_maquinas", "licencia_vence"])
+            EntradaDePlataforma.objects.create(actor=request.user, accion="cambiar licencia", referencia=f"pyme:{pyme.pk}")
+        return Response({"limite_maquinas": pyme.limite_maquinas, "licencia_vence": pyme.licencia_vence})
 
 
 class UsuarioVista(_AltaVista):

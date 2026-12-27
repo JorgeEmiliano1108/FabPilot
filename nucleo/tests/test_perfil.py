@@ -14,12 +14,12 @@ def test_cada_rol_de_una_pyme_ve_su_nombre_su_rol_y_su_pyme(rol, crear_usuario, 
     u = crear_usuario(rol, pyme_a)
     r = cliente_de(u).get(URL)
     assert r.status_code == 200
-    assert r.json() == {"nombre": u.nombre, "rol": rol.value, "pyme": pyme_a.nombre, "asistente_habilitado": False}
+    assert r.json() == {"nombre": u.nombre, "rol": rol.value, "pyme": pyme_a.nombre, "asistente_habilitado": False, "debe_cambiar_clave": False}
 
 
 def test_el_operador_de_plataforma_no_tiene_pyme(crear_usuario, cliente_de):
     u = crear_usuario(Rol.ADMINISTRADOR, None)
-    assert cliente_de(u).get(URL).json() == {"nombre": u.nombre, "rol": "R-05", "pyme": None, "asistente_habilitado": False}
+    assert cliente_de(u).get(URL).json() == {"nombre": u.nombre, "rol": "R-05", "pyme": None, "asistente_habilitado": False, "debe_cambiar_clave": False}
 
 
 def test_muestra_la_pyme_de_quien_llama_y_no_la_de_otra(crear_usuario, cliente_de, pyme_a, pyme_b):
@@ -30,7 +30,7 @@ def test_muestra_la_pyme_de_quien_llama_y_no_la_de_otra(crear_usuario, cliente_d
 def test_no_devuelve_ningun_dato_de_mas(crear_usuario, cliente_de, pyme_a):
     u = crear_usuario(Rol.TECNICO, pyme_a)
     texto = cliente_de(u).get(URL).text
-    assert u.email not in texto and "password" not in texto.lower() and set(cliente_de(u).get(URL).json()) == {"nombre", "rol", "pyme", "asistente_habilitado"}
+    assert u.email not in texto and "password" not in texto.lower() and set(cliente_de(u).get(URL).json()) == {"nombre", "rol", "pyme", "asistente_habilitado", "debe_cambiar_clave"}
 
 
 def test_sin_credenciales_es_401():

@@ -19,16 +19,10 @@ from . import servicio
 from .models import Feedback
 
 class SolicitudFeedback(serializers.Serializer[Any]):
-    tipo = serializers.ChoiceField(choices=("utilidad", "repuesto"))
+    tipo = serializers.ChoiceField(choices=("utilidad",))
     referencia_id = serializers.IntegerField(min_value=1)
-    valor = serializers.ChoiceField(choices=("util", "no_util", "correcto", "incorrecto"))
+    valor = serializers.ChoiceField(choices=("util", "no_util"))
     nota = serializers.CharField(max_length=500, allow_blank=True, required=False, default="")
-
-    def validate(self, datos: dict[str, Any]) -> dict[str, Any]:
-        permitidos = ("util", "no_util") if datos["tipo"] == "utilidad" else ("correcto", "incorrecto")
-        if datos["valor"] not in permitidos:
-            raise serializers.ValidationError("Valor no válido para este tipo.")
-        return datos
 
 
 class FeedbackVista(APIView):
@@ -43,8 +37,7 @@ class FeedbackVista(APIView):
         esquema = SolicitudFeedback(data=request.data)
         esquema.is_valid(raise_exception=True)
         datos = esquema.validated_data
-        modelo_ref = apps.get_model("alertas", "Alerta") if datos["tipo"] == "utilidad" \
-            else apps.get_model("ordenes", "Borrador")
+        modelo_ref = apps.get_model("alertas", "Alerta")
         if not modelo_ref.objects.de(pyme).filter(pk=datos["referencia_id"]).exists():
             raise NotFound("Ese objeto no existe en tu PYME.")
         try:

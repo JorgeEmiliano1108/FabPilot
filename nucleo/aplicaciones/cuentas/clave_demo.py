@@ -20,3 +20,7 @@ def aplicar_clave_demo(usuario: Usuario, clave: str) -> None:
     usuario.save(update_fields=["password", "is_active"])
     if recuperar:
         cortar_sesiones(usuario)
+
+
+# Cuentas compartidas entre quienes prueban la demo: no se les exige ni se les permite cambiar la clave.
+CORREOS_DEMO = ("tecnico@demo.fabpilot.mx", "admin@demo.fabpilot.mx")

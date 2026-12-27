@@ -30,9 +30,6 @@ class TextosEs extends Textos {
   String get tituloAlerta => 'Alerta';
 
   @override
-  String get tituloBorradores => 'Borradores';
-
-  @override
   String get tituloTablero => 'Tablero';
 
   @override
@@ -318,10 +315,6 @@ class TextosEs extends Textos {
       'No hay conexión. Revisa tu red e inténtalo de nuevo.';
 
   @override
-  String get decisionSinConexion =>
-      'Necesitas conexión para aprobar o rechazar';
-
-  @override
   String get fechaCompraSeRegistraAlAlta =>
       'La fecha de compra se registra al dar de alta la máquina.';
 
@@ -452,12 +445,6 @@ class TextosEs extends Textos {
   String get tituloBitacoraCompacto => 'Bitácora';
 
   @override
-  String get tituloHistorialCompacto => 'Historial';
-
-  @override
-  String get tituloInformeCompacto => 'Informe';
-
-  @override
   String get sinMaquinas => 'No hay máquinas registradas en tu PYME.';
 
   @override
@@ -509,9 +496,6 @@ class TextosEs extends Textos {
 
   @override
   String get hoyRevisarAlerta => 'Revisar alerta';
-
-  @override
-  String get hoyRevisarBorrador => 'Revisar borrador';
 
   @override
   String get hoyVerPlan => 'Ver plan';
@@ -625,9 +609,6 @@ class TextosEs extends Textos {
       'Contraseña incorrecta. Inténtalo de nuevo.';
 
   @override
-  String get sinBorradores => 'No hay borradores pendientes.';
-
-  @override
   String get sinParos => 'No hay paros registrados para esta máquina.';
 
   @override
@@ -714,31 +695,6 @@ class TextosEs extends Textos {
 
   @override
   String get origenSistema => 'Generado por el sistema';
-
-  @override
-  String get propuestaEnProceso => 'El asistente está analizando la alerta…';
-
-  @override
-  String get propuestaSinEvidencia =>
-      'No hay datos suficientes para respaldar una propuesta.';
-
-  @override
-  String get propuestaExcedeLimite =>
-      'El monto supera el límite de tu empresa. Gestiona la compra manualmente.';
-
-  @override
-  String get propuestaError => 'El asistente no pudo completar la propuesta.';
-
-  @override
-  String get propuestaObsoleta => 'Esta propuesta ya no está vigente.';
-
-  @override
-  String propuestaBasadaEn(int n) {
-    return 'Basada en $n datos citados';
-  }
-
-  @override
-  String get propuestaVerBitacora => 'Ver bitácora';
 
   @override
   String get propuestaEnviando => 'Enviando la decisión…';
@@ -997,26 +953,6 @@ class TextosEs extends Textos {
       'No pudimos cerrar el paro. Inténtalo de nuevo.';
 
   @override
-  String get confirmarAprobacionTitulo => 'Confirmar aprobación';
-
-  @override
-  String get confirmarRechazoTitulo => 'Confirmar rechazo';
-
-  @override
-  String get confirmarAprobar => 'Aprobar orden';
-
-  @override
-  String get confirmarRechazar => 'Rechazar borrador';
-
-  @override
-  String get confirmarAprobacionConsecuencia =>
-      'La orden quedará aprobada con tu nombre. Esta acción no se puede deshacer.';
-
-  @override
-  String get confirmarRechazoConsecuencia =>
-      'El borrador quedará rechazado y la decisión se registrará en la bitácora.';
-
-  @override
   String get motivoRechazo => 'Motivo del rechazo (opcional)';
 
   @override
@@ -1196,25 +1132,10 @@ class TextosEs extends Textos {
   String get feedbackNo => 'No';
 
   @override
-  String get feedbackRepuesto => '¿Era correcto el repuesto?';
-
-  @override
   String get feedbackGracias => 'Gracias. Tu opinión quedó registrada.';
 
   @override
-  String get pagarPrueba => 'Pagar en modo de prueba';
-
-  @override
-  String get modoPruebaAviso => 'Modo de prueba: no se hará ningún cargo.';
-
-  @override
-  String get confirmarPagoTitulo => 'Confirmar pago de prueba';
-
-  @override
   String get abrirCheckout => 'Abrir checkout';
-
-  @override
-  String get pagoPreparado => 'La página de pago de prueba está lista.';
 
   @override
   String get tituloAdministrar => 'Administrar';
@@ -1224,12 +1145,6 @@ class TextosEs extends Textos {
 
   @override
   String get guardar => 'Guardar';
-
-  @override
-  String get crearRepuesto => 'Nuevo repuesto';
-
-  @override
-  String get tituloRepuestos => 'Repuestos';
 
   @override
   String get estadoComponentes => 'Estado de los componentes';
@@ -1255,9 +1170,6 @@ class TextosEs extends Textos {
   @override
   String get errorCargarEmpresas =>
       'No pudimos cargar las empresas. Vuelve a abrir esta sección.';
-
-  @override
-  String get limiteDeMonto => 'Límite de monto';
 
   @override
   String get umbralEntreCeroYUno => 'Entre 0 y 1 (ej. 0.70).';
@@ -1451,6 +1363,133 @@ class TextosEs extends Textos {
 
   @override
   String get claveRestablecida => 'Contraseña restablecida';
+
+  @override
+  String get tituloMantenimiento => 'Mantenimiento';
+
+  @override
+  String get tituloMantenimientoCompacto => 'Revisiones';
+
+  @override
+  String proximaRevision(String fecha) {
+    return 'Próxima revisión: $fecha';
+  }
+
+  @override
+  String costoDelParo(String monto, String horas) {
+    return 'Si se detiene, cuesta cerca de \$$monto MXN ($horas h).';
+  }
+
+  @override
+  String get faltaFechaDeCompra =>
+      'Anota la fecha de compra para calcular cuándo revisarla.';
+
+  @override
+  String get faltaCosto =>
+      'Anota el costo por hora de paro para estimar cuánto cuesta.';
+
+  @override
+  String get faltanParos =>
+      'Aún no hay paros sin planear cerrados para saber cuánto dura uno.';
+
+  @override
+  String get baseFallas => 'Según el tiempo entre sus fallas.';
+
+  @override
+  String get baseFicha => 'Según su manual aprobado.';
+
+  @override
+  String get baseIntervalo =>
+      'Calculada desde la compra o la última revisión; no predice una falla.';
+
+  @override
+  String get anotarDatos => 'Anotar datos';
+
+  @override
+  String get tableroCostoParos => 'Costo de los paros sin planear';
+
+  @override
+  String tableroParosSinCosto(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n paros son de máquinas sin costo por hora anotado.',
+      one: '1 paro es de una máquina sin costo por hora anotado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get verParosDeLaMaquina => 'Ver paros de esta máquina';
+
+  @override
+  String get escribirNota => 'Escribir nota técnica';
+
+  @override
+  String get registrarRevision => 'Registrar revisión';
+
+  @override
+  String get costoPorHora => 'Costo por hora de paro (MXN)';
+
+  @override
+  String get costoPorHoraAyuda =>
+      'Opcional. Lo que se pierde si esta máquina se detiene una hora.';
+
+  @override
+  String get costoInvalido => 'Escribe un número, sin signos.';
+
+  @override
+  String get licenciaDePyme => 'Licencia de una PYME';
+
+  @override
+  String get limiteDeMaquinas => 'Límite de máquinas';
+
+  @override
+  String get licenciaVence => 'Vence (opcional)';
+
+  @override
+  String get licenciaVenceAyuda => 'Vacío: no vence. Ej. 2027-12-31';
+
+  @override
+  String get limiteInvalido => 'Escribe un número entero de 0 a 10000.';
+
+  @override
+  String usoDeLicencia(int usadas, int limite) {
+    return 'Usa $usadas de $limite máquinas.';
+  }
+
+  @override
+  String get cambiarContrasena => 'Cambiar mi contraseña';
+
+  @override
+  String get contrasenaActual => 'Contraseña actual';
+
+  @override
+  String get contrasenaNueva => 'Contraseña nueva';
+
+  @override
+  String get contrasenaRepetida => 'Repite la contraseña nueva';
+
+  @override
+  String get cambiaLaTemporal =>
+      'Tu contraseña es temporal. Cámbiala para continuar.';
+
+  @override
+  String get escribeContrasenaActual => 'Escribe tu contraseña actual.';
+
+  @override
+  String get contrasenaCorta => 'Usa 12 caracteres o más.';
+
+  @override
+  String get contrasenasNoCoinciden =>
+      'Las dos contraseñas nuevas no coinciden.';
+
+  @override
+  String get contrasenaRechazada =>
+      'No se aceptó. Revisa la contraseña actual; la nueva debe ser distinta, no común y no parecida a tu correo.';
+
+  @override
+  String get contrasenaCambiada => 'Contraseña cambiada.';
 }
 
 /// The translations for Spanish Castilian, as used in Mexico (`es_MX`).
@@ -1471,9 +1510,6 @@ class TextosEsMx extends TextosEs {
 
   @override
   String get editar => 'Editar';
-
-  @override
-  String get tituloRepuestos => 'Repuestos';
 
   @override
   String get estadoComponentes => 'Estado de los componentes';

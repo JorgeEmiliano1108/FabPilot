@@ -69,27 +69,23 @@ from aplicaciones.internos.replay import consumir
 comprobar("DT-97: svc_django consume un jti (INSERT en internos_jti_consumido) y rechaza su reenvío", (consumir("jti-de-roles", int(time.time()) + 300), consumir("jti-de-roles", int(time.time()) + 300)), (True, False))
 comprobar("DT-97: svc_django NO puede borrar jti (la purga es de depurar_jti con el rol de migraciones)", puede_borrar("internos_jti_consumido"), "denegado")
 from aplicaciones.activos.models import Maquina
-from aplicaciones.bitacora.models import Entrada
-from aplicaciones.ordenes.models import Aprobacion, Borrador
-maquina = Maquina.objects.create(pyme=pyme, nombre="Torno de prueba de roles", umbral=Decimal("0.70"))
-borrador = Borrador.objects.create(pyme=pyme, maquina=maquina, descripcion="Rodamiento 6204", cantidad=1, monto=Decimal("100.00"),
-                                   creado_por_tipo="cuenta_de_servicio", creado_por="SA-02")
-borrador.estado = "aprobado"; borrador.save()
-Aprobacion.objects.create(borrador=borrador, pyme=pyme, resultado="aprobado", creado_por_tipo="persona", creado_por="1")
-Entrada.objects.create(pyme=pyme, actor_tipo="persona", accion="aprobar borrador", referencia=f"borrador:{borrador.pk}")
-comprobar("PL-12: svc_django crea un borrador, cambia su estado (UPDATE), registra la decisión y la entrada de bitácora con su referencia",
-          (Borrador.objects.de(pyme).get(pk=borrador.pk).estado, Entrada.objects.de(pyme).filter(referencia=f"borrador:{borrador.pk}").count()), ("aprobado", 1))
-comprobar("svc_django NO puede borrar borradores ni decisiones", (puede_borrar("ordenes_aprobacion"), puede_borrar("ordenes_borrador")), ("denegado", "denegado"))
-# PL-13: decidir por HTTP exige SELECT ... FOR UPDATE, que PostgreSQL permite solo con el privilegio UPDATE: con svc_django ha de funcionar.
+comprobar("ADR 0069: los datos de compra se conservan: svc_django NO puede borrar borradores ni decisiones", (puede_borrar("ordenes_aprobacion"), puede_borrar("ordenes_borrador")), ("denegado", "denegado"))
+# DT-143: el alta de máquina bloquea la PYME (SELECT ... FOR UPDATE), que PostgreSQL permite solo con el privilegio UPDATE.
 from nucleo_comun.roles import Rol
-jefe = Usuario.objects.create_user("jefe@prueba.mx", CLAVE, nombre="Técnico", rol=Rol.TECNICO, pyme=pyme)
-pendiente = Borrador.objects.create(pyme=pyme, maquina=maquina, descripcion="Banda", cantidad=1, monto=Decimal("50.00"),
-                                    creado_por_tipo="cuenta_de_servicio", creado_por="SA-02")
-c2 = APIClient()
-c2.credentials(HTTP_AUTHORIZATION="Bearer " + post("/api/v1/auth/token/", {"email": "jefe@prueba.mx", "password": CLAVE}).json()["access"])
-comprobar("PL-13: el técnico aprueba un borrador por HTTP con svc_django (SELECT FOR UPDATE, UPDATE, INSERT)", c2.post(f"/api/v1/borradores/{pendiente.pk}/aprobar/", {}, format="json").status_code, 200)
-comprobar("PL-13: una segunda decisión sobre el mismo borrador da 409", c2.post(f"/api/v1/borradores/{pendiente.pk}/rechazar/", {}, format="json").status_code, 409)
-comprobar("PL-13: la decisión dejó su entrada de bitácora", Entrada.objects.de(pyme).filter(referencia=f"borrador:{pendiente.pk}").count(), 1)
+def entrar(correo, clave):
+    cliente = APIClient()
+    cliente.credentials(HTTP_AUTHORIZATION="Bearer " + post("/api/v1/auth/token/", {"email": correo, "password": clave}).json()["access"])
+    return cliente
+Usuario.objects.create_user("tecnico@prueba.mx", CLAVE, nombre="Técnico", rol=Rol.TECNICO, pyme=pyme)
+tecnico = entrar("tecnico@prueba.mx", CLAVE)
+alta = lambda nombre: tecnico.post("/api/v1/maquinas/", {"nombre": nombre, "fecha_compra": "2026-01-15"}, format="json").status_code
+comprobar("DT-143: el técnico registra una máquina por HTTP con svc_django (SELECT FOR UPDATE, INSERT)", alta("Banda"), 201)
+Usuario.objects.create_user("admin@prueba.mx", CLAVE, nombre="Administrador", rol=Rol.ADMINISTRADOR, pyme=None)
+r = entrar("admin@prueba.mx", CLAVE).post(f"/api/observacion/v1/pymes/{pyme.pk}/licencia/", {"limite_maquinas": 1, "vence": None}, format="json")
+comprobar("DT-143: el Administrador cambia la licencia (UPDATE e INSERT en su bitácora)", r.status_code, 200)
+comprobar("DT-143: con el cupo lleno el alta da 409", alta("Otra"), 409)
+# DT-144: cambiar la contraseña cierra las demás sesiones (UPDATE del usuario e INSERT en la lista negra).
+comprobar("DT-144: cambio de contraseña con svc_django", tecnico.post("/api/v1/auth/clave/", {"actual": CLAVE, "nueva": CLAVE + "-nueva"}, format="json").status_code, 200)
 import io
 from django.core.management import call_command
 _sal = io.StringIO(); call_command("verificar_esquema", stdout=_sal)
@@ -105,7 +101,6 @@ def servicio(cuenta, alcance):
     t = jwt.encode({"sub": cuenta, "scope": alcance, "pyme": pyme.pk, "iat": ahora, "exp": ahora + 300, "aud": "nucleo", "iss": "fabpilot", "jti": uuid.uuid4().hex},
                    claves[cuenta], algorithm="EdDSA", headers={"kid": cuenta})
     cli = APIClient(); cli.credentials(HTTP_AUTHORIZATION=f"Bearer {t}"); return cli
-from aplicaciones.componentes.models import Repuesto
 maq2 = Maquina.objects.create(pyme=pyme, nombre="Prensa de prueba de roles", umbral=Decimal("0.70"))
 r = servicio("SA-03", "alertas:crear").post("/api/interno/v1/alertas/", {"maquina_id": maq2.pk, "puntaje": "0.90", "umbral": "0.70"}, format="json")
 comprobar("DT-118: C-05 crea la alerta con svc_django (INSERT en alertas, diagnóstico y notificación)", r.status_code, 201)
@@ -118,10 +113,6 @@ cuerpo = {"alerta_id": alerta_id, "maquina_id": maq2.pk, "estado": "completo", "
           "evidencia": [{"referencia": "L-20481", "tipo": "lectura", "resumen": "Temperatura 82 °C"}]}
 r = servicio("SA-02", "diagnosticos:crear").post("/api/interno/v1/diagnosticos/", cuerpo, format="json")
 comprobar("DT-118/DT-115: el resultado final sustituye al placeholder sin DELETE (UPDATE e INSERT de evidencia)", r.status_code, 201)
-repuesto_id = Repuesto.objects.create(pyme=pyme, nombre="Rodamiento 6204", precio=Decimal("100.00"), activo=True).pk
-borrador = {"alerta_id": alerta_id, "repuesto_id": repuesto_id, "cantidad": 1, "traza_id": "t" * 32}
-comprobar("DT-118: C-04 crea el borrador con svc_django (INSERT en borrador y bitácora)", servicio("SA-02", "borradores:crear").post("/api/interno/v1/borradores/", borrador, format="json").status_code, 201)
-comprobar("DT-118/DT-116: un segundo borrador de la misma alerta da 409", servicio("SA-02", "borradores:crear").post("/api/interno/v1/borradores/", borrador, format="json").status_code, 409)
 print("roles y migraciones: todo en orden" if fallos == 0 else f"roles y migraciones: {fallos} fallo(s)")
 sys.exit(1 if fallos else 0)
 PY

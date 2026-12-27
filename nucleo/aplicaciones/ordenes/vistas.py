@@ -1,58 +1,20 @@
-from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework import mixins
-from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
+"""Lo que queda de las compras (ADR 0069): la lista vacía que piden las apps anteriores a la 0.1.5.
+Se retira cuando ya no quede ninguna instalada."""
+from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from aplicaciones.cuentas.autenticado import usuario_de
-from nucleo_comun.errores import Conflicto
+from nucleo_comun.permisos import RolPermitido
 from nucleo_comun.roles import Rol
-from nucleo_comun.vistas import VistaDePyme
-
-from .casos_de_uso import BorradorNoEncontrado, decidir_borrador
-from .estados import Decision, TransicionInvalida
-from .models import Borrador
-from .serializadores import BorradorSerializador
-
-# Matriz §6.1: «Aprobar, editar o rechazar un borrador» es del Técnico (ADR 0065; editar queda fuera de v0.1.0, D-27). Una cuenta de servicio no decide.
-DECIDEN = {Rol.TECNICO}
 
 
-RESPUESTAS = {
-    200: BorradorSerializador,
-    401: OpenApiResponse(description="Sin sesión de usuario (un token de servicio tampoco decide)."),
-    403: OpenApiResponse(description="El rol no puede decidir borradores."),
-    404: OpenApiResponse(description="No existe en la PYME de quien decide."),
-    409: OpenApiResponse(description="El borrador ya se decidió; la decisión es final."),
-}
+class BorradoresRetiradosVista(APIView):
+    permission_classes = [RolPermitido]
+    action = "list"
+    roles_por_accion = {"list": {Rol.TECNICO}}
 
-
-class BorradorVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, VistaDePyme):
-    modelo = Borrador
-    serializer_class = BorradorSerializador
-    roles_por_accion = {"list": DECIDEN, "retrieve": DECIDEN, "aprobar": DECIDEN, "rechazar": DECIDEN}
-
-    @extend_schema(request=None, responses=RESPUESTAS, summary="Aprobar un borrador",
-                   description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")
-    @action(detail=True, methods=["post"])
-    def aprobar(self, request: Request, pk: str | None = None) -> Response:
-        return self._decidir(request, pk, Decision.APROBAR)
-
-    @extend_schema(request=None, responses=RESPUESTAS, summary="Rechazar un borrador",
-                   description="Solo R-02 y R-03. Escribe el estado, la decisión y la entrada de bitácora en una transacción.")
-    @action(detail=True, methods=["post"])
-    def rechazar(self, request: Request, pk: str | None = None) -> Response:
-        return self._decidir(request, pk, Decision.RECHAZAR)
-
-    def _decidir(self, request: Request, pk: str | None, decision: Decision) -> Response:
-        if pk is None or not pk.isdigit():
-            raise NotFound()
-        usuario = usuario_de(request)
-        try:
-            borrador = decidir_borrador(pyme=usuario.pyme, borrador_id=int(pk), decision=decision, usuario=usuario)
-        except BorradorNoEncontrado:
-            raise NotFound() from None
-        except TransicionInvalida as ya_decidido:
-            raise Conflicto(str(ya_decidido)) from None
-        return Response(self.get_serializer(borrador).data)
+    @extend_schema(responses={200: {"type": "array", "items": {}}}, deprecated=True,
+                   summary="Siempre vacía: las compras se retiraron (ADR 0069)")
+    def get(self, request: Request) -> Response:
+        return Response([])

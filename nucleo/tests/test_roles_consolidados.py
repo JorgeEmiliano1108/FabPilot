@@ -25,11 +25,10 @@ def test_las_migraciones_pasan_los_roles_retirados_a_tecnico(retirado, pyme_a, d
 
 
 @pytest.mark.parametrize("retirado", ["R-01", "R-02", "R-03"])
-def test_una_cuenta_con_un_rol_retirado_no_puede_nada(retirado, pyme_a, maquina_a, crear_borrador, db):
+def test_una_cuenta_con_un_rol_retirado_no_puede_nada(retirado, pyme_a, maquina_a, db):
     """Si una cuenta conservara un código retirado, la denegación por defecto la deja sin acceso."""
     u = Usuario.objects.create_user("viejo@prueba.mx", CLAVE, nombre="Viejo", rol=retirado, pyme=pyme_a)
     c = APIClient()
     c.credentials(HTTP_AUTHORIZATION="Bearer " + c.post("/api/v1/auth/token/", {"email": u.email, "password": CLAVE}, format="json").json()["access"])
-    b = crear_borrador(pyme_a, maquina_a)
     assert c.get("/api/v1/maquinas/").status_code == 403
-    assert c.post(f"/api/v1/borradores/{b.pk}/aprobar/", {}, format="json").status_code == 403
+    assert c.post("/api/v1/paros/", {}, format="json").status_code == 403

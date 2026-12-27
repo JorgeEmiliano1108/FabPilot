@@ -1,6 +1,6 @@
 # El Borrador referencia la Alerta y el Repuesto
 
-Estado: aceptada (2026-11-23). Revisa D-24, que dejó `Borrador` sin claves foráneas a `Alerta` ni `Repuesto` porque esas entidades no existían en v0.1.0.
+Estado: sustituida por el ADR 0069 (2026-12-26). Antes aceptada (2026-11-23). Revisa D-24, que dejó `Borrador` sin claves foráneas a `Alerta` ni `Repuesto` porque esas entidades no existían en v0.1.0.
 
 **Contexto.** D-24 fue una decisión de alcance, no de diseño: el `Borrador` se creaba con el ORM y el endpoint T-05 quedaba para v0.2. En este MVP `Alerta`, `Diagnóstico`, `Evidencia` y `Repuesto` entran (RF-06, RF-07, RF-08, RF-23), así que la relación debe ser explícita y verificable.
 

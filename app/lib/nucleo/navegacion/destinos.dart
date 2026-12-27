@@ -9,11 +9,9 @@ enum Destino {
   hoy('/hoy', Icons.today_outlined, Icons.today),
   maquinas('/maquinas', Icons.precision_manufacturing_outlined, Icons.precision_manufacturing),
   paros('/paros', Icons.build_circle_outlined, Icons.build_circle),
-  borradores('/borradores', Icons.description_outlined, Icons.description),
+  mantenimiento('/mantenimiento', Icons.event_repeat_outlined, Icons.event_repeat),
   componentes('/componentes', Icons.settings_outlined, Icons.settings),
   bitacora('/bitacora', Icons.history_toggle_off_outlined, Icons.history_toggle_off),
-  historial('/historial', Icons.history_outlined, Icons.history),
-  informe('/informe', Icons.description_outlined, Icons.description),
   panel('/panel', Icons.monitor_heart_outlined, Icons.monitor_heart),
   tablero('/tablero', Icons.insights_outlined, Icons.insights),
   buzon('/buzon', Icons.lightbulb_outline, Icons.lightbulb);
@@ -26,11 +24,9 @@ enum Destino {
         Destino.hoy => t.hoy,
         Destino.maquinas => t.tituloMaquinas,
         Destino.paros => t.tituloParos,
-        Destino.borradores => t.tituloBorradores,
+        Destino.mantenimiento => t.tituloMantenimiento,
         Destino.componentes => t.tituloComponentes,
         Destino.bitacora => t.tituloBitacora,
-        Destino.historial => t.tituloHistorial,
-        Destino.informe => t.tituloInforme,
         Destino.panel => t.tituloPanel,
         Destino.tablero => t.tituloTablero,
         Destino.buzon => t.tituloBuzon,
@@ -43,11 +39,9 @@ enum Destino {
         Destino.hoy => t.hoy,
         Destino.maquinas => t.tituloMaquinas,
         Destino.paros => t.tituloParos,
-        Destino.borradores => t.tituloBorradores,
+        Destino.mantenimiento => t.tituloMantenimientoCompacto,
         Destino.componentes => t.tituloComponenteCompacto,
         Destino.bitacora => t.tituloBitacoraCompacto,
-        Destino.historial => t.tituloHistorialCompacto,
-        Destino.informe => t.tituloInformeCompacto,
         Destino.panel => t.tituloPanel,
         Destino.tablero => t.tituloTablero,
         Destino.buzon => t.tituloBuzon,
@@ -55,11 +49,11 @@ enum Destino {
 }
 
 /// Barra inferior / riel: 4 destinos (DESIGN §3.2, ADR 0066). El resto vive en el cajón.
-const _tecnico = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.borradores];
+const _tecnico = [Destino.hoy, Destino.maquinas, Destino.paros, Destino.mantenimiento];
 
 /// Destinos secundarios: los que no caben en la barra siguen accesibles desde el cajón (DESIGN §3.3).
 /// Nunca se repite un destino principal en el cajón.
-const _secundariosTecnico = [Destino.bitacora, Destino.componentes, Destino.historial, Destino.informe, Destino.tablero, Destino.buzon];
+const _secundariosTecnico = [Destino.bitacora, Destino.componentes, Destino.tablero, Destino.buzon];
 
 const _administrador = [Destino.panel];
 
@@ -87,11 +81,12 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/hoy': {Rol.r04},
   '/maquinas': {Rol.r04},
   '/paros': {Rol.r04},
-  '/borradores': {Rol.r04},
+  '/mantenimiento': {Rol.r04},
   '/alertas': {Rol.r04},
   '/plan-mantenimiento': {Rol.r04},
   '/componentes': {Rol.r04},
   '/bitacora': {Rol.r04},
+  // Sin destino en el menú: se abren desde cada Máquina (ADR 0069).
   '/historial': {Rol.r04},
   '/informe': {Rol.r04},
   '/panel': {Rol.r05},
@@ -102,6 +97,8 @@ const rolesPorPrefijo = <String, Set<Rol>>{
   '/tablero': {Rol.r04},
   '/notificaciones': {Rol.r04},
 };
+
+const rutaDeClave = '/cambiar-contrasena';
 
 bool rutaPermitida(Rol rol, String ruta) {
   if (ruta == '/sin-acceso') return true;

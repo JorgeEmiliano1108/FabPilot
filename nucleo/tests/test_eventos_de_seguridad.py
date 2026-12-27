@@ -85,10 +85,10 @@ def test_un_403_por_rol_se_registra_con_usuario_y_rol(crear_usuario, cliente_de,
     u = crear_usuario(Rol.ADMINISTRADOR, None)
     cliente = cliente_de(u)
     eventos_antes = len(eventos())
-    assert cliente.post("/api/v1/borradores/1/aprobar/", {}, format="json").status_code == 403
+    assert cliente.post("/api/v1/paros/", {}, format="json").status_code == 403
     e = eventos()[eventos_antes]
     assert e["evento"] == "solicitud_denegada" and e["estado"] == 403 and e["usuario"] == u.pk and e["rol"] == Rol.ADMINISTRADOR.value
-    assert e["ruta"] == "/api/v1/borradores/1/aprobar/" and e["metodo"] == "POST"
+    assert e["ruta"] == "/api/v1/paros/" and e["metodo"] == "POST"
 
 
 def test_un_404_no_es_un_evento_de_seguridad(crear_usuario, cliente_de, pyme_a, eventos):

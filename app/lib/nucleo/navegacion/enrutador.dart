@@ -4,13 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../funciones/alerta/presentacion/pantalla_alerta.dart';
 import '../../funciones/bitacora/presentacion/pantalla_bitacora.dart';
-import '../../funciones/borradores/presentacion/pantalla_borradores.dart';
 import '../../funciones/buzon/presentacion/pantalla_buzon.dart';
 import '../../funciones/componentes/presentacion/pantalla_componentes.dart';
-import '../../funciones/historial/presentacion/pantalla_historial.dart';
 import '../../funciones/hoy/presentacion/pantalla_hoy.dart';
+import '../../funciones/historial/presentacion/pantalla_historial.dart';
 import '../../funciones/informe/presentacion/pantalla_informe.dart';
+import '../../funciones/inicio_sesion/presentacion/pantalla_cambiar_contrasena.dart';
 import '../../funciones/inicio_sesion/presentacion/pantalla_inicio_sesion.dart';
+import '../../funciones/mantenimiento/presentacion/pantalla_mantenimiento.dart';
 import '../../funciones/mantenimiento/presentacion/pantalla_plan_de_mantenimiento.dart';
 import '../../funciones/maquinas/presentacion/pantalla_hub_maquina.dart';
 import '../../funciones/maquinas/presentacion/pantalla_maquinas.dart';
@@ -45,23 +46,24 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
       final s = ref.read(sesionProvider);
       final ruta = estado.uri.path;
       if (!s.autenticada) return ruta == '/inicio-sesion' ? null : '/inicio-sesion';
+      if (s.debeCambiarClave) return ruta == rutaDeClave ? null : rutaDeClave;
       if (ruta == '/inicio-sesion') return pantallaInicialPorRol[s.rol!];
+      if (ruta == rutaDeClave) return null; // cada cuenta cambia la suya
       return rutaPermitida(s.rol!, ruta) ? null : pantallaInicialPorRol[s.rol!];
     },
     routes: [
       GoRoute(path: '/inicio-sesion', builder: (_, _) => const Scaffold(body: SafeArea(child: PantallaInicioSesion()))),
       GoRoute(path: '/sin-acceso', builder: (_, _) => const Scaffold(body: Center(child: Text('Tu cuenta no usa esta app.')))),
+      GoRoute(path: rutaDeClave, builder: (c, _) => const PantallaCambiarContrasena()),
       ShellRoute(
         builder: (_, _, hijo) => Cascaron(child: hijo),
         routes: [
           GoRoute(path: '/hoy', builder: (_, _) => const PantallaHoy()),
           GoRoute(path: '/maquinas', builder: (_, _) => const PantallaMaquinas()),
           GoRoute(path: '/paros', builder: (_, _) => const AnchoDeLectura(child: PantallaParos())),
-          GoRoute(path: '/borradores', builder: (_, _) => const PantallaBorradores()),
+          GoRoute(path: '/mantenimiento', builder: (_, _) => const AnchoDeLectura(child: PantallaMantenimiento())),
           GoRoute(path: '/componentes', builder: (_, _) => const AnchoDeLectura(child: PantallaComponentes())),
           GoRoute(path: '/bitacora', builder: (_, _) => const AnchoDeLectura(child: PantallaBitacora())),
-          GoRoute(path: '/historial', builder: (_, _) => const AnchoDeLectura(child: PantallaHistorial())),
-          GoRoute(path: '/informe', builder: (_, _) => const AnchoDeLectura(child: PantallaInforme())),
           GoRoute(path: '/panel', builder: (_, _) => const PantallaPanel()),
           GoRoute(path: '/tablero', builder: (_, _) => const AnchoDeLectura(child: PantallaTablero())),
           GoRoute(path: '/buzon', builder: (_, _) => const AnchoDeLectura(child: PantallaBuzon())),
@@ -76,7 +78,13 @@ final enrutadorProvider = Provider<GoRouter>((ref) {
           GoRoute(path: ':seccion', builder: (c, _) => detalle(c, const PantallaHubMaquina(), Textos.of(c).tituloMaquinas)),
         ],
       ),
-      GoRoute(path: '/paros/nuevo', builder: (c, _) => detalle(c, const AnchoDeLectura(child: PantallaRegistrarParo()), Textos.of(c).nuevoParo)),
+      GoRoute(path: '/historial', builder: (c, e) => detalle(c, AnchoDeLectura(child: PantallaHistorial(
+              maquinaId: int.tryParse(e.uri.queryParameters['maquina'] ?? ''))), Textos.of(c).tituloHistorial)),
+      GoRoute(path: '/informe', builder: (c, e) => detalle(c, AnchoDeLectura(child: PantallaInforme(
+              maquinaId: int.tryParse(e.uri.queryParameters['maquina'] ?? ''))), Textos.of(c).tituloInforme)),
+      GoRoute(path: '/paros/nuevo', builder: (c, e) => detalle(c, AnchoDeLectura(child: PantallaRegistrarParo(
+              maquinaId: int.tryParse(e.uri.queryParameters['maquina'] ?? ''),
+              planificado: e.uri.queryParameters['tipo'] == 'planificado')), Textos.of(c).nuevoParo)),
       GoRoute(path: '/alertas/:alertaId', builder: (c, e) => detalle(c, const PantallaAlerta(), Textos.of(c).tituloAlerta)),
       GoRoute(path: '/plan-mantenimiento/:maquinaId',
           builder: (c, e) => detalle(c, const AnchoDeLectura(child: PantallaPlanDeMantenimiento()), Textos.of(c).planDeMantenimiento)),

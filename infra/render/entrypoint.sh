@@ -9,6 +9,10 @@ PORT="${PORT:-10000}"
 # antes de arrancar el proceso. Así no hay rastro en /tmp, en dump de disco ni en `ps`.
 # El código sigue leyendo NIM_API_KEY_FILE; en Podman ese archivo es un secreto montado (ADR 0028).
 
+# Se aparta antes de crear ningún proceso: solo C-04 la recibe, y el resto no debe heredarla.
+clave_nim="${NIM_API_KEY:-}"   # variable del shell, NO exportada
+unset NIM_API_KEY
+
 # A02/A03:2025: Render da las variables a TODO el contenedor. Cada proceso recibe
 # solo su clave privada, en un archivo 0600, y la variable original desaparece.
 umask 077
@@ -28,6 +32,7 @@ cd /app/nucleo
 # cada arranque de Django cuesta unos 16 s con 0,1 CPU.
 python manage.py preparar_arranque
 echo "arranque: base preparada"
+unset ADMIN_INICIAL_CLAVE  # solo la usa la preparación: ningún servicio la hereda
 # Render no tiene temporizadores (en Podman es generar-notificaciones.timer): se repite cada día
 # mientras el servicio siga despierto.
 (
@@ -72,20 +77,23 @@ else
   rm -f /tmp/jwt_sa01_privada /tmp/jwt_sa03_privada  # nadie más las usa
 fi
 
-# C-04 firma solo como SA-02. La clave NIM llega por stdin (pipe), nunca por /tmp ni por entorno.
-arrancar_agentes() {
-  exec /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
-    --factory --host 127.0.0.1 --port 8002 --no-server-header
-}
-if [ -n "${NIM_API_KEY:-}" ]; then
-  clave_nim="$NIM_API_KEY"   # variable local del shell: NO se exporta al hijo
-  unset NIM_API_KEY          # antes de hacer fork, para que el proceso no herede la clave
-  printf '%s\n' "$clave_nim" | JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/stdin arrancar_agentes &
-  unset clave_nim
+# C-04 solo con AGENTES_EN_RENDER=true (ADR 0069): el producto ya no propone compras, aquí no nacen Alertas
+# nuevas (C-05 apagado) y la Conversación está desactivada. El panel de componentes lo muestra «sin datos».
+if [ "${AGENTES_EN_RENDER:-false}" = "true" ]; then
+  # C-04 firma solo como SA-02. La clave NIM llega por stdin (pipe), nunca por /tmp ni por entorno.
+  arrancar_agentes() {
+    exec /venvs/agentes/bin/python -m uvicorn ms_agentes.arranque.principal:crear_app \
+      --factory --host 127.0.0.1 --port 8002 --no-server-header
+  }
+  if [ -n "$clave_nim" ]; then
+    printf '%s\n' "$clave_nim" | JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/stdin arrancar_agentes &
+  else
+    JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/null arrancar_agentes &
+  fi
 else
-  unset NIM_API_KEY
-  JWT_SA_02_PRIVADA_FILE=/tmp/jwt_sa02_privada NIM_API_KEY_FILE=/dev/null arrancar_agentes &
+  rm -f /tmp/jwt_sa02_privada  # solo la usaba C-04
 fi
+unset clave_nim
 
 # El sembrador de C-05 NO corre en Render (ADR-0040 enmendada): guardaba su idempotencia
 # en /tmp y creaba una Alerta por reinicio. La evidencia viva queda en la suite local de

@@ -11,7 +11,7 @@ from openai import OpenAI
 from ms_agentes.adaptadores.salida.allowlist import url_permitida
 from ms_agentes.adaptadores.salida.grafo_langgraph import datos_para_el_modelo
 from ms_agentes.adaptadores.salida.modelo_nim import BASE_URL, CADENA_DE_MODELOS, ModeloNim
-from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Repuesto, Riesgo
+from ms_agentes.dominio.modelos import LecturaResumen, ParoResumen, Riesgo
 
 CONTEXTO = {"lecturas": [{"id": "L-20481", "valores": {"vibracion_mm_s": 7.8}}],
             "paros": [{"id": "P-318", "causa": "Ruido en husillo"}],
@@ -108,15 +108,6 @@ def test_allowlist_nim_solo_integrate_nvidia():
 def test_sin_api_key_no_arranca():
     with pytest.raises(RuntimeError, match="NIM_API_KEY"):
         ModeloNim(api_key="")
-
-
-def test_repuesto_fuera_de_los_candidatos_no_se_devuelve():
-    def transporte(_req):
-        return respuesta({"repuesto_id": 999, "cantidad": 1})
-
-    modelo = cliente_nim(transporte)
-    with pytest.raises(ValueError, match="fuera del catálogo"):
-        modelo.elegir_repuesto(CONTEXTO, [Repuesto(id=5, nombre="Rodamiento", precio=100.0)])
 
 
 def test_la_llamada_se_acota_al_presupuesto_restante():

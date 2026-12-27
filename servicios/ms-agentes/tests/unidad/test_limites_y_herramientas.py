@@ -1,6 +1,6 @@
 """RNF-07 (P-A05 en su parte de dominio), Matriz §6.3, LLM06: topes, herramientas acotadas y sin poder de aprobar.
 
-P-S06 (parcial): ninguna herramienta aprueba, envía, paga ni borra. Falta el límite de monto (T-05 sin endpoint, DT-17).
+P-S06 (parcial): ninguna herramienta aprueba, envía, paga ni borra.
 """
 import inspect
 from datetime import datetime, timedelta, timezone
@@ -8,9 +8,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from ms_agentes.dominio.controlador import ControlDeEjecucion
-from ms_agentes.dominio.errores import BorradorYaCreado, ConsultaFueraDeLimites, HerramientaNoPermitida, LimiteExcedido
+from ms_agentes.dominio.errores import ConsultaFueraDeLimites, HerramientaNoPermitida, LimiteExcedido
 from ms_agentes.dominio.herramientas import HERRAMIENTAS_POR_AGENTE, HerramientasDeAlerta
-from ms_agentes.dominio.modelos import ContextoDeAlerta, Repuesto, Riesgo
+from ms_agentes.dominio.modelos import ContextoDeAlerta, Riesgo
 from tests.puertos import puertos_de
 
 AHORA = datetime(2026, 10, 25, 14, 0, tzinfo=timezone.utc)
@@ -26,13 +26,6 @@ class Falso:
 
     def consultar(self, *a):
         self.visto.append(("consultar", a)); return Riesgo(valor=0.8, umbral=0.7)
-
-    def buscar(self, *a):
-        self.visto.append(("buscar", a)); return [Repuesto(id=5, nombre="Rodamiento 6205-2RS", precio=1250.0)]
-
-    def crear(self, *a):
-        self.visto.append(("crear", a)); return "B-1"
-
 
 @pytest.fixture
 def f():
@@ -74,12 +67,9 @@ def test_los_tokens_exceden_el_tope():
 @pytest.mark.parametrize("agente,herramienta,llamar", [
     ("AG-01", "T-01", lambda h, a: h.t01_leer_lecturas(a)),
     ("AG-02", "T-02", lambda h, a: h.t02_consultar_riesgo(a)),
-    ("AG-02", "T-05", lambda h, a: h.t05_crear_borrador_orden(a, 5, 1)),
     ("AG-03", "T-01", lambda h, a: h.t01_leer_lecturas(a)),
-    ("AG-03", "T-05", lambda h, a: h.t05_crear_borrador_orden(a, 5, 1)),
-    ("AG-04", "T-03", lambda h, a: h.t03_leer_historial_paros(a)),
-    ("AG-04", "T-01", lambda h, a: h.t01_leer_lecturas(a)),
-    ("AG-99", "T-04", lambda h, a: h.t04_buscar_repuesto(a, "x")),
+    ("AG-04", "T-03", lambda h, a: h.t03_leer_historial_paros(a)),  # AG-04 se retiró (ADR 0069): no puede nada
+    ("AG-99", "T-01", lambda h, a: h.t01_leer_lecturas(a)),
 ])
 def test_un_agente_no_usa_herramientas_ajenas(h, f, agente, herramienta, llamar):
     with pytest.raises(HerramientaNoPermitida):
@@ -89,7 +79,7 @@ def test_un_agente_no_usa_herramientas_ajenas(h, f, agente, herramienta, llamar)
 
 def test_cada_agente_usa_las_suyas(h):
     assert h.t01_leer_lecturas("AG-02") == [] and h.t02_consultar_riesgo("AG-03").valor == 0.8
-    assert h.t03_leer_historial_paros("AG-03") == [] and h.t04_buscar_repuesto("AG-04", "rodamiento")[0].id == 5
+    assert h.t03_leer_historial_paros("AG-03") == []
     assert HERRAMIENTAS_POR_AGENTE["AG-01"] == frozenset()
 
 
@@ -115,25 +105,12 @@ def test_ninguna_herramienta_acepta_pyme_maquina_o_alerta_del_modelo():
             assert not {"pyme_id", "maquina_id", "alerta_id", "contexto"} & set(inspect.signature(metodo).parameters), nombre
 
 
-def test_t05_crea_un_solo_borrador_por_alerta(h, f):
-    assert h.t05_crear_borrador_orden("AG-04", 5, 2) == "B-1"
-    assert f.visto == [("crear", (1, 42, 5, 2))]
-    with pytest.raises(BorradorYaCreado):
-        h.t05_crear_borrador_orden("AG-04", 5, 1)
-
-
-@pytest.mark.parametrize("cantidad", [0, -1, 1000])
-def test_t05_rechaza_cantidades_fuera_de_rango(h, cantidad):
-    with pytest.raises(ConsultaFueraDeLimites):
-        h.t05_crear_borrador_orden("AG-04", 5, cantidad)
-
-
 def test_no_existe_ninguna_herramienta_que_apruebe_envie_pague_o_borre():
     """LLM06: ni en el dominio ni en los puertos hay una operación con poder de decisión."""
     from ms_agentes.puertos import salida
     prohibidas = ("aprob", "enviar", "pagar", "borrar", "elimin", "editar", "rechaz")
     nombres = [n for n, _ in inspect.getmembers(HerramientasDeAlerta, inspect.isfunction) if not n.startswith("_")]
-    for clase in (salida.CreadorDeBorradores, salida.BuscadorDeRepuestos):
+    for clase in (salida.LectorDeLecturas, salida.ConsultorDeRiesgo, salida.LectorDeHistorialParos):
         nombres += [n for n in dir(clase) if not n.startswith("_")]
     assert not [n for n in nombres if any(p in n.lower() for p in prohibidas)], nombres
 
@@ -167,17 +144,3 @@ def test_el_control_informa_lo_que_queda_de_tiempo_y_de_tokens():
     assert (control.segundos_restantes(), control.tokens_restantes()) == (15, 600)
     t[0] = 400.0
     assert control.segundos_restantes() == 0  # nunca negativo
-
-
-def test_los_mismos_puertos_dan_herramientas_independientes_por_alerta(f):
-    """DT-79: un solo `PuertosDeHerramientas` sirve a todas las alertas; el tope de un borrador es por alerta, no por proceso."""
-    import dataclasses
-    puertos = puertos_de(f, ahora=lambda: AHORA)
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        puertos.borradores = f  # type: ignore[misc]
-    primera = puertos.para(CTX)
-    otra = puertos.para(ContextoDeAlerta(pyme_id=1, maquina_id=7, alerta_id=43))
-    assert primera.t05_crear_borrador_orden("AG-04", 5, 1) == "B-1"
-    assert otra.t05_crear_borrador_orden("AG-04", 5, 1) == "B-1"  # la otra alerta conserva su propio tope
-    with pytest.raises(BorradorYaCreado):
-        primera.t05_crear_borrador_orden("AG-04", 5, 1)

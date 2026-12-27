@@ -1,4 +1,4 @@
-"""RF-23 / ADR 0034: CRUD mínimo de Componente y Repuesto para R-04.
+"""RF-23 / ADR 0034: CRUD mínimo de Componente para R-04.
 
 Denegar por defecto: el Técnico (R-04) lista, crea,
 edita y desactiva. Cada cambio queda en la Bitácora de solo inserción.
@@ -16,8 +16,8 @@ from aplicaciones.cuentas.autenticado import pyme_del_usuario, usuario_de
 from nucleo_comun.roles import Rol
 from nucleo_comun.vistas import VistaDePyme
 
-from .models import Componente, FichaDeModelo, Repuesto
-from .serializadores import ComponenteSerializador, FichaDeModeloSerializador, RepuestoSerializador
+from .models import Componente, FichaDeModelo
+from .serializadores import ComponenteSerializador, FichaDeModeloSerializador
 
 
 class _CatalogoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
@@ -58,15 +58,6 @@ class _CatalogoVista(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
 class ComponenteVista(_CatalogoVista):
     modelo = Componente
     serializer_class = ComponenteSerializador
-    roles_por_accion = {
-        "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO},
-        "create": {Rol.TECNICO}, "update": {Rol.TECNICO}, "partial_update": {Rol.TECNICO}, "desactivar": {Rol.TECNICO},
-    }
-
-
-class RepuestoVista(_CatalogoVista):
-    modelo = Repuesto
-    serializer_class = RepuestoSerializador
     roles_por_accion = {
         "list": {Rol.TECNICO}, "retrieve": {Rol.TECNICO},
         "create": {Rol.TECNICO}, "update": {Rol.TECNICO}, "partial_update": {Rol.TECNICO}, "desactivar": {Rol.TECNICO},

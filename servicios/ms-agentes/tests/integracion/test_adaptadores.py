@@ -34,21 +34,17 @@ def test_t02_devuelve_none_si_no_hay_puntaje():
     assert ClientePrediccion("http://x", CLAVE, http(lambda r: httpx.Response(404, json={"detail": "x"}))).consultar(1, 7) is None
 
 
-def test_t03_t04_t05_usan_el_alcance_correcto_y_la_pyme_del_contexto():
+def test_t03_usa_el_alcance_correcto_y_la_pyme_del_contexto():
     vistos = []
 
     def m(req):
         vistos.append(jwt.decode(req.headers["authorization"].split()[1], CLAVE.public_key(), algorithms=["EdDSA"], options={"verify_aud": False}))
-        if req.url.path.endswith("/borradores/"):
-            return httpx.Response(201, json={"id": "B-1"})
-        return httpx.Response(200, json={"paros": [], "repuestos": []})
+        return httpx.Response(200, json={"paros": []})
 
     n = ClienteNucleo("http://x", CLAVE, http(m))
     n.leer(1, 7, datetime.now(timezone.utc))
-    n.buscar(1, "rodamiento")
-    assert n.crear(1, 42, 5, 2) == "B-1"
-    assert [(d["sub"], d["pyme"]) for d in vistos] == [("SA-02", 1)] * 3
-    assert {d["scope"] for d in vistos} == {"paros:leer", "catalogo:leer", "borradores:crear"}
+    assert [(d["sub"], d["pyme"]) for d in vistos] == [("SA-02", 1)]
+    assert {d["scope"] for d in vistos} == {"paros:leer"}
 
 
 def test_los_nombres_se_piden_con_sa02_y_alcance_personas():

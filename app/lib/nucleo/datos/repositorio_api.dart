@@ -39,7 +39,7 @@ class RepositorioApi {
   Future<TableroIndicadores> tablero() async => TableroIndicadores.fromJson(
         Map<String, dynamic>.from(await _api.get('/api/v1/tablero/') as Map));
 
-  /// S7: feedback humano sobre el Diagnóstico o el Repuesto propuesto.
+  /// S7: feedback humano sobre el Diagnóstico.
   Future<void> enviarFeedback({required String tipo, required int referenciaId, required String valor,
       String nota = ''}) => _api.post('/api/v1/feedback/', {
         'tipo': tipo, 'referencia_id': referenciaId, 'valor': valor, 'nota': nota,
@@ -65,6 +65,14 @@ class RepositorioApi {
       _lista(await _api.get('/api/v1/conversaciones/$conversacionId/'), MensajeDeConversacionItem.fromJson);
 
   /// S4: Plan de mantenimiento por Máquina (con fechas y fuentes aprobadas).
+  /// ADR 0069: las Máquinas, primero las que toca revisar antes.
+  Future<List<EstimacionItem>> mantenimiento() async =>
+      _lista((await _api.get('/api/v1/mantenimiento/'))['maquinas'], EstimacionItem.fromJson);
+
+  Future<void> corregirMaquina(int id, {String? fechaCompra, double? costoHoraParo}) async {
+    await _api.patch('/api/v1/maquinas/$id/', {'fecha_compra': ?fechaCompra, 'costo_hora_paro': ?costoHoraParo});
+  }
+
   Future<PlanDeMantenimientoItem> planDeMantenimiento(int maquinaId) async => PlanDeMantenimientoItem.fromJson(
         Map<String, dynamic>.from(await _api.get('/api/v1/maquinas/$maquinaId/plan-de-mantenimiento/') as Map));
 
@@ -116,18 +124,6 @@ class RepositorioApi {
         Map<String, dynamic>.from(await _api.patch('/api/v1/paros/$id/revisar/', {}) as Map),
       );
 
-  Future<List<BorradorItem>> borradores() async => _lista(await _api.get('/api/v1/borradores/'), BorradorItem.fromJson);
-
-  /// S8/S9: Checkout Session hospedada, sin campos de tarjeta.
-  Future<PagoDePruebaItem> crearPagoDePrueba(int borradorId) async => PagoDePruebaItem.fromJson(
-        Map<String, dynamic>.from(await _api.post('/api/v1/borradores/$borradorId/pago/', {}) as Map));
-
-  Future<PagoDePruebaItem> estadoPago(int pagoId) async => PagoDePruebaItem.fromJson(
-        Map<String, dynamic>.from(await _api.get('/api/v1/pagos/$pagoId/') as Map));
-
-  Future<void> decidirBorrador(int id, {required bool aprobar}) =>
-      _api.post('/api/v1/borradores/$id/${aprobar ? 'aprobar' : 'rechazar'}/', {});
-
   Future<List<ComponenteItem>> componentes() async => _lista(await _api.get('/api/v1/componentes/'), ComponenteItem.fromJson);
 
   /// S1: ingesta web bajo demanda, con vista previa antes de aprobar.
@@ -173,18 +169,6 @@ class RepositorioApi {
   /// RF-26 a RF-29: CRUD del catálogo desde la pestaña de administración. El servidor decide el rol.
   Future<void> editarComponente(int id, {required String nombre, required String tipo, required String fuente}) =>
       _api.patch('/api/v1/componentes/$id/', {'nombre': nombre, 'tipo': tipo, 'fuente': fuente});
-
-  Future<List<ComponenteItem>> repuestos() async => _lista(await _api.get('/api/v1/repuestos/'), ComponenteItem.fromJson);
-
-  Future<ComponenteItem> crearRepuesto({required String nombre, required String tipo, required String fuente}) async =>
-      ComponenteItem.fromJson(Map<String, dynamic>.from(await _api.post('/api/v1/repuestos/', {
-            'nombre': nombre, 'tipo': tipo, 'fuente': fuente,
-          }) as Map));
-
-  Future<void> editarRepuesto(int id, {required String nombre, required String tipo, required String fuente}) =>
-      _api.patch('/api/v1/repuestos/$id/', {'nombre': nombre, 'tipo': tipo, 'fuente': fuente});
-
-  Future<void> desactivarRepuesto(int id) => _api.post('/api/v1/repuestos/$id/desactivar/', {});
 
   Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async {
     final consulta = [
@@ -288,8 +272,8 @@ class RepositorioApi {
   Future<List<PymeItem>> pymes() async => _lista(
         (await _api.get('/api/observacion/v1/pymes/?page_size=100'))['results'], PymeItem.fromJson);
 
-  Future<int> crearPyme({required String nombre, required String limiteMonto}) async => int.tryParse(
-        (await _api.post('/api/observacion/v1/pymes/', {'nombre': nombre, 'limite_monto': limiteMonto}))['id'].toString()) ?? 0;
+  Future<int> crearPyme({required String nombre}) async => int.tryParse(
+        (await _api.post('/api/observacion/v1/pymes/', {'nombre': nombre}))['id'].toString()) ?? 0;
 
   Future<int> crearUsuarioPlataforma({required String email, required String password, required String nombre, required String rol, int? pyme}) async =>
       int.tryParse((await _api.post('/api/observacion/v1/usuarios/', {
@@ -297,18 +281,24 @@ class RepositorioApi {
             'pyme': ?pyme,
           }))['id'].toString()) ?? 0;
 
-  Future<int> crearMaquinaPlataforma({required int pyme, required String nombre, required String umbral}) async =>
+  Future<void> cambiarLicencia(int pyme, {required int limiteMaquinas, String? vence}) async {
+    await _api.post('/api/observacion/v1/pymes/$pyme/licencia/', {'limite_maquinas': limiteMaquinas, 'vence': vence});
+  }
+
+  Future<int> crearMaquinaPlataforma(
+          {required int pyme, required String nombre, required String umbral, required String fechaCompra}) async =>
       int.tryParse((await _api.post('/api/observacion/v1/maquinas/', {
-            'pyme': pyme, 'nombre': nombre, 'umbral': umbral,
+            'pyme': pyme, 'nombre': nombre, 'umbral': umbral, 'fecha_compra': fechaCompra,
           }))['id'].toString()) ?? 0;
 
   Future<MaquinaCreada> crearMaquina({
     required String nombre, required String numeroSerie, required String marca,
-    required String modelo, required String fechaCompra, double? umbral,
+    required String modelo, required String fechaCompra, double? umbral, double? costoHoraParo,
   }) async =>
       MaquinaCreada.fromJson(Map<String, dynamic>.from(await _api.post('/api/v1/maquinas/', {
         'nombre': nombre, 'numero_serie': numeroSerie, 'marca': marca, 'modelo': modelo,
         'fecha_compra': fechaCompra,
+        'costo_hora_paro': ?costoHoraParo,
         // ADR 0062: en Modo Básico la app no pide umbral; omitirlo deja que el servidor lo fije.
         'umbral': ?umbral,
       }) as Map));

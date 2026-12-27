@@ -33,17 +33,12 @@ def crear_diagnostico(pyme, alerta, estado, con_evidencia=False):
     return diag
 
 
-def test_el_tecnico_deja_utilidad_y_correccion(cliente_de, crear_usuario, pyme_a, alerta, crear_borrador, maquina_a):
-    borrador = crear_borrador(pyme_a, maquina_a)
+def test_el_tecnico_deja_su_utilidad(cliente_de, crear_usuario, pyme_a, alerta):
     for correo in ("s7-uno@prueba.mx", "s7-dos@prueba.mx"):
         cliente = cliente_de(crear_usuario(Rol.TECNICO, pyme_a, email=correo))
         r = cliente.post(URL, {"tipo": "utilidad", "referencia_id": alerta.pk,
                                "valor": "util", "nota": "Laura Ríos laura@ejemplo.mx"}, format="json")
         assert r.status_code == status.HTTP_201_CREATED, r.content
-    admin = cliente_de(crear_usuario(Rol.TECNICO, pyme_a))
-    r = admin.post(URL, {"tipo": "repuesto", "referencia_id": borrador.pk,
-                         "valor": "correcto"}, format="json")
-    assert r.status_code == status.HTTP_201_CREATED, r.content
 
 
 def test_un_valor_que_no_corresponde_al_tipo_es_400_en_problem_json(cliente_de, crear_usuario, pyme_a, alerta):
@@ -88,7 +83,7 @@ def test_metricas_aggregan_y_se_acotan_a_la_pyme(cliente_de, crear_usuario, pyme
     assert datos["diagnosticos"]["completos"] == 1
     assert datos["citas_validas_pct"] == 100.0
     assert datos["utilidad"]["util"] == 1 and datos["utilidad"]["ratio"] == 1.0
-    assert datos["correccion_repuesto"]["correcto"] == 0
+    assert "correccion_repuesto" not in datos  # ADR 0069: ya no se proponen repuestos
     assert datos["latencia_p95_ms"] is None
 
 

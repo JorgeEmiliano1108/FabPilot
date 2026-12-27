@@ -32,7 +32,6 @@ class RepositorioVacio extends RepositorioApi {
   @override Future<List<AlertaItem>> alertas({required int maquinaId}) async => const [];
   @override Future<PaginaDeParos> parosPaginados({int? maquinaId, int limite = 100, int offset = 0}) async =>
       const PaginaDeParos(items: [], total: 0);
-  @override Future<List<BorradorItem>> borradores() async => const [];
   @override Future<List<ComponenteItem>> componentes() async => const [];
   @override Future<List<EntradaBitacoraItem>> bitacora({int? maquinaId, String? tipo}) async => const [];
   @override Future<List<Notificacion>> notificaciones() async => const [];
@@ -47,7 +46,7 @@ class RepositorioVacio extends RepositorioApi {
       String? texto, int limite = 50, int offset = 0}) async => const [];
   @override Future<EventoDeComponente> comprobarComponente(String componente) async => EventoDeComponente(
         componente: componente, nivel: 'info', mensaje: 'Sin datos recientes', estado: 'sin_datos');
-  @override Future<int> crearPyme({required String nombre, required String limiteMonto}) async => 1;
+  @override Future<int> crearPyme({required String nombre}) async => 1;
   @override Future<int> notificacionesSinLeer() async => 0;
   @override Future<ColaDeHoy> hoy() async => ColaDeHoy.vacia;
   @override Future<AlertaItem> alerta(int id) async => throw ErrorDelServidor(404, 'No encontramos esa alerta.');
@@ -76,6 +75,17 @@ class ServicioFalso implements ServicioDeAutenticacion {
   }
   @override
   Future<bool> reautenticar(String contrasena) async => contrasena == contrasenaCorrecta;
+  final cambios = <(String, String)>[];
+  Object? errorAlCambiar;
+  /// Lo fija `montar`, como [alCerrar].
+  void Function()? alCambiar;
+  @override
+  Future<void> cambiarContrasena(String actual, String nueva) async {
+    final e = errorAlCambiar;
+    if (e != null) throw e;
+    cambios.add((actual, nueva));
+    alCambiar?.call();
+  }
   @override
   Future<void> cerrar() async {
     cierres++;
@@ -85,7 +95,7 @@ class ServicioFalso implements ServicioDeAutenticacion {
 
 /// Monta la app con una sesión ya iniciada del rol dado, un tamaño de pantalla (dp) y una escala de texto.
 Future<ProviderContainer> montar(WidgetTester t, Rol rol,
-    {Size tam = const Size(412, 915), double escala = 1, ServicioDeAutenticacion? servicio, RepositorioApi? repositorio, String? ruta}) async {
+    {Size tam = const Size(412, 915), double escala = 1, ServicioDeAutenticacion? servicio, RepositorioApi? repositorio, String? ruta, bool debeCambiarClave = false}) async {
   t.view.physicalSize = tam;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -98,7 +108,9 @@ Future<ProviderContainer> montar(WidgetTester t, Rol rol,
   ]);
   if (falso is ServicioFalso) falso.alCerrar = () => c.read(sesionProvider.notifier).cerrar();
   addTearDown(c.dispose);
-  c.read(sesionProvider.notifier).iniciar(rol: rol, nombre: 'Usuario de prueba', nombrePyme: pyme);
+  if (falso is ServicioFalso) falso.alCambiar = () => c.read(sesionProvider.notifier).claveCambiada();
+  c.read(sesionProvider.notifier)
+      .iniciar(rol: rol, nombre: 'Usuario de prueba', nombrePyme: pyme, debeCambiarClave: debeCambiarClave);
   await t.pumpWidget(UncontrolledProviderScope(
     container: c,
     child: MediaQuery.withClampedTextScaling(minScaleFactor: escala, maxScaleFactor: escala, child: const AplicacionMantenimiento()),

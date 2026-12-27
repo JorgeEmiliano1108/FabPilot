@@ -13,7 +13,6 @@ export 'fila_de_evidencia.dart';
 export 'pie_de_lista_paginada.dart';
 export 'selector_de_maquina.dart';
 export 'sugerencias_de_causa.dart';
-export 'tarjeta_de_propuesta.dart';
 export 'tarjeta_de_paro_abierto.dart';
 export 'tarjetas.dart';
 export 'texto_de_informe.dart';

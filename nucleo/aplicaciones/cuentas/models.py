@@ -32,6 +32,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     version_de_sesion = models.PositiveIntegerField(default=0)
+    debe_cambiar_clave = models.BooleanField(default=False, db_default=False)  # DT-144: clave temporal sin cambiar
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["nombre", "rol"]

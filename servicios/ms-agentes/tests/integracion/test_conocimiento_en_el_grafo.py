@@ -50,4 +50,3 @@ def test_una_cita_de_manual_no_recuperado_es_inventada():
     resultado = armar(Modelo(ids=("L-20481", "M-99#p1")))(CTX)
 
     assert resultado.diagnostico.estado is EstadoDiagnostico.INCOMPLETO
-    assert resultado.borrador_id is None
