@@ -291,7 +291,7 @@ abstract class Textos {
   /// No description provided for @bannerSinConexion.
   ///
   /// In es, this message translates to:
-  /// **'Sin conexión. Ves los datos guardados; pueden estar desactualizados.'**
+  /// **'Sin conexión. Lo que ves puede estar desactualizado.'**
   String get bannerSinConexion;
 
   /// No description provided for @paroGuardadoLocal.

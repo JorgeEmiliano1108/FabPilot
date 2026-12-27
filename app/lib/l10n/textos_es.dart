@@ -127,7 +127,7 @@ class TextosEs extends Textos {
 
   @override
   String get bannerSinConexion =>
-      'Sin conexión. Ves los datos guardados; pueden estar desactualizados.';
+      'Sin conexión. Lo que ves puede estar desactualizado.';
 
   @override
   String get paroGuardadoLocal =>

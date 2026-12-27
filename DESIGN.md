@@ -252,7 +252,7 @@ Se definen aquí una vez; las pantallas del apartado 8 solo añaden los suyos.
 | Vacío | Icono + mensaje que explica por qué + acción posible |
 | Cargando | Esqueleto de la forma del contenido (RNF-08) |
 | Error | Lenguaje humano: qué pasó y cómo seguir, con «Reintentar». Nunca códigos como 403 o 500 |
-| Sin conexión | Banner «Sin conexión». Se muestran los datos guardados con el aviso de que pueden estar desactualizados; lo que necesita servidor se desactiva y explica por qué. R-04 conserva el registro de paros (RF-13) |
+| Sin conexión | Banner «Sin conexión». Se muestran los datos guardados, si los hay, con el aviso «Lo que ves puede estar desactualizado» (no promete datos que no estén); lo que necesita servidor se desactiva y explica por qué. R-04 conserva el registro de paros (RF-13) |
 | Sesión vencida | Diálogo de reautenticación sobre la pantalla en curso; al volver, el usuario conserva lo que capturaba |
 
 ---
