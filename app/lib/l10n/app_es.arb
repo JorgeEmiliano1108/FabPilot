@@ -54,7 +54,7 @@
   "estadoErrorTitulo": "No pudimos cargar la información.",
   "estadoErrorCuerpo": "Algo falló al hablar con el servidor. Inténtalo de nuevo.",
   "reintentar": "Reintentar",
-  "bannerSinConexion": "Sin conexión. Ves los datos guardados; pueden estar desactualizados.",
+  "bannerSinConexion": "Sin conexión. Lo que ves puede estar desactualizado.",
   "paroGuardadoLocal": "Sin conexión. Tu paro se guardó en este teléfono y se enviará al reconectar.",
   "pendientesDeEnvioTitulo": "Pendientes de envío",
   "enviarAhora": "Enviar ahora",

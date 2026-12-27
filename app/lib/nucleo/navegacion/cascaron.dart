@@ -53,6 +53,7 @@ class Cascaron extends ConsumerStatefulWidget {
 }
 
 class _EstadoCascaron extends ConsumerState<Cascaron> {
+  final _andamio = GlobalKey<ScaffoldState>();
   bool _cajonAbierto = false;
 
   @override
@@ -113,12 +114,18 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
     final contenido = Column(children: [
       const BannerSinConexion(),
       Expanded(
-        // Atrás desde otro destino principal o secundario vuelve al inicial; desde el inicial, Android
-        // cierra la app (ADR 0066). Envuelve solo el contenido para que el cajón abierto se cierre antes.
+        // Atrás cierra primero el cajón; desde otro destino vuelve al inicial; desde el inicial, Android
+        // cierra la app (ADR 0066). Con `canPop: true` el sistema no consulta a la app, así que con el
+        // cajón abierto tiene que ser `false` también en el inicial.
         child: PopScope(
-          canPop: _cajonAbierto || ruta == pantallaInicialPorRol[rol],
+          canPop: !_cajonAbierto && ruta == pantallaInicialPorRol[rol],
           onPopInvokedWithResult: (salio, _) {
-            if (!salio) context.go(pantallaInicialPorRol[rol]!);
+            if (salio) return;
+            if (_cajonAbierto) {
+              _andamio.currentState?.closeDrawer();
+            } else {
+              context.go(pantallaInicialPorRol[rol]!);
+            }
           },
           child: Padding(padding: EdgeInsets.symmetric(horizontal: relleno), child: widget.child),
         ),
@@ -145,6 +152,7 @@ class _EstadoCascaron extends ConsumerState<Cascaron> {
     }
 
     return Scaffold(
+      key: _andamio,
       appBar: barra,
       // El cajón modal solo muestra los secundarios: los principales ya están en la barra o el riel (DESIGN §3.1).
       onDrawerChanged: (abierto) => setState(() => _cajonAbierto = abierto),

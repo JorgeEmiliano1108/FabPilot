@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../nucleo/datos/modelos.dart';
 import '../../../nucleo/datos/repositorio_api.dart';
 
-/// Bitácora de la PYME, filtrable por Máquina y tipo (RF-11, RF-20).
+/// Bitácora de la PYME, filtrable por Máquina y tipo (RF-11, RF-20). Se vuelve a pedir al abrir la pantalla: la escriben
+/// también el cierre de un paro, las aprobaciones y otras personas.
 final bitacoraProvider =
-    FutureProvider.family<
+    FutureProvider.autoDispose.family<
       List<EntradaBitacoraItem>,
       ({int? maquinaId, String? tipo})
     >(
