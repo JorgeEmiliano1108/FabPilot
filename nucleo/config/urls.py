@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
+from aplicaciones.ordenes.vistas import BorradoresRetiradosVista
 from aplicaciones.portal.vistas import portal
 from aplicaciones.activos.vistas import MaquinaVista, TableroVista
 from aplicaciones.alertas.vistas import AlertaVista, DiagnosticoVista
@@ -50,6 +51,7 @@ urlpatterns = [
     path("", portal),
     path("api/v1/salud", salud),
     path("api/v1/salud/", salud),  # el enlace se abre a mano: con barra no debe parecer caído
+    path("api/v1/borradores/", BorradoresRetiradosVista.as_view()),
     path("api/v1/auth/token/", AccesoConBloqueo.as_view()),
     path("api/v1/auth/refresh/", RefrescoConLimite.as_view()),
     path("api/v1/auth/logout/", CierreDeSesion.as_view()),
