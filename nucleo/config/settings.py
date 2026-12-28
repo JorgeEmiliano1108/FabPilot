@@ -14,7 +14,10 @@ SECRET_KEY = leer("DJANGO_SECRET_KEY", obligatorio=True)
 # DT-63: clave propia para firmar los JWT de usuario. Por defecto reusa SECRET_KEY para no romper
 # despliegues existentes, pero producción la suministra como Podman secret separado.
 SIGNING_KEY = leer("DJANGO_SIGNING_KEY", defecto=SECRET_KEY)
-ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",")
+# Render asigna el subdominio y lo publica en RENDER_EXTERNAL_HOSTNAME; recrear el servicio lo cambia (2026-12-28).
+ALLOWED_HOSTS = leer("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,django").split(",") + [
+    h for h in [leer("RENDER_EXTERNAL_HOSTNAME", "")] if h
+]
 ADMIN_HABILITADO = leer_bool("ADMIN_HABILITADO", False)  # ADR 0010
 # DT-57: el inicio de sesión del admin comparte el bloqueo por intentos del acceso por API.
 AUTHENTICATION_BACKENDS = ["aplicaciones.cuentas.respaldo_admin.RespaldoConBloqueo"]

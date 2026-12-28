@@ -14,8 +14,9 @@ services:
         value: "false"
       - key: ADMIN_HABILITADO
         value: "false"
+      # El subdominio del servicio lo añade Django desde RENDER_EXTERNAL_HOSTNAME (2026-12-28).
       - key: DJANGO_ALLOWED_HOSTS
-        value: "fabpilot-demo.onrender.com,localhost,127.0.0.1"
+        value: "localhost,127.0.0.1"
       - key: URL_NUCLEO
         value: "http://127.0.0.1:10000"
       - key: URL_PREDICCION
@@ -27,8 +28,9 @@ services:
       # ADR 0042: logs técnicos enmascarados visibles para R-05 en el panel.
       - key: REGISTRAR_LOGS_EN_BD
         value: "true"
+      # Se genera al crear el servicio; con sync: false un Blueprint Sync dejaba el servicio sin ella (2026-12-28).
       - key: DJANGO_SECRET_KEY
-        sync: false
+        generateValue: true
       # Demo (ADR 0040): correos fijos tecnico@demo.fabpilot.mx / admin@demo.fabpilot.mx.
       # La clave se elige en el dashboard; si falta, el seed no hace nada.
       - key: DEMO_CLAVE
